@@ -1,6 +1,6 @@
 #!/bin/bash
 # Strip SUID/SGID from every file except an explicit allow-list (idea from
-# Kicksecure permission-hardener). Runs at image build and after every pacman
+# Kicksecure permission-hardener) and make compilers/build tools root-only. Runs at image build and after every pacman
 # transaction. Prints what it changed.
 set -u
 allow=(/usr/bin/sudo /usr/bin/su /usr/bin/passwd /usr/bin/unix_chkpwd /usr/lib/polkit-1/polkit-agent-helper-1)
@@ -11,5 +11,31 @@ while IFS= read -r -d '' f; do
   is_allowed "$r" && continue
   chmod ug-s "$r" && { echo "removed SUID/SGID: $r"; changed=$((changed+1)); }
 done < <(find /usr /opt -xdev -type f \( -perm -4000 -o -perm -2000 \) -print0 2>/dev/null)
+# Compilers, assemblers, linkers and build tools stay installed (bpftrace/bcc need
+# clang and binutils) but only root may run or read them: 0700 on their programs,
+# 0700 on the gcc/clang internal dirs (cc1, collect2, headers, crt files).
+restrict_toolchains() {
+  local pkgs=(gcc clang llvm binutils tcc make cmake meson ninja go rust nasm yasm)
+  local f n=0
+  for p in "${pkgs[@]}"; do
+    pacman -Qq "$p" >/dev/null 2>&1 || continue
+    while IFS= read -r f; do
+      case "$p:$f" in
+        binutils:/usr/bin/as|binutils:/usr/bin/ld|binutils:/usr/bin/ld.*|binutils:/usr/bin/gold) ;;
+        binutils:*) continue ;;   # readelf/objdump/strings stay: analysis, not building
+      esac
+      [ -f "$f" ] && [ ! -L "$f" ] || continue
+      [ "$(stat -c %a "$f")" = 700 ] && continue
+      chown root:root "$f" && chmod 0700 "$f" && n=$((n+1))
+    done < <(pacman -Qlq "$p" | grep -E '^/usr/bin/[^/]+$')
+  done
+  for d in /usr/lib/gcc /usr/lib/clang /usr/lib/bfd-plugins; do
+    [ -d "$d" ] && [ "$(stat -c %a "$d")" != 700 ] && chmod 0700 "$d" && n=$((n+1))
+  done
+  [ "$n" -gt 0 ] && { echo "restricted $n compiler/build-tool paths to root"; logger -t hardarch -p auth.notice "permission-hardener restricted $n toolchain paths to root"; }
+  return 0
+}
+restrict_toolchains
+
 [ "$changed" -gt 0 ] && logger -t hardarch -p auth.notice "permission-hardener removed SUID/SGID from $changed files"
 exit 0

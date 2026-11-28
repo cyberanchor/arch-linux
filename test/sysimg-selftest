@@ -40,7 +40,7 @@ su -s /bin/bash tester -c 'cd /tmp && bwrap --unshare-all --die-with-parent --ch
 s virt-podman; ls -la /run/libvirt/ 2>&1 | head; virsh -c qemu:///system list --all 2>&1 | head -5; virsh -c qemu:///system net-list --all 2>&1 | head -5
 podman images 2>&1 | head; systemctl status hardarch-images.service --no-pager 2>&1 | tail -3
 s suid; find /usr -xdev -type f \( -perm -4000 -o -perm -2000 \) 2>/dev/null
-s toolchains; for b in gcc cc clang make cmake go rustc as ld; do command -v $b; done; echo "(none above = ok)"
+s toolchains; echo "as the user (every line must be DENIED):"; for b in gcc cc clang cpp as ld make cmake go rustc lli llc; do p=$(command -v $b) || continue; if su -s /bin/sh tester -c "test -x $p || test -r $p"; then echo "ALLOWED $p $(stat -c %a $p)"; else echo "DENIED  $p"; fi; done; su -s /bin/sh tester -c 'ls /usr/lib/gcc' 2>&1 | head -1
 s listening; ss -Htulpn 2>&1
 s journal-errors; journalctl -b -p err --no-pager -o short-monotonic 2>&1 | tail -60
 echo "=====SELFTEST-END====="

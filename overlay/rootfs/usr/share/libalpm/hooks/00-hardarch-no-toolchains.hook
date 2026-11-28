@@ -1,12 +1,10 @@
-# hardarch: the host carries no compilers or build systems (they make it easy to
-# build exploits on a compromised account). Installing one aborts the transaction;
+# hardarch: gcc, clang, llvm and binutils are installed (bpftrace/bcc need them) but
+# root-only (hardarch-permission-hardener). Other compilers and build systems are
+# not installed at all: installing one aborts the transaction;
 # to override on purpose: HARDARCH_ALLOW_TOOLCHAIN=1 pacman ... (logged).
 [Trigger]
 Operation = Install
 Type = Package
-Target = gcc
-Target = clang
-Target = llvm
 Target = tcc
 Target = make
 Target = cmake
@@ -18,7 +16,6 @@ Target = rustup
 Target = base-devel
 Target = nasm
 Target = yasm
-Target = binutils
 
 [Action]
 Description = hardarch: refusing to install compilers / build tools on the host...
