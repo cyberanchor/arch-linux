@@ -1,0 +1,73 @@
+#!/bin/bash
+# Interactive TUI test: boots the installer ISO in QEMU WITHOUT answers, drives the dialog
+# screens with QEMU monitor "sendkey" and takes PNG screenshots of every screen.
+# Usage: run-tui-test.sh ru|en [full]   (full = confirm YES and run the install; default stops at the summary)
+set -euo pipefail
+LANGSEL=${1:-en}; FULL=${2:-}
+D=/srv/hardarch/vm/tui; L=/srv/hardarch/logs/tui-$LANGSEL; ISO=$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)
+mkdir -p $D $L; rm -f $L/*.png /tmp/hardarch-tui.sock
+qemu-img create -q -f raw $D/nvme.img 40G; qemu-img create -q -f raw $D/stick.img 4G
+mkdir -p $D/live; bsdtar -xf "$ISO" -C $D/live arch/boot/x86_64/vmlinuz-linux-hardened-custom arch/boot/x86_64/initramfs-linux-hardened-custom.img
+LABEL=$(isoinfo -d -i "$ISO" 2>/dev/null | awk -F': ' '/Volume id/{print $2}')
+timeout 1500 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6144 -no-reboot \
+  -kernel $D/live/arch/boot/x86_64/vmlinuz-linux-hardened-custom -initrd $D/live/arch/boot/x86_64/initramfs-linux-hardened-custom.img \
+  -append "archisobasedir=arch archisolabel=$LABEL console=tty0 console=ttyS0,115200" \
+  -drive file="$ISO",media=cdrom,readonly=on,if=none,id=cd -device ide-cd,drive=cd \
+  -drive file=$D/nvme.img,if=none,id=nv,format=raw -device nvme,serial=hardnvme,drive=nv \
+  -device qemu-xhci -drive file=$D/stick.img,if=none,id=st,format=raw -device usb-storage,drive=st,serial=HARDSTICK \
+  -vga std -display none -monitor unix:/tmp/hardarch-tui.sock,server,nowait -serial file:$L/serial.log < /dev/null &
+QP=$!
+python3 -I - "$LANGSEL" "$L" "$FULL" <<'PY'
+import socket, sys, time
+lang, L, full = sys.argv[1:4]
+s = socket.socket(socket.AF_UNIX); time.sleep(3); s.connect("/tmp/hardarch-tui.sock"); s.settimeout(2)
+def mon(c):
+    s.sendall(c.encode() + b"\n"); time.sleep(0.3)
+    try: s.recv(65536)
+    except Exception: pass
+n = [0]
+def shot(name):
+    n[0] += 1; mon("screendump %s/%02d-%s.png format=png" % (L, n[0], name)); time.sleep(1)
+def key(*ks, d=1.5):
+    for k in ks: mon("sendkey " + k); time.sleep(0.15)
+    time.sleep(d)
+CH = {' ': 'spc', '-': 'minus', '!': 'shift-1'}
+def typ(t):
+    for c in t:
+        if c in CH: k = CH[c]
+        elif c.isupper(): k = 'shift-' + c.lower()
+        else: k = c
+        mon("sendkey " + k); time.sleep(0.12)
+    time.sleep(0.5)
+time.sleep(150)  # boot + autologin + installer start
+shot("language")
+if lang == "en": key("down")
+key("ret"); shot("system-disk")
+key("down"); shot("system-disk-nvme-selected"); key("ret"); shot("usb")
+key("ret"); shot("boot-mode")
+key("down", "down"); key("ret"); shot("cipher")
+key("ret"); shot("integrity")
+key("ret"); shot("random-fill")
+key("tab"); key("ret"); shot("passphrase")
+typ("correct horse battery staple 2026"); key("ret"); shot("passphrase-again")
+typ("correct horse battery staple 2026"); key("ret"); shot("username")
+key("ret"); shot("user-password")
+typ("Hq7-Rw2x!m"); key("ret"); shot("user-password-again")
+typ("Hq7-Rw2x!m"); key("ret"); shot("hostname")
+typ("tuibox"); key("ret"); shot("language-choice")
+if lang == "en": key("down")
+key("ret"); shot("tz-region")
+key("ret"); shot("tz-city")
+key("ret"); shot("summary")
+key("ret"); shot("type-yes")
+if full:
+    typ("YES"); key("ret"); time.sleep(20); shot("install-gauge")
+    time.sleep(240); shot("install-late")
+    time.sleep(120); shot("finish")
+else:
+    key("esc"); shot("after-cancel")
+PY
+mon() { echo "$1" | socat - UNIX-CONNECT:/tmp/hardarch-tui.sock >/dev/null 2>&1 || true; }
+[ -n "$FULL" ] && { echo "== TUI install finished; boot the result is NOT part of this test"; }
+mon quit; wait $QP || true
+ls $L
