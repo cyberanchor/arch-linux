@@ -1,0 +1,261 @@
+{
+ "annotations": {
+  "list": []
+ },
+ "editable": false,
+ "panels": [
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 40,
+      "stacking": {
+       "mode": "normal"
+      }
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 0
+   },
+   "id": 9,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (kind) (count_over_time({source=\"tetragon\"}[$__auto]))",
+     "legendFormat": "{{kind}}",
+     "refId": "A"
+    }
+   ],
+   "title": "events by kind",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 40,
+      "stacking": {
+       "mode": "normal"
+      }
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 0
+   },
+   "id": 10,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (policy) (count_over_time({source=\"tetragon\", kind=\"process_kprobe\"}[$__auto]))",
+     "legendFormat": "{{policy}}",
+     "refId": "A"
+    }
+   ],
+   "title": "policy hits (kprobes)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 8
+   },
+   "id": 11,
+   "options": {
+    "showHeader": true
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "topk(15, sum by (binary) (count_over_time({source=\"tetragon\", kind=\"process_exec\"} | json binary=\"process_exec.process.binary\" [$__range])))",
+     "instant": true,
+     "legendFormat": "",
+     "queryType": "instant",
+     "refId": "A"
+    }
+   ],
+   "title": "top executed binaries",
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {}
+    },
+    {
+     "id": "merge",
+     "options": {}
+    }
+   ],
+   "type": "table"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 8
+   },
+   "id": 12,
+   "options": {
+    "showHeader": true
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "topk(15, sum by (policy, function) (count_over_time({source=\"tetragon\", kind=\"process_kprobe\"} | json function=\"process_kprobe.function_name\" [$__range])))",
+     "instant": true,
+     "legendFormat": "",
+     "queryType": "instant",
+     "refId": "A"
+    }
+   ],
+   "title": "top kprobe functions",
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {}
+    },
+    {
+     "id": "merge",
+     "options": {}
+    }
+   ],
+   "type": "table"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 16
+   },
+   "id": 13,
+   "options": {
+    "enableLogDetails": true,
+    "showTime": true,
+    "sortOrder": "Descending",
+    "wrapLogMessage": true
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{source=\"tetragon\", kind=\"process_exec\"} | json | line_format \"{{.process_exec_process_binary}} {{.process_exec_process_arguments}}  <- {{.process_exec_parent_binary}}\"",
+     "legendFormat": "",
+     "refId": "A"
+    }
+   ],
+   "title": "process exec",
+   "type": "logs"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "h": 10,
+    "w": 24,
+    "x": 0,
+    "y": 25
+   },
+   "id": 14,
+   "options": {
+    "enableLogDetails": true,
+    "showTime": true,
+    "sortOrder": "Descending",
+    "wrapLogMessage": true
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{source=\"tetragon\", kind=\"process_kprobe\"} | json | line_format \"{{.process_kprobe_policy_name}} {{.process_kprobe_function_name}} {{.process_kprobe_process_binary}} {{.process_kprobe_process_arguments}}\"",
+     "legendFormat": "",
+     "refId": "A"
+    }
+   ],
+   "title": "kprobe / policy events",
+   "type": "logs"
+  }
+ ],
+ "refresh": "30s",
+ "schemaVersion": 39,
+ "tags": [
+  "hardarch",
+  "tetragon"
+ ],
+ "templating": {
+  "list": []
+ },
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "timezone": "browser",
+ "title": "hardarch: Tetragon events",
+ "uid": "hardarch-tetragon",
+ "version": 1
+}

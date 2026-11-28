@@ -80,7 +80,7 @@ grep -q '^containers:' /etc/subgid || echo 'containers:2147483647:2147483648' >>
 
 log services
 en=(NetworkManager chronyd nftables lightdm auditd tetragon hardarch-alertd lkrg hardarch-late-lockdown
-    hardarch-aide-check.timer hardarch-nft-guard.timer hardarch-cve-check.timer hardarch-images systemd-oomd
+    hardarch-aide-check.timer hardarch-nft-guard.timer hardarch-cve-check.timer hardarch-bpf-inventory.timer hardarch-images systemd-oomd
     virtqemud.socket virtnetworkd.socket virtstoraged.socket virtnodedevd.socket virtsecretd.socket virtlogd.socket)
 for u in "${en[@]}"; do systemctl enable "$u" >/dev/null 2>&1 || echo "WARN: cannot enable $u"; done
 for u in libvirtd.service libvirtd.socket libvirtd-ro.socket libvirtd-admin.socket systemd-timesyncd.service sshd.service; do systemctl disable "$u" >/dev/null 2>&1 || true; done
@@ -119,6 +119,6 @@ done
 log permission hardener
 /usr/bin/hardarch-permission-hardener
 
-log groups
+log groups (hmon-view: Grafana socket, hmon-read: monitoring log ACLs; sysusers creates them at boot)
 getent group wheel >/dev/null || groupadd -r wheel
 echo "customize done"

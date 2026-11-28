@@ -9,6 +9,26 @@ s failed-units; systemctl --failed --no-legend
 s desktop; loginctl list-sessions --no-legend; ps -eo user,label,comm | grep -E 'Xorg|lightdm|xfwm4|xfce4-panel|xfdesktop|Thunar|xfce4-session|nm-applet|hardarch-notify' | grep -v grep
 s services; for u in NetworkManager nftables chronyd dnscrypt-proxy sing-box auditd tetragon hardarch-alertd lkrg hardarch-late-lockdown lightdm virtqemud.socket virtnetworkd.socket systemd-oomd; do printf '%-26s %s\n' "$u" "$(systemctl is-active $u)"; done
 s nftables; nft list tables; nft list set inet hardarch vpn_servers 2>&1 | head -5
+s monitoring
+for i in $(seq 36); do systemctl is-active -q hardarch-grafana && break; sleep 5; done
+for u in hardarch-loki hardarch-prometheus hardarch-alloy hardarch-grafana hardarch-node-exporter hardarch-suricata hardarch-bpf-inventory.timer; do printf '%-30s %s\n' "$u" "$(systemctl is-active $u)"; done
+echo "-- listening sockets of the stack (every address must be 127.0.0.1 or a unix socket):"
+ss -Htlnp 2>/dev/null | grep -E ':(3000|3100|9090|9095|9100|12345)\b' ; ss -Hxlnp 2>/dev/null | grep grafana
+echo "-- NON-loopback listeners of monitoring processes (must be empty):"
+ss -Htulnp 2>/dev/null | grep -E 'loki|prometheus|alloy|grafana|node_exporter|suricata' | grep -vE '127\.0\.0\.1:'
+echo "-- grafana socket (expect srw-rw---- 973 975):"; stat -c '%A %u %g %n' /run/hardarch-mon/grafana.sock 2>&1; stat -c '%A %u %g %n' /var/lib/hardarch-mon/grafana-admin-password 2>&1
+echo "-- loki ready:"; curl -s --max-time 5 http://127.0.0.1:3100/ready 2>&1
+echo "-- grafana health via the socket:"; curl -s --max-time 5 --unix-socket /run/hardarch-mon/grafana.sock http://localhost/api/health 2>&1
+echo "-- prometheus targets (expect all up):"; curl -s --max-time 5 http://127.0.0.1:9090/api/v1/targets 2>&1 | python3 -I -c 'import sys,json
+try:
+  for t in json.load(sys.stdin)["data"]["activeTargets"]: print(t["labels"]["job"], t["health"], t.get("lastError",""))
+except Exception as e: print("ERR", e)'
+echo "-- loki labels (sources shipped by alloy):"; curl -s --max-time 5 'http://127.0.0.1:3100/loki/api/v1/label/source/values' 2>&1
+echo "-- suricata eve.json:"; ls -la /var/log/suricata 2>&1 | head -5
+echo "-- nft hardarch_mon:"; nft list table inet hardarch_mon 2>&1 | head -12
+echo "-- uid 970-979 may not leave lo (expect the curl to fail, counter rises):"; setpriv --reuid=970 --regid=970 --clear-groups curl -s --max-time 3 -o /dev/null http://10.0.2.2/ ; echo "exit=$?"; nft list chain inet hardarch_mon output 2>&1 | grep -E 'counter'
+echo "-- unprivileged user must NOT reach the stack's loopback ports (expect FAIL/000 for each):"; for p in 3100 9090 9095 9100 12345; do printf '%s: ' $p; su -s /bin/sh tester -c "curl -s -m 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:$p/ready" 2>&1; echo " rc=$?"; done
+echo "-- bpf inventory:"; tail -n 2 /var/log/hardarch/bpf-inventory.jsonl 2>&1 | cut -c1-200
 s audit; auditctl -s 2>&1 | grep -E 'enabled|backlog'; auditctl -l 2>&1 | wc -l
 s tetragon; tetra --server-address unix:///run/tetragon/tetragon.sock tracingpolicy list 2>&1 | head -20; journalctl -b -u tetragon --no-pager -o cat 2>/dev/null | grep -iE 'error|fail|warn' | head -20
 s alerts; tail -n 20 /var/log/hardarch/alerts.jsonl 2>&1

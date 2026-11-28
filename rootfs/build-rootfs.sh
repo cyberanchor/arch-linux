@@ -35,6 +35,8 @@ cleanup; trap - EXIT
 # record the build path as the store's static dir)
 install -d -m 0755 $ROOT/usr/share/hardarch/images
 cp /build/work/images/*.tar $ROOT/usr/share/hardarch/images/
+# monitoring stack (Grafana, Loki, Alloy, Prometheus, node-exporter, Suricata): containers/monitoring/build.sh
+cp /build/work/images-mon/*.tar $ROOT/usr/share/hardarch/images/
 printf 'nameserver 127.0.0.1\noptions edns0 trust-ad\n' > $ROOT/etc/resolv.conf
 cleanup; trap - EXIT
 rm -rf $ROOT/var/cache/pacman/pkg/* $ROOT/var/log/pacman.log $ROOT/etc/machine-id $ROOT/var/lib/systemd/random-seed

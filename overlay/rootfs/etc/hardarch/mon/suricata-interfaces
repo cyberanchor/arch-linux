@@ -1,0 +1,6 @@
+# Interfaces Suricata listens on, one per line. "@uplink" = the physical default-route
+# interface(s) (USB tethering etc., any name; tun*, virbr*, podman* excluded).
+# Interfaces that do not exist yet are skipped (tun0 appears after sing-box starts).
+# Apply with: systemctl restart hardarch-suricata
+tun0
+@uplink

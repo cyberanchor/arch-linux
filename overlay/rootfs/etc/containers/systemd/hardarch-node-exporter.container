@@ -1,0 +1,30 @@
+# node-exporter: host metrics for Prometheus on 127.0.0.1:9100. Sees the host through
+# a read-only bind of / (rslave) and the host PID/network namespaces' counters.
+[Unit]
+Description=hardarch monitoring: node-exporter (container)
+Requires=nftables.service hardarch-images.service
+After=nftables.service hardarch-images.service
+
+[Container]
+Image=localhost/hardarch-node-exporter:1.13.1
+ContainerName=hardarch-node-exporter
+Pull=never
+Network=host
+UserNS=host
+User=976
+Group=976
+DropCapability=all
+NoNewPrivileges=true
+ReadOnly=true
+Volume=/:/host:ro,rslave
+Exec=--path.rootfs=/host --web.listen-address=127.0.0.1:9100 --collector.disable-defaults --collector.cpu --collector.meminfo --collector.loadavg --collector.diskstats --collector.filesystem --collector.netdev --collector.pressure --collector.stat --collector.uname --collector.vmstat --collector.time --collector.conntrack --collector.filefd --collector.thermal_zone --collector.hwmon --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/containers/.+|var/lib/hardarch-mon/.+)($|/)
+PodmanArgs=--pids-limit=64 --memory=96m
+LogDriver=journald
+
+[Service]
+MemoryMax=128M
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

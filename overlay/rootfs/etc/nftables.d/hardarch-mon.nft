@@ -1,0 +1,15 @@
+# Monitoring containers talk only over loopback: uids 970-979 (hmon-*, see
+# sysusers.d/hardarch-mon.conf) may not send anything out of lo. Own table at a
+# priority before the main output chain; included from hardarch.nft, so a syntax
+# error makes the whole load fail closed (nft-load -> drop-all failsafe).
+table inet hardarch_mon {
+    chain output {
+        type filter hook output priority filter - 10; policy accept;
+        # the stack's loopback ports have no authentication: only root and the monitoring
+        # uids may connect (Grafana's unix socket is the only user-facing entry)
+        ip daddr 127.0.0.0/8 meta l4proto tcp th dport { 3100, 9090, 9095, 9100, 12345 } meta skuid != { 0, 970-979 } limit rate 6/minute burst 10 packets log prefix "MON-PORT DROP: " level warn
+        ip daddr 127.0.0.0/8 meta l4proto tcp th dport { 3100, 9090, 9095, 9100, 12345 } meta skuid != { 0, 970-979 } counter drop
+        meta skuid 970-979 oif != lo limit rate 6/minute burst 10 packets log prefix "MON-OUT DROP: " level warn
+        meta skuid 970-979 oif != lo counter drop
+    }
+}

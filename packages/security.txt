@@ -3,6 +3,7 @@ audit
 aide
 tetragon-bin
 bpftrace
+bpf
 strace
 lsof
 hardened-malloc

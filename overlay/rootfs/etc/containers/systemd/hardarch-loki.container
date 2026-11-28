@@ -1,0 +1,32 @@
+# Loki (log store) of the local monitoring stack. Host network + host uid 970 so that
+# the kill switch (hardarch-mon.nft) can pin it to loopback; listens on 127.0.0.1:3100.
+[Unit]
+Description=hardarch monitoring: Loki (container)
+Requires=nftables.service hardarch-images.service
+After=nftables.service hardarch-images.service
+
+[Container]
+Image=localhost/hardarch-loki:3.7.11
+ContainerName=hardarch-loki
+Pull=never
+Network=host
+UserNS=host
+User=970
+Group=970
+DropCapability=all
+NoNewPrivileges=true
+ReadOnly=true
+Volume=/etc/hardarch/mon/loki.yaml:/etc/loki/loki.yaml:ro
+Volume=/var/lib/hardarch-mon/loki:/loki:rw
+Exec=-config.file=/etc/loki/loki.yaml
+PodmanArgs=--pids-limit=256 --memory=768m
+LogDriver=journald
+
+[Service]
+ExecStartPre=+/usr/bin/install -d -m 0750 -o 970 -g 970 /var/lib/hardarch-mon/loki
+MemoryMax=900M
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,79 @@
+// hardarch log collector. Read-only access to the host logs, sends only to Loki on
+// 127.0.0.1 (nftables hardarch-mon.nft keeps uids 970-979 on loopback).
+// Host metrics come from node-exporter (scraped by Prometheus), not from here.
+logging { level = "warn" }
+
+loki.write "local" {
+  endpoint { url = "http://127.0.0.1:3100/loki/api/v1/push" }
+}
+
+// ---- journal (includes the kernel audit transport, LKRG, SELinux AVC, kill-switch drops)
+loki.relabel "journal" {
+  forward_to = []
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+  rule {
+    source_labels = ["__journal_syslog_identifier"]
+    target_label  = "ident"
+  }
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+  rule {
+    source_labels = ["__journal__transport"]
+    target_label  = "transport"
+  }
+}
+loki.source.journal "journal" {
+  path          = "/var/log/journal"
+  max_age       = "12h"
+  relabel_rules = loki.relabel.journal.rules
+  labels        = { source = "journal" }
+  forward_to    = [loki.write.local.receiver]
+}
+
+// ---- log files (JSON lines except audit.log and sudo.log)
+local.file_match "files" {
+  path_targets = [
+    { __path__ = "/var/log/audit/audit.log",              source = "audit" },
+    { __path__ = "/var/log/tetragon/tetragon.log",        source = "tetragon" },
+    { __path__ = "/var/log/hardarch/alerts.jsonl",        source = "alerts" },
+    { __path__ = "/var/log/hardarch/bpf-inventory.jsonl", source = "bpf" },
+    { __path__ = "/var/log/suricata/eve.json",            source = "suricata" },
+    { __path__ = "/var/log/sudo.log",                     source = "sudo" },
+  ]
+}
+loki.source.file "files" {
+  targets    = local.file_match.files.targets
+  forward_to = [loki.process.labels.receiver]
+}
+
+// Only low-cardinality fields become labels; everything else is parsed at query time
+// (| json in LogQL).
+loki.process "labels" {
+  forward_to = [loki.write.local.receiver]
+  stage.match {
+    selector = "{source=\"tetragon\"}"
+    stage.regex { expression = "^\\{\"(?P<kind>process_exec|process_exit|process_kprobe|process_tracepoint|process_loader|process_uprobe|process_lsm)\"" }
+    stage.regex { expression = "\"policy_name\":\"(?P<policy>[A-Za-z0-9_.-]{1,64})\"" }
+    stage.labels { values = { kind = "", policy = "" } }
+  }
+  stage.match {
+    selector = "{source=\"suricata\"}"
+    stage.json { expressions = { event_type = "event_type" } }
+    stage.labels { values = { event_type = "" } }
+  }
+  stage.match {
+    selector = "{source=\"alerts\"}"
+    stage.json { expressions = { severity = "severity", alert_source = "source" } }
+    stage.labels { values = { severity = "", alert_source = "" } }
+  }
+  stage.match {
+    selector = "{source=\"bpf\"}"
+    stage.json { expressions = { kind = "kind" } }
+    stage.labels { values = { kind = "" } }
+  }
+}

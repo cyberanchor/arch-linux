@@ -1,0 +1,49 @@
+#!/usr/bin/python3 -I
+"""hardarch-bpf-inventory: list the loaded BPF programs and maps (bpftool) and append
+them as JSON lines to /var/log/hardarch/bpf-inventory.jsonl for Loki/Grafana.
+One "summary" line per run plus one line per program/map. Run by the timer."""
+import json, os, subprocess, sys, time
+
+OUT = "/var/log/hardarch/bpf-inventory.jsonl"
+MAX = 20 * 1024 * 1024
+
+def bpftool(*a):
+    r = subprocess.run(["/usr/bin/bpftool", "-j", *a], capture_output=True, text=True, timeout=60)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip()[:200])
+    return json.loads(r.stdout or "[]")
+
+def main():
+    now = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    try:
+        progs, maps = bpftool("prog", "show"), bpftool("map", "show")
+    except Exception as e:                       # bpftool missing or failed: one line, exit 1
+        rec = {"time": now, "kind": "error", "message": str(e)}
+        progs = maps = []
+    else:
+        rec = None
+    lines = []
+    if rec:
+        lines.append(rec)
+    else:
+        lines.append({"time": now, "kind": "summary", "progs": len(progs), "maps": len(maps)})
+        for p in progs:
+            lines.append({"time": now, "kind": "prog", "id": p.get("id"), "type": p.get("type"),
+                          "name": p.get("name", ""), "tag": p.get("tag", ""), "loaded_at": p.get("loaded_at"),
+                          "uid": p.get("uid"), "pids": [x.get("comm", "") + ":" + str(x.get("pid")) for x in p.get("pids", [])]})
+        for m in maps:
+            lines.append({"time": now, "kind": "map", "id": m.get("id"), "type": m.get("type"),
+                          "name": m.get("name", ""), "bytes_memlock": m.get("bytes_memlock"),
+                          "pids": [x.get("comm", "") + ":" + str(x.get("pid")) for x in m.get("pids", [])]})
+    try:
+        if os.path.getsize(OUT) > MAX:
+            os.replace(OUT, OUT + ".1")
+    except FileNotFoundError:
+        pass
+    fd = os.open(OUT, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o640)
+    with os.fdopen(fd, "a") as f:
+        for l in lines:
+            f.write(json.dumps(l, ensure_ascii=False) + "\n")
+    return 1 if rec else 0
+
+sys.exit(main())

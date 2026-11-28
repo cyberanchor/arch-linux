@@ -1,0 +1,45 @@
+# Alloy: ships journal + audit/Tetragon/alert/BPF/Suricata/sudo logs to Loki (127.0.0.1).
+# Read-only bind mounts of exactly those logs; access via the supplementary groups
+# 190 (systemd-journal) and 977 (hmon-read, ACLs from tmpfiles.d/hardarch-mon.conf).
+[Unit]
+Description=hardarch monitoring: Alloy log collector (container)
+Requires=nftables.service hardarch-images.service
+After=nftables.service hardarch-images.service hardarch-loki.service
+Wants=hardarch-loki.service
+
+[Container]
+Image=localhost/hardarch-alloy:1.22.0
+ContainerName=hardarch-alloy
+Pull=never
+Network=host
+UserNS=host
+User=972
+Group=972
+GroupAdd=190
+GroupAdd=977
+DropCapability=all
+NoNewPrivileges=true
+ReadOnly=true
+Volume=/etc/hardarch/mon/config.alloy:/etc/alloy/config.alloy:ro
+Volume=/var/lib/hardarch-mon/alloy:/var/lib/alloy:rw
+Volume=/var/log/journal:/var/log/journal:ro
+Volume=/run/log/journal:/run/log/journal:ro
+Volume=/etc/machine-id:/etc/machine-id:ro
+Volume=/var/log/audit:/var/log/audit:ro
+Volume=/var/log/tetragon:/var/log/tetragon:ro
+Volume=/var/log/hardarch:/var/log/hardarch:ro
+Volume=/var/log/suricata:/var/log/suricata:ro
+Volume=/var/log/sudo.log:/var/log/sudo.log:ro
+Exec=run --server.http.listen-addr=127.0.0.1:12345 --storage.path=/var/lib/alloy/data --disable-reporting --stability.level=generally-available /etc/alloy/config.alloy
+PodmanArgs=--pids-limit=256 --memory=384m
+LogDriver=journald
+
+[Service]
+ExecStartPre=+/usr/bin/install -d -m 0750 -o 972 -g 972 /var/lib/hardarch-mon/alloy
+ExecStartPre=+/usr/bin/mkdir -p /run/log/journal
+MemoryMax=450M
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

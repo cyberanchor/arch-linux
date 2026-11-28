@@ -1,0 +1,97 @@
+#!/usr/bin/python3 -I
+"""hardarch-dashboard [--print-password] [--no-browser] [--port N]
+
+Opens the local Grafana (it listens ONLY on the unix socket /run/hardarch-mon/grafana.sock,
+group hmon-view). For the browser this command runs a small TCP<->unix proxy as YOU on
+127.0.0.1:<port>; it accepts only connections whose peer is a socket of your own uid
+(checked in /proc/net/tcp) and stops with Ctrl+C or when you close the terminal.
+Login: admin / the password in /var/lib/hardarch-mon/grafana-admin-password
+(--print-password prints it)."""
+import asyncio, os, socket, subprocess, sys, shutil
+
+SOCK = "/run/hardarch-mon/grafana.sock"
+PWFILE = "/var/lib/hardarch-mon/grafana-admin-password"
+
+def die(msg, code=1):
+    print("hardarch-dashboard: " + msg, file=sys.stderr); sys.exit(code)
+
+def peer_uid(laddr, lport, raddr, rport):
+    """uid of the socket owner at (raddr:rport -> laddr:lport) on the loopback."""
+    want = "%08X:%04X %08X:%04X" % (0x0100007F, rport, 0x0100007F, lport)
+    try:
+        with open("/proc/net/tcp") as f:
+            next(f)
+            for line in f:
+                p = line.split()
+                if p[1] + " " + p[2] == want:
+                    return int(p[7])
+    except OSError:
+        pass
+    return -1
+
+async def pipe(r, w):
+    try:
+        while True:
+            d = await r.read(65536)
+            if not d: break
+            w.write(d); await w.drain()
+    except (ConnectionError, OSError):
+        pass
+    finally:
+        try: w.close()
+        except Exception: pass
+
+def main():
+    args = sys.argv[1:]
+    if "-h" in args or "--help" in args:
+        print(__doc__); return
+    if "--print-password" in args:
+        try: print(open(PWFILE).read().strip())
+        except OSError as e: die("cannot read %s (%s): are you in group hmon-view? log in again after usermod -aG hmon-view $USER" % (PWFILE, e.strerror))
+        return
+    port = 3000
+    if "--port" in args:
+        port = int(args[args.index("--port") + 1])
+    if not os.path.exists(SOCK):
+        die("%s not found: systemctl status hardarch-grafana" % SOCK)
+    if not os.access(SOCK, os.R_OK | os.W_OK):
+        die("no access to %s: add yourself to the group hmon-view (usermod -aG hmon-view $USER) and log in again" % SOCK)
+    uid = os.getuid()
+
+    async def handle(r, w):
+        sock = w.get_extra_info("socket"); peer = w.get_extra_info("peername")
+        if peer is None or peer_uid(0, sock.getsockname()[1], peer[0], peer[1]) != uid:
+            w.close(); return
+        try:
+            ur, uw = await asyncio.open_unix_connection(SOCK)
+        except OSError:
+            w.close(); return
+        await asyncio.gather(pipe(r, uw), pipe(ur, w))
+
+    async def run():
+        p = port
+        for _ in range(20):
+            try:
+                srv = await asyncio.start_server(handle, "127.0.0.1", p); break
+            except OSError:
+                p = 0 if p == port else p + 1   # port busy: let the kernel pick one
+        else:
+            die("cannot bind a loopback port")
+        p = srv.sockets[0].getsockname()[1]
+        url = "http://127.0.0.1:%d/d/hardarch-alerts" % p
+        print("Grafana: %s   (login: admin, password: hardarch-dashboard --print-password)\nCtrl+C stops the proxy." % url)
+        if "--no-browser" not in args:
+            b = os.environ.get("BROWSER") or next((x for x in ("xdg-open", "librewolf", "firefox", "chromium") if shutil.which(x)), None)
+            if b:
+                subprocess.Popen([b, url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            else:
+                print("No host browser found; open the URL above in a browser that can reach 127.0.0.1.\n"
+                      "(The isolated LibreWolf container of hardarch-browser cannot: it has its own network.)")
+        async with srv:
+            await srv.serve_forever()
+    try:
+        asyncio.run(run())
+    except KeyboardInterrupt:
+        pass
+
+main()

@@ -1,0 +1,17 @@
+[Unit]
+Description=hardarch: BPF program/map inventory (bpftool) for the monitoring stack
+After=tetragon.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/hardarch-bpf-inventory
+ProtectSystem=strict
+ReadWritePaths=/var/log/hardarch
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+CapabilityBoundingSet=CAP_BPF CAP_SYS_ADMIN CAP_PERFMON
+MemoryMax=128M

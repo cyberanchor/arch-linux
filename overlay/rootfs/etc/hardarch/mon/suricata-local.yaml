@@ -1,0 +1,45 @@
+default-log-dir: /var/log/suricata
+default-rule-path: /usr/share/hardarch-rules
+classification-file: /usr/share/hardarch-rules/classification.config
+reference-config-file: /usr/share/hardarch-suricata/reference.config
+threshold-file: /usr/share/hardarch-suricata/threshold.config
+rule-files:
+  - suricata.rules
+max-pending-packets: 512
+# Aho-Corasick (ks) instead of Hyperscan: no minutes-long rule compilation at start, much less RAM than plain ac
+mpm-algo: ac-ks
+spm-algo: bm
+stats:
+  enabled: no
+detect:
+  profile: low
+flow:
+  memcap: 64mb
+stream:
+  memcap: 128mb
+  reassembly:
+    memcap: 128mb
+host:
+  memcap: 16mb
+defrag:
+  memcap: 32mb
+outputs:
+  - fast:
+      enabled: no
+  - stats:
+      enabled: no
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      filemode: 640
+      types:
+        - alert:
+            tagged-packets: no
+        - dns
+        - tls:
+            extended: no
+        - anomaly:
+            enabled: yes
+unix-command:
+  enabled: no
