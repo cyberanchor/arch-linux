@@ -7,7 +7,7 @@ pkgrel=1
 pkgdesc='hardarch: hardened system configuration'
 arch=(any)
 license=(MIT)
-depends=(systemd zram-generator)
+depends=(systemd zram-generator passwdqc sudo networkmanager)
 _root=/build/overlay/rootfs
 backup=(etc/sysctl.d/90-hardarch.conf etc/modprobe.d/90-hardarch.conf etc/systemd/zram-generator.conf)
 
@@ -17,7 +17,8 @@ package() {
   while IFS= read -r -d '' f; do
     f=${f#./}
     case "$f" in
-      usr/lib/hardarch/late-lockdown|usr/local/bin/*) install -Dm755 "$f" "$pkgdir/$f" ;;
+      usr/lib/hardarch/late-lockdown|usr/local/bin/*|usr/bin/*) install -Dm755 "$f" "$pkgdir/$f" ;;
+      etc/sudoers.d/*) install -Dm440 "$f" "$pkgdir/$f" ;;
       *) install -Dm644 "$f" "$pkgdir/$f" ;;
     esac
   done < <(find . -type f -print0)

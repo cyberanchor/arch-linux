@@ -1,0 +1,13 @@
+# hardarch sudo policy (mode 0440)
+Defaults use_pty
+Defaults logfile=/var/log/sudo.log
+Defaults log_year, log_host
+Defaults env_reset
+Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/bin"
+Defaults editor=/usr/bin/nano, !env_editor
+Defaults passwd_timeout=1
+Defaults timestamp_timeout=5
+Defaults !visiblepw
+Defaults badpass_message="wrong password"
+# admins are in wheel; with SELinux enforcing sudo enters sysadm_r (set by the SELinux stage)
+%wheel ALL=(ALL:ALL) ALL
