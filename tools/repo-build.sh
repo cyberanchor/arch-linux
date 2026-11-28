@@ -1,7 +1,8 @@
 #!/bin/bash
 # Assemble and sign the hardarch pacman repository (OUR packages only).
 #
-#   tools/repo-build.sh [--test-fill] [--inventory-only] [--no-sign]
+#   tools/repo-build.sh [--test-fill] [--inventory-only] [--no-sign] [--kernel gcc|clang]
+#   --kernel: kernel+LKRG packages from /srv/hardarch/pkgs/<variant>/ (default gcc = the tested release path)
 #
 # Output: /srv/hardarch/repo/hardarch/x86_64/            (release: world rebuilds + own pkgbuilds + arch=any of the snapshot)
 #         /srv/hardarch/repo/hardarch-testfill/x86_64/   (--test-fill: additionally unmodified snapshot binaries for everything
@@ -15,11 +16,13 @@ set -euo pipefail
 TOP=$(cd "$(dirname "$0")/.." && pwd)
 WORK=${HARDARCH_WORK:-/srv/hardarch}
 KEYDIR=${HARDARCH_KEYDIR:-/opt/arch-linux/private/repo-key}
-TESTFILL=0; INVONLY=0; SIGN=1
-for a in "$@"; do case $a in
+TESTFILL=0; INVONLY=0; SIGN=1; KVAR=gcc
+while [ $# -gt 0 ]; do a=$1; shift; case $a in
+  --kernel) KVAR=${1:?--kernel needs gcc|clang}; shift ;;
   --test-fill) TESTFILL=1 ;; --inventory-only) INVONLY=1 ;; --no-sign) SIGN=0 ;;
-  -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+  -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
   *) echo "unknown option $a" >&2; exit 2 ;; esac; done
+case $KVAR in gcc|clang) ;; *) echo "--kernel must be gcc or clang" >&2; exit 2 ;; esac
 OUT=$WORK/repo/hardarch; [ $TESTFILL = 1 ] && OUT=$WORK/repo/hardarch-testfill
 if [ $TESTFILL = 1 ]; then
   { echo; echo '################################################################################'
@@ -39,7 +42,7 @@ if [ $INVONLY = 0 ] || [ $SIGN = 1 ]; then
   mkdir -p "$TOP/keys"; gpg --export --armor "$FPR" > "$TOP/keys/hardarch-repo.asc"
   echo "repo key fingerprint: $FPR"
 fi
-args=(--out "$OUT"); [ $TESTFILL = 1 ] && args+=(--test-fill); [ $INVONLY = 1 ] && args+=(--inventory-only)
+args=(--out "$OUT" --kernel "$KVAR"); [ $TESTFILL = 1 ] && args+=(--test-fill); [ $INVONLY = 1 ] && args+=(--inventory-only)
 nice -n 10 python3 -I "$TOP/tools/repo-assemble.py" "${args[@]}"
 [ $INVONLY = 1 ] && exit 0
 cp "$TOP/keys/hardarch-repo.asc" "$OUT/hardarch-repo.asc"
@@ -57,7 +60,9 @@ nice -n 10 podman run --rm --network none -v "$OUT":/repo -v "$GNUPGHOME":/keysr
   cd /repo/x86_64
   [ "$(cat .signed-by 2>/dev/null)" = "$FPR" ] || rm -f -- *.sig
   n=0; for f in *.pkg.tar.zst; do
-    [ -s "$f.sig" ] && continue
+    # keep an existing signature only if it still verifies: a rebuilt package keeps its file name (same pkgrel),
+    # and a stale .sig next to it makes pacman reject it ("signature is invalid")
+    if [ -s "$f.sig" ]; then gpg --batch --no-tty --verify "$f.sig" "$f" >/dev/null 2>&1 && continue; rm -f "$f.sig"; fi
     gpg --batch --yes --no-tty --pinentry-mode loopback --passphrase "" -u "$FPR" --detach-sign --no-armor -o "$f.sig" "$f"; n=$((n+1))
   done
   echo "$FPR" > .signed-by; echo "signed $n new package(s)"

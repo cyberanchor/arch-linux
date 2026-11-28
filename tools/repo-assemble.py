@@ -4,6 +4,10 @@
 Collects the packages of OUR repository in a staging directory <out>/x86_64 (hard links):
   (a) world rebuilds   /srv/hardarch/world/out/<pkgbase>/*.pkg.tar.zst  (status ok|fallback), newest per pkgname
   (b) our own pkgbuilds /srv/hardarch/pkgbuilds/*/ and /srv/hardarch/src/selinux/*/  (wins over (a))
+      EXCEPT the kernel packages (linux-hardened-custom, -headers, lkrg-linux-hardened-custom): those come from
+      /srv/hardarch/pkgs/<variant>/ with --kernel gcc (default, the tested release path) or --kernel clang
+      (experimental kCFI/RANDSTRUCT/ThinLTO kernel); the two builds share the package name, so the pkgbuilds
+      directory only ever holds whichever was built last and must not be used.
   (c) arch=any packages of the frozen snapshot (until they are rebuilt too)
   (d) only with --test-fill: snapshot x86_64 binaries for everything the images need and (a)-(b) lack
 Then it resolves the dependency closure of the system image and of the live ISO with pacman (scratch db,
@@ -19,6 +23,9 @@ CONT = os.environ.get("HARDARCH_BUILDER", "hardarch-builder")
 TOP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # packages the SELinux variant of the rootfs must not request by name (see rootfs/build-rootfs.sh)
 SEL_REPLACED = "pam pambase coreutils findutils iproute2 logrotate openssh psmisc shadow sudo util-linux systemd dbus dbus-broker".split()
+
+KERNEL_PKGS = ("linux-hardened-custom", "linux-hardened-custom-headers", "lkrg-linux-hardened-custom")
+KERNEL_VARIANT = "gcc"
 
 FN = re.compile(r"^(?P<name>.+)-(?P<ver>[^-]+)-(?P<rel>[^-]+)-(?P<arch>x86_64|any)\.pkg\.tar\.(zst|xz)$")
 
@@ -172,9 +179,22 @@ def collect_own():
                 if f.endswith(".sig"):
                     continue
                 r = parse_fn(f)
-                if not r or r[0].endswith("-debug"):
+                if not r or r[0].endswith("-debug") or r[0] in KERNEL_PKGS:
                     continue
                 out.append(Pkg(r[0], r[1], r[2], f, "own", f"{tag}/{os.path.basename(d.rstrip('/'))}"))
+    # kernel + LKRG of the chosen variant (a pair is only valid together: module vermagic and signing key)
+    kd = f"{WORK}/pkgs/{KERNEL_VARIANT}"
+    found = set()
+    for f in glob.glob(kd + "/*.pkg.tar.*"):
+        if f.endswith(".sig"):
+            continue
+        r = parse_fn(f)
+        if r and r[0] in KERNEL_PKGS:
+            out.append(Pkg(r[0], r[1], r[2], f, "own", f"pkgs/{KERNEL_VARIANT}"))
+            found.add(r[0])
+    for n in ("linux-hardened-custom", "lkrg-linux-hardened-custom"):
+        if n not in found:
+            sys.exit(f"repo-assemble: {n} missing in {kd} (kernel variant {KERNEL_VARIANT})")
     return out
 
 
@@ -218,7 +238,12 @@ def main():
     ap.add_argument("--out", required=True, help="repo base dir, e.g. /srv/hardarch/repo/hardarch")
     ap.add_argument("--test-fill", action="store_true")
     ap.add_argument("--inventory-only", action="store_true")
+    ap.add_argument("--kernel", choices=("gcc", "clang"), default="gcc",
+                    help="kernel variant whose kernel+LKRG packages go into the repo (from /srv/hardarch/pkgs/<variant>/)")
     a = ap.parse_args()
+    global KERNEL_VARIANT
+    KERNEL_VARIANT = a.kernel
+    print(f"kernel variant: {a.kernel} ({WORK}/pkgs/{a.kernel})", file=sys.stderr)
     os.makedirs(REPO, exist_ok=True)
 
     snap = read_snapshot()

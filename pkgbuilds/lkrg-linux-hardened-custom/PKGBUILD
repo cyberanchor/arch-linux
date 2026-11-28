@@ -3,7 +3,7 @@
 pkgname=lkrg-linux-hardened-custom
 _commit=0ec24e87897d84c6141ddc100fa63f96179b8104
 pkgver=1.0.1.r0ec24e8
-pkgrel=2
+pkgrel=3
 pkgdesc='Linux Kernel Runtime Guard for linux-hardened-custom (signed module)'
 arch=(x86_64)
 url='https://lkrg.org'
@@ -11,7 +11,8 @@ license=(GPL-2.0-only)
 makedepends=(git)
 options=(!debug !strip)
 backup=(etc/sysctl.d/01-lkrg.conf)
-_ksrc=/build/pkgbuilds/linux-hardened-custom/src/linux-7.3.6
+# the kernel tree of the variant to build against (the gcc and clang trees cannot coexist in one pkgbuilds dir)
+_ksrc=${HARDARCH_KSRC:-/build/pkgbuilds/linux-hardened-custom/src/linux-7.3.6}
 source=("lkrg::git+file:///build/src/lkrg#commit=${_commit}"
         lkrg.service
         01-lkrg.conf)
@@ -29,6 +30,19 @@ prepare() {
     # and a panic at load. Keep the flag (LKRG still watches ftrace itself).
     sed -i '/^\t\t-fpatchable-function-entry% \\$/d' Makefile
     if grep -q 'fpatchable-function-entry%' Makefile; then echo 'LKRG Makefile changed: patch did not apply' >&2; return 1; fi
+    # ThinLTO (CONFIG_LTO_CLANG) inlines the two-line wrapper arch_jump_label_transform_apply() into
+    # __jump_label_update(): nothing ever calls the standalone function, so LKRG's kretprobe on it never fires, the
+    # batched jump-label (static key) patching of _stext goes unnoticed and the next static_branch_enable() (netfilter
+    # hooks: nf_nat/nf_conntrack load) ends in "_stext hash changed" + panic. Attach the same handlers to
+    # smp_text_poke_batch_finish(), which the wrapper calls and which stays out of line (verified with objdump of
+    # vmlinux and a QEMU boot, docs/CLANG-LKRG.md).
+    if grep -q '^CONFIG_LTO_CLANG=y' "${_ksrc}/.config"; then
+      sed -i 's/\.kp\.symbol_name = "arch_jump_label_transform_apply"/.kp.symbol_name = "smp_text_poke_batch_finish"/' \
+        src/modules/database/JUMP_LABEL/p_arch_jump_label_transform_apply/p_arch_jump_label_transform_apply.c
+      grep -q 'symbol_name = "smp_text_poke_batch_finish"' \
+        src/modules/database/JUMP_LABEL/p_arch_jump_label_transform_apply/p_arch_jump_label_transform_apply.c \
+        || { echo 'LKRG jump-label hook retarget did not apply' >&2; return 1; }
+    fi
     # 7.x renamed CONFIG_CFI_CLANG to CONFIG_CFI (CFI_CLANG is only transitional)
     sed -i 's/defined(CONFIG_CFI_CLANG)/(defined(CONFIG_CFI_CLANG) || defined(CONFIG_CFI))/g' src/p_lkrg_main.h
   fi

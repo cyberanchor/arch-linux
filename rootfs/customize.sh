@@ -119,6 +119,6 @@ done
 log permission hardener
 /usr/bin/hardarch-permission-hardener
 
-log groups (hmon-view: Grafana socket, hmon-read: monitoring log ACLs; sysusers creates them at boot)
+log "groups (hmon-view: Grafana socket, hmon-read: monitoring log ACLs; sysusers creates them at boot)"
 getent group wheel >/dev/null || groupadd -r wheel
 echo "customize done"
