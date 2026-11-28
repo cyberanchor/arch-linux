@@ -110,6 +110,7 @@ pkgbuilds/
   lkrg-linux-hardened-custom/ LKRG, модуль подписан ключом сборки ядра; политика 01-lkrg.conf
   hardarch-config/            пакет с настройками системы из overlay/rootfs
 overlay/rootfs/               файлы, которые попадают в систему (sysctl, modprobe, cmdline, юниты)
+containers/monitoring/        образы мониторинга (build.sh, Suricata Containerfile)
 selinux/build_hardarch.sh     сборка пакетов archlinuxhardened/selinux (без GUI, sandbox, cron)
 conf/makepkg-hardening.conf   дополнительные флаги для наших пакетов
 test/                         тестовый образ и загрузка в QEMU с самопроверкой
@@ -120,6 +121,21 @@ reports/                      отчёты тестов (хранятся в git
 Репозиторий лежит в `/opt/arch-linux`, рабочая область сборки — в `/srv/hardarch` (она смонтирована в контейнеры как `/build`). `make sync` копирует файлы репозитория в рабочую область, цели сборки делают это сами.
 
 **Не хранится в git:** исходники (`src/`), собранные пакеты, образы, логи. Также не хранятся **ключ подписи модулей и seed randstruct**: они существуют только в дереве сборки на сервере.
+
+## Локальный мониторинг (Grafana + Loki + Alloy + Prometheus + node-exporter + Suricata)
+
+Весь стек работает **только локально**: ничего не слушает на внешних адресах, Grafana не имеет TCP-порта вообще (unix-сокет `/run/hardarch-mon/grafana.sock`, группа `hmon-view`). Каждый компонент — контейнер podman (quadlet `hardarch-*.container`) с `DropCapability=all`, `ReadOnly`, `NoNewPrivileges`, фиксированным uid 970–976 и лимитом памяти. Образы лежат в ISO как OCI-архивы и загружаются при первой загрузке (`hardarch-images.service`). nftables (`hardarch-mon.nft`) не выпускает uid 970–979 никуда, кроме `lo`.
+
+| Компонент | Что делает | Адрес |
+|---|---|---|
+| Loki | хранит логи 30 суток | 127.0.0.1:3100 |
+| Prometheus | метрики 30 суток | 127.0.0.1:9090 |
+| node-exporter | метрики хоста | 127.0.0.1:9100 |
+| Alloy | читает журнал, audit, Tetragon, alertd, BPF-инвентарь, Suricata, sudo и шлёт в Loki | 127.0.0.1:12345 |
+| Suricata | IDS (только оповещения) на tun0 и uplink-интерфейсе | `/var/log/suricata/eve.json` |
+| Grafana | панели «hardarch: alerts / Tetragon / BPF / auditd / Suricata / node» | unix-сокет |
+
+`hardarch-dashboard` открывает Grafana: запускает на 127.0.0.1 прокси «TCP → unix-сокет», доступный только процессам вашего uid, и браузер. Нужна группа `hmon-view` (установщик добавляет её пользователю). Подробности, настройка интерфейсов Suricata и перечень того, что ещё требует политики SELinux — в [docs/MONITORING.md](docs/MONITORING.md).
 
 ## Сборка
 
@@ -157,6 +173,7 @@ make status                # обзор состояния
 - [ ] libvirt с SELinux, минимальный набор драйверов
 - [ ] Rootfs: XFCE (минимум, Arc-Dark + Papirus-Dark), LightDM, NetworkManager, nftables, sing-box, dnscrypt-proxy, chrony NTS
 - [ ] Мониторинг: auditd, Tetragon, AIDE, алерты, `hardarch-status`
+- [ ] Локальный стек Grafana/Loki/Alloy/Prometheus/Suricata (образы собраны, quadlets и панели есть; нужна политика SELinux и тест в образе)
 - [ ] VM-профили (`hardarch-vm`), контейнер LibreWolf, `vmclip`
 - [ ] TUI-установщик (диск, шифр, пароль, пользователь, hostname, RU/EN, часовой пояс; Legacy/UEFI)
 - [ ] ISO (archiso), полный тест установки в QEMU

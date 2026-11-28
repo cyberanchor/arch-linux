@@ -180,6 +180,7 @@ head -c 512 /dev/urandom > $T/var/lib/systemd/random-seed; chmod 600 $T/var/lib/
 arch-chroot $T /bin/bash -e >&3 2>&1 <<C || die "chroot configuration failed"
 getent group proc >/dev/null || groupadd -r proc
 useradd -m -G wheel -s /bin/bash "$U"
+getent group hmon-view >/dev/null && usermod -aG hmon-view "$U" || true   # Grafana socket (hardarch-dashboard)
 semanage login -a -s staff_u -r s0-s0:c0.c1023 "$U"
 hwclock --systohc --utc || true
 sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
