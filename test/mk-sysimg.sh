@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build a bootable test disk from work/rootfs.sfs (inside hardarch-builder, root).
-# TEST ONLY: user "tester" (password "tester"), LightDM autologin, SELinux
+# TEST ONLY: user "tester" (password "Hq7-Rw2x!m"), LightDM autologin, SELinux
 # permissive, serial console, selftest unit. Nothing of this is in the real image.
 set -euo pipefail
 MODE=${1:-permissive}
@@ -21,7 +21,7 @@ F
 echo sysimg > $MNT/etc/hostname
 systemd-machine-id-setup --root=$MNT >/dev/null
 # test user + autologin
-arch-chroot $MNT bash -c 'getent group proc >/dev/null || groupadd -r proc; useradd -m -G wheel -s /bin/bash tester; echo tester:tester | chpasswd'
+arch-chroot $MNT bash -c 'getent group proc >/dev/null || groupadd -r proc; useradd -m -G wheel -s /bin/bash tester; echo 'tester:Hq7-Rw2x!m' | chpasswd'
 mkdir -p $MNT/etc/lightdm/lightdm.conf.d
 printf '[Seat:*]\nautologin-user=tester\nautologin-session=xfce\n' > $MNT/etc/lightdm/lightdm.conf.d/99-test-autologin.conf
 arch-chroot $MNT bash -c 'groupadd -r autologin 2>/dev/null; gpasswd -a tester autologin >/dev/null'
