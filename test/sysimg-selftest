@@ -1,0 +1,24 @@
+#!/bin/bash
+# Runs inside the test system after the desktop is up; prints a report on ttyS0.
+exec > /dev/ttyS0 2>&1
+s() { echo; echo "##### $*"; }
+echo "=====SELFTEST-BEGIN====="
+s kernel; uname -r; cat /sys/kernel/security/lockdown; cat /sys/kernel/security/lsm; echo; sysctl kernel.modules_disabled lkrg.profile_validate lkrg.profile_enforce 2>&1
+s selinux; getenforce; sestatus 2>&1 | head -12; id -Z 2>&1
+s failed-units; systemctl --failed --no-legend
+s desktop; loginctl list-sessions --no-legend; ps -eo user,label,comm | grep -E 'Xorg|lightdm|xfwm4|xfce4-panel|xfdesktop|Thunar|xfce4-session|nm-applet|hardarch-notify' | grep -v grep
+s services; for u in NetworkManager nftables chronyd dnscrypt-proxy sing-box auditd tetragon hardarch-alertd lkrg hardarch-late-lockdown lightdm virtqemud.socket virtnetworkd.socket systemd-oomd; do printf '%-26s %s\n' "$u" "$(systemctl is-active $u)"; done
+s nftables; nft list tables; nft list set inet hardarch vpn_servers 2>&1 | head -5
+s audit; auditctl -s 2>&1 | grep -E 'enabled|backlog'; auditctl -l 2>&1 | wc -l
+s tetragon; tetra --server-address unix:///run/tetragon/tetragon.sock tracingpolicy list 2>&1 | head -20; journalctl -b -u tetragon --no-pager -o cat 2>/dev/null | grep -iE 'error|fail|warn' | head -20
+s alerts; tail -n 20 /var/log/hardarch/alerts.jsonl 2>&1
+s hardarch-status; /usr/bin/hardarch-status 2>&1
+s avc-denials; ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE 'avc:  denied  \{[^}]*\} for .*(scontext|tcontext|tclass)=[^ ]*' | sed -E 's/pid=[0-9]+ //; s/ino=[0-9]+ //; s/dev="[^"]*" //' | sort | uniq -c | sort -rn | head -150
+s avc-raw-count; ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c 'avc:'
+s systemd-security; systemd-analyze security --no-pager 2>/dev/null | head -60
+s suid; find /usr -xdev -type f \( -perm -4000 -o -perm -2000 \) 2>/dev/null
+s toolchains; for b in gcc cc clang make cmake go rustc as ld; do command -v $b; done; echo "(none above = ok)"
+s listening; ss -Htulpn 2>&1
+s journal-errors; journalctl -b -p err --no-pager -o short-monotonic 2>&1 | tail -60
+echo "=====SELFTEST-END====="
+systemctl poweroff

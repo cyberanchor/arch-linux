@@ -15,7 +15,7 @@ KPKG    := pkgbuilds/linux-hardened-custom
 LPKG    := pkgbuilds/lkrg-linux-hardened-custom
 CPKG    := pkgbuilds/hardarch-config
 
-.PHONY: help sync containers sources kconfig kernel lkrg config-pkg selinux pkgs repo rootfs testimg test status
+.PHONY: help sync containers sources kconfig kernel lkrg config-pkg selinux pkgs repo rootfs testimg test sysimg systest status
 .DEFAULT_GOAL := help
 
 help: ## show targets
@@ -84,6 +84,15 @@ test: ## boot vm/test-$(VARIANT).img in QEMU/KVM, save the selftest report under
 	sed -n '/=====SELFTEST-BEGIN=====/,/=====SELFTEST-END=====/p' $(LOG)/qemu-$(VARIANT).log > reports/$(NOW)-$(VARIANT).txt
 	@cat reports/$(NOW)-$(VARIANT).txt
 	@echo "report: reports/$(NOW)-$(VARIANT).txt"
+
+sysimg: sync ## test disk from work/rootfs.sfs (MODE=permissive|enforcing), test user + autologin
+	$(BR) hardarch-builder /build/test/mk-sysimg.sh $(or $(MODE),permissive)
+
+systest: ## boot the test system to the desktop, save report + screenshot under reports/
+	$(WORK)/test/run-sysimg.sh
+	sed -n /=====SELFTEST-BEGIN=====/,/=====SELFTEST-END=====/p $(LOG)/sysimg-serial.log > reports/$(NOW)-sysimg-$(or $(MODE),permissive).txt
+	-cp $(LOG)/sysimg-screen.ppm reports/$(NOW)-sysimg-screen.ppm
+	@wc -l reports/$(NOW)-sysimg-$(or $(MODE),permissive).txt
 
 status: ## overview: git, containers, jobs, packages, reports
 	@tools/status.sh
