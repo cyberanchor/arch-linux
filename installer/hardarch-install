@@ -1,0 +1,216 @@
+#!/bin/bash
+# hardarch-install: TUI installer of the hardarch system (runs on the live ISO).
+#  - the system disk (NVMe) becomes raw LUKS2 with a DETACHED header: no partition
+#    table, no LUKS signature, it looks like random data
+#  - the boot USB stick holds GRUB, /boot (kernel, initramfs), the LUKS header and
+#    the AIDE baseline; without the stick and the passphrase nothing boots
+#  - the system is the prebuilt image /usr/share/hardarch/rootfs.sfs (offline)
+set -uo pipefail
+export LC_ALL=C.UTF-8
+SFS=/usr/share/hardarch/rootfs.sfs
+LOG=/tmp/hardarch-install.log
+T=/mnt/target
+DLG=(dialog --backtitle "hardarch installer" --stdout)
+exec 3>>"$LOG"
+log() { echo "[$(date +%T)] $*" >&3; }
+die() { "${DLG[@]}" --title "$(t err)" --msgbox "$1\n\n$(t seelog) $LOG" 12 70; log "FATAL: $1"; exit 1; }
+run() { log "+ $*"; "$@" >&3 2>&1 || die "$(t failed): $*"; }
+
+L=en
+t() {
+  case "$L:$1" in
+    ru:err) echo "Ошибка";;           en:err) echo "Error";;
+    ru:seelog) echo "Журнал:";;        en:seelog) echo "Log:";;
+    ru:failed) echo "команда завершилась с ошибкой";; en:failed) echo "command failed";;
+    ru:disk) echo "Диск для системы (будет ПОЛНОСТЬЮ стёрт)";; en:disk) echo "System disk (will be COMPLETELY erased)";;
+    ru:usb) echo "Загрузочная флешка (будет стёрта): GRUB, /boot, заголовок LUKS";; en:usb) echo "Boot USB stick (will be erased): GRUB, /boot, LUKS header";;
+    ru:boot) echo "Режим загрузки";; en:boot) echo "Boot mode";;
+    ru:cipher) echo "Шифрование диска";; en:cipher) echo "Disk encryption";;
+    ru:integ) echo "Аутентифицированное шифрование dm-integrity (hmac-sha256)?\n\nЗамечает подмену и порчу зашифрованных блоков. Запись примерно в 2 раза медленнее, перед установкой диск стирается целиком (долго).";; en:integ) echo "Authenticated encryption with dm-integrity (hmac-sha256)?\n\nDetects tampering with encrypted blocks. Writes are ~2x slower and the whole disk is wiped first (slow).";;
+    ru:fill) echo "Заполнить диск случайными данными перед шифрованием?\n\nТогда занятые и свободные блоки неотличимы, и диск без заголовка выглядит как шум. Занимает несколько минут на 100 GB.";; en:fill) echo "Fill the disk with random data before encryption?\n\nUsed and free blocks become indistinguishable and the header-less disk looks like noise. Takes a few minutes per 100 GB.";;
+    ru:luks) echo "Пароль шифрования диска (LUKS)";; en:luks) echo "Disk encryption passphrase (LUKS)";;
+    ru:again) echo "Ещё раз";; en:again) echo "Again";;
+    ru:nomatch) echo "Пароли не совпадают";; en:nomatch) echo "Passphrases do not match";;
+    ru:weak) echo "Слишком слабый пароль для шифрования диска:";; en:weak) echo "Passphrase too weak for disk encryption:";;
+    ru:user) echo "Имя пользователя (латиница, строчные)";; en:user) echo "User name (lowercase latin)";;
+    ru:upw) echo "Пароль пользователя (от 4 символов)";; en:upw) echo "User password (4+ characters)";;
+    ru:host) echo "Имя компьютера (hostname)";; en:host) echo "Hostname";;
+    ru:lang) echo "Язык системы";; en:lang) echo "System language";;
+    ru:tz) echo "Часовой пояс";; en:tz) echo "Time zone";;
+    ru:sum) echo "Проверьте перед установкой";; en:sum) echo "Review before installing";;
+    ru:type) echo "Все данные на этих дисках будут уничтожены. Введите YES для продолжения:";; en:type) echo "All data on these disks will be destroyed. Type YES to continue:";;
+    ru:done) echo "Установка завершена.";; en:done) echo "Installation finished.";;
+    ru:fss) echo "Ключ проверки запечатанного журнала (journalctl --verify --verify-key=...). Запишите его отдельно от ноутбука:";; en:fss) echo "Journal sealing verification key (journalctl --verify --verify-key=...). Write it down away from the laptop:";;
+  esac
+}
+
+[ "$(id -u)" = 0 ] || { echo "run as root"; exit 1; }
+[ -f "$SFS" ] || { echo "system image $SFS missing"; exit 1; }
+
+# ---------------- questions ----------------
+# Unattended mode for automated tests only: kernel parameter hardarch.answers=LABEL
+# points to a small filesystem with answers.env. A normal boot never has it.
+AUTO=0
+if lbl=$(grep -oE 'hardarch\.answers=[A-Za-z0-9_-]+' /proc/cmdline | cut -d= -f2); then
+  mkdir -p /run/hardarch-answers && mount -o ro "/dev/disk/by-label/$lbl" /run/hardarch-answers && . /run/hardarch-answers/answers.env && AUTO=1
+fi
+if [ $AUTO = 1 ]; then
+  L=${L:-en}; LUKSPW=$ANS_LUKS; UPW=$ANS_UPW
+else
+L=$("${DLG[@]}" --title "Language / Язык" --menu "" 10 40 2 ru "Русский" en "English") || exit 1
+
+disks() { lsblk -dnpo NAME,SIZE,TRAN,MODEL,TYPE | awk '$5=="disk"||$NF=="disk"' | grep -v "$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null | sed 's/[0-9]*$//')" ; }
+mapfile -t D < <(disks)
+[ ${#D[@]} -ge 2 ] || die "need two disks: the system disk and the boot USB stick"
+items=(); for l in "${D[@]}"; do n=$(awk '{print $1}' <<<"$l"); items+=("$n" "$(cut -d' ' -f2- <<<"$l")"); done
+SYS=$("${DLG[@]}" --title "$(t disk)" --menu "" 15 78 6 "${items[@]}") || exit 1
+items=(); for l in "${D[@]}"; do n=$(awk '{print $1}' <<<"$l"); [ "$n" = "$SYS" ] || items+=("$n" "$(cut -d' ' -f2- <<<"$l")"); done
+USB=$("${DLG[@]}" --title "$(t usb)" --menu "" 15 78 6 "${items[@]}") || exit 1
+
+BOOT=$("${DLG[@]}" --title "$(t boot)" --menu "" 11 60 3 legacy "Legacy BIOS (GRUB i386-pc)" uefi "UEFI (GRUB x86_64-efi)" both "Legacy + UEFI") || exit 1
+CIPHER=$("${DLG[@]}" --title "$(t cipher)" --menu "" 11 70 2 \
+  aes-xts-plain64 "AES-256-XTS (512-bit key, AES-NI, fast)" serpent-xts-plain64 "Serpent-256-XTS (512-bit key, slower)") || exit 1
+INTEG=no; "${DLG[@]}" --title "dm-integrity" --defaultno --yesno "$(t integ)" 12 70 && INTEG=yes
+FILL=no; [ $INTEG = no ] && { "${DLG[@]}" --title "$(t cipher)" --yesno "$(t fill)" 11 70 && FILL=yes; }
+
+while :; do
+  P1=$("${DLG[@]}" --insecure --passwordbox "$(t luks)" 9 70) || exit 1
+  P2=$("${DLG[@]}" --insecure --passwordbox "$(t luks) — $(t again)" 9 70) || exit 1
+  [ "$P1" = "$P2" ] || { "${DLG[@]}" --msgbox "$(t nomatch)" 6 40; continue; }
+  # disk passphrase can be attacked offline: strict policy (12+ mixed or a 3+ word passphrase)
+  if r=$(printf '%s\n' "$P1" | pwqcheck -1 min=disabled,disabled,16,12,12 passphrase=3 max=256 2>&1); then break; fi
+  "${DLG[@]}" --msgbox "$(t weak)\n\n$r" 10 70
+done
+LUKSPW=$P1; unset P1 P2
+
+while :; do U=$("${DLG[@]}" --inputbox "$(t user)" 8 60 "user") || exit 1; [[ "$U" =~ ^[a-z_][a-z0-9_-]{0,30}$ ]] && break; done
+while :; do
+  A1=$("${DLG[@]}" --insecure --passwordbox "$(t upw)" 9 60) || exit 1
+  A2=$("${DLG[@]}" --insecure --passwordbox "$(t upw) — $(t again)" 9 60) || exit 1
+  [ "$A1" = "$A2" ] && [ ${#A1} -ge 4 ] && break
+  "${DLG[@]}" --msgbox "$(t nomatch)" 6 40
+done
+UPW=$A1; unset A1 A2
+while :; do H=$("${DLG[@]}" --inputbox "$(t host)" 8 60 "hardarch") || exit 1; [[ "$H" =~ ^[a-z0-9][a-z0-9-]{0,62}$ ]] && break; done
+LANGSEL=$("${DLG[@]}" --title "$(t lang)" --menu "" 10 50 2 ru_RU.UTF-8 "Русский" en_US.UTF-8 "English") || exit 1
+regions=(); for r in $(cd /usr/share/zoneinfo && ls -d Africa America Antarctica Asia Atlantic Australia Europe Indian Pacific UTC 2>/dev/null); do regions+=("$r" ""); done
+REG=$("${DLG[@]}" --title "$(t tz)" --default-item Europe --menu "" 20 50 12 "${regions[@]}") || exit 1
+if [ "$REG" = UTC ]; then TZ=UTC; else
+  cities=(); for c in $(cd /usr/share/zoneinfo/$REG && find . -type f | sed 's#^\./##' | sort); do cities+=("$c" ""); done
+  TZ=$REG/$("${DLG[@]}" --title "$(t tz)" --default-item Moscow --menu "" 22 50 16 "${cities[@]}") || exit 1
+fi
+
+fi  # interactive questions
+
+SUM="NVMe:   $SYS ($(lsblk -dno SIZE "$SYS"))\nUSB:    $USB ($(lsblk -dno SIZE "$USB"))\nboot:   $BOOT\ncipher: $CIPHER 512, argon2id, integrity=$INTEG, random fill=$FILL\nuser:   $U (staff_u, wheel)\nhost:   $H\nlang:   $LANGSEL, keyboard us,ru\ntz:     $TZ"
+if [ $AUTO = 0 ]; then
+  "${DLG[@]}" --title "$(t sum)" --yesno "$SUM" 15 76 || exit 1
+  [ "$("${DLG[@]}" --inputbox "$(t type)" 9 70)" = YES ] || exit 1
+fi
+log "summary: $(printf '%b' "$SUM" | tr '\n' ' ')"
+
+# ---------------- install ----------------
+# inside the progress gauge stdout is the gauge pipe: failures are recorded, not shown
+step() { echo "$1"; echo "XXX"; echo "$1"; echo "$2"; echo "XXX"; log "== $2"; }
+rm -f /tmp/hardarch-install.ok /tmp/hardarch-install.failed
+{
+die() { log "FATAL: $1"; echo "$1" > /tmp/hardarch-install.failed; exit 1; }
+step 2 "wipe signatures"
+umount -R $T 2>/dev/null; cryptsetup close cryptroot 2>/dev/null
+run wipefs -a "$USB"; run wipefs -a "$SYS"
+
+step 5 "boot USB: GPT, BIOS boot + ESP + /boot"
+run sgdisk --zap-all "$USB"
+run sgdisk -n1:0:+1M -t1:ef02 -c1:biosboot -n2:0:+300M -t2:ef00 -c2:EFI -n3:0:0 -t3:8300 -c3:hardboot "$USB"
+run partprobe "$USB"; sleep 2
+UP() { lsblk -lnpo NAME "$USB" | sed -n "$((1 + $1))p"; }
+EFI=$(UP 2); BP=$(UP 3)
+run mkfs.vfat -F 32 -n HARDEFI "$EFI"
+run mkfs.ext4 -q -F -L hardboot -O ^has_journal "$BP"
+BUUID=$(blkid -s UUID -o value "$BP")
+mkdir -p /tmp/hb && run mount "$BP" /tmp/hb && mkdir -p /tmp/hb/hardarch
+HDR=/tmp/hb/hardarch/nvme.hdr
+
+if [ $FILL = yes ]; then
+  step 10 "random fill of $SYS (plain dm-crypt with a throw-away key)"
+  run cryptsetup open --type plain --cipher aes-xts-plain64 --key-size 512 --key-file /dev/urandom "$SYS" hardarch-fill
+  log "+ dd zeros through the throw-away mapping"
+  dd if=/dev/zero of=/dev/mapper/hardarch-fill bs=16M oflag=direct status=none >&3 2>&1 || true
+  run cryptsetup close hardarch-fill
+fi
+
+step 30 "LUKS2 with detached header"
+INT=(); [ $INTEG = yes ] && INT=(--integrity hmac-sha256)
+printf '%s' "$LUKSPW" | run cryptsetup luksFormat --batch-mode --type luks2 --header "$HDR" \
+  --cipher "$CIPHER" --key-size 512 --hash sha512 --pbkdf argon2id --pbkdf-memory 1048576 --pbkdf-parallel 4 \
+  --iter-time 4000 --use-random --sector-size 4096 "${INT[@]}" --key-file - "$SYS"
+printf '%s' "$LUKSPW" | run cryptsetup open --header "$HDR" --key-file - \
+  --perf-no_read_workqueue --perf-no_write_workqueue --persistent "$SYS" cryptroot
+unset LUKSPW
+run mkfs.ext4 -q -L hardroot /dev/mapper/cryptroot
+
+step 40 "mount and unpack the system image"
+mkdir -p $T && run mount -o noatime /dev/mapper/cryptroot $T
+log "+ unsquashfs"
+unsquashfs -f -q -d $T -xattrs "$SFS" >&3 2>&1 || die "unsquashfs failed"
+umount /tmp/hb; mkdir -p $T/boot && run mount "$BP" $T/boot
+mkdir -p $T/boot/efi && run mount "$EFI" $T/boot/efi
+
+step 60 "configure"
+SYSID=$(for l in /dev/disk/by-id/*; do [ "$(readlink -f "$l")" = "$SYS" ] && echo "$l"; done | grep -v -- -part | grep -E 'nvme-(eui|nvme)|nvme-' | head -1); SYSID=${SYSID:-$SYS}
+cat > $T/etc/fstab <<F
+/dev/mapper/cryptroot  /         ext4   rw,noatime,errors=remount-ro              0 1
+UUID=$BUUID            /boot     ext4   ro,nosuid,nodev,noexec,noatime            0 2
+UUID=$(blkid -s UUID -o value "$EFI")  /boot/efi vfat   ro,noauto,nosuid,nodev,noexec,umask=0077 0 0
+/usr                   /usr      none   bind,ro,nodev                             0 0
+/home                  /home     none   bind,nosuid,nodev                         0 0
+tmpfs                  /tmp      tmpfs  rw,nosuid,nodev,noexec,size=50%,mode=1777 0 0
+tmpfs                  /dev/shm  tmpfs  rw,nosuid,nodev,noexec                    0 0
+proc                   /proc     proc   rw,nosuid,nodev,noexec,hidepid=invisible,gid=proc 0 0
+F
+echo "cryptroot $SYSID none header=/hardarch/nvme.hdr:UUID=$BUUID,no-read-workqueue,no-write-workqueue" > $T/etc/crypttab.initramfs
+echo "$H" > $T/etc/hostname
+printf '127.0.0.1 localhost\n127.0.1.1 %s\n' "$H" > $T/etc/hosts
+echo "LANG=$LANGSEL" > $T/etc/locale.conf
+printf 'KEYMAP=us\nFONT=cyr-sun16\n' > $T/etc/vconsole.conf
+ln -sf "/usr/share/zoneinfo/$TZ" $T/etc/localtime
+systemd-machine-id-setup --root=$T >&3 2>&1
+head -c 512 /dev/urandom > $T/var/lib/systemd/random-seed; chmod 600 $T/var/lib/systemd/random-seed
+
+arch-chroot $T /bin/bash -e >&3 2>&1 <<C || die "chroot configuration failed"
+getent group proc >/dev/null || groupadd -r proc
+useradd -m -G wheel -s /bin/bash "$U"
+semanage login -a -s staff_u -r s0-s0:c0.c1023 "$U"
+hwclock --systohc --utc || true
+sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
+/usr/bin/hardarch-honeyfiles "$U"
+sed -i 's/^HOOKS=.*/HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck)/; s/^MODULES=.*/MODULES=(nvme usb_storage uas xhci_pci ext4 dm_crypt dm_integrity)/' /etc/mkinitcpio.conf
+mkinitcpio -P
+C
+printf '%s:%s\n' "$U" "$UPW" | arch-chroot $T chpasswd >&3 2>&1 || die "setting the user password failed"
+unset UPW
+
+step 75 "boot loader"
+CMD="root=/dev/mapper/cryptroot rw $(cat $T/usr/lib/hardarch/cmdline)"
+sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"\"|; s|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX=\"$CMD\"|; s|^#\?GRUB_DISABLE_OS_PROBER=.*|GRUB_DISABLE_OS_PROBER=true|; s|^GRUB_TIMEOUT=.*|GRUB_TIMEOUT=2|; s|^#\?GRUB_GFXPAYLOAD_LINUX=.*|GRUB_GFXPAYLOAD_LINUX=keep|" $T/etc/default/grub
+mount -o remount,rw $T/boot/efi 2>/dev/null
+case $BOOT in legacy|both) run arch-chroot $T grub-install --target=i386-pc --boot-directory=/boot "$USB" ;; esac
+case $BOOT in uefi|both)   run arch-chroot $T grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram ;; esac
+run arch-chroot $T grub-mkconfig -o /boot/grub/grub.cfg
+
+step 85 "SELinux labels, AIDE baseline, journal sealing key"
+run arch-chroot $T setfiles -F /etc/selinux/hardarch/contexts/files/file_contexts /
+setfattr -n security.selinux -v system_u:object_r:net_conf_t:s0 $T/etc/resolv.conf
+arch-chroot $T aide --init --config=/etc/aide.conf >&3 2>&1 || true
+install -Dm600 $T/var/lib/aide/aide.db.new.gz $T/boot/hardarch/aide.db.gz 2>/dev/null
+arch-chroot $T journalctl --setup-keys --interval=15min 2>/tmp/fss.txt >/tmp/fss.key || true
+cp "$LOG" $T/var/log/hardarch-install.log; chmod 600 $T/var/log/hardarch-install.log
+
+step 100 "done"
+sync; umount -R $T; cryptsetup close cryptroot
+touch /tmp/hardarch-install.ok
+} | "${DLG[@]}" --title "hardarch" --gauge "installing..." 8 70 0
+die() { "${DLG[@]}" --title "$(t err)" --msgbox "$1\n\n$(t seelog) $LOG" 12 70; exit 1; }
+[ -f /tmp/hardarch-install.ok ] || die "$(cat /tmp/hardarch-install.failed 2>/dev/null || echo 'installation aborted')"
+
+"${DLG[@]}" --title "$(t done)" --msgbox "$(t fss)\n\n$(cat /tmp/fss.key 2>/dev/null)\n\nUSB: $USB" 14 78

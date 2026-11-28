@@ -15,7 +15,7 @@ KPKG    := pkgbuilds/linux-hardened-custom
 LPKG    := pkgbuilds/lkrg-linux-hardened-custom
 CPKG    := pkgbuilds/hardarch-config
 
-.PHONY: images help sync containers sources kconfig kernel lkrg config-pkg selinux pkgs repo rootfs testimg test sysimg systest status
+.PHONY: iso images help sync containers sources kconfig kernel lkrg config-pkg selinux pkgs repo rootfs testimg test sysimg systest status
 .DEFAULT_GOAL := help
 
 help: ## show targets
@@ -24,7 +24,7 @@ help: ## show targets
 
 sync: ## copy repo files into the work area /srv/hardarch
 	mkdir -p $(WORK)
-	rsync -a --chown=1000:1000 kconfig overlay test conf selinux packages rootfs containers $(WORK)/
+	rsync -a --chown=1000:1000 kconfig overlay test conf selinux packages rootfs containers installer $(WORK)/
 	rsync -a --chown=1000:1000 --exclude src/ --exclude pkg/ pkgbuilds/ $(WORK)/pkgbuilds/
 	cp selinux/build_hardarch.sh $(WORK)/src/selinux/ 2>/dev/null || true
 
@@ -87,6 +87,9 @@ test: ## boot vm/test-$(VARIANT).img in QEMU/KVM, save the selftest report under
 	sed -n '/=====SELFTEST-BEGIN=====/,/=====SELFTEST-END=====/p' $(LOG)/qemu-$(VARIANT).log > reports/$(NOW)-$(VARIANT).txt
 	@cat reports/$(NOW)-$(VARIANT).txt
 	@echo "report: reports/$(NOW)-$(VARIANT).txt"
+
+iso: sync ## build the installer ISO (iso/hardarch-*.iso) from work/rootfs.sfs and the repo
+	$(BR) hardarch-builder /build/installer/build-iso.sh
 
 sysimg: sync ## test disk from work/rootfs.sfs (MODE=permissive|enforcing), test user + autologin
 	$(BR) hardarch-builder /build/test/mk-sysimg.sh $(or $(MODE),permissive)
