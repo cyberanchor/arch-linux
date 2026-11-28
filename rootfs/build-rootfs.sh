@@ -11,7 +11,13 @@ pkgs() { grep -hvE '^\s*(#|$)' "$@" | awk '{print $1}' | sort -u; }
 lists=("$LISTS/base.txt" "$LISTS/security.txt" "$LISTS/network.txt" "$LISTS/virt.txt" "$LISTS/desktop.txt")
 [ $SEL = 1 ] && lists+=("$LISTS/selinux.txt")
 mapfile -t P < <(pkgs "${lists[@]}")
-[ $SEL = 0 ] && mapfile -t P < <(printf '%s\n' "${P[@]}" | sed 's/^libvirt-selinux$/libvirt/; /^aide$/d')
+if [ $SEL = 1 ]; then
+  # names replaced by *-selinux packages must not be requested directly (conflicts)
+  rep='^(pam|pambase|coreutils|findutils|iproute2|logrotate|openssh|psmisc|shadow|sudo|util-linux|systemd|dbus|dbus-broker)$'
+  mapfile -t P < <(printf '%s\n' "${P[@]}" | grep -vE "$rep")
+else
+  mapfile -t P < <(printf '%s\n' "${P[@]}" | sed 's/^libvirt-selinux$/libvirt/; /^aide$/d')
+fi
 if mountpoint -q $ROOT; then umount -R $ROOT; fi
 rm -rf $ROOT; mkdir -p $ROOT
 cleanup() { gpgconf --homedir $ROOT/etc/pacman.d/gnupg --kill all 2>/dev/null || true; for m in $(grep " $ROOT" /proc/mounts | awk '{print $2}' | sort -r); do umount -l "$m" || true; done; }

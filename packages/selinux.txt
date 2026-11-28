@@ -9,7 +9,7 @@ semodule-utils
 setools
 selinux-python
 selinux-alpm-hook
-selinux-refpolicy-arch
+selinux-refpolicy-hardarch
 pambase-selinux
 pam-selinux
 coreutils-selinux
