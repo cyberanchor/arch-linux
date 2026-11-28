@@ -28,7 +28,7 @@ prepare() {
     # preamble the kernel cannot verify -> "CFI failure ... init_module [lkrg]"
     # and a panic at load. Keep the flag (LKRG still watches ftrace itself).
     sed -i '/^\t\t-fpatchable-function-entry% \\$/d' Makefile
-    ! grep -q 'fpatchable-function-entry%' Makefile
+    if grep -q 'fpatchable-function-entry%' Makefile; then echo 'LKRG Makefile changed: patch did not apply' >&2; return 1; fi
     # 7.x renamed CONFIG_CFI_CLANG to CONFIG_CFI (CFI_CLANG is only transitional)
     sed -i 's/defined(CONFIG_CFI_CLANG)/(defined(CONFIG_CFI_CLANG) || defined(CONFIG_CFI))/g' src/p_lkrg_main.h
   fi
