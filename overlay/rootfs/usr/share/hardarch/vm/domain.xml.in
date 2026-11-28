@@ -1,0 +1,78 @@
+<!-- hardarch VM template. @VAR@ are filled by hardarch-vm. Minimal device set:
+     q35, virtio disk/net/gpu(2D)/input/rng, SATA cdrom read-only, SPICE on a unix
+     socket without agent/clipboard/file transfer/usbredir, no USB, sound,
+     balloon, watchdog, TPM, shared folders, guest agent, serial. -->
+<domain type='kvm'>
+  <name>@NAME@</name>
+  <memory unit='MiB'>@MEM@</memory>
+  <vcpu placement='static'>@VCPUS@</vcpu>
+  <sysinfo type='smbios'>
+    <system>
+      <entry name='manufacturer'>QEMU</entry>
+      <entry name='product'>Standard PC (Q35 + ICH9, 2009)</entry>
+    </system>
+  </sysinfo>
+  <os @FIRMWARE@>
+    <type arch='x86_64' machine='q35'>hvm</type>
+    <boot dev='cdrom'/>
+    <boot dev='hd'/>
+    <smbios mode='sysinfo'/>
+    <bootmenu enable='no'/>
+  </os>
+  <features>
+    <acpi/>
+    <apic/>
+    <vmport state='off'/>
+    <pmu state='off'/>
+  </features>
+@CPU@
+  <clock offset='utc'>
+    <timer name='rtc' tickpolicy='catchup'/>
+    <timer name='pit' tickpolicy='delay'/>
+    <timer name='hpet' present='no'/>
+  </clock>
+  <pm>
+    <suspend-to-mem enabled='no'/>
+    <suspend-to-disk enabled='no'/>
+  </pm>
+  <on_poweroff>destroy</on_poweroff>
+  <on_reboot>restart</on_reboot>
+  <on_crash>destroy</on_crash>
+  <devices>
+    <emulator>/usr/bin/qemu-system-x86_64</emulator>
+@DISK@
+    <disk type='file' device='cdrom'>
+      <driver name='qemu' type='raw'/>
+      <source file='@ISO@'/>
+      <target dev='sda' bus='sata'/>
+      <readonly/>
+    </disk>
+    <controller type='usb' model='none'/>
+    <interface type='network'>
+      <source network='hardarch-nat'/>
+      <model type='virtio'/>
+      <driver name='qemu'/>
+    </interface>
+    <input type='tablet' bus='virtio'/>
+    <input type='keyboard' bus='virtio'/>
+    <graphics type='spice' autoport='no'>
+      <listen type='socket'/>
+      <image compression='off'/>
+      <streaming mode='off'/>
+      <clipboard copypaste='no'/>
+      <filetransfer enable='no'/>
+      <gl enable='no'/>
+    </graphics>
+    <video>
+      <model type='virtio' heads='1' primary='yes'>
+        <acceleration accel3d='no'/>
+      </model>
+    </video>
+    <rng model='virtio'>
+      <rate bytes='4096' period='1000'/>
+      <backend model='random'>/dev/urandom</backend>
+    </rng>
+    <memballoon model='none'/>
+  </devices>
+  <seclabel type='dynamic' model='selinux' relabel='yes'/>
+</domain>

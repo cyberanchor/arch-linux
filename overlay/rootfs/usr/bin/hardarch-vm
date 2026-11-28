@@ -1,0 +1,80 @@
+#!/bin/bash
+# hardarch-vm: create and manage hardened VMs from the template.
+#   hardarch-vm create NAME --profile tails|debian|ubuntu|alma --iso FILE
+#                      [--mem MiB] [--vcpus N] [--disk GiB] [--cpu generic|host] [--uefi]
+#   hardarch-vm cpu NAME generic|host      switch the guest CPU model
+#   hardarch-vm start|stop|console|delete NAME ;  hardarch-vm list
+set -euo pipefail
+T=/usr/share/hardarch/vm/domain.xml.in; STATE=/etc/hardarch/vms; IMG=/var/lib/libvirt/images
+V="virsh -q -c qemu:///system"
+die() { echo "hardarch-vm: $*" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+
+cpu_xml() {
+  case "$1" in
+    generic) cat <<'X'
+  <cpu mode='custom' match='exact' check='full'>
+    <model fallback='forbid'>EPYC-Rome-v4</model>
+    <feature policy='optional' name='ibpb'/>
+    <feature policy='optional' name='amd-ssbd'/>
+    <feature policy='optional' name='virt-ssbd'/>
+    <feature policy='optional' name='amd-stibp'/>
+    <feature policy='optional' name='spec-ctrl'/>
+  </cpu>
+X
+    ;;
+    host) echo "  <cpu mode='host-passthrough' check='none' migratable='off'/>" ;;
+    *) die "cpu must be generic or host" ;;
+  esac
+}
+
+render() { # reads $STATE/NAME.conf
+  # shellcheck disable=SC1090
+  . "$STATE/$1.conf"
+  local disk fw
+  if [ "$PROFILE" = tails ]; then disk=""; else
+    disk="    <disk type='file' device='disk'>
+      <driver name='qemu' type='qcow2' cache='none' io='threads' discard='ignore'/>
+      <source file='$IMG/$NAME.qcow2'/>
+      <target dev='vda' bus='virtio'/>
+    </disk>"; fi
+  [ "$UEFI" = 1 ] && fw="firmware='efi'" || fw=""
+  local cpu; cpu=$(cpu_xml "$CPU")
+  python3 -I - "$T" <<PY
+import sys
+s=open(sys.argv[1]).read()
+for k,v in {"@NAME@":"$NAME","@MEM@":"$MEM","@VCPUS@":"$VCPUS","@ISO@":"$ISO","@FIRMWARE@":"$fw"}.items(): s=s.replace(k,v)
+s=s.replace("@CPU@",'''$cpu''').replace("@DISK@",'''$disk''')
+print(s)
+PY
+}
+
+cmd=${1:-}; shift || true
+case "$cmd" in
+  create)
+    NAME=${1:?name}; shift; PROFILE=; ISO=; MEM=4096; VCPUS=2; DISK=40; CPU=generic; UEFI=0
+    while [ $# -gt 0 ]; do case "$1" in
+      --profile) PROFILE=$2; shift 2;; --iso) ISO=$(readlink -f "$2"); shift 2;;
+      --mem) MEM=$2; shift 2;; --vcpus) VCPUS=$2; shift 2;; --disk) DISK=$2; shift 2;;
+      --cpu) CPU=$2; shift 2;; --uefi) UEFI=1; shift;; *) die "unknown option $1";; esac; done
+    [[ "$NAME" =~ ^[a-z0-9][a-z0-9-]{0,30}$ ]] || die "bad name"
+    case "$PROFILE" in tails|debian|ubuntu|alma) ;; *) die "--profile tails|debian|ubuntu|alma";; esac
+    [ -f "$ISO" ] || die "--iso must be an existing file"
+    [ "$PROFILE" = tails ] && MEM=$(( MEM < 4096 ? 4096 : MEM ))
+    mkdir -p "$STATE"; chmod 700 "$STATE"
+    printf 'NAME=%q\nPROFILE=%q\nISO=%q\nMEM=%q\nVCPUS=%q\nCPU=%q\nUEFI=%q\n' "$NAME" "$PROFILE" "$ISO" "$MEM" "$VCPUS" "$CPU" "$UEFI" > "$STATE/$NAME.conf"
+    [ "$PROFILE" = tails ] || qemu-img create -q -f qcow2 "$IMG/$NAME.qcow2" "${DISK}G"
+    render "$NAME" | $V define /dev/stdin
+    echo "defined $NAME ($PROFILE, cpu=$CPU); start with: hardarch-vm start $NAME" ;;
+  cpu)
+    NAME=${1:?name}; NEW=${2:?generic|host}; cpu_xml "$NEW" >/dev/null
+    sed -i "s/^CPU=.*/CPU=$NEW/" "$STATE/$NAME.conf"; render "$NAME" | $V define /dev/stdin
+    echo "$NAME: cpu=$NEW (applies on next start)" ;;
+  start) $V start "${1:?name}" ;;
+  stop) $V shutdown "${1:?name}" ;;
+  console) exec virt-manager --connect qemu:///system --show-domain-console "${1:?name}" ;;
+  delete) NAME=${1:?name}; $V destroy "$NAME" 2>/dev/null || true; $V undefine "$NAME" --nvram 2>/dev/null || $V undefine "$NAME"
+          rm -f "$IMG/$NAME.qcow2" "$STATE/$NAME.conf"; echo "deleted $NAME" ;;
+  list) $V list --all ;;
+  *) sed -n '2,7p' "$0"; exit 2 ;;
+esac

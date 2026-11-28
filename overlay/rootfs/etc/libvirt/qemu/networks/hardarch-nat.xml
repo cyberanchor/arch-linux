@@ -1,0 +1,14 @@
+<!-- NAT network for all VMs. Guests are port-isolated (cannot see each other);
+     nftables only forwards them to tun* (sing-box) and gives them DHCP/DNS. -->
+<network>
+  <name>hardarch-nat</name>
+  <forward mode='nat'/>
+  <bridge name='virbr1' stp='off' delay='0'/>
+  <port isolated='yes'/>
+  <dns enable='yes'/>
+  <ip address='10.77.0.1' netmask='255.255.255.0'>
+    <dhcp>
+      <range start='10.77.0.10' end='10.77.0.250'/>
+    </dhcp>
+  </ip>
+</network>

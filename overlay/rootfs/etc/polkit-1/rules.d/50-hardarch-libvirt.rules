@@ -1,0 +1,6 @@
+// members of wheel may manage system VMs (qemu:///system) from virt-manager
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.libvirt.unix.manage" && subject.isInGroup("wheel") && subject.local && subject.active) {
+        return polkit.Result.AUTH_ADMIN_KEEP;
+    }
+});

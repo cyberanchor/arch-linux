@@ -1,0 +1,18 @@
+# applied to /etc/libvirt/qemu.conf at image build (file is owned by libvirt)
+security_driver = "selinux"
+security_default_confined = 1
+security_require_confined = 1
+user = "libvirt-qemu"
+group = "libvirt-qemu"
+dynamic_ownership = 1
+remember_owner = 1
+seccomp_sandbox = 1
+set_process_name = 1
+max_core = 0
+dump_guest_core = 0
+namespaces = [ "mount" ]
+spice_auto_unix_socket = 1
+vnc_auto_unix_socket = 1
+spice_tls = 0
+sched_core = "full"
+cgroup_device_acl = [ "/dev/null", "/dev/full", "/dev/zero", "/dev/random", "/dev/urandom", "/dev/ptmx", "/dev/kvm" ]
