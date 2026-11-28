@@ -22,3 +22,21 @@ attr
 kbd
 less
 nano
+# SELinux variants of the Arch originals (same packages as packages/selinux.txt, minus policy/tools the live system does not
+# use). The originals are not in our repo at all; each *-selinux package provides the original name, and being in the
+# transaction it satisfies base's dependencies (pacman looks at the transaction before the repos). Policy stays inactive
+# in the live system (kernel cmdline selinux=0).
+pam-selinux
+pambase-selinux
+coreutils-selinux
+findutils-selinux
+iproute2-selinux
+psmisc-selinux
+shadow-selinux
+util-linux-selinux
+systemd-selinux
+dbus-selinux
+dbus-broker-selinux
+systemd-libs-selinux
+systemd-sysvcompat-selinux
+util-linux-libs-selinux

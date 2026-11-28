@@ -156,8 +156,8 @@ def collect_world():
             if f.endswith(".sig"):
                 continue
             r = parse_fn(f)
-            if not r or r[0].endswith("-debug"):
-                continue
+            if not r or r[0].endswith("-debug") or r[0].startswith("lib32-"):
+                continue  # 32-bit multilib outputs (glibc, libtool) are not part of any image: keep them out of the repo
             unm = st[2] if len(st) > 2 else "?"
             out.append(Pkg(r[0], r[1], r[2], f, "world-fallback" if st[0] == "fallback" else "world",
                            f"base={base} shstk-unmarked={unm}", base))

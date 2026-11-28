@@ -1,0 +1,2 @@
+# libdav1d: upstream x86inc.asm writes a .note.gnu.property with SHSTK only (its asm has no endbr64, so no IBT).
+usr/lib/libdav1d.so*

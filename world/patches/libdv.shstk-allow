@@ -1,0 +1,2 @@
+# libdv: SHSTK forced by libdv.sh (verified with readelf); IBT absent (asm without endbr64).
+usr/lib/libdv.so*

@@ -1,0 +1,2 @@
+# libSvtAv1Enc: SHSTK forced by svt-av1.sh (verified with readelf); IBT absent (asm without endbr64).
+usr/lib/libSvtAv1Enc.so*
