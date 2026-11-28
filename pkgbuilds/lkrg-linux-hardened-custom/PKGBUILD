@@ -1,0 +1,40 @@
+# LKRG built against linux-hardened-custom and signed with that kernel's
+# one-off module signing key (MODULE_SIG_FORCE: nothing else can load).
+pkgname=lkrg-linux-hardened-custom
+_commit=0ec24e87897d84c6141ddc100fa63f96179b8104
+pkgver=1.0.1.r0ec24e8
+pkgrel=1
+pkgdesc='Linux Kernel Runtime Guard for linux-hardened-custom (signed module)'
+arch=(x86_64)
+url='https://lkrg.org'
+license=(GPL-2.0-only)
+makedepends=(git)
+options=(!debug !strip)
+backup=(etc/sysctl.d/01-lkrg.conf)
+_ksrc=/build/pkgbuilds/linux-hardened-custom/src/linux-7.3.6
+source=("lkrg::git+file:///build/src/lkrg#commit=${_commit}"
+        lkrg.service
+        01-lkrg.conf)
+sha256sums=(SKIP SKIP SKIP)
+
+_kver() { cat "${_ksrc}/version"; }
+
+build() {
+  cd lkrg
+  make -C "${_ksrc}" M="$PWD" modules
+  # MODULE_SIG_ALL only signs on modules_install; sign explicitly here
+  "${_ksrc}/scripts/sign-file" sha512 \
+    "${_ksrc}/certs/signing_key.pem" "${_ksrc}/certs/signing_key.x509" lkrg.ko
+  tail -c 28 lkrg.ko | grep -q 'Module signature appended' \
+    || { echo 'lkrg.ko is not signed' >&2; return 1; }
+}
+
+package() {
+  depends=("linux-hardened-custom")
+  local kver; kver=$(_kver)
+  install -Dm644 lkrg/lkrg.ko "$pkgdir/usr/lib/modules/$kver/extramodules/lkrg.ko"
+  zstd -19 --rm -q "$pkgdir/usr/lib/modules/$kver/extramodules/lkrg.ko"
+  install -Dm644 lkrg.service "$pkgdir/usr/lib/systemd/system/lkrg.service"
+  install -Dm644 01-lkrg.conf "$pkgdir/etc/sysctl.d/01-lkrg.conf"
+  install -Dm644 lkrg/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,0 +1,18 @@
+[Unit]
+Description=Linux Kernel Runtime Guard
+Documentation=https://lkrg.org
+DefaultDependencies=no
+After=systemd-modules-load.service
+Before=systemd-sysctl.service
+Before=sysinit.target shutdown.target
+Conflicts=shutdown.target
+ConditionKernelCommandLine=!nolkrg
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modprobe -v lkrg
+ExecStartPost=/usr/bin/sysctl -q -p /etc/sysctl.d/01-lkrg.conf
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target
