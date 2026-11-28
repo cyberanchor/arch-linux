@@ -1,0 +1,3 @@
+# User-facing applications on the host (official Arch packages, shipped offline in the ISO)
+nano
+mousepad
