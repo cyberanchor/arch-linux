@@ -43,7 +43,7 @@ kconfig: sync ## generate kconfig/generated/final-$(VARIANT).config and verify e
 kernel: kconfig ## build the kernel package (VARIANT=gcc|clang)
 	rm -rf $(WORK)/$(KPKG)/src $(WORK)/$(KPKG)/pkg
 	$(B) -w /build/$(KPKG) -e MAKEFLAGS=-j10 $(if $(filter clang,$(VARIANT)),-e LLVM=1) hardarch-builder \
-	  makepkg -s --noconfirm > $(LOG)/kernel-build-$(VARIANT).log 2>&1
+	  makepkg -s -f --noconfirm > $(LOG)/kernel-build-$(VARIANT).log 2>&1
 	@tail -2 $(LOG)/kernel-build-$(VARIANT).log
 
 lkrg: sync ## build LKRG against the kernel tree and sign it with that build's key
