@@ -9,7 +9,7 @@ init_daemon_domain(tetragon_t, tetragon_exec_t)
 type tetragon_log_t;
 logging_log_file(tetragon_log_t)
 type tetragon_runtime_t;
-files_pid_file(tetragon_runtime_t)
+files_runtime_file(tetragon_runtime_t)
 permissive tetragon_t;
 
 allow tetragon_t self:capability { sys_admin sys_resource dac_read_search dac_override net_admin sys_ptrace };
@@ -21,11 +21,11 @@ manage_dirs_pattern(tetragon_t, tetragon_log_t, tetragon_log_t)
 logging_log_filetrans(tetragon_t, tetragon_log_t, { file dir })
 manage_sock_files_pattern(tetragon_t, tetragon_runtime_t, tetragon_runtime_t)
 manage_dirs_pattern(tetragon_t, tetragon_runtime_t, tetragon_runtime_t)
-files_pid_filetrans(tetragon_t, tetragon_runtime_t, { dir sock_file })
+files_runtime_filetrans(tetragon_t, tetragon_runtime_t, { dir sock_file })
 kernel_read_system_state(tetragon_t)
-kernel_read_all_proc(tetragon_t)
 domain_read_all_domains_state(tetragon_t)
-fs_manage_tracefs_files(tetragon_t)
+fs_search_tracefs(tetragon_t)
+fs_rw_tracefs_files(tetragon_t)
 fs_manage_bpf_files(tetragon_t)
 dev_read_sysfs(tetragon_t)
 files_read_etc_files(tetragon_t)
