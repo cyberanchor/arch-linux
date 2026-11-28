@@ -15,7 +15,7 @@ KPKG    := pkgbuilds/linux-hardened-custom
 LPKG    := pkgbuilds/lkrg-linux-hardened-custom
 CPKG    := pkgbuilds/hardarch-config
 
-.PHONY: help sync containers sources kconfig kernel lkrg config-pkg selinux repo testimg test status
+.PHONY: help sync containers sources kconfig kernel lkrg config-pkg selinux pkgs repo rootfs testimg test status
 .DEFAULT_GOAL := help
 
 help: ## show targets
@@ -24,7 +24,7 @@ help: ## show targets
 
 sync: ## copy repo files into the work area /srv/hardarch
 	mkdir -p $(WORK)
-	rsync -a --chown=1000:1000 kconfig overlay test conf selinux packages $(WORK)/
+	rsync -a --chown=1000:1000 kconfig overlay test conf selinux packages rootfs $(WORK)/
 	rsync -a --chown=1000:1000 --exclude src/ --exclude pkg/ pkgbuilds/ $(WORK)/pkgbuilds/
 	cp selinux/build_hardarch.sh $(WORK)/src/selinux/ 2>/dev/null || true
 
@@ -66,6 +66,15 @@ repo: ## collect built packages into the work area repo/x86_64 (local pacman rep
 	cd $(WORK) && rm -f repo/x86_64/hardarch.db* repo/x86_64/hardarch.files*
 	$(BR) hardarch-builder bash -c 'cd /build/repo/x86_64 && repo-add -q hardarch.db.tar.zst *.pkg.tar.zst'
 	@ls $(WORK)/repo/x86_64/*.pkg.tar.zst | wc -l | sed 's/^/packages: /'
+
+pkgs: sync ## build the extra packages (aide, passwdqc, theme, hardened-malloc, tetragon, libvirt-selinux)
+	for p in tetragon-bin hardened-malloc arc-gtk-theme passwdqc; do \
+	  $(B) -w /build/pkgbuilds/$$p hardarch-builder makepkg -s -f --noconfirm > $(LOG)/pkg-$$p.log 2>&1 || exit 1; done
+	for p in aide libvirt-selinux; do \
+	  $(B) -w /build/pkgbuilds/$$p hardarch-selinux makepkg -s -f --noconfirm > $(LOG)/pkg-$$p.log 2>&1 || exit 1; done
+
+rootfs: sync repo ## build the system image work/rootfs.sfs (SELINUX=0 for a test without SELinux)
+	$(BR) hardarch-builder /build/rootfs/build-rootfs.sh $(if $(filter 0,$(SELINUX)),--no-selinux)
 
 testimg: sync repo ## build a raw test disk vm/test-$(VARIANT).img
 	$(BR) hardarch-builder /build/test/mk-testimg.sh $(VARIANT)
