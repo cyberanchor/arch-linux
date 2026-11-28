@@ -68,6 +68,8 @@ for pkg in /out/*.pkg.tar.zst; do
   ( cd "$X/r" && find . -type f -print0 | xargs -0 -r file --mime-type -F '|' ) 2>/dev/null |
    grep -E '\|\s*application/(x-executable|x-pie-executable|x-sharedlib)$' | sed 's/|.*//; s/ *$//; s#^\./##' |
    while read -r f; do
+     # user shadow stack exists only for 64-bit processes: 32-bit (ELF32, lib32-*) objects are out of scope
+     readelf -h "$X/r/$f" 2>/dev/null | grep -q 'Class:[[:space:]]*ELF32' && continue
      out=$(readelf -n "$X/r/$f" 2>/dev/null | grep 'x86 feature:' | head -1)
      if [[ $out == *IBT* && $out == *SHSTK* ]]; then continue; fi
      ok=0; for g in "${globs[@]}"; do [[ $f == $g ]] && { ok=1; break; }; done
