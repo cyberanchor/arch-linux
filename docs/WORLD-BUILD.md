@@ -70,3 +70,6 @@ pkgbases checked, all verified except libnewt (above) and nss (hg source: the im
 | libxcrypt | glibc 2.44 C23 const-preserving strchr -> -Werror=discarded-qualifiers in crypt-{sm3,gost}-yescrypt.c (any flags); the pointer targets a writable buffer | -Wno-error=discarded-qualifiers for this package only (world/patches/libxcrypt.sh) |
 
 Key refresh asks *all* keyservers: keys.openpgp.org lacked Philip Withnall's newest signing subkey, keyserver.ubuntu.com had it.
+
+## Second heavy lane
+`tmux new -d -s lane2 "tools/world-lane2.sh llvm"` builds llvm first with 16g/22g, then pulls packages from the main run's heavy/defer queues (same flock as world-run.sh) until they are empty. Logs go to run.log with the tag `[lane2]`.
