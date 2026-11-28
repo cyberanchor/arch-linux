@@ -2,6 +2,7 @@
 # Not installed on purpose: tumbler (thumbnails), xfce4-goodies, gvfs-smb/-mtp/-afc, sound.
 xorg-server
 xorg-server-xephyr
+xorg-xauth
 xf86-input-libinput
 xorg-setxkbmap
 xorg-xrandr
