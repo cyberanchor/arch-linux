@@ -1,0 +1,30 @@
+# Writes to the OS (binaries, libraries, boot files, SELinux policy, systemd
+# units) outside of pacman and its hooks are reported in real time; AIDE checks
+# the same paths against the USB baseline.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: hardarch-system-writes
+spec:
+  kprobes:
+  - call: "security_file_permission"
+    syscall: false
+    args:
+    - index: 0
+      type: "file"
+    - index: 1
+      type: "int"
+    selectors:
+    - matchArgs:
+      - index: 0
+        operator: "Prefix"
+        values: ["/usr/bin/", "/usr/lib/", "/boot/", "/etc/selinux/", "/etc/systemd/system/", "/etc/ld.so.preload", "/etc/pam.d/", "/etc/sudoers.d/", "/etc/tetragon/", "/etc/audit/"]
+      - index: 1
+        operator: "Mask"
+        values: ["2"]
+      matchBinaries:
+      - operator: "NotIn"
+        values: ["/usr/bin/pacman"]
+        followChildren: true
+      matchActions:
+      - action: Post

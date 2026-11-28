@@ -70,6 +70,8 @@ USB-флешка (открытая)               NVMe (выглядит как 
 | Openwall | LKRG, passwdqc (pam_passwdqc, pwqcheck), yescrypt |
 | ComplianceAsCode RHEL 9 STIG | чек-лист для `hardarch-audit`. Пункты, противоречащие решениям владельца, помечены как исключения |
 
+Подробная модель угроз по каждому компоненту и вытекающие из неё правила: [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
+
 ## Принятые решения и компромиссы
 
 | Решение | Почему |

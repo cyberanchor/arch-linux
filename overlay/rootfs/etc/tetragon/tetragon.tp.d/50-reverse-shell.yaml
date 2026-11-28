@@ -1,0 +1,25 @@
+# Shells and interpreters on this host have no reason to open TCP connections
+# (pacman uses libcurl inside its own binary; our python tools use only unix
+# sockets). A TCP connect from them is a reverse shell or a downloader: kill it.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: hardarch-reverse-shell
+spec:
+  kprobes:
+  - call: "tcp_connect"
+    syscall: false
+    args:
+    - index: 0
+      type: "sock"
+    selectors:
+    - matchBinaries:
+      - operator: "In"
+        values: ["/usr/bin/bash", "/usr/bin/sh", "/usr/bin/dash", "/usr/bin/rbash", "/usr/bin/perl", "/usr/bin/awk", "/usr/bin/gawk", "/usr/bin/busybox", "/usr/bin/openssl"]
+      matchActions:
+      - action: Sigkill
+    - matchBinaries:
+      - operator: "Prefix"
+        values: ["/usr/bin/python"]
+      matchActions:
+      - action: Sigkill

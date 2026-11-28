@@ -1,0 +1,23 @@
+# Loading BPF programs is root-only here; report any loader that is not one of
+# the expected ones (a rootkit would load its own).
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: hardarch-bpf-load
+spec:
+  kprobes:
+  - call: "__x64_sys_bpf"
+    syscall: true
+    args:
+    - index: 0
+      type: "int"
+    selectors:
+    - matchArgs:
+      - index: 0
+        operator: "Equal"
+        values: ["5"]
+      matchBinaries:
+      - operator: "NotIn"
+        values: ["/usr/bin/tetragon", "/usr/bin/bpftrace", "/usr/bin/bpftool", "/usr/lib/systemd/systemd", "/usr/bin/crun", "/usr/bin/virtqemud", "/usr/bin/netavark"]
+      matchActions:
+      - action: Post

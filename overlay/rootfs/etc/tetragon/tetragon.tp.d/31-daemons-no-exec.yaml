@@ -1,0 +1,19 @@
+# Network-facing daemons never start programs. An exec from one of them means a
+# remote code execution turned into a shell: deny it.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: hardarch-daemons-no-exec
+spec:
+  lsmhooks:
+  - hook: "bprm_check_security"
+    args:
+    - index: 0
+      type: "linux_binprm"
+    selectors:
+    - matchBinaries:
+      - operator: "In"
+        values: ["/usr/bin/sing-box", "/usr/bin/dnscrypt-proxy", "/usr/bin/chronyd", "/usr/bin/Xephyr", "/usr/bin/swtpm", "/usr/bin/aardvark-dns", "/usr/bin/tetragon"]
+      matchActions:
+      - action: Override
+        argError: -1
