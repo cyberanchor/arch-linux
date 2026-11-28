@@ -111,7 +111,7 @@ grep -q '^NO_AT_BRIDGE=' /etc/environment || echo 'NO_AT_BRIDGE=1' >> /etc/envir
 log "tmpfiles must not put SUID/SGID back (permission hardener)"
 for f in /usr/lib/tmpfiles.d/*.conf; do
   if grep -qE '^[zZ][[:space:]]+[^[:space:]]+[[:space:]]+[0-7]?[2-7][0-7]{3}' "$f"; then
-    grep -vE '^[zZ][[:space:]]+[^[:space:]]+[[:space:]]+[0-7]?[2-7][0-7]{3}' "$f" > "/etc/tmpfiles.d/$(basename "$f")"
+    { grep -vE '^[zZ][[:space:]]+[^[:space:]]+[[:space:]]+[0-7]?[2-7][0-7]{3}' "$f" || true; } > "/etc/tmpfiles.d/$(basename "$f")"
     echo "masked SUID/SGID entries of $f"
   fi
 done
