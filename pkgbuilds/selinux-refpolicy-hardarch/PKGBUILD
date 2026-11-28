@@ -1,0 +1,45 @@
+# Arch reference policy (archlinuxhardened selinux-policy-arch, same commit as
+# selinux-refpolicy-arch) built as an MCS policy named "hardarch": every VM
+# (sVirt) and container gets its own category pair, which the standard build
+# of selinux-refpolicy-arch does not provide.
+pkgname=selinux-refpolicy-hardarch
+_reponame=selinux-policy-arch
+_policyname=hardarch
+pkgver=20260922
+pkgrel=1
+pkgdesc='SELinux reference policy with Arch patches, MCS build for hardarch'
+arch=(any)
+url='https://github.com/SELinuxProject/refpolicy/wiki'
+license=(GPL-2.0-only)
+groups=(selinux)
+makedepends=(git python 'checkpolicy>=3.0' semodule-utils)
+depends=('policycoreutils>=3.0')
+provides=(selinux-refpolicy)
+conflicts=(selinux-refpolicy-arch)
+install=selinux-refpolicy-hardarch.install
+backup=(etc/selinux/config.hardarch)
+_commit=dcedb06d365001069ebbaf2b3582d197669f2279
+source=("git+https://github.com/archlinuxhardened/${_reponame}#commit=${_commit}"
+        config)
+sha256sums=('SKIP' 'SKIP')
+
+prepare() {
+  cd "${_reponame}"
+  sed -i -E 's/^TYPE = .*/TYPE = mcs/; s/^NAME = .*/NAME = hardarch/' build.conf
+  grep -E '^(TYPE|NAME|UNK_PERMS|SYSTEMD|MONOLITHIC)' build.conf
+}
+
+build() {
+  cd "${_reponame}"
+  make bare
+  make conf
+  make
+}
+
+package() {
+  cd "${_reponame}"
+  make DESTDIR="${pkgdir}" install
+  make DESTDIR="${pkgdir}" install-headers
+  install -d -m0755 "${pkgdir}/var/lib/selinux"
+  install -m644 -D "${srcdir}/config" "${pkgdir}/etc/selinux/config.${_policyname}"
+}

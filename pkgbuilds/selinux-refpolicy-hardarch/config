@@ -1,0 +1,4 @@
+# hardarch SELinux configuration. Switch at runtime with setenforce 0/1;
+# boot without SELinux with the kernel parameter selinux=0.
+SELINUX=enforcing
+SELINUXTYPE=hardarch
