@@ -1,0 +1,145 @@
+# arch-linux
+
+Укреплённая сборка Arch Linux для одного конкретного ноутбука. Это офлайн-ISO с TUI-установщиком.
+
+Сама система — KVM-хост. Tails, Debian, Ubuntu и AlmaLinux работают в QEMU-виртуалках, а браузер LibreWolf запускается в контейнере podman. Сеть выходит наружу только через туннель sing-box.
+
+Цели сборки: минимальная поверхность атаки, несколько уровней предотвращения атак, обнаружение и алерты прямо в системе. При этом всё нужное ПО должно работать.
+
+> Статус: **в разработке**. Что готово и что проверено, смотри в разделе [Статус](#статус).
+
+---
+
+## Целевое железо
+
+| | |
+|---|---|
+| Ноутбук | «FLAPTOP r» |
+| CPU / GPU | AMD Ryzen (Cezanne/Barcelo, Zen3), встроенная графика amdgpu, AMD IOMMU, SVM включён |
+| Диск | NVMe (Silicon Motion SM2263) |
+| Сеть | Встроенного Ethernet и Wi-Fi нет. Выход в сеть через USB-модем телефона (`rndis_host`, `cdc_ether`, `cdc_ncm`) |
+| Ввод | Клавиатура i8042, тачпад по I2C-HID (`i2c_hid_acpi`, `hid_multitouch`) |
+| Загрузка | Основная — Legacy BIOS. UEFI поддерживается как второй вариант |
+
+Конфиг ядра собран из `lsmod` именно этого ноутбука (`kconfig/laptop-lsmod.txt`). На другом железе система может не загрузиться.
+
+## Архитектура
+
+```
+USB-флешка (открытая)               NVMe (выглядит как случайные данные)
+┌─────────────────────────┐        ┌──────────────────────────────────┐
+│ GRUB (i386-pc / x86_64-efi)│      │ LUKS2 без заголовка на диске       │
+│ /boot: ядро, initramfs   │ ─────► │  argon2id, aes-xts-512 / serpent  │
+│ LUKS2 detached header    │        │  (dm-integrity по выбору)         │
+│ эталон AIDE              │        │  └─ ext4 (один том)               │
+└─────────────────────────┘        └──────────────────────────────────┘
+```
+
+**Уровни защиты:**
+
+1. **Ядро `linux-hardened-custom`.** Это linux-hardened 7.3.x с собственным конфигом: 124 модуля вместо 6268 в штатном.
+   - Вырезаны Wi-Fi, Bluetooth, звук, камера, FireWire, Thunderbolt, NFC, IR, SMB, NFS, лишние ФС и протоколы, 32-битная эмуляция, io_uring, kexec, гибернация и сон, KSM, vhost.
+   - Включены lockdown=integrity, обязательная подпись модулей (SHA-512, ключ генерируется для каждой сборки отдельно) и `SCHED_CORE`.
+   - Включены защиты памяти: init_on_alloc/free, KSTACK_ERASE, PAGE_TABLE_CHECK, `zero_call_used_regs`.
+   - В Clang-варианте добавлены `RANDSTRUCT_FULL`, kCFI и ThinLTO.
+2. **LSM-стек** `landlock,lockdown,yama,integrity,selinux,bpf`.
+   - SELinux (refpolicy) в режиме enforcing. Пользователь входит как `staff_u`, `sudo` переводит в `sysadm_r`.
+   - SELinux можно переключать: `setenforce 0/1`, а при загрузке `selinux=0`.
+3. **LKRG.** Проверяет целостность ядра (при нарушении — panic), права процессов и pCFI (нарушителя убивает) и usermode helper. Проверка MSR выключена, потому что KVM-хост сам меняет MSR.
+4. **Загрузка модулей запрещается после старта.** `hardarch-late-lockdown.service` заранее загружает нужные модули, затем ставит `kernel.modules_disabled=1` и `lkrg.block_modules=1`.
+5. **sysctl и cmdline.** Настроены и на защиту, и на скорость: zram, параметры записи на dm-crypt, сеть. См. `overlay/rootfs/etc/sysctl.d/90-hardarch.conf` и `overlay/rootfs/usr/lib/hardarch/cmdline`.
+6. **Обнаружение и алерты (только локально).**
+   - Сенсоры: auditd (правила неизменяемы до перезагрузки, `-e 2`), Tetragon (eBPF, блокировки через BPF-LSM), AIDE, проверка пакетов `pacman -Qkk` по таймеру, журнал LKRG, отказы SELinux (AVC), nft drop, faillock.
+   - Алерты приходят уведомлениями в XFCE, сводку показывает `hardarch-status`.
+7. **Виртуалки.**
+   - Минимум устройств: q35 + SeaBIOS, virtio-gpu только 2D, SPICE через unix-сокет без агента.
+   - Нет звука, USB, общих папок и guest-agent.
+   - Каждая ВМ в своём sVirt-домене со своей MCS-категорией, QEMU в seccomp-песочнице, без vhost.
+   - libvirt собран минимальным.
+   - Сеть: NAT с изоляцией портов, ВМ не видят хост, выход только через туннель sing-box.
+8. **Браузер.** LibreWolf в rootful podman: `container_t` со своей MCS-категорией, `--userns=auto`, без capabilities, без GPU, отдельный X-сервер Xephyr на каждый запуск.
+
+## Принятые решения и компромиссы
+
+| Решение | Почему |
+|---|---|
+| lockdown=**integrity**, а не confidentiality | В режиме confidentiality eBPF не может читать память ядра, и Tetragon с bpftrace не работают |
+| `ptrace_scope=2`, а не 3 | strace должен работать от root |
+| IPv6 есть в ядре, но выключен `ipv6.disable=1` | Таблицам nftables `inet` (netavark, sing-box) нужен `CONFIG_IPV6` |
+| `SECURITY_SELINUX_DEVELOP=y`, `BOOTPARAM=y` | Требование: SELinux должно быть можно выключать и включать |
+| Без пароля GRUB | Решение владельца. Дальше всё равно без пароля LUKS не пройти |
+| Пароль входа от 4 символов, для LUKS строгая проверка | Вход ограничивает faillock. LUKS можно перебирать офлайн, поэтому к нему требования жёстче |
+| Открытый /boot на флешке | Решение владельца. Подмену флешки ловит AIDE при загрузке, а в UEFI-варианте её предотвращают свои ключи Secure Boot |
+| SMT оставлен | `SCHED_CORE` не даёт vCPU разных ВМ делить одно физическое ядро |
+| Без TRIM на LUKS | Иначе по discard видно, какие блоки заняты, и detached header теряет смысл |
+| Без vhost-net | Пакеты гостя обрабатывает QEMU в песочнице, а не ядро хоста |
+| Без BBR | Решение владельца. CUBIC + fq_codel |
+| GCC-вариант без RANDSTRUCT | `DEBUG_INFO_BTF` несовместим с GCC-плагином randstruct, а без BTF не работает Tetragon. В Clang такого конфликта нет |
+| Браузер в контейнере, а не в ВМ | Решение владельца. Контейнер делит ядро с хостом. Встроенная песочница Firefox без непривилегированных userns работает только на seccomp |
+| Без USBGuard | Решение владельца |
+
+## Структура репозитория
+
+```
+Makefile                      инструмент сборки (make help)
+kconfig/
+  laptop-lsmod.txt            модули ноутбука + нужные дополнительно (основа для localmodconfig)
+  10-remove.config            что вырезано из ядра
+  20-hardening.config         что включено для защиты
+  30-required.config          что нужно KVM, podman, LUKS, железу
+  40-clang.config             только для Clang: RANDSTRUCT_FULL, kCFI, ThinLTO
+  apply.sh                    сборка .config и сверка каждого значения из фрагментов
+  generated/final-*.config    итоговые конфиги (хранятся в git, чтобы видеть diff)
+pkgbuilds/
+  linux-hardened-custom/      PKGBUILD ядра (на основе Arch linux-hardened, без docs и rust)
+  lkrg-linux-hardened-custom/ LKRG, модуль подписан ключом сборки ядра; политика 01-lkrg.conf
+  hardarch-config/            пакет с настройками системы из overlay/rootfs
+overlay/rootfs/               файлы, которые попадают в систему (sysctl, modprobe, cmdline, юниты)
+selinux/build_hardarch.sh     сборка пакетов archlinuxhardened/selinux (без GUI, sandbox, cron)
+conf/makepkg-hardening.conf   дополнительные флаги для наших пакетов
+test/                         тестовый образ и загрузка в QEMU с самопроверкой
+tools/                        контейнеры сборки, обзор состояния
+reports/                      отчёты тестов (хранятся в git)
+```
+
+**Не хранится в git:** исходники (`src/`), собранные пакеты, образы, логи. Также не хранятся **ключ подписи модулей и seed randstruct**: они существуют только в дереве сборки на сервере.
+
+## Сборка
+
+Нужен build-хост: Linux с podman, QEMU и KVM. Сейчас это Ubuntu 24.04, Xeon E-2236, 31 GB RAM. Контейнеры ограничены 12 GB и 10 CPU, чтобы не мешать остальным сервисам на хосте.
+
+```sh
+cd /srv/arch-linux
+make help                  # список целей
+make containers            # контейнеры сборки
+make sources               # исходники linux-hardened с проверкой PGP
+make kernel                # kconfig + ядро (VARIANT=gcc|clang)
+make lkrg                  # LKRG под это ядро
+make config-pkg            # пакет hardarch-config
+tmux new -s se 'make selinux'   # пакеты SELinux, идёт несколько часов
+make testimg test          # тестовый образ, загрузка в QEMU/KVM, отчёт в reports/
+make status                # обзор состояния
+```
+
+Каждое изменение — отдельный коммит, который объясняет, что сделано и почему.
+
+## Обновления
+
+- **Официальные пакеты Arch** обновляются через `pacman -Syu`.
+- **Наши пакеты** пересобираются вручную на build-хосте: ядро, LKRG, SELinux-пакеты, libvirt. Если Arch выпустил новую версию pam, systemd, coreutils и т. п., `pacman` откажется обновлять, пока соответствующий `*-selinux` не пересобран. Это ожидаемо и ничего не ломает.
+
+## Статус
+
+- [x] Окружение сборки (контейнеры, QEMU)
+- [x] Конфиг ядра: фрагменты + сверка
+- [x] Ядро (GCC) собрано, BTF есть
+- [x] LKRG собран и подписан
+- [x] Ядро + LKRG загружаются в QEMU/KVM. Проверено: lockdown=integrity, LSM-стек, LKRG с нашей политикой, `modules_disabled=1`, загрузка нового модуля блокируется, IPv6 выключен (`reports/`)
+- [ ] Пакеты SELinux (в процессе) и политика refpolicy под staff_u, sVirt, container_t
+- [ ] Ядро на Clang (kCFI + RANDSTRUCT + ThinLTO) и сравнение с GCC
+- [ ] libvirt с SELinux, минимальный набор драйверов
+- [ ] Rootfs: XFCE (минимум, Arc-Dark + Papirus-Dark), LightDM, NetworkManager, nftables, sing-box, dnscrypt-proxy, chrony NTS
+- [ ] Мониторинг: auditd, Tetragon, AIDE, алерты, `hardarch-status`
+- [ ] VM-профили (`hardarch-vm`), контейнер LibreWolf, `vmclip`
+- [ ] TUI-установщик (диск, шифр, пароль, пользователь, hostname, RU/EN, часовой пояс; Legacy/UEFI)
+- [ ] ISO (archiso), полный тест установки в QEMU
