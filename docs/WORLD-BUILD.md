@@ -36,3 +36,20 @@ Re-running skips pkgbases with status ok/fallback for the same version; fail/wai
     /opt/arch-linux-wt/world/tools/world-status.sh
 - `status/<pkgbase>`: `ok|fallback|fail|building|waiting-patch|requeued-heavy|nofetch <seconds> <unmarked-count> <version> [...]`
 - `logs/<pkgbase>.log` (main + fallback attempt), `reasons/<pkgbase>.txt` (tail of the failed main attempt), `shstk/<pkgbase>.unmarked`.
+
+## Known failures / fixes (2026-11-28)
+Per-package patches live in `world/patches/<pkgbase>.sh` (run in the build dir before the pkgrel bump; mounted as `/world/patches`,
+also `/opt/arch-linux/world/patches` is searched). `world/patches/_lib-flex2.sh` has helpers (`flex2`, `addcflags`).
+A second small run next to the main one: `Q=$W/q-extra LIGHT_LANES=1 NO_HEAVY=1 tools/world-run.sh <pkgbase>...` (own queue dir; status files are
+shared; ok/fallback pkgbases of the same version are skipped - delete `status/<pkgbase>` to force one).
+
+| pkgbase | class | cause | fix |
+|---|---|---|---|
+| e2fsprogs dosfstools dbus-glib | infrastructure (keys) | `keys/pgp/*.asc` of the Arch repo lacks the current signing *subkey* (`unknown public key <subkey>`) | build-one.sh: import keys/pgp, verify sources, on `unknown public key` refresh the validpgpkeys by exact fingerprint from keys.openpgp.org / keyserver.ubuntu.com (primary fingerprint checked). Fetched ones: `srcdest/_keys-fetched.txt`. All three needed the refresh. dosfstools: the signing key has expired (gpg warning only) |
+| dtc | toolchain (swig 4.5.1 in the snapshot) | `pylibfdt/libfdt.i` uses the Python 2 names `PyInt_AsLong`/`PyString_FromString`, swig no longer defines them for Python 3 | `dtc.sh`: prepare() renames them to `PyLong_AsLong`/`PyUnicode_FromString` |
+| elfutils | flag (`-fstrict-flex-arrays=3`) | trailing `data[0]` arrays + `-Werror=array-bounds` | `elfutils.sh`: level 2 for this package, rest of the hardening on |
+| criu | flag (`-fstrict-flex-arrays=3`, `-ftrivial-auto-var-init=zero`) | `iovs[0]` -> array-bounds; then criu/tls.c "maybe-uninitialized" false positive under its own -Werror | `criu.sh`: level 2 + `-Wno-error=maybe-uninitialized`. Still 2 SHSTK-unmarked: usr/lib/criu/{amdgpu,cuda}_plugin.so |
+| gdbm | upstream/network | git.gnu.org.ua (upstream host) returns HTTP 500 persistently | `gdbm.sh`: same signed tag from the Savannah mirror (git.savannah.gnu.org), signature still checked |
+| gobject-introspection | snapshot skew | PKGBUILD pins `glib2=2.86.3` (+ glib source tag with b2sum) but the snapshot has glib2 2.90.2 | `gobject-introspection.sh`: pin to the snapshot's glib2, glib tag b2sum -> SKIP (tag PGP signature still verified) |
+
+Key refresh asks *all* keyservers: keys.openpgp.org lacked Philip Withnall's newest signing subkey, keyserver.ubuntu.com had it.
