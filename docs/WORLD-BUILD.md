@@ -50,3 +50,6 @@ shared; ok/fallback pkgbases of the same version are skipped - delete `status/<p
 | elfutils | flag (`-fstrict-flex-arrays=3`) | trailing `data[0]` arrays + `-Werror=array-bounds` | `elfutils.sh`: level 2 for this package, rest of the hardening on |
 | criu | flag (`-fstrict-flex-arrays=3`, `-ftrivial-auto-var-init=zero`) | `iovs[0]` -> array-bounds; then criu/tls.c "maybe-uninitialized" false positive under its own -Werror | `criu.sh`: level 2 + `-Wno-error=maybe-uninitialized`. Still 2 SHSTK-unmarked: usr/lib/criu/{amdgpu,cuda}_plugin.so |
 | gdbm | upstream/network | git.gnu.org.ua (upstream host) returns HTTP 500 persistently | `gdbm.sh`: same signed tag from the Savannah mirror (git.savannah.gnu.org), signature still checked |
+| gobject-introspection | snapshot skew | PKGBUILD pins `glib2=2.86.3` (+ glib source tag with b2sum) but the snapshot has glib2 2.90.2 | `gobject-introspection.sh`: pin to the snapshot's glib2, glib tag b2sum -> SKIP (tag PGP signature still verified) |
+
+Key refresh asks *all* keyservers: keys.openpgp.org lacked Philip Withnall's newest signing subkey, keyserver.ubuntu.com had it.
