@@ -58,7 +58,7 @@ rc=$?
 [ $rc -eq 0 ] || { echo "== makepkg failed rc=$rc"; exit $rc; }
 
 # --- SHSTK check
-mkdir -p /shstk; X=$(mktemp -d); U=/shstk/$base.unmarked; : > "$U.tmp"
+mkdir -p /shstk; X=$(mktemp -d); U=/shstk/$base.unmarked; : > "$U.tmp"; : > "/shstk/$base.noibt"
 ALLOW=/nonexistent; for D in /world/patches /opt/arch-linux/world/patches; do [ -f "$D/$base.shstk-allow" ] && { ALLOW=$D/$base.shstk-allow; break; }; done
 shopt -s extglob
 globs=(); [ -f "$ALLOW" ] && mapfile -t globs < <(grep -v '^[[:space:]]*\(#\|$\)' "$ALLOW")
@@ -71,7 +71,8 @@ for pkg in /out/*.pkg.tar.zst; do
      # user shadow stack exists only for 64-bit processes: 32-bit (ELF32, lib32-*) objects are out of scope
      readelf -h "$X/r/$f" 2>/dev/null | grep -q 'Class:[[:space:]]*ELF32' && continue
      out=$(readelf -n "$X/r/$f" 2>/dev/null | grep 'x86 feature:' | head -1)
-     if [[ $out == *IBT* && $out == *SHSTK* ]]; then continue; fi
+     # glibc enables the shadow stack from SHSTK alone; Linux has no user-space IBT, so a missing IBT bit is only noted
+     if [[ $out == *SHSTK* ]]; then [[ $out == *IBT* ]] || echo "$f  [${pn%%-[0-9]*}]" >> "/shstk/$base.noibt"; continue; fi
      ok=0; for g in "${globs[@]}"; do [[ $f == $g ]] && { ok=1; break; }; done
      [ $ok = 1 ] || echo "$f  [${pn%%-[0-9]*}]" >> "$U.tmp"
    done
