@@ -19,6 +19,10 @@ s systemd-security; systemd-analyze security --no-pager 2>/dev/null | head -60
 s service-domains; ps -e -o label,comm 2>/dev/null | awk 'NR>1 && $1 ~ /system_r/ {split($1,a,":"); print a[3], $2}' | sort | uniq -c | sort -rn | head -60
 s initrc-and-unconfined; ps -e -o label,user,comm | grep -E 'initrc_t|unconfined_t|kernel_t' | grep -v grep
 s unlabeled-files; find / -xdev \( -context '*:unlabeled_t:*' -o -context '*:file_t:*' \) 2>/dev/null | head -30
+s userns-diag; sysctl kernel.unprivileged_userns_clone user.max_user_namespaces 2>&1
+su -s /bin/bash tester -c 'bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/lib /lib64 --symlink usr/lib /lib --dev /dev /usr/bin/true; echo bwrap-rc=$?' 2>&1
+su -s /bin/bash tester -c 'unshare -U -r true; echo unshare-rc=$?' 2>&1
+su -s /bin/bash tester -c 'ls -la /usr/bin/bwrap; bwrap --version' 2>&1
 s suid; find /usr -xdev -type f \( -perm -4000 -o -perm -2000 \) 2>/dev/null
 s toolchains; for b in gcc cc clang make cmake go rustc as ld; do command -v $b; done; echo "(none above = ok)"
 s listening; ss -Htulpn 2>&1

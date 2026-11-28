@@ -1,6 +1,10 @@
 #!/bin/bash
 # Load the kill switch; if that fails for any reason, load the drop-all failsafe.
 set -u
+# load the nftables modules explicitly (from userspace): kernel autoloading through
+# the usermode helper is not reliable this early (LKRG is initialising at the same time)
+/usr/bin/modprobe -a nf_tables nf_conntrack nft_ct nft_limit nft_log nf_log_syslog nft_nat nft_masq \
+  nft_chain_nat nft_reject nft_reject_inet nft_fib nft_fib_inet nft_fib_ipv4 2>/dev/null || true
 if /usr/bin/nft -f /etc/nftables.d/hardarch.nft; then
   /usr/bin/nft -s list chain inet hardarch output >/dev/null && \
   /usr/bin/nft -s list table inet hardarch | grep -vE '^\s*elements = |^\s*[0-9.,/ ]+,?$' | sha256sum | cut -d' ' -f1 > /run/hardarch-nft.sha
