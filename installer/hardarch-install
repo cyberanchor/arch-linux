@@ -305,11 +305,14 @@ case $BOOT in uefi|both)   run arch-chroot $T grub-install --target=x86_64-efi -
 run arch-chroot $T grub-mkconfig -o /boot/grub/grub.cfg
 
 step 85 "SELinux labels, AIDE baseline, journal sealing key"
+# journalctl --setup-keys needs /var/log/journal/<machine-id> to exist; key goes to the RAM-only /tmp, not to the log
+arch-chroot $T systemd-tmpfiles --create --prefix=/var/log/journal >&3 2>&1 || true
+mkdir -p "$T/var/log/journal/$(cat $T/etc/machine-id)"
+arch-chroot $T journalctl --setup-keys --interval=15min >/tmp/fss.key 2>&1 || log "journalctl --setup-keys failed (see /tmp/fss.key in the live system)"
 run arch-chroot $T setfiles -F /etc/selinux/hardarch/contexts/files/file_contexts /
 setfattr -n security.selinux -v system_u:object_r:net_conf_t:s0 $T/etc/resolv.conf
 arch-chroot $T aide --init --config=/etc/aide.conf >&3 2>&1 || true
 install -Dm600 $T/var/lib/aide/aide.db.new.gz $T/boot/hardarch/aide.db.gz 2>/dev/null
-arch-chroot $T journalctl --setup-keys --interval=15min 2>/tmp/fss.txt >/tmp/fss.key || true
 cp "$LOG" $T/var/log/hardarch-install.log; chmod 600 $T/var/log/hardarch-install.log
 
 step 100 "done"
@@ -321,7 +324,8 @@ trap - INT TERM
 [ -f /tmp/hardarch-install.ok ] || die "$(cat /tmp/hardarch-install.failed 2>/dev/null || echo 'installation aborted')"
 
 if [ $AUTO = 1 ]; then
+  grep -qE '[0-9a-f]{6}(-[0-9a-f]{6})+/[0-9a-f]+-[0-9a-f]+' /tmp/fss.key 2>/dev/null && log "FSS verification key generated" || log "WARNING: no FSS key generated"
   log "installation finished OK"; echo "hardarch-install finished" >/dev/console 2>/dev/null
   sync; systemctl poweroff; exit 0
 fi
-"${DLG[@]}" --title "$(t done)" --msgbox "$(t fss)\n\n$(cat /tmp/fss.key 2>/dev/null)\n\nUSB: $USB" 14 78
+"${DLG[@]}" --title "$(t done)" --msgbox "$(t fss)\n\n$(grep -oE '[0-9a-f]{6}(-[0-9a-f]{6})+/[0-9a-f]+-[0-9a-f]+' /tmp/fss.key 2>/dev/null | head -1)\n\nUSB: $USB" 14 78
