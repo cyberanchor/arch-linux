@@ -1,0 +1,19 @@
+# User namespaces are allowed by the kernel but restricted by SELinux to the
+# bubblewrap sandboxes, podman/crun and systemd. Report any other creator.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: hardarch-userns
+spec:
+  kprobes:
+  - call: "security_create_user_ns"
+    syscall: false
+    args:
+    - index: 0
+      type: "cred"
+    selectors:
+    - matchBinaries:
+      - operator: "NotIn"
+        values: ["/usr/bin/bwrap", "/usr/bin/crun", "/usr/bin/podman", "/usr/bin/conmon", "/usr/bin/netavark", "/usr/lib/systemd/systemd", "/usr/lib/systemd/systemd-executor"]
+      matchActions:
+      - action: Post

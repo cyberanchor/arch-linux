@@ -8,8 +8,6 @@ spec:
   - call: "security_ptrace_access_check"
     syscall: false
     args:
-    - index: 0
-      type: "task_struct"
     - index: 1
       type: "int"
     selectors:

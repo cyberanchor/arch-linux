@@ -1,0 +1,282 @@
+sysimg login: =====SELFTEST-BEGIN=====
+
+##### kernel
+7.3.6-hardened1-1-hardened-custom
+none [integrity] confidentiality
+lockdown,capability,landlock,yama,selinux,bpf
+kernel.modules_disabled = 1
+lkrg.profile_validate = 3
+lkrg.profile_enforce = 2
+
+##### selinux
+Permissive
+SELinux status:                 enabled
+SELinuxfs mount:                /sys/fs/selinux
+SELinux root directory:         /etc/selinux
+Loaded policy name:             hardarch
+Current mode:                   permissive
+Mode from config file:          permissive
+Policy MLS status:              enabled
+Policy deny_unknown status:     denied
+Memory protection checking:     actual (secure)
+Max kernel policy version:      35
+system_u:system_r:initrc_t:s0
+
+##### failed-units
+● hardarch-nft-guard.service loaded failed failed hardarch: verify the kill swi…
+● nftables.service           loaded failed failed Netfilter Tables
+
+##### desktop
+1 1000 tester seat0 438 user    - no -
+2 1000 tester -     447 manager - no -
+root     system_u:system_r:xdm_t:s0      lightdm
+root     system_u:system_r:xserver_t:s0  Xorg
+root     system_u:system_r:xdm_t:s0      lightdm
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfce4-session
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfwm4
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 Thunar
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfdesktop
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 hardarch-notify
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 nm-applet
+
+##### services
+NetworkManager             inactive
+nftables                   failed
+chronyd                    active
+dnscrypt-proxy             inactive
+sing-box                   inactive
+auditd                     active
+tetragon                   active
+hardarch-alertd            active
+lkrg                       active
+hardarch-late-lockdown     active
+lightdm                    active
+virtqemud.socket           active
+virtnetworkd.socket        active
+systemd-oomd               active
+
+##### nftables
+Error: No such file or directory
+list set inet hardarch vpn_servers
+              ^^^^^^^^
+
+##### audit
+enabled 2
+backlog_limit 8192
+backlog 0
+backlog_wait_time 60000
+backlog_wait_time_actual 0
+54
+
+##### tetragon
+ID   NAME                          DOMAIN   STATE     FILTERID   NAMESPACE   SENSORS       KERNELMEMORY   MODE      NPOST   NENFORCE   NMONITOR
+2    hardarch-exec-from-writable   static   loading   0          (global)    generic_lsm   2.78 MB        unknown   0       0          0
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="failed to locate bpftool binary, on bugtool debugging ensure you have bpftool installed"
+level=warn msg="failed to locate gops binary, on bugtool debugging ensure you have gops installed"
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=info msg="Sensor unloaded" sensor=generic_lsm maps-error=[]
+level=info msg="Sensor unloaded" sensor=generic_lsm maps-error=[]
+level=info msg="Sensor unloaded" sensor=generic_kprobe maps-error=[]
+level=info msg="Sensor unloaded" sensor=generic_lsm maps-error=[]
+level=info msg="Sensor unloaded" sensor=generic_lsm maps-error=[]
+level=info msg="Sensor unloaded" sensor=__base__ maps-error=[]
+level=warn msg="JSON exporter terminated with error" error="context canceled"
+level=info msg="Observer events statistics" received=0 lost=0 errors=0 filterPass=0 filterDrop=0
+level=error msg="Failed to execute tetragon" error="validation failed: spec.kprobes[0].args[0].type in body should be one of [auto int sint8 int8 uint8 sint16 int16 uint16 uint32 sint32 int32 ulong uint64 size_t long sint64 int64 char_buf char_iovec skb sock sockaddr socket sockaddr_un string fd file filename path nop bpf_attr perf_event bpf_map user_namespace capability kiocb iov_iter cred const_buf load_info module syscall64 kernel_cap_t cap_inheritable cap_permitted cap_effective linux_binprm data_loc net_device bpf_cmd dentry bpf_prog]"
+tetragon.service: Failed with result 'exit-code'.
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="failed to locate bpftool binary, on bugtool debugging ensure you have bpftool installed"
+level=warn msg="failed to locate gops binary, on bugtool debugging ensure you have gops installed"
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=info msg="Sensor unloaded" sensor=generic_kprobe maps-error=[]
+level=info msg="Sensor unloaded" sensor=generic_lsm maps-error=[]
+grep: write error: Broken pipe
+
+##### alerts
+{"time": "2026-11-28T10:06:43+0000", "severity": "info", "source": "hardarch", "message": "alertd started"}
+{"time": "2026-11-28T10:06:45+0000", "severity": "medium", "source": "selinux", "message": "selinux: avc:  denied  { status } for auid=1000 uid=1000 gid=1000 cmdline=\"/usr/bin/dbus-broker-launch --scope user\" function=\"method_subscribe\" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tclass=system permissive=1"}
+{"time": "2026-11-28T10:06:45+0000", "severity": "medium", "source": "selinux", "message": "selinux: avc:  denied  { reload } for auid=1000 uid=1000 gid=1000 cmdline=\"/usr/bin/dbus-broker-launch --scope user\" function=\"method_set_environment\" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tclass=system permissive=1"}
+{"time": "2026-11-28T10:06:45+0000", "severity": "medium", "source": "selinux", "message": "selinux: avc:  denied  { status } for auid=1000 uid=1000 gid=1000 path=\"/usr/lib/systemd/user/gvfs-daemon.service\" cmdline=\"/usr/bin/dbus-broker-launch --scope user\" function=\"reply_unit_path\" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_user_unit_t:s0 tclass=service permissive=1"}
+{"time": "2026-11-28T10:06:45+0000", "severity": "medium", "source": "selinux", "message": "selinux: avc:  denied  { start } for auid=1000 uid=1000 gid=1000 path=\"/usr/lib/systemd/user/gvfs-daemon.service\" cmdline=\"/usr/bin/dbus-broker-launch --scope user\" function=\"bus_unit_method_start_generic\" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_user_unit_t:s0 tclass=service permissive=1"}
+
+##### hardarch-status
+== kernel
+  kernel                     7.3.6-hardened1-1-hardened-custom
+  lockdown                   [integrity]
+  LSM                        lockdown,capability,landlock,yama,selinux,bpf
+  modules_disabled           1
+  taint                      4096
+  LKRG                       loaded, validate=3 enforce=2 block_modules=1
+== MAC / audit / sensors
+  SELinux                    Permissive (hardarch)
+  auditd                     active enabled=2 (2 = immutable)
+  tetragon                   active policies=1
+  alertd                     active
+  AIDE last check            success 
+== network
+  nftables                   MISSING
+  kill switch                kill switch ON
+  sing-box                   inactive
+  dnscrypt-proxy             inactive
+  listening sockets          1 non-local
+== system
+  failed units               2
+  CPU vulnerabilities        gather_data_sampling,retbleed,srbds
+== last alerts
+  10:06:43 info     hardarch               alertd started
+  10:06:45 medium   selinux                selinux: avc:  denied  { status } for auid=1000 uid=1000 gid=1000 cmdline="/usr/bin/dbus-b
+  10:06:45 medium   selinux                selinux: avc:  denied  { reload } for auid=1000 uid=1000 gid=1000 cmdline="/usr/bin/dbus-b
+  10:06:45 medium   selinux                selinux: avc:  denied  { status } for auid=1000 uid=1000 gid=1000 path="/usr/lib/systemd/u
+  10:06:45 medium   selinux                selinux: avc:  denied  { start } for auid=1000 uid=1000 gid=1000 path="/usr/lib/systemd/us
+
+##### avc-denials
+      4 avc:  denied  { write } for  comm="gpg-agent" name="gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=dir
+      4 avc:  denied  { open } for  comm="tetragon" scontext=system_u:system_r:initrc_t:s0 tcontext=system_u:system_r:initrc_t:s0 tclass=perf_event
+      4 avc:  denied  { kernel } for  comm="tetragon" scontext=system_u:system_r:initrc_t:s0 tcontext=system_u:system_r:initrc_t:s0 tclass=perf_event
+      4 avc:  denied  { cpu } for  comm="tetragon" scontext=system_u:system_r:initrc_t:s0 tcontext=system_u:system_r:initrc_t:s0 tclass=perf_event
+      2 avc:  denied  { write } for  comm="dconf-service" name="dconf" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=dir
+      2 avc:  denied  { unlink } for  comm="dconf-service" name="user" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=file
+      2 avc:  denied  { search } for  comm="podman-user-gen" name="containers" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:container_config_t:s0 tclass=dir
+      2 avc:  denied  { search } for  comm="gpg-agent" name="gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=dir
+      2 avc:  denied  { remove_name } for  comm="dconf-service" name="user" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="ssh-agent" name="tester" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="ssh-agent" name=".ssh" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="ssh-agent" name="agent" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="nft" path="/dev/ttyS0" scontext=system_u:system_r:iptables_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      1 avc:  denied  { write } for  comm="gpg-agent" path="/home/tester/.xsession-errors" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xsession_log_t:s0 tclass=file
+      1 avc:  denied  { write } for  comm="gpg-agent" name="tester" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="gpg-agent" name="S.gpg-agent" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=sock_file
+      1 avc:  denied  { write } for  comm="gpg-agent" name=".gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { watch } for  comm="gpg-agent" path="/run/user/1000/gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=dir
+      1 avc:  denied  { watch } for  comm="gpg-agent" path="/home/tester/.gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { setattr } for  comm="systemd" name="UNIX-STREAM" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tclass=unix_stream_socket
+      1 avc:  denied  { setattr } for  comm="gpg-agent" name="S.gpg-agent" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=sock_file
+      1 avc:  denied  { setattr } for  comm="gpg-agent" name="private-keys-v1.d" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { search } for  comm="gvfs-udisks2-vo" name="dconf" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=dir
+      1 avc:  denied  { search } for  comm="dconf-service" name="dconf" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=dir
+      1 avc:  denied  { read write } for  comm="iceauth" path=2F6D656D66643A6C705F646D615F627566202864656C6574656429 scontext=staff_u:staff_r:iceauth_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmpfs_t:s0 tclass=file
+      1 avc:  denied  { read write } for  comm="gvfs-udisks2-vo" name="user" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=file
+      1 avc:  denied  { read write } for  comm="dconf-service" name="user" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="systemd" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tclass=unix_stream_socket
+      1 avc:  denied  { read } for  comm="ssh-agent" path="/home/tester" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="ssh-agent" name="tester" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="ssh-agent" name=".ssh" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="ssh-agent" name="agent" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="journalctl" name="nsswitch.conf" scontext=system_u:system_r:systemd_journal_init_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="gpg-agent" name="gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="gpg-agent" name=".gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { open } for  comm="journalctl" path="/etc/nsswitch.conf" scontext=system_u:system_r:systemd_journal_init_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="gvfs-udisks2-vo" path="/run/user/1000/dconf/user" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="dconf-service" path="/run/user/1000/dconf/user" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=file
+      1 avc:  denied  { map } for  comm="gvfs-udisks2-vo" path="/run/user/1000/dconf/user" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=file
+      1 avc:  denied  { map } for  comm="dconf-service" path="/run/user/1000/dconf/user" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="podman-user-gen" path="/etc/containers" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:container_config_t:s0 tclass=dir
+      1 avc:  denied  { getattr } for  comm="journalctl" path="/etc/nsswitch.conf" scontext=system_u:system_r:systemd_journal_init_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="gvfs-udisks2-vo" path="/run/user/1000/dconf" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=dir
+      1 avc:  denied  { getattr } for  comm="gpg-agent" path="/run/user/1000/gnupg/S.gpg-agent" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=sock_file
+      1 avc:  denied  { getattr } for  comm="gpg-agent" path="/run/user/1000/gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=dir
+      1 avc:  denied  { getattr } for  comm="gpg-agent" path="/home/tester/.xsession-errors" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xsession_log_t:s0 tclass=file
+      1 avc:  denied  { create } for  comm="ssh-agent" name=".ssh" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { create } for  comm="ssh-agent" name="s.0qJerHiqSP.local.515.4d2UOSYmsG" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=sock_file
+      1 avc:  denied  { create } for  comm="gpg-agent" name="S.gpg-agent" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=sock_file
+      1 avc:  denied  { create } for  comm="gpg-agent" name=".gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { add_name } for  comm="ssh-agent" name=".ssh" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { add_name } for  comm="gpg-agent" name="S.gpg-agent" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=dir
+      1 avc:  denied  { add_name } for  comm="gpg-agent" name=".gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+
+##### avc-raw-count
+70
+
+##### systemd-security
+UNIT                                 EXPOSURE PREDICATE HAPPY
+NetworkManager.service                    6.8 MEDIUM    :-|
+auditd.service                            9.4 UNSAFE    :-{
+chronyd.service                           3.8 OK        :-)
+dbus-broker.service                       8.7 EXPOSED   :-(
+dirmngr@etc-pacman.d-gnupg.service        9.6 UNSAFE    :-{
+dm-event.service                          9.5 UNSAFE    :-{
+dnscrypt-proxy.service                    1.9 OK        :-)
+emergency.service                         9.5 UNSAFE    :-{
+getty@tty1.service                        9.6 UNSAFE    :-{
+gpg-agent@etc-pacman.d-gnupg.service      9.6 UNSAFE    :-{
+hardarch-alertd.service                   4.7 OK        :-)
+keyboxd@etc-pacman.d-gnupg.service        9.6 UNSAFE    :-{
+libvirtd.service                          9.6 UNSAFE    :-{
+lightdm.service                           9.6 UNSAFE    :-{
+podman.service                            9.6 UNSAFE    :-{
+polkit.service                            1.2 OK        :-)
+rescue.service                            9.5 UNSAFE    :-{
+serial-getty@ttyS0.service                9.6 UNSAFE    :-{
+shadow.service                            1.2 OK        :-)
+sing-box.service                          2.1 OK        :-)
+systemd-ask-password-console.service      9.4 UNSAFE    :-{
+systemd-ask-password-wall.service         9.4 UNSAFE    :-{
+systemd-bsod.service                      9.5 UNSAFE    :-{
+systemd-hostnamed.service                 1.7 OK        :-)
+systemd-importd.service                   5.0 MEDIUM    :-|
+systemd-journald.service                  4.9 OK        :-)
+systemd-logind.service                    2.8 OK        :-)
+systemd-machined.service                  6.2 MEDIUM    :-|
+systemd-oomd.service                      1.8 OK        :-)
+systemd-udevd.service                     7.0 MEDIUM    :-|
+systemd-userdbd.service                   2.3 OK        :-)
+tetragon.service                          9.0 UNSAFE    :-{
+udisks2.service                           9.6 UNSAFE    :-{
+upower.service                            2.4 OK        :-)
+user@1000.service                         9.4 UNSAFE    :-{
+virtlockd.service                         9.6 UNSAFE    :-{
+virtlogd.service                          2.2 OK        :-)
+virtnetworkd.service                      9.6 UNSAFE    :-{
+virtnodedevd.service                      9.6 UNSAFE    :-{
+virtqemud.service                         9.6 UNSAFE    :-{
+virtsecretd.service                       9.6 UNSAFE    :-{
+virtstoraged.service                      9.6 UNSAFE    :-{
+
+##### service-domains
+
+##### initrc-and-unconfined
+error: can not use output modifiers with user-defined output
+
+Usage:
+ ps [options]
+
+ Try 'ps --help <simple|list|output|threads|misc|all>'
+  or 'ps --help <s|l|o|t|m|a>'
+ for additional help text.
+
+For more details see ps(1).
+
+##### unlabeled-files
+/etc/X11/xorg.conf.d/99-test-noaccel.conf
+
+##### suid
+/usr/bin/su
+/usr/bin/passwd
+/usr/bin/sudo
+/usr/bin/unix_chkpwd
+
+##### toolchains
+/usr/bin/gcc
+/usr/bin/cc
+/usr/bin/clang
+/usr/bin/as
+/usr/bin/ld
+(none above = ok)
+
+##### listening
+tcp     LISTEN     0          0              0.0.0.0:6789         0.0.0.0:*      users:(("tetragon",pid=2337,fd=20))                                            
+
+##### journal-errors
+[    4.423826] archlinux kernel: RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks, data leaks possible!
+[    7.499860] sysimg (nft-load)[220]: nftables.service: nftables.service: Failed at step EXEC spawning /usr/lib/hardarch/nft-load: Permission denied
+[    7.500081] sysimg systemd[1]: Failed to start Netfilter Tables.
+[    7.338675] sysimg systemd[1]: sing-box.service: Found ordering cycle: network-online.target/start after sing-box.service/start - after network-online.target
+[    9.285039] sysimg kernel: kvm_amd: CPU 1 isn't AMD or Hygon
+[   20.028981] sysimg (nft-guard)[1375]: hardarch-nft-guard.service: Failed at step EXEC spawning /usr/lib/hardarch/nft-guard: Permission denied
+[   20.039401] sysimg systemd[1]: Failed to start hardarch: verify the kill switch is loaded and unchanged.
+[   50.157135] sysimg (nft-guard)[2119]: hardarch-nft-guard.service: Failed at step EXEC spawning /usr/lib/hardarch/nft-guard: Permission denied
+[   50.165624] sysimg systemd[1]: Failed to start hardarch: verify the kill switch is loaded and unchanged.
+[   80.190024] sysimg (nft-guard)[2189]: hardarch-nft-guard.service: Failed at step EXEC spawning /usr/lib/hardarch/nft-guard: Permission denied
+[   80.206144] sysimg systemd[1]: Failed to start hardarch: verify the kill switch is loaded and unchanged.
+=====SELFTEST-END=====

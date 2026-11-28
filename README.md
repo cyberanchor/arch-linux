@@ -87,6 +87,7 @@ USB-флешка (открытая)               NVMe (выглядит как 
 | Без TRIM на LUKS | Иначе по discard видно, какие блоки заняты, и detached header теряет смысл |
 | Без vhost-net | Пакеты гостя обрабатывает QEMU в песочнице, а не ядро хоста |
 | Без BBR | Решение владельца. CUBIC + fq_codel |
+| `unprivileged_userns_clone=1`, но ограничено SELinux | Иначе не работает песочница загрузчиков картинок GTK (glycin в bubblewrap), и GTK падает на каждой иконке. Создавать user namespace могут только bubblewrap, podman и systemd (класс `user_namespace` в политике). Защита держится на режиме enforcing |
 | Без `TRIM_UNUSED_KSYMS` | LKRG не собирается с ним (`#error` в его исходниках), ему нужны все символы ядра |
 | GCC-вариант без RANDSTRUCT | `DEBUG_INFO_BTF` несовместим с GCC-плагином randstruct, а без BTF не работает Tetragon. В Clang такого конфликта нет |
 | Браузер в контейнере, а не в ВМ | Решение владельца. Контейнер делит ядро с хостом. Встроенная песочница Firefox без непривилегированных userns работает только на seccomp |

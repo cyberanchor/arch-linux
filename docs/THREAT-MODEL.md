@@ -49,6 +49,7 @@
 |---|---|
 | SUID-программы (PwnKit CVE-2021-4034 в pkexec, Baron Samedit CVE-2021-3156 в sudo) | SUID оставлен только у sudo, su, passwd, unix_chkpwd и помощника polkit. С pkexec SUID снят. pacman-хук после каждого обновления снова снимает лишние SUID |
 | Ошибки в glibc при запуске SUID (Looney Tunables CVE-2023-4911) | SUID-программ минимум, hardened_malloc, auditd: ключ `setuid_exec` |
+| Эксплойты ядра через user namespaces | ядро их разрешает (без этого не работает песочница загрузчиков картинок GTK), но в SELinux право `user_namespace:create` есть только у bubblewrap, podman/crun и systemd. Пользовательская сессия и демоны создать namespace не могут, любой другой создатель даёт алерт в Tetragon |
 | Эксплойты ядра | минимальный конфиг (около 2000 встроенных опций вместо 3100 в штатном и 118 модулей вместо 6268), без io_uring, userfaultfd, непривилегированных userns и BPF. UBSAN с trap, KFENCE, `slab_debug`, `init_on_free`. LKRG: подмена прав убивает процесс, нарушение целостности ядра вызывает panic |
 | Свой код (сборка эксплойта на машине) | на хосте нет компиляторов (pacman-хук запрещает их установку). Запуск из /home, /tmp, /dev/shm, /run/user и из памяти (memfd) запрещён через Tetragon и noexec |
 | Загрузка руткита | подпись модулей обязательна, после старта загрузка модулей запрещена. Tetragon: алерт на загрузчики BPF, которых нет в списке ожидаемых |

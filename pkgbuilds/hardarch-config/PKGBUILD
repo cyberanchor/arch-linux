@@ -2,7 +2,7 @@
 # late module lockdown, zram). Files come from /build/overlay/rootfs and are
 # installed root-owned with explicit modes (never copy the overlay with cp -a).
 pkgname=hardarch-config
-pkgver=0.3.0
+pkgver=0.4.0
 pkgrel=1
 pkgdesc='hardarch: hardened system configuration'
 arch=(any)
@@ -29,9 +29,8 @@ package() {
   while IFS= read -r -d '' f; do
     f=${f#./}
     case "$f" in
-      usr/lib/hardarch/late-lockdown|usr/local/bin/*|usr/bin/*) install -Dm755 "$f" "$pkgdir/$f" ;;
       etc/sudoers.d/*) install -Dm440 "$f" "$pkgdir/$f" ;;
-      *) install -Dm644 "$f" "$pkgdir/$f" ;;
+      *) if [ -x "$f" ]; then install -Dm755 "$f" "$pkgdir/$f"; else install -Dm644 "$f" "$pkgdir/$f"; fi ;;
     esac
   done < <(find . -type f -print0)
 }
