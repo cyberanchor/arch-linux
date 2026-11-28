@@ -53,6 +53,7 @@ squashfs-tools
 dialog
 passwdqc
 attr
+kbd
 less
 nano
 EOF

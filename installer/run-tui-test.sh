@@ -5,7 +5,7 @@
 set -euo pipefail
 LANGSEL=${1:-en}; FULL=${2:-}
 D=/srv/hardarch/vm/tui; L=/srv/hardarch/logs/tui-$LANGSEL; ISO=$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)
-mkdir -p $D $L; rm -f $L/*.png /tmp/hardarch-tui.sock
+mkdir -p $D $L; rm -f $L/*.png $L/*.ppm /tmp/hardarch-tui.sock
 qemu-img create -q -f raw $D/nvme.img 40G; qemu-img create -q -f raw $D/stick.img 4G
 mkdir -p $D/live; bsdtar -xf "$ISO" -C $D/live arch/boot/x86_64/vmlinuz-linux-hardened-custom arch/boot/x86_64/initramfs-linux-hardened-custom.img
 LABEL=$(isoinfo -d -i "$ISO" 2>/dev/null | awk -F': ' '/Volume id/{print $2}')
@@ -27,7 +27,7 @@ def mon(c):
     except Exception: pass
 n = [0]
 def shot(name):
-    n[0] += 1; mon("screendump %s/%02d-%s.png format=png" % (L, n[0], name)); time.sleep(1)
+    n[0] += 1; mon("screendump %s/%02d-%s.ppm" % (L, n[0], name)); time.sleep(1)
 def key(*ks, d=1.5):
     for k in ks: mon("sendkey " + k); time.sleep(0.15)
     time.sleep(d)
@@ -70,4 +70,4 @@ PY
 mon() { echo "$1" | socat - UNIX-CONNECT:/tmp/hardarch-tui.sock >/dev/null 2>&1 || true; }
 [ -n "$FULL" ] && { echo "== TUI install finished; boot the result is NOT part of this test"; }
 mon quit; wait $QP || true
-ls $L
+for f in $L/*.ppm; do pnmtopng "$f" > "${f%.ppm}.png" 2>/dev/null && rm "$f"; done; ls $L
