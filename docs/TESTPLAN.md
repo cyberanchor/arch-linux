@@ -5,6 +5,7 @@
 Стенд: build-хост Ubuntu 24.04, Xeon E-2236, 31 GB RAM, QEMU 8.2.2 + KVM, контейнеры podman
 
 Рекомендации по усилению изоляции: [ISOLATION-ROADMAP.md](ISOLATION-ROADMAP.md)
+Матрица параметров ядра: [CMDLINE-MATRIX.md](CMDLINE-MATRIX.md)
 
 ---
 
