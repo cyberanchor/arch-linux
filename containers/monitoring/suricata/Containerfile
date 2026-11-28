@@ -1,0 +1,13 @@
+FROM docker.io/jasonish/suricata@sha256:a8277a84662969927de6bf6fd1848f64f353e47dd498d1b7d11f75b89096be1f
+# ET Open ruleset fetched at build time (verified by suricata-update over HTTPS).
+# The base image declares VOLUME /etc/suricata (files there are suricata:suricata 0600, changes
+# in RUN are discarded), and we run as root WITHOUT CAP_DAC_OVERRIDE: so the default config
+# and the rules are copied to root-owned world-readable directories.
+RUN suricata-update --no-test --no-reload \
+ && mkdir -p /usr/share/hardarch-suricata \
+ && cp -a /var/lib/suricata/rules /usr/share/hardarch-rules \
+ && cp /etc/suricata/suricata.yaml /etc/suricata/reference.config /etc/suricata/threshold.config /usr/share/hardarch-suricata/ \
+ && chown -R root:root /usr/share/hardarch-suricata /usr/share/hardarch-rules \
+ && chmod 0755 /usr/share/hardarch-suricata /usr/share/hardarch-rules \
+ && chmod 0644 /usr/share/hardarch-suricata/* /usr/share/hardarch-rules/*
+ENTRYPOINT ["/usr/bin/suricata"]
