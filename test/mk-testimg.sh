@@ -2,19 +2,15 @@
 # runs as root inside hardarch-builder: builds a raw test disk with our kernel + LKRG + overlay
 set -euo pipefail
 V=${1:-gcc}
-R=/build/repo/x86_64; mkdir -p $R
-cp -f /build/src/linux-hardened-custom/linux-hardened-custom-7*.pkg.tar.zst $R/
-cp -f /build/pkgbuilds/lkrg-linux-hardened-custom/lkrg-*.pkg.tar.zst $R/
-rm -f $R/hardarch.db* $R/hardarch.files*
-repo-add -q $R/hardarch.db.tar.zst $R/*.pkg.tar.zst
+R=/build/repo/x86_64
+[ -f $R/hardarch.db ] || { echo "run make repo first" >&2; exit 1; }
 sed '/^\[core\]/i [hardarch]\nSigLevel = Optional TrustAll\nServer = file:///build/repo/$arch\n' /etc/pacman.conf > /tmp/pacman-test.conf
 IMG=/build/vm/test-$V.img; MNT=/mnt/test-$V
 rm -f $IMG; truncate -s 6G $IMG; mkfs.ext4 -q -F -L testroot $IMG
 mkdir -p $MNT; mount -o loop $IMG $MNT
 cleanup() { gpgconf --homedir $MNT/etc/pacman.d/gnupg --kill all 2>/dev/null || true; pkill -f "$MNT" 2>/dev/null || true; sleep 1; sync; umount -R $MNT; }
 trap cleanup EXIT
-pacstrap -C /tmp/pacman-test.conf -K $MNT base mkinitcpio linux-hardened-custom lkrg-linux-hardened-custom >/build/logs/pacstrap-$V.log 2>&1
-cp -a /build/overlay/rootfs/. $MNT/
+pacstrap -C /tmp/pacman-test.conf -K $MNT base mkinitcpio linux-hardened-custom lkrg-linux-hardened-custom hardarch-config >/build/logs/pacstrap-$V.log 2>&1
 # test-only: no autodetect (would detect the build server), serial console
 sed -i 's/^HOOKS=.*/HOOKS=(base systemd modconf kms keyboard block filesystems fsck)/' $MNT/etc/mkinitcpio.conf
 cat > $MNT/usr/local/bin/selftest <<'T'
