@@ -1,0 +1,8 @@
+#!/bin/sh
+# sys-rw rw|ro : switch the read-only bind of /usr and the boot stick (/boot)
+mode=$1
+for m in /usr /boot; do
+  mountpoint -q "$m" || { [ "$m" = /boot ] && [ "$mode" = rw ] && { echo "boot USB stick is not mounted on /boot" >&2; exit 1; }; continue; }
+  mount -o "remount,$mode,bind" "$m" 2>/dev/null || mount -o "remount,$mode" "$m" || exit 1
+done
+logger -t hardarch -p auth.notice "/usr and /boot remounted $mode by pacman (pid $PPID)"

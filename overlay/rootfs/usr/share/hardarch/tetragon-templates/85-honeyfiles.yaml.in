@@ -1,0 +1,25 @@
+# Rendered by the installer (@HOME@ = login user's home). These files are bait:
+# nothing on this system reads them. Any read is an intruder or info-stealer.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: hardarch-honeyfile
+spec:
+  kprobes:
+  - call: "security_file_permission"
+    syscall: false
+    args:
+    - index: 0
+      type: "file"
+    - index: 1
+      type: "int"
+    selectors:
+    - matchArgs:
+      - index: 0
+        operator: "Equal"
+        values: ["@HOME@/.ssh/id_ed25519", "@HOME@/.aws/credentials", "@HOME@/Documents/passwords.txt", "@HOME@/.local/share/Electrum/wallets/default_wallet", "@HOME@/.config/keepassxc/backup.kdbx", "/root/.ssh/id_rsa", "/root/.vault-token"]
+      matchBinaries:
+      - operator: "NotIn"
+        values: ["/usr/bin/aide"]
+      matchActions:
+      - action: Post

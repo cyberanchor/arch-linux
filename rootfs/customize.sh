@@ -80,13 +80,28 @@ grep -q '^containers:' /etc/subgid || echo 'containers:2147483647:2147483648' >>
 
 log services
 en=(NetworkManager chronyd nftables lightdm auditd tetragon hardarch-alertd lkrg hardarch-late-lockdown
-    hardarch-aide-check.timer hardarch-nft-guard.timer systemd-oomd
+    hardarch-aide-check.timer hardarch-nft-guard.timer hardarch-cve-check.timer systemd-oomd
     virtqemud.socket virtnetworkd.socket virtstoraged.socket virtnodedevd.socket virtsecretd.socket virtlogd.socket)
 for u in "${en[@]}"; do systemctl enable "$u" >/dev/null 2>&1 || echo "WARN: cannot enable $u"; done
 for u in libvirtd.service libvirtd.socket libvirtd-ro.socket libvirtd-admin.socket systemd-timesyncd.service sshd.service; do systemctl disable "$u" >/dev/null 2>&1 || true; done
 systemctl mask systemd-timesyncd.service ctrl-alt-del.target debug-shell.service suspend.target hibernate.target \
   hybrid-sleep.target suspend-then-hibernate.target sleep.target systemd-coredump.socket >/dev/null 2>&1
 systemctl set-default graphical.target >/dev/null
+
+log panic button: Ctrl+Alt+Shift+End (merged into the XFCE default shortcuts)
+src=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml
+dst=/etc/xdg/hardarch/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml
+if [ -f $src ]; then
+  python3 -I - "$src" "$dst" <<'PY'
+import sys, xml.etree.ElementTree as ET
+t = ET.parse(sys.argv[1]); root = t.getroot()
+cmds = root.find("./property[@name='commands']/property[@name='custom']")
+if cmds is None:
+    cmds = root.find("./property[@name='commands']/property[@name='default']")
+ET.SubElement(cmds, "property", {"name": "<Primary><Alt><Shift>End", "type": "string", "value": "sudo -n /usr/bin/hardarch-panic"})
+t.write(sys.argv[2], encoding="UTF-8", xml_declaration=True)
+PY
+fi
 
 log permission hardener
 /usr/bin/hardarch-permission-hardener

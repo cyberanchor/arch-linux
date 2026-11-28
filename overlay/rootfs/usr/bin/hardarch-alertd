@@ -16,6 +16,8 @@ RULES = [
     (re.compile(r"(UBSAN|KFENCE|BUG:|Oops|page_table_check|general protection fault|list_del corruption)"), "critical", "kernel"),
     (re.compile(r"authentication failure|FAILED SU|incorrect password attempt|user .* locked|faillock"), "medium", "auth"),
     (re.compile(r"kill switch OFF"), "high", "network"),
+    (re.compile(r"KILL SWITCH:|PANIC BUTTON|KILL-EGRESS DROP|KILL-FW GUEST-LEAK"), "critical", "network"),
+    (re.compile(r"CVE check: [0-9]+ vulnerable"), "high", "cve"),
 ]
 lock = threading.Lock()
 last = {}
@@ -76,7 +78,7 @@ def tetragon():
                 continue
             proc = ev.get("process", {})
             action = ev.get("action", "")
-            sev = "critical" if action in ("KPROBE_ACTION_SIGKILL", "KPROBE_ACTION_OVERRIDE") else "high"
+            sev = "critical" if action in ("KPROBE_ACTION_SIGKILL", "KPROBE_ACTION_OVERRIDE") or pol in ("hardarch-honeyfile", "hardarch-system-writes") else "high"
             emit(sev, "tetragon:" + pol, "%s %s (pid %s, uid %s) %s" % (
                 proc.get("binary", "?"), proc.get("arguments", ""), proc.get("pid", "?"),
                 proc.get("process_credentials", {}).get("uid", proc.get("uid", "?")), action),

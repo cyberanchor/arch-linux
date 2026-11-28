@@ -1,0 +1,5 @@
+#!/bin/sh
+# Panic button: power off NOW. No unit shutdown, no sync, no questions; the LUKS
+# key leaves RAM with the power. Bound to Ctrl+Alt+Shift+End in XFCE.
+logger -t hardarch -p auth.crit "PANIC BUTTON pressed by ${SUDO_USER:-$(id -un)}" 2>/dev/null
+exec /usr/bin/systemctl poweroff --force --force

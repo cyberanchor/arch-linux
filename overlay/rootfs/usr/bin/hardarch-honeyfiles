@@ -1,0 +1,28 @@
+#!/bin/bash
+# hardarch-honeyfiles USER : create the bait files and render the Tetragon policy.
+set -euo pipefail
+u=${1:?user}; h=$(getent passwd "$u" | cut -d: -f6); g=$(id -gn "$u")
+mk() { install -D -m "$2" -o "$3" -g "$4" /dev/null "$1"; cat > "$1"; }
+mk "$h/.ssh/id_ed25519" 600 "$u" "$g" <<K
+-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
+$(head -c 180 /dev/urandom | base64 -w 70)
+-----END OPENSSH PRIVATE KEY-----
+K
+mk "$h/.aws/credentials" 600 "$u" "$g" <<K
+[default]
+aws_access_key_id = AKIA$(head -c 12 /dev/urandom | base32 | tr -d = | head -c 16)
+aws_secret_access_key = $(head -c 30 /dev/urandom | base64 | tr -d '/+=' | head -c 40)
+K
+mk "$h/Documents/passwords.txt" 600 "$u" "$g" <<K
+bank: $(head -c 9 /dev/urandom | base64)
+mail: $(head -c 9 /dev/urandom | base64)
+vpn:  $(head -c 9 /dev/urandom | base64)
+K
+mk "$h/.local/share/Electrum/wallets/default_wallet" 600 "$u" "$g" < <(head -c 2048 /dev/urandom | base64)
+mk "$h/.config/keepassxc/backup.kdbx" 600 "$u" "$g" < <(printf '\x03\xd9\xa2\x9a\x67\xfb\x4b\xb5'; head -c 4096 /dev/urandom)
+mk /root/.ssh/id_rsa 600 root root < <(printf -- '-----BEGIN RSA PRIVATE KEY-----\n%s\n-----END RSA PRIVATE KEY-----\n' "$(head -c 900 /dev/urandom | base64 -w 64)")
+mk /root/.vault-token 600 root root < <(echo "hvs.$(head -c 18 /dev/urandom | base64 | tr -d '/+=')")
+sed "s|@HOME@|$h|g" /usr/share/hardarch/tetragon-templates/85-honeyfiles.yaml.in > /etc/tetragon/tetragon.tp.d/85-honeyfiles.yaml
+sed "s|@HOME@|$h|g" /usr/share/hardarch/tetragon-templates/80-user-persistence.yaml.in > /etc/tetragon/tetragon.tp.d/80-user-persistence.yaml
+echo "honeyfiles for $u created; policies rendered"

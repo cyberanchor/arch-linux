@@ -1,0 +1,14 @@
+# /usr and /boot are read-only at runtime; open them for writing only while pacman
+# runs (first hook of the transaction), close them again in zz-hardarch-sys-ro.hook.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = *
+
+[Action]
+Description = hardarch: remounting /usr and /boot read-write for this transaction...
+When = PreTransaction
+Exec = /usr/lib/hardarch/sys-rw rw
+AbortOnFail

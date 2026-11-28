@@ -1,0 +1,2 @@
+# the panic button must work without a password prompt
+%wheel ALL=(root) NOPASSWD: /usr/bin/hardarch-panic
