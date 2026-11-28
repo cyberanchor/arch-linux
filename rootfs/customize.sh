@@ -71,7 +71,7 @@ cmdport 0
 bindcmdaddress /run/chrony/chronyd.sock
 C
 
-log dnscrypt-proxy: config shipped by hardarch-config (container)
+log "dnscrypt-proxy: config shipped by hardarch-config (container)"
 # resolv.conf is written by build-rootfs.sh outside the chroot (arch-chroot bind-mounts the builder's file)
 
 log podman userns=auto ranges
@@ -88,7 +88,7 @@ systemctl mask systemd-timesyncd.service ctrl-alt-del.target debug-shell.service
   hybrid-sleep.target suspend-then-hibernate.target sleep.target systemd-coredump.socket >/dev/null 2>&1
 systemctl set-default graphical.target >/dev/null
 
-log panic button: Ctrl+Alt+Shift+End (merged into the XFCE default shortcuts)
+log "panic button: Ctrl+Alt+Shift+End (merged into the XFCE default shortcuts)"
 src=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml
 dst=/etc/xdg/hardarch/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml
 if [ -f $src ]; then
