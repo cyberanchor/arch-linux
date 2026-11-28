@@ -1,0 +1,27 @@
+# hardarch: the host carries no compilers or build systems (they make it easy to
+# build exploits on a compromised account). Installing one aborts the transaction;
+# to override on purpose: HARDARCH_ALLOW_TOOLCHAIN=1 pacman ... (logged).
+[Trigger]
+Operation = Install
+Type = Package
+Target = gcc
+Target = clang
+Target = llvm
+Target = tcc
+Target = make
+Target = cmake
+Target = meson
+Target = ninja
+Target = go
+Target = rust
+Target = rustup
+Target = base-devel
+Target = nasm
+Target = yasm
+Target = binutils
+
+[Action]
+Description = hardarch: refusing to install compilers / build tools on the host...
+When = PreTransaction
+Exec = /usr/bin/sh -c 'if [ "${HARDARCH_ALLOW_TOOLCHAIN:-0}" = 1 ]; then logger -t hardarch -p auth.warning "toolchain install allowed by override"; exit 0; fi; echo "compilers/build tools are not allowed on this host (set HARDARCH_ALLOW_TOOLCHAIN=1 to override)" >&2; exit 1'
+AbortOnFail

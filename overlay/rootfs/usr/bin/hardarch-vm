@@ -1,80 +1,286 @@
-#!/bin/bash
-# hardarch-vm: create and manage hardened VMs from the template.
-#   hardarch-vm create NAME --profile tails|debian|ubuntu|alma --iso FILE
-#                      [--mem MiB] [--vcpus N] [--disk GiB] [--cpu generic|host] [--uefi]
-#   hardarch-vm cpu NAME generic|host      switch the guest CPU model
-#   hardarch-vm start|stop|console|delete NAME ;  hardarch-vm list
-set -euo pipefail
-T=/usr/share/hardarch/vm/domain.xml.in; STATE=/etc/hardarch/vms; IMG=/var/lib/libvirt/images
-V="virsh -q -c qemu:///system"
-die() { echo "hardarch-vm: $*" >&2; exit 1; }
-[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+#!/usr/bin/python3 -I
+"""hardarch-vm: hardened libvirt VMs from profiles.
 
-cpu_xml() {
-  case "$1" in
-    generic) cat <<'X'
-  <cpu mode='custom' match='exact' check='full'>
-    <model fallback='forbid'>EPYC-Rome-v4</model>
-    <feature policy='optional' name='ibpb'/>
-    <feature policy='optional' name='amd-ssbd'/>
-    <feature policy='optional' name='virt-ssbd'/>
-    <feature policy='optional' name='amd-stibp'/>
-    <feature policy='optional' name='spec-ctrl'/>
-  </cpu>
-X
-    ;;
-    host) echo "  <cpu mode='host-passthrough' check='none' migratable='off'/>" ;;
-    *) die "cpu must be generic or host" ;;
-  esac
+  hardarch-vm create NAME --profile debian|ubuntu|alma|tails|win10|win11 --iso FILE
+                [--mem MiB] [--vcpus N] [--disk GiB] [--cpu generic|host]
+                [--uefi] [--secureboot] [--virtio --drivers virtio-win.iso]
+  hardarch-vm cpu NAME generic|host     switch the guest CPU model (next start)
+  hardarch-vm clipboard NAME on|off     shared clipboard via the SPICE agent (default off)
+  hardarch-vm files NAME on|off         drag & drop files host -> guest (default off)
+  hardarch-vm display NAME spice|vnc    SPICE (agent: auto-resize) or VNC
+  hardarch-vm push NAME FILE [DEST]     copy a file into the guest (scp, host initiates)
+  hardarch-vm pull NAME REMOTE_PATH     copy a file out of the guest into ~/Quarantine/NAME/
+  hardarch-vm start|stop|kill|console|delete NAME
+  hardarch-vm list
+
+Every VM: q35, sVirt (own MCS category), seccomp-sandboxed QEMU, no shared
+folders, no guest agent, no SPICE agent/clipboard/file transfer/USB redirect,
+no sound, no balloon, SPICE on a unix socket, isolated NAT network (only via
+the VPN tunnel). Linux/Tails: virtio only, no USB. Windows: devices that work
+without extra drivers (SATA, e1000e, USB tablet) unless --virtio; Hyper-V
+enlightenments; win11 adds UEFI Secure Boot with Microsoft keys and a TPM 2.0
+emulator (swtpm)."""
+import argparse, os, re, shlex, subprocess, sys
+from xml.sax.saxutils import escape, quoteattr
+
+STATE, IMG = "/etc/hardarch/vms", "/var/lib/libvirt/images"
+VIRSH = ["virsh", "-q", "-c", "qemu:///system"]
+PROFILES = {
+    #          mem   cpus disk  family
+    "debian": (4096, 2, 40, "linux"),
+    "ubuntu": (6144, 2, 40, "linux"),
+    "alma":   (4096, 2, 40, "linux"),
+    "tails":  (4096, 2, 0,  "tails"),
+    "win10":  (6144, 4, 80, "windows"),
+    "win11":  (8192, 4, 80, "windows"),
 }
 
-render() { # reads $STATE/NAME.conf
-  # shellcheck disable=SC1090
-  . "$STATE/$1.conf"
-  local disk fw
-  if [ "$PROFILE" = tails ]; then disk=""; else
-    disk="    <disk type='file' device='disk'>
+def die(msg):
+    print("hardarch-vm: " + msg, file=sys.stderr); sys.exit(1)
+
+def cpu_xml(model):
+    if model == "host":
+        return "  <cpu mode='host-passthrough' check='none' migratable='off'/>"
+    feats = "".join("\n    <feature policy='optional' name='%s'/>" % f
+                    for f in ("ibpb", "amd-ssbd", "virt-ssbd", "amd-stibp", "spec-ctrl"))
+    return "  <cpu mode='custom' match='exact' check='full'>\n    <model fallback='forbid'>EPYC-Rome-v4</model>%s\n  </cpu>" % feats
+
+def render(c):
+    fam = PROFILES[c["profile"]][3]
+    win = fam == "windows"
+    win11 = c["profile"] == "win11"
+    uefi = c["uefi"] or win
+    sb = c["secureboot"] or win11
+    virtio = c["virtio"] or not win
+    name = escape(c["name"])
+    fw = ""
+    if uefi:
+        feats = "\n      <feature enabled='%s' name='secure-boot'/>\n      <feature enabled='%s' name='enrolled-keys'/>" % (("yes", "yes") if sb else ("no", "no"))
+        fw = " firmware='efi'>\n    <firmware>%s\n    </firmware" % feats
+    features = ["<acpi/>", "<apic/>", "<vmport state='off'/>", "<pmu state='off'/>"]
+    if uefi:
+        features.append("<smm state='on'/>")
+    if win:
+        features.append("""<hyperv mode='custom'>
+      <relaxed state='on'/><vapic state='on'/><spinlocks state='on' retries='8191'/>
+      <vpindex state='on'/><runtime state='on'/><synic state='on'/>
+      <stimer state='on'><direct state='on'/></stimer><reset state='off'/>
+      <frequencies state='on'/><reenlightenment state='on'/><tlbflush state='on'/><ipi state='on'/>
+    </hyperv>""")
+    timers = ["<timer name='rtc' tickpolicy='catchup'/>", "<timer name='pit' tickpolicy='delay'/>", "<timer name='hpet' present='no'/>"]
+    if win:
+        timers.append("<timer name='hypervclock' present='yes'/>")
+    dev = []
+    if fam != "tails":
+        bus = "virtio" if virtio else "sata"
+        tgt = "vda" if virtio else "sdb"
+        dev.append("""<disk type='file' device='disk'>
       <driver name='qemu' type='qcow2' cache='none' io='threads' discard='ignore'/>
-      <source file='$IMG/$NAME.qcow2'/>
-      <target dev='vda' bus='virtio'/>
-    </disk>"; fi
-  [ "$UEFI" = 1 ] && fw="firmware='efi'" || fw=""
-  local cpu; cpu=$(cpu_xml "$CPU")
-  python3 -I - "$T" <<PY
-import sys
-s=open(sys.argv[1]).read()
-for k,v in {"@NAME@":"$NAME","@MEM@":"$MEM","@VCPUS@":"$VCPUS","@ISO@":"$ISO","@FIRMWARE@":"$fw"}.items(): s=s.replace(k,v)
-s=s.replace("@CPU@",'''$cpu''').replace("@DISK@",'''$disk''')
-print(s)
-PY
-}
+      <source file=%s/>
+      <target dev='%s' bus='%s'/>
+    </disk>""" % (quoteattr("%s/%s.qcow2" % (IMG, c["name"])), tgt, bus))
+    dev.append("""<disk type='file' device='cdrom'>
+      <driver name='qemu' type='raw'/>
+      <source file=%s/>
+      <target dev='sda' bus='sata'/>
+      <readonly/>
+    </disk>""" % quoteattr(c["iso"]))
+    if c.get("drivers"):
+        dev.append("""<disk type='file' device='cdrom'>
+      <driver name='qemu' type='raw'/>
+      <source file=%s/>
+      <target dev='sdc' bus='sata'/>
+      <readonly/>
+    </disk>""" % quoteattr(c["drivers"]))
+    nic = "virtio" if virtio else "e1000e"
+    dev.append("""<interface type='network'>
+      <source network='hardarch-nat'/>
+      <model type='%s'/>%s
+    </interface>""" % (nic, "\n      <driver name='qemu'/>" if nic == "virtio" else ""))
+    if virtio and not win:
+        dev += ["<controller type='usb' model='none'/>", "<input type='tablet' bus='virtio'/>", "<input type='keyboard' bus='virtio'/>"]
+    else:
+        dev += ["<controller type='usb' model='qemu-xhci' ports='4'/>", "<input type='tablet' bus='usb'/>"]
+    if c.get("display", "spice") == "vnc":
+        dev.append("<graphics type='vnc'>\n      <listen type='socket'/>\n    </graphics>")
+    else:
+        dev.append("<controller type='virtio-serial' index='0'/>")
+        dev.append("""<channel type='spicevmc'>
+      <target type='virtio' name='com.redhat.spice.0'/>
+    </channel>""")
+        dev.append("""<graphics type='spice' autoport='no'>
+      <listen type='socket'/>
+      <image compression='off'/>
+      <streaming mode='off'/>
+      <mouse mode='client'/>
+      <clipboard copypaste='%s'/>
+      <filetransfer enable='%s'/>
+      <gl enable='no'/>
+    </graphics>""" % ("yes" if c.get("clipboard") else "no", "yes" if c.get("files") else "no"))
+    dev.append("""<video>
+      <model type='virtio' heads='1' primary='yes'>
+        <acceleration accel3d='no'/>
+      </model>
+    </video>""")
+    dev.append("""<rng model='virtio'>
+      <rate bytes='4096' period='1000'/>
+      <backend model='random'>/dev/urandom</backend>
+    </rng>""")
+    if win11:
+        dev.append("""<tpm model='tpm-crb'>
+      <backend type='emulator' version='2.0'/>
+    </tpm>""")
+    dev.append("<memballoon model='none'/>")
+    return """<domain type='kvm'>
+  <name>%s</name>
+  <title>hardarch %s</title>
+  <memory unit='MiB'>%d</memory>
+  <vcpu placement='static'>%d</vcpu>
+  <sysinfo type='smbios'>
+    <system>
+      <entry name='manufacturer'>QEMU</entry>
+      <entry name='product'>Standard PC (Q35 + ICH9, 2009)</entry>
+    </system>
+  </sysinfo>
+  <os%s>
+    <type arch='x86_64' machine='q35'>hvm</type>
+    <boot dev='cdrom'/>
+    <boot dev='hd'/>
+    <smbios mode='sysinfo'/>
+    <bootmenu enable='no'/>
+  </os>
+  <features>
+    %s
+  </features>
+%s
+  <clock offset='%s'>
+    %s
+  </clock>
+  <pm>
+    <suspend-to-mem enabled='no'/>
+    <suspend-to-disk enabled='no'/>
+  </pm>
+  <on_poweroff>destroy</on_poweroff>
+  <on_reboot>restart</on_reboot>
+  <on_crash>destroy</on_crash>
+  <devices>
+    <emulator>/usr/bin/qemu-system-x86_64</emulator>
+    %s
+  </devices>
+  <seclabel type='dynamic' model='selinux' relabel='yes'/>
+</domain>
+""" % (name, escape(c["profile"]), c["mem"], c["vcpus"], fw, "\n    ".join(features), cpu_xml(c["cpu"]),
+       "localtime" if win else "utc", "\n    ".join(timers), "\n    ".join(dev))
 
-cmd=${1:-}; shift || true
-case "$cmd" in
-  create)
-    NAME=${1:?name}; shift; PROFILE=; ISO=; MEM=4096; VCPUS=2; DISK=40; CPU=generic; UEFI=0
-    while [ $# -gt 0 ]; do case "$1" in
-      --profile) PROFILE=$2; shift 2;; --iso) ISO=$(readlink -f "$2"); shift 2;;
-      --mem) MEM=$2; shift 2;; --vcpus) VCPUS=$2; shift 2;; --disk) DISK=$2; shift 2;;
-      --cpu) CPU=$2; shift 2;; --uefi) UEFI=1; shift;; *) die "unknown option $1";; esac; done
-    [[ "$NAME" =~ ^[a-z0-9][a-z0-9-]{0,30}$ ]] || die "bad name"
-    case "$PROFILE" in tails|debian|ubuntu|alma) ;; *) die "--profile tails|debian|ubuntu|alma";; esac
-    [ -f "$ISO" ] || die "--iso must be an existing file"
-    [ "$PROFILE" = tails ] && MEM=$(( MEM < 4096 ? 4096 : MEM ))
-    mkdir -p "$STATE"; chmod 700 "$STATE"
-    printf 'NAME=%q\nPROFILE=%q\nISO=%q\nMEM=%q\nVCPUS=%q\nCPU=%q\nUEFI=%q\n' "$NAME" "$PROFILE" "$ISO" "$MEM" "$VCPUS" "$CPU" "$UEFI" > "$STATE/$NAME.conf"
-    [ "$PROFILE" = tails ] || qemu-img create -q -f qcow2 "$IMG/$NAME.qcow2" "${DISK}G"
-    render "$NAME" | $V define /dev/stdin
-    echo "defined $NAME ($PROFILE, cpu=$CPU); start with: hardarch-vm start $NAME" ;;
-  cpu)
-    NAME=${1:?name}; NEW=${2:?generic|host}; cpu_xml "$NEW" >/dev/null
-    sed -i "s/^CPU=.*/CPU=$NEW/" "$STATE/$NAME.conf"; render "$NAME" | $V define /dev/stdin
-    echo "$NAME: cpu=$NEW (applies on next start)" ;;
-  start) $V start "${1:?name}" ;;
-  stop) $V shutdown "${1:?name}" ;;
-  console) exec virt-manager --connect qemu:///system --show-domain-console "${1:?name}" ;;
-  delete) NAME=${1:?name}; $V destroy "$NAME" 2>/dev/null || true; $V undefine "$NAME" --nvram 2>/dev/null || $V undefine "$NAME"
-          rm -f "$IMG/$NAME.qcow2" "$STATE/$NAME.conf"; echo "deleted $NAME" ;;
-  list) $V list --all ;;
-  *) sed -n '2,7p' "$0"; exit 2 ;;
-esac
+def load(name):
+    p = os.path.join(STATE, name + ".conf")
+    if not os.path.exists(p):
+        die("no such hardarch VM: " + name)
+    c = {}
+    for line in open(p):
+        k, _, v = line.rstrip("\n").partition("=")
+        c[k] = v
+    for k in ("mem", "vcpus"):
+        c[k] = int(c[k])
+    for k in ("uefi", "secureboot", "virtio", "clipboard", "files"):
+        c[k] = c.get(k) == "1"
+    c.setdefault("display", "spice")
+    return c
+
+def save(c):
+    os.makedirs(STATE, mode=0o700, exist_ok=True)
+    with open(os.path.join(STATE, c["name"] + ".conf"), "w") as f:
+        for k in ("name", "profile", "iso", "drivers", "mem", "vcpus", "cpu", "uefi", "secureboot", "virtio", "clipboard", "files", "display"):
+            v = c.get(k, "")
+            f.write("%s=%s\n" % (k, ("1" if v else "0") if isinstance(v, bool) else v))
+
+def define(c):
+    subprocess.run(VIRSH + ["define", "/dev/stdin"], input=render(c), text=True, check=True)
+
+def main():
+    if os.geteuid() != 0:
+        os.execvp("sudo", ["sudo", sys.executable, "-I", os.path.abspath(sys.argv[0])] + sys.argv[1:])
+    if len(sys.argv) < 2:
+        print(__doc__); sys.exit(2)
+    cmd, args = sys.argv[1], sys.argv[2:]
+    if cmd == "create":
+        ap = argparse.ArgumentParser(prog="hardarch-vm create")
+        ap.add_argument("name"); ap.add_argument("--profile", required=True, choices=PROFILES)
+        ap.add_argument("--iso", required=True); ap.add_argument("--drivers")
+        ap.add_argument("--mem", type=int); ap.add_argument("--vcpus", type=int); ap.add_argument("--disk", type=int)
+        ap.add_argument("--cpu", default="generic", choices=("generic", "host"))
+        ap.add_argument("--uefi", action="store_true"); ap.add_argument("--secureboot", action="store_true")
+        ap.add_argument("--virtio", action="store_true")
+        a = ap.parse_args(args)
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,30}", a.name):
+            die("name: lowercase letters, digits and '-' only")
+        for f in [a.iso] + ([a.drivers] if a.drivers else []):
+            if not os.path.isfile(f):
+                die("not a file: " + f)
+        mem, cpus, disk, fam = PROFILES[a.profile]
+        c = dict(name=a.name, profile=a.profile, iso=os.path.realpath(a.iso),
+                 drivers=os.path.realpath(a.drivers) if a.drivers else "",
+                 mem=a.mem or mem, vcpus=a.vcpus or cpus, cpu=a.cpu, uefi=a.uefi,
+                 secureboot=a.secureboot, virtio=a.virtio, clipboard=False, files=False, display="spice")
+        if fam != "tails":
+            img = "%s/%s.qcow2" % (IMG, a.name)
+            if os.path.exists(img):
+                die(img + " already exists")
+            subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", img, "%dG" % (a.disk or disk)], check=True)
+        save(c); define(c)
+        print("defined %s (%s, cpu=%s). Start: hardarch-vm start %s ; screen: hardarch-vm console %s" % (a.name, a.profile, a.cpu, a.name, a.name))
+    elif cmd == "cpu":
+        if len(args) != 2 or args[1] not in ("generic", "host"):
+            die("usage: hardarch-vm cpu NAME generic|host")
+        c = load(args[0]); c["cpu"] = args[1]; save(c); define(c)
+        print("%s: cpu=%s (applies on next start)" % (args[0], args[1]))
+    elif cmd in ("clipboard", "files"):
+        if len(args) != 2 or args[1] not in ("on", "off"):
+            die("usage: hardarch-vm %s NAME on|off" % cmd)
+        c = load(args[0]); c[cmd] = args[1] == "on"; save(c); define(c)
+        subprocess.run(["logger", "-t", "hardarch", "-p", "auth.notice", "vm %s: %s %s" % (args[0], cmd, args[1])])
+        print("%s: %s %s (applies on next start)" % (args[0], cmd, args[1]))
+    elif cmd == "display":
+        if len(args) != 2 or args[1] not in ("spice", "vnc"):
+            die("usage: hardarch-vm display NAME spice|vnc")
+        c = load(args[0]); c["display"] = args[1]; save(c); define(c)
+        print("%s: display %s (applies on next start)" % (args[0], args[1]))
+    elif cmd in ("push", "pull"):
+        if len(args) < 2:
+            die("usage: hardarch-vm push NAME FILE [DEST] | pull NAME REMOTE_PATH")
+        user = os.environ.get("SUDO_USER") or "root"
+        ip = subprocess.run(VIRSH + ["domifaddr", args[0]], capture_output=True, text=True).stdout
+        m = re.search(r"(10\.77\.0\.\d+)/", ip)
+        if not m:
+            die("guest has no address on hardarch-nat (is it running?)")
+        target = os.environ.get("HARDARCH_VM_USER", "user") + "@" + m.group(1)
+        if cmd == "push":
+            dest = args[2] if len(args) > 2 else "~/"
+            os.execvp("sudo", ["sudo", "-u", user, "scp", "-o", "StrictHostKeyChecking=accept-new", "--", args[1], "%s:%s" % (target, dest)])
+        q = os.path.join(os.path.expanduser("~" + user), "Quarantine", args[0])
+        subprocess.run(["sudo", "-u", user, "mkdir", "-p", q], check=True)
+        r = subprocess.run(["sudo", "-u", user, "scp", "-o", "StrictHostKeyChecking=accept-new", "--", "%s:%s" % (target, args[1]), q + "/"])
+        subprocess.run(["logger", "-t", "hardarch", "-p", "auth.notice", "vm %s: pulled %s into %s" % (args[0], args[1], q)])
+        sys.exit(r.returncode)
+    elif cmd in ("start", "stop", "kill"):
+        sub = {"start": "start", "stop": "shutdown", "kill": "destroy"}[cmd]
+        subprocess.run(VIRSH + [sub, args[0]], check=True)
+    elif cmd == "console":
+        os.execvp("virt-manager", ["virt-manager", "--connect", "qemu:///system", "--show-domain-console", args[0]])
+    elif cmd == "delete":
+        c = load(args[0])
+        subprocess.run(VIRSH + ["destroy", c["name"]], stderr=subprocess.DEVNULL)
+        subprocess.run(VIRSH + ["undefine", c["name"], "--nvram", "--tpm"], stderr=subprocess.DEVNULL)
+        for p in ("%s/%s.qcow2" % (IMG, c["name"]), os.path.join(STATE, c["name"] + ".conf")):
+            if os.path.exists(p):
+                os.remove(p)
+        print("deleted " + c["name"])
+    elif cmd == "list":
+        subprocess.run(VIRSH + ["list", "--all"])
+    elif cmd == "xml":
+        print(render(load(args[0])))
+    else:
+        print(__doc__); sys.exit(2)
+
+if __name__ == "__main__":
+    main()

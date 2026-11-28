@@ -10,6 +10,7 @@ qemu-hw-display-virtio-gpu-pci
 qemu-hw-display-virtio-vga
 seabios
 edk2-ovmf
+swtpm
 dnsmasq
 virt-manager
 podman

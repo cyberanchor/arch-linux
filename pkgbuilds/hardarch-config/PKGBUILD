@@ -2,18 +2,28 @@
 # late module lockdown, zram). Files come from /build/overlay/rootfs and are
 # installed root-owned with explicit modes (never copy the overlay with cp -a).
 pkgname=hardarch-config
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc='hardarch: hardened system configuration'
 arch=(any)
 license=(MIT)
+makedepends=(virt-firmware edk2-ovmf)
 depends=(systemd zram-generator passwdqc sudo networkmanager hardened-malloc python libnotify conntrack-tools)
 _root=/build/overlay/rootfs
 backup=(etc/sysctl.d/90-hardarch.conf etc/modprobe.d/90-hardarch.conf etc/systemd/zram-generator.conf
         etc/aide.conf etc/ld.so.preload etc/nftables.d/hardarch.nft etc/nftables.d/vpn-servers.set etc/hardarch/vpn-servers.extra
         etc/security/passwdqc.conf etc/sudoers.d/10-hardarch)
 
+build() {
+  # OVMF NVRAM template with Secure Boot on and Microsoft (Windows 2011/2023,
+  # UEFI CA 2011/2023 for Linux shim) + distribution keys enrolled, for win11
+  # and --secureboot VMs (Arch's OVMF_VARS.4m.fd has no keys).
+  virt-fw-vars --input /usr/share/edk2/x64/OVMF_VARS.4m.fd --output "$srcdir/OVMF_VARS.ms.4m.fd" \
+    --enroll-redhat --microsoft-db all --microsoft-kek all --sb
+}
+
 package() {
+  install -Dm644 "$srcdir/OVMF_VARS.ms.4m.fd" "$pkgdir/usr/share/hardarch/ovmf/OVMF_VARS.ms.4m.fd"
   cd "$_root"
   local f
   while IFS= read -r -d '' f; do
