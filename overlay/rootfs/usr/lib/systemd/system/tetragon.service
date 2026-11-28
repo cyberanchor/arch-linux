@@ -1,0 +1,22 @@
+[Unit]
+Description=Tetragon eBPF security observability and enforcement
+Documentation=https://tetragon.io/
+After=local-fs.target sysinit.target
+Before=multi-user.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/install -d -m 0750 -g wheel /var/log/tetragon
+ExecStart=/usr/bin/tetragon --config-dir /etc/tetragon/tetragon.conf.d
+Restart=always
+RestartSec=2
+ProtectHome=read-only
+ProtectSystem=full
+ReadWritePaths=/var/log/tetragon /run/tetragon /sys/fs/bpf
+RuntimeDirectory=tetragon
+RuntimeDirectoryMode=0750
+NoNewPrivileges=yes
+LimitMEMLOCK=infinity
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,26 @@
+#!/usr/bin/python3 -I
+"""Desktop side of the alert feed: shows new entries of
+/var/log/hardarch/alerts.jsonl as notifications (members of wheel only)."""
+import json, os, subprocess, time
+FEED = "/var/log/hardarch/alerts.jsonl"
+URG = {"critical": "critical", "high": "critical", "medium": "normal", "info": "low"}
+while not os.access(FEED, os.R_OK):
+    time.sleep(10)
+with open(FEED) as f:
+    f.seek(0, os.SEEK_END)
+    while True:
+        line = f.readline()
+        if not line:
+            time.sleep(1)
+            if os.stat(FEED).st_ino != os.fstat(f.fileno()).st_ino:
+                f = open(FEED)
+            continue
+        try:
+            a = json.loads(line)
+        except ValueError:
+            continue
+        if a.get("severity") == "info":
+            continue
+        subprocess.run(["notify-send", "-a", "hardarch", "-u", URG.get(a.get("severity"), "normal"),
+                        "-i", "security-high", "hardarch: %s (%s)" % (a.get("source"), a.get("severity")),
+                        a.get("message", "")[:300]], check=False)

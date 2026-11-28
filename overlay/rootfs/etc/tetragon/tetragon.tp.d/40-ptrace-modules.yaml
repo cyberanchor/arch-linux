@@ -1,0 +1,33 @@
+# Report every ptrace attach and every attempt to load kernel code.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: hardarch-ptrace-modules
+spec:
+  kprobes:
+  - call: "security_ptrace_access_check"
+    syscall: false
+    args:
+    - index: 0
+      type: "task_struct"
+    - index: 1
+      type: "int"
+    selectors:
+    - matchActions:
+      - action: Post
+  - call: "security_kernel_module_request"
+    syscall: false
+    args:
+    - index: 0
+      type: "string"
+    selectors:
+    - matchActions:
+      - action: Post
+  - call: "__x64_sys_finit_module"
+    syscall: true
+    args:
+    - index: 0
+      type: "fd"
+    selectors:
+    - matchActions:
+      - action: Post

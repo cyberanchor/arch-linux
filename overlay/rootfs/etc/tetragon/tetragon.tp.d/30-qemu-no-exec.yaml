@@ -1,0 +1,18 @@
+# QEMU never needs to start other programs; an exec from it means an escape attempt.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: hardarch-qemu-no-exec
+spec:
+  lsmhooks:
+  - hook: "bprm_check_security"
+    args:
+    - index: 0
+      type: "linux_binprm"
+    selectors:
+    - matchBinaries:
+      - operator: "In"
+        values: ["/usr/bin/qemu-system-x86_64"]
+      matchActions:
+      - action: Override
+        argError: -1

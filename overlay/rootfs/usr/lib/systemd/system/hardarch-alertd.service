@@ -1,0 +1,25 @@
+[Unit]
+Description=hardarch: local security alert feed
+After=systemd-journald.service tetragon.service auditd.service
+
+[Service]
+ExecStart=/usr/bin/hardarch-alertd
+Restart=always
+RestartSec=3
+ProtectSystem=strict
+ReadWritePaths=/var/log/hardarch
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER
+LogsDirectory=hardarch
+LogsDirectoryMode=0750
+
+[Install]
+WantedBy=multi-user.target

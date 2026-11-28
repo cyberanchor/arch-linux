@@ -1,0 +1,33 @@
+#!/bin/bash
+# hardarch-status: one-screen security overview
+r() { printf '  %-26s %s\n' "$1" "$2"; }
+sv() { sysctl -n "$1" 2>/dev/null || echo "-"; }
+echo "== kernel"
+r "kernel" "$(uname -r)"
+r "lockdown" "$(grep -o '\[[a-z]*\]' /sys/kernel/security/lockdown 2>/dev/null)"
+r "LSM" "$(cat /sys/kernel/security/lsm 2>/dev/null)"
+r "modules_disabled" "$(sv kernel.modules_disabled)"
+r "taint" "$(cat /proc/sys/kernel/tainted)"
+r "LKRG" "$( [ -d /proc/sys/lkrg ] && echo "loaded, validate=$(sv lkrg.profile_validate) enforce=$(sv lkrg.profile_enforce) block_modules=$(sv lkrg.block_modules)" || echo NOT LOADED)"
+echo "== MAC / audit / sensors"
+r "SELinux" "$(getenforce 2>/dev/null || echo n/a) ($(sestatus 2>/dev/null | awk -F: '/Loaded policy/{gsub(/ /,"",$2);print $2}'))"
+r "auditd" "$(systemctl is-active auditd) enabled=$(auditctl -s 2>/dev/null | awk '/^enabled/{print $2}') (2 = immutable)"
+r "tetragon" "$(systemctl is-active tetragon) policies=$(tetra --server-address unix:///run/tetragon/tetragon.sock tracingpolicy list 2>/dev/null | grep -c hardarch-)"
+r "alertd" "$(systemctl is-active hardarch-alertd)"
+r "AIDE last check" "$(systemctl show -p Result,ExecMainExitTimestamp --value hardarch-aide-check.service 2>/dev/null | paste -sd' ')"
+echo "== network"
+r "nftables" "$(nft list table inet hardarch >/dev/null 2>&1 && echo "hardarch table loaded" || echo MISSING)"
+r "kill switch" "$(hardarch-killswitch status 2>/dev/null)"
+r "sing-box" "$(systemctl is-active sing-box 2>/dev/null)"
+r "dnscrypt-proxy" "$(systemctl is-active dnscrypt-proxy 2>/dev/null)"
+r "listening sockets" "$(ss -Htuln 2>/dev/null | grep -vE '127\.0\.0\.1|\[::1\]|10\.77\.0\.1|10\.88\.0\.1' | wc -l) non-local"
+echo "== system"
+r "failed units" "$(systemctl --failed --no-legend | wc -l)"
+r "CPU vulnerabilities" "$(grep -L -E '^(Not affected|Mitigation)' /sys/devices/system/cpu/vulnerabilities/* 2>/dev/null | xargs -rn1 basename | paste -sd, - || true)"
+echo "== last alerts"
+tail -n 10 /var/log/hardarch/alerts.jsonl 2>/dev/null | python3 -I -c '
+import sys, json
+for l in sys.stdin:
+    try: a = json.loads(l)
+    except ValueError: continue
+    print("  %s %-8s %-22s %s" % (a["time"][11:19], a["severity"], a["source"], a["message"][:90]))' || echo "  (no alerts readable)"

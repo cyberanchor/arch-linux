@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=hardarch security notifications
+Exec=/usr/bin/hardarch-notify
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-XFCE-Autostart-Override=true

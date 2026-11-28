@@ -1,0 +1,96 @@
+#!/usr/bin/python3 -I
+"""hardarch-alertd: one local alert feed from journald (LKRG, SELinux AVC,
+audit keys, auth failures, AIDE, kernel integrity reports, hardarch tools)
+and the Tetragon event log. Writes JSON lines to /var/log/hardarch/alerts.jsonl
+(root:wheel 0640); hardarch-notify shows them on the desktop."""
+import json, os, re, subprocess, threading, time, grp
+
+OUT = "/var/log/hardarch/alerts.jsonl"
+TETRA = "/var/log/tetragon/tetragon.log"
+AUDIT_KEYS = {"identity": "high", "sudoers": "high", "pam": "high", "modules": "high",
+              "exec_tmp": "high", "mac_policy": "high", "firewall": "medium", "vpn": "medium",
+              "boot": "high", "audit_conf": "high", "tetragon": "high", "ptrace": "medium"}
+RULES = [
+    (re.compile(r"LKRG: (ALERT|FATAL|BLOCK|DYING)"), "critical", "lkrg"),
+    (re.compile(r"avc:\s+denied"), "medium", "selinux"),
+    (re.compile(r"(UBSAN|KFENCE|BUG:|Oops|page_table_check|general protection fault|list_del corruption)"), "critical", "kernel"),
+    (re.compile(r"authentication failure|FAILED SU|incorrect password attempt|user .* locked|faillock"), "medium", "auth"),
+    (re.compile(r"kill switch OFF"), "high", "network"),
+]
+lock = threading.Lock()
+last = {}
+
+def emit(sev, src, msg, extra=None):
+    key = (src, msg[:120])
+    now = time.time()
+    if now - last.get(key, 0) < 60:          # same alert at most once a minute
+        return
+    last[key] = now
+    rec = {"time": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "severity": sev, "source": src, "message": msg[:500]}
+    if extra:
+        rec.update(extra)
+    with lock, open(OUT, "a") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+def journal():
+    p = subprocess.Popen(["journalctl", "-f", "-n", "0", "-o", "json"], stdout=subprocess.PIPE, text=True)
+    for line in p.stdout:
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        msg = e.get("MESSAGE")
+        if not isinstance(msg, str):
+            continue
+        ident = e.get("SYSLOG_IDENTIFIER", "")
+        unit = e.get("_SYSTEMD_UNIT", "") or e.get("UNIT", "")
+        if unit == "hardarch-aide-check.service" and ("differences" in msg or "changed" in msg.lower()):
+            emit("high", "aide", msg); continue
+        if e.get("UNIT") == "hardarch-aide-check.service" and "Failed" in msg:
+            emit("high", "aide", "AIDE reports changes against the USB baseline: journalctl -u hardarch-aide-check"); continue
+        if ident == "hardarch" and int(e.get("PRIORITY", "6")) <= 4:
+            emit("high", "hardarch", msg); continue
+        if e.get("_TRANSPORT") == "audit":
+            m = re.search(r'key="([^"]+)"', msg)
+            if m and m.group(1) in AUDIT_KEYS:
+                emit(AUDIT_KEYS[m.group(1)], "audit:" + m.group(1), msg); continue
+        for rx, sev, src in RULES:
+            if rx.search(msg):
+                emit(sev, src, msg); break
+
+def tetragon():
+    while not os.path.exists(TETRA):
+        time.sleep(5)
+    p = subprocess.Popen(["tail", "-n", "0", "-F", TETRA], stdout=subprocess.PIPE, text=True)
+    for line in p.stdout:
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        for kind in ("process_kprobe", "process_lsm", "process_tracepoint"):
+            ev = e.get(kind)
+            if not ev:
+                continue
+            pol = ev.get("policy_name", "")
+            if not pol.startswith("hardarch-"):
+                continue
+            proc = ev.get("process", {})
+            action = ev.get("action", "")
+            sev = "critical" if action in ("KPROBE_ACTION_SIGKILL", "KPROBE_ACTION_OVERRIDE") else "high"
+            emit(sev, "tetragon:" + pol, "%s %s (pid %s, uid %s) %s" % (
+                proc.get("binary", "?"), proc.get("arguments", ""), proc.get("pid", "?"),
+                proc.get("process_credentials", {}).get("uid", proc.get("uid", "?")), action),
+                {"function": ev.get("function_name", "")})
+
+if __name__ == "__main__":
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    if not os.path.exists(OUT):
+        open(OUT, "a").close()
+    try:
+        os.chown(OUT, 0, grp.getgrnam("wheel").gr_gid)
+    except KeyError:
+        pass
+    os.chmod(OUT, 0o640)
+    emit("info", "hardarch", "alertd started")
+    threading.Thread(target=tetragon, daemon=True).start()
+    journal()
