@@ -30,6 +30,8 @@ arch-chroot $ROOT /bin/bash /root/customize.sh $SEL > /build/logs/rootfs-customi
   || { tail -40 /build/logs/rootfs-customize.log; exit 1; }
 rm -f $ROOT/root/customize.sh
 cleanup; trap - EXIT
+printf 'nameserver 127.0.0.1\noptions edns0 trust-ad\n' > $ROOT/etc/resolv.conf
+cleanup; trap - EXIT
 rm -rf $ROOT/var/cache/pacman/pkg/* $ROOT/var/log/pacman.log $ROOT/etc/machine-id $ROOT/var/lib/systemd/random-seed
 : > $ROOT/etc/machine-id
 rm -f $W/rootfs.sfs

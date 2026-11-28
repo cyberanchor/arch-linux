@@ -77,7 +77,7 @@ if [ -f $t ]; then
   sed -i -E "s/^listen_addresses = .*/listen_addresses = ['127.0.0.1:53']/" $t
   sed -i -E 's/^ipv6_servers = .*/ipv6_servers = false/; s/^require_dnssec = .*/require_dnssec = true/; s/^require_nolog = .*/require_nolog = true/; s/^require_nofilter = .*/require_nofilter = true/; s/^block_ipv6 = .*/block_ipv6 = true/' $t
 fi
-printf 'nameserver 127.0.0.1\noptions edns0 trust-ad\n' > /etc/resolv.conf
+# resolv.conf is written by build-rootfs.sh outside the chroot (arch-chroot bind-mounts the builder's file)
 
 log podman userns=auto ranges
 grep -q '^containers:' /etc/subuid || echo 'containers:2147483647:2147483648' >> /etc/subuid
