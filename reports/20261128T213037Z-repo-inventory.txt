@@ -1,0 +1,618 @@
+hardarch repo inventory, 2026-11-28T21:59:40Z
+snapshot: 20261128-133935   world out dir: /srv/hardarch/world/out
+targets: system=110 names (SELinux variant), live ISO=22 names
+closure: 604 distinct packages (system 587, live 159)
+
+  own                37
+  world             413
+  world-fallback      0
+  any-snapshot       71
+  MISSING            83
+
+package                                   version                   source          set         detail
+aalib                                     1.4rc5-19.1               world           system      base=aalib shstk-unmarked=0
+aardvark-dns                              2.1.0-3.1                 world           system      base=aardvark-dns shstk-unmarked=1
+abseil-cpp                                20260817.0-2.1            world           system      base=abseil-cpp shstk-unmarked=0
+acl                                       2.4.0-1                   MISSING         live+system base=acl; QUARANTINE: FORTIFY abort ("buffer overflow detected") in libacl 2.4.0-1.1 when systemd-tmpfiles calls it; snapshot libacl works
+adwaita-cursors                           51.0-1                    any-snapshot    system      base=adwaita-icon-theme
+adwaita-fonts                             51.0-2                    any-snapshot    system      base=adwaita-fonts
+adwaita-icon-theme                        51.0-1                    any-snapshot    system      base=adwaita-icon-theme
+adwaita-icon-theme-legacy                 46.2-3                    any-snapshot    system      base=adwaita-icon-theme-legacy
+aide                                      0.19.5-1                  own             system      pkgbuilds/aide
+alsa-lib                                  1.2.16.1-1.1              world           system      base=alsa-lib shstk-unmarked=0
+alsa-topology-conf                        1.2.5.1-4                 any-snapshot    system      base=alsa-topology-conf
+alsa-ucm-conf                             1.2.16.1-1                any-snapshot    system      base=alsa-ucm-conf
+amd-ucode                                 20261124-1                any-snapshot    live+system base=linux-firmware
+aom                                       3.15.3-1.1                world           system      base=aom shstk-unmarked=1
+arc-gtk-theme                             20221218-1                own             system      pkgbuilds/arc-gtk-theme
+arch-audit                                0.2.0-5.1                 world           system      base=arch-audit shstk-unmarked=1
+arch-install-scripts                      32-1                      any-snapshot    live        base=arch-install-scripts
+archlinux-keyring                         20260909-1                any-snapshot    live+system base=archlinux-keyring
+at-spi2-core                              2.62.2-1.1                world           system      base=at-spi2-core shstk-unmarked=0
+attr                                      2.6.0-1.1                 world           live+system base=attr shstk-unmarked=0
+audit                                     4.2.1-1.1                 world           live+system base=audit shstk-unmarked=0
+avahi                                     1:0.9rc5-2.1              world           system      base=avahi shstk-unmarked=0
+base                                      3-3                       any-snapshot    live+system base=base
+bash                                      5.3.20-1.1                world           live+system base=bash shstk-unmarked=0
+bash-completion                           2.18.0-1                  any-snapshot    system      base=bash-completion
+bcc                                       0.37.0-2.1                world           system      base=bcc shstk-unmarked=0
+binutils                                  2.47-4                    MISSING         live+system base=binutils; queued in bases.txt, no world status yet
+blas                                      3.12.1-2                  MISSING         system      base=lapack; queued in bases.txt, no world status yet
+bpf                                       7.3.6-1                   MISSING         system      base=linux-tools; pkgbase not in bases.txt (not rebuilt by design)
+bpftrace                                  0.27.1-1.1                world           system      base=bpftrace shstk-unmarked=0
+brotli                                    1.2.1-1.1                 world           live+system base=brotli shstk-unmarked=0
+bubblewrap                                0.13.1-1.1                world           system      base=bubblewrap shstk-unmarked=0
+bzip2                                     1.0.8-6.1                 world           live+system base=bzip2 shstk-unmarked=0
+ca-certificates                           20240618-1                any-snapshot    live+system base=ca-certificates
+ca-certificates-mozilla                   3.134-1                   MISSING         live+system base=nss; queued in bases.txt, no world status yet
+ca-certificates-utils                     20240618-1                any-snapshot    live+system base=ca-certificates
+cairo                                     1.18.6-1.1                world           system      base=cairo shstk-unmarked=0
+capstone                                  5.0.9-1.1                 world           system      base=capstone shstk-unmarked=0
+catatonit                                 0.2.1-2.1                 world           system      base=catatonit shstk-unmarked=0
+cblas                                     3.12.1-2                  MISSING         system      base=lapack; queued in bases.txt, no world status yet
+cdparanoia                                10.2-10.1                 world           system      base=cdparanoia shstk-unmarked=0
+checkpolicy                               3.11-1                    own             system      selinux/checkpolicy
+checksec                                  3.2.0-2                   any-snapshot    system      base=checksec
+chrony                                    4.9-1.1                   world           system      base=chrony shstk-unmarked=0
+clang                                     23.1.5-1                  MISSING         system      base=llvm; world status 'building'
+clang-libs                                23.1.5-1                  MISSING         system      base=llvm; world status 'building'
+colord                                    1.4.8-2.1                 world           system      base=colord shstk-unmarked=0
+compiler-rt                               23.1.5-1                  MISSING         system      base=llvm; world status 'building'
+conmon                                    1:2.2.1-1.1               world           system      base=conmon shstk-unmarked=0
+conntrack-tools                           1.4.9-1.1                 world           system      base=conntrack-tools shstk-unmarked=0
+containers-common                         1:0.70.0-2                any-snapshot    system      base=containers-common
+coreutils                                 9.12-3                    MISSING         live        base=coreutils; pkgbase not in bases.txt (not rebuilt by design)
+coreutils-selinux                         9.12-3                    own             system      selinux/coreutils-selinux
+cpio                                      2.15-3.1                  world           system      base=cpio shstk-unmarked=0
+criu                                      4.3.1-2.1                 world           system      base=criu shstk-unmarked=2
+crun                                      1.31-1.1                  world           system      base=crun shstk-unmarked=0
+cryptsetup                                2.8.9-1.1                 world           live+system base=cryptsetup shstk-unmarked=0
+curl                                      8.23.0-2.1                world           live+system base=curl shstk-unmarked=0
+dav1d                                     1.5.5-1.1                 world           system      base=dav1d shstk-unmarked=1
+db5.3                                     5.3.28-7.1                world           system      base=db5.3 shstk-unmarked=0
+dbus                                      1.16.4-1                  MISSING         live        base=dbus; pkgbase not in bases.txt (not rebuilt by design)
+dbus-broker                               37-3.1                    world           live        base=dbus-broker shstk-unmarked=0
+dbus-broker-selinux                       37-3                      own             system      selinux/dbus-broker-selinux
+dbus-broker-units                         37-3.1                    world           live+system base=dbus-broker shstk-unmarked=0
+dbus-glib                                 0.116-1.1                 world           system      base=dbus-glib shstk-unmarked=0
+dbus-selinux                              1.16.4-1                  own             system      selinux/dbus-selinux
+dbus-units                                37-3.1                    world           live+system base=dbus-broker shstk-unmarked=0
+dconf                                     51.0-1.1                  world           system      base=dconf shstk-unmarked=0
+default-cursors                           3-1                       any-snapshot    system      base=default-cursors
+desktop-file-utils                        0.29-1.1                  world           system      base=desktop-file-utils shstk-unmarked=0
+device-mapper                             2.03.44-1.1               world           live+system base=lvm2 shstk-unmarked=0
+dialog                                    1:1.3_20260721-1          MISSING         live        base=dialog; pkgbase not in bases.txt (not rebuilt by design)
+diffutils                                 3.12-2.1                  world           live+system base=diffutils shstk-unmarked=0
+dnsmasq                                   2.93-1.1                  world           system      base=dnsmasq shstk-unmarked=0
+dosfstools                                4.2-5.1                   world           live+system base=dosfstools shstk-unmarked=0
+dtc                                       1:1.8.1-1.1               world           system      base=dtc shstk-unmarked=0
+duktape                                   2.7.0-7.1                 world           system      base=duktape shstk-unmarked=0
+e2fsprogs                                 1.47.4-1.1                world           live+system base=e2fsprogs shstk-unmarked=0
+edk2-ovmf                                 202608-1                  any-snapshot    system      base=edk2
+efibootmgr                                18-4.1                    world           live+system base=efibootmgr shstk-unmarked=0
+efivar                                    39-2.1                    world           live+system base=efivar shstk-unmarked=0
+elementary-icon-theme                     9.0.0-1                   any-snapshot    system      base=elementary-icon-theme
+exo                                       4.20.0-2.1                world           system      base=exo shstk-unmarked=0
+expat                                     2.10.0-1.1                world           live+system base=expat shstk-unmarked=0
+file                                      5.48-1.1                  world           live+system base=file shstk-unmarked=0
+filesystem                                2025.10.12-1              any-snapshot    live+system base=filesystem
+findutils                                 4.11.0-1                  MISSING         live        base=findutils; pkgbase not in bases.txt (not rebuilt by design)
+findutils-selinux                         4.11.0-1                  own             system      selinux/findutils-selinux
+flac                                      1.5.0-1.1                 world           system      base=flac shstk-unmarked=0
+fontconfig                                2:2.18.4-1.1              world           system      base=fontconfig shstk-unmarked=0
+freeglut                                  3.8.0-1.1                 world           system      base=freeglut shstk-unmarked=0
+freetype2                                 2.15.0-1.1                world           system      base=freetype2 shstk-unmarked=0
+fribidi                                   1.0.18-1.1                world           system      base=fribidi shstk-unmarked=0
+fuse-common                               3.18.3-1.1                world           system      base=fuse3 shstk-unmarked=0
+fuse2                                     2.9.9-6.1                 world           system      base=fuse2 shstk-unmarked=0
+fuse3                                     3.18.3-1.1                world           system      base=fuse3 shstk-unmarked=0
+garcon                                    4.20.0-2.1                world           system      base=garcon shstk-unmarked=0
+gawk                                      5.4.1-1.1                 world           live+system base=gawk shstk-unmarked=0
+gcc                                       16.2.1+r23+gd564253eb6c8-1MISSING         system      base=gcc; world status 'building'
+gcc-libs                                  16.2.1+r23+gd564253eb6c8-1MISSING         live+system base=gcc; world status 'building'
+gcr-4                                     4.4.1-1.1                 world           system      base=gcr-4 shstk-unmarked=0
+gdbm                                      1.26-2.1                  world           live+system base=gdbm shstk-unmarked=0
+gdk-pixbuf2                               2.44.8-1.1                world           system      base=gdk-pixbuf2 shstk-unmarked=0
+gettext                                   1.0-2.1                   world           live+system base=gettext shstk-unmarked=0
+giflib                                    6.1.3-2.1                 world           system      base=giflib shstk-unmarked=0
+glib-networking                           1:2.90.1-1.1              world           system      base=glib-networking shstk-unmarked=0
+glib2                                     2.90.2-1.1                world           live+system base=glib2 shstk-unmarked=0
+glibc                                     2.44+r78+gfcfb867c58ab-1  MISSING         live+system base=glibc; queued in bases.txt, no world status yet
+glu                                       9.0.3-3.1                 world           system      base=glu shstk-unmarked=0
+glycin                                    2.2.6-2                   MISSING         system      base=glycin; queued in bases.txt, no world status yet
+gmp                                       6.3.0-3.1                 world           live+system base=gmp shstk-unmarked=1
+gnome-themes-extra                        1:3.28-1                  any-snapshot    system      base=gnome-themes-extra
+gnulib-l10n                               20241231-1                any-snapshot    live+system base=gnulib-l10n
+gnupg                                     2.4.9-4                   MISSING         live+system base=gnupg; QUARANTINE: gpg 2.4.9-4.1 aborts ("buffer overflow detected") on --check-trustdb/--list-keys, pacman-key --init fails; snapshot gpg works with the world libs
+gnutls                                    3.8.14-1                  MISSING         live+system base=gnutls; queued in bases.txt, no world status yet
+gobject-introspection-runtime             1.86.0-2.1                world           system      base=gobject-introspection shstk-unmarked=0
+gperftools                                2.19.3-1.1                world           system      base=gperftools shstk-unmarked=0
+gpgme                                     2.3.1-1.1                 world           live+system base=gpgme shstk-unmarked=0
+gpm                                       1.20.7.r38.ge82d1a6-7.1   world           system      base=gpm shstk-unmarked=0
+gptfdisk                                  1.0.10-2                  MISSING         live        base=gptfdisk; pkgbase not in bases.txt (not rebuilt by design)
+graphene                                  1.10.8-2.1                world           system      base=graphene shstk-unmarked=0
+graphite                                  1:1.3.15-1.1              world           system      base=graphite shstk-unmarked=0
+grep                                      3.12-2.1                  world           live+system base=grep shstk-unmarked=0
+groff                                     1.24.2-1.1                world           system      base=groff shstk-unmarked=0
+grub                                      2:2.16-1                  MISSING         live+system base=grub; world status 'building'
+gsettings-desktop-schemas                 51.0-1                    any-snapshot    system      base=gsettings-desktop-schemas
+gsettings-system-schemas                  51.0-1                    any-snapshot    system      base=gsettings-desktop-schemas
+gst-plugins-base                          1.28.9-3                  MISSING         system      base=gstreamer; queued in bases.txt, no world status yet
+gst-plugins-base-libs                     1.28.9-3                  MISSING         system      base=gstreamer; queued in bases.txt, no world status yet
+gst-plugins-good                          1.28.9-3                  MISSING         system      base=gstreamer; queued in bases.txt, no world status yet
+gstreamer                                 1.28.9-3                  MISSING         system      base=gstreamer; queued in bases.txt, no world status yet
+gtest                                     1.18.0-1.1                world           system      base=gtest shstk-unmarked=0
+gtk-layer-shell                           0.10.1-1.1                world           system      base=gtk-layer-shell shstk-unmarked=0
+gtk-update-icon-cache                     1:4.24.2-1                MISSING         system      base=gtk4; queued in bases.txt, no world status yet
+gtk-vnc                                   1.6.0-1.1                 world           system      base=gtk-vnc shstk-unmarked=0
+gtk3                                      1:3.24.52-2               MISSING         system      base=gtk3; queued in bases.txt, no world status yet
+gtksourceview4                            4.8.4-2.1                 world           system      base=gtksourceview4 shstk-unmarked=0
+gvfs                                      1.62.0-3.1                world           system      base=gvfs shstk-unmarked=0
+gzip                                      1.15-1.1                  world           live+system base=gzip shstk-unmarked=0
+hardarch-config                           0.6.0-1                   own             system      pkgbuilds/hardarch-config
+hardened-malloc                           14-1                      own             system      pkgbuilds/hardened-malloc
+harfbuzz                                  15.2.0-1.1                world           system      base=harfbuzz shstk-unmarked=0
+hicolor-icon-theme                        0.18-1                    any-snapshot    system      base=hicolor-icon-theme
+highway                                   1.4.0-1                   MISSING         system      base=highway; world status 'requeued-heavy' (0s)
+hwdata                                    0.412-1                   any-snapshot    live+system base=hwdata
+hwloc                                     2.16.0-1.1                world           system      base=hwloc shstk-unmarked=0
+iana-etc                                  20260617-1                any-snapshot    live+system base=iana-etc
+icu                                       78.3-1.1                  world           live+system base=icu shstk-unmarked=0
+imlib2                                    1.13.0-2.1                world           system      base=imlib2 shstk-unmarked=0
+iniparser                                 4.3.2-1.1                 world           system      base=iniparser shstk-unmarked=0
+iproute2                                  7.3.0-1                   MISSING         live        base=iproute2; pkgbase not in bases.txt (not rebuilt by design)
+iproute2-selinux                          7.3.0-1                   own             system      selinux/iproute2-selinux
+iptables                                  1:1.8.13-1.1              world           live+system base=iptables shstk-unmarked=0
+iputils                                   20250605-1.1              world           live+system base=iputils shstk-unmarked=0
+iso-codes                                 4.20.1-1                  any-snapshot    system      base=iso-codes
+jansson                                   2.15.1-1.1                world           live+system base=jansson shstk-unmarked=0
+jbigkit                                   2.2-1.1                   world           system      base=jbigkit shstk-unmarked=0
+json-c                                    0.19-1.1                  world           live+system base=json-c shstk-unmarked=0
+json-glib                                 1.10.8-1.1                world           system      base=json-glib shstk-unmarked=0
+kbd                                       2.10.0-1.1                world           live+system base=kbd shstk-unmarked=0
+keyutils                                  1.6.3-4.1                 world           live+system base=keyutils shstk-unmarked=0
+kmod                                      34.4-1.1                  world           live+system base=kmod shstk-unmarked=0
+krb5                                      1.22.2-2.1                world           live+system base=krb5 shstk-unmarked=0
+lame                                      4.0-1.1                   world           system      base=lame shstk-unmarked=0
+lapack                                    3.12.1-2                  MISSING         system      base=lapack; queued in bases.txt, no world status yet
+lcms2                                     2.20-1.1                  world           system      base=lcms2 shstk-unmarked=0
+leancrypto                                1.9.1-1.1                 world           live+system base=leancrypto shstk-unmarked=0
+less                                      1:710-1.1                 world           live+system base=less shstk-unmarked=0
+libaio                                    0.3.113-5.1               world           system      base=libaio shstk-unmarked=0
+libappindicator                           12.10.1-2.1               world           system      base=libappindicator shstk-unmarked=0
+libarchive                                3.8.11-2.1                world           live+system base=libarchive shstk-unmarked=0
+libasan                                   16.2.1+r23+gd564253eb6c8-1MISSING         live+system base=gcc; world status 'building'
+libassuan                                 3.0.0-1.1                 world           live+system base=libassuan shstk-unmarked=0
+libasyncns                                1:0.8+r3+g68cd5af-3.1     world           system      base=libasyncns shstk-unmarked=0
+libatasmart                               0.19-8.1                  world           system      base=libatasmart shstk-unmarked=0
+libatomic                                 16.2.1+r23+gd564253eb6c8-1MISSING         live+system base=gcc; world status 'building'
+libavc1394                                0.5.4-7.1                 world           system      base=libavc1394 shstk-unmarked=0
+libavif                                   1.4.2-1.1                 world           system      base=libavif shstk-unmarked=0
+libblake3                                 1.8.7-1                   MISSING         system      base=b3sum; queued in bases.txt, no world status yet
+libblockdev                               3.6.0-1.1                 world           system      base=libblockdev shstk-unmarked=0
+libblockdev-crypto                        3.6.0-1.1                 world           system      base=libblockdev shstk-unmarked=0
+libblockdev-fs                            3.6.0-1.1                 world           system      base=libblockdev shstk-unmarked=0
+libblockdev-loop                          3.6.0-1.1                 world           system      base=libblockdev shstk-unmarked=0
+libblockdev-mdraid                        3.6.0-1.1                 world           system      base=libblockdev shstk-unmarked=0
+libblockdev-nvme                          3.6.0-1.1                 world           system      base=libblockdev shstk-unmarked=0
+libblockdev-part                          3.6.0-1.1                 world           system      base=libblockdev shstk-unmarked=0
+libblockdev-smart                         3.6.0-1.1                 world           system      base=libblockdev shstk-unmarked=0
+libblockdev-swap                          3.6.0-1.1                 world           system      base=libblockdev shstk-unmarked=0
+libbluray                                 1.5.1-1.1                 world           system      base=libbluray shstk-unmarked=0
+libbpf                                    1.8.0-1.1                 world           live+system base=libbpf shstk-unmarked=0
+libbsd                                    0.12.2-2.1                world           system      base=libbsd shstk-unmarked=0
+libburn                                   1.5.8-1.1                 world           system      base=libburn shstk-unmarked=0
+libbytesize                               2.12-3.1                  world           system      base=libbytesize shstk-unmarked=0
+libcaca                                   0.99.beta20-7.1           world           system      base=libcaca shstk-unmarked=0
+libcacard                                 2.8.1-1.1                 world           system      base=libcacard shstk-unmarked=0
+libcanberra                               1:0.30+r2+gc0620e4-6.1    world           system      base=libcanberra shstk-unmarked=0
+libcap                                    2.78-1.1                  world           live+system base=libcap shstk-unmarked=1
+libcap-ng                                 0.9.6-1.1                 world           live+system base=libcap-ng shstk-unmarked=0
+libcbor                                   0.14.0-1.1                world           system      base=libcbor shstk-unmarked=0
+libcdio                                   2.4.0-1.1                 world           system      base=libcdio shstk-unmarked=0
+libcdio-paranoia                          10.2+2.0.2-3.1            world           system      base=libcdio-paranoia shstk-unmarked=0
+libcloudproviders                         0.4.2-1.1                 world           system      base=libcloudproviders shstk-unmarked=0
+libcolord                                 1.4.8-2.1                 world           system      base=colord shstk-unmarked=0
+libcups                                   2:2.4.20-2.1              world           system      base=cups shstk-unmarked=0
+libdaemon                                 0.14-6.1                  world           system      base=libdaemon shstk-unmarked=0
+libdatrie                                 0.2.14-1.1                world           system      base=libdatrie shstk-unmarked=0
+libdbusmenu-glib                          18.10.20180917-2.1        world           system      base=libdbusmenu shstk-unmarked=0
+libdbusmenu-gtk3                          18.10.20180917-2.1        world           system      base=libdbusmenu shstk-unmarked=0
+libdeflate                                1.26-1.1                  world           system      base=libdeflate shstk-unmarked=0
+libdisplay-info                           0.3.0-1.1                 world           system      base=libdisplay-info shstk-unmarked=0
+libdrm                                    2.4.134-1.1               world           system      base=libdrm shstk-unmarked=0
+libdv                                     1.0.0-12.1                world           system      base=libdv shstk-unmarked=1
+libedit                                   20260512_3.1-1.1          world           system      base=libedit shstk-unmarked=0
+libelf                                    0.197-1.1                 world           live+system base=elfutils shstk-unmarked=0
+libepoxy                                  1.5.10-3.1                world           system      base=libepoxy shstk-unmarked=0
+libevdev                                  1.14.0-1.1                world           system      base=libevdev shstk-unmarked=0
+libevent                                  2.1.13-3.1                world           live+system base=libevent shstk-unmarked=0
+libexif                                   0.6.26-1.1                world           system      base=libexif shstk-unmarked=0
+libffi                                    3.8.1-1.1                 world           live+system base=libffi shstk-unmarked=0
+libfontenc                                1.1.10-1.1                world           system      base=libfontenc shstk-unmarked=0
+libgcc                                    16.2.1+r23+gd564253eb6c8-1MISSING         live+system base=gcc; world status 'building'
+libgcrypt                                 1.12.4-1.1                world           live+system base=libgcrypt shstk-unmarked=0
+libgfortran                               16.2.1+r23+gd564253eb6c8-1MISSING         live+system base=gcc; world status 'building'
+libgirepository                           1.86.0-2.1                world           system      base=gobject-introspection shstk-unmarked=0
+libglvnd                                  1.7.0-3.1                 world           system      base=libglvnd shstk-unmarked=0
+libgomp                                   16.2.1+r23+gd564253eb6c8-1MISSING         live+system base=gcc; world status 'building'
+libgpg-error                              1.61-1.1                  world           live+system base=libgpg-error shstk-unmarked=0
+libgtop                                   2.41.4-1.1                world           system      base=libgtop shstk-unmarked=0
+libgudev                                  238-4.1                   world           system      base=libgudev shstk-unmarked=0
+libgusb                                   0.4.9-2.1                 world           system      base=libgusb shstk-unmarked=0
+libhwasan                                 16.2.1+r23+gd564253eb6c8-1MISSING         live+system base=gcc; world status 'building'
+libice                                    1.1.2-1.1                 world           system      base=libice shstk-unmarked=0
+libidn2                                   2.3.8-1.1                 world           live+system base=libidn2 shstk-unmarked=0
+libiec61883                               1.2.0-9.1                 world           system      base=libiec61883 shstk-unmarked=0
+libimagequant                             4.4.1-2.1                 world           system      base=libimagequant shstk-unmarked=1
+libimobiledevice                          1.4.0-3.1                 world           system      base=libimobiledevice shstk-unmarked=0
+libimobiledevice-glue                     1.3.2-1.1                 world           system      base=libimobiledevice-glue shstk-unmarked=0
+libinput                                  1.32.0-2.1                world           system      base=libinput shstk-unmarked=0
+libisl                                    0.28-1.1                  world           system      base=libisl shstk-unmarked=0
+libisoburn                                1.5.8.2-1.1               world           system      base=libisoburn shstk-unmarked=0
+libisofs                                  1.5.8.2-2.1               world           system      base=libisofs shstk-unmarked=0
+libjpeg-turbo                             3.2.1-1.1                 world           system      base=libjpeg-turbo shstk-unmarked=0
+libjxl                                    0.13.0-1.1                world           system      base=libjxl shstk-unmarked=0
+libksba                                   1.8.1-1.1                 world           live+system base=libksba shstk-unmarked=0
+libldap                                   2.7.2-3.1                 world           live+system base=openldap shstk-unmarked=0
+liblsan                                   16.2.1+r23+gd564253eb6c8-1MISSING         live+system base=gcc; world status 'building'
+libmakepkg-dropins                        20-2                      any-snapshot    live+system base=libmakepkg-dropins
+libmd                                     1.3.0-1.1                 world           system      base=libmd shstk-unmarked=0
+libmm-glib                                1.24.2-2.1                world           system      base=modemmanager shstk-unmarked=0
+libmnl                                    1.0.5-2.1                 world           live+system base=libmnl shstk-unmarked=0
+libmpc                                    1.4.1-1.1                 world           system      base=libmpc shstk-unmarked=0
+libndp                                    1.9-1.1                   world           system      base=libndp shstk-unmarked=0
+libnet                                    2:1.3-2.1                 world           system      base=libnet shstk-unmarked=0
+libnetfilter_conntrack                    1.1.1-1.1                 world           live+system base=libnetfilter_conntrack shstk-unmarked=0
+libnetfilter_cthelper                     1.0.1-2.1                 world           system      base=libnetfilter_cthelper shstk-unmarked=0
+libnetfilter_cttimeout                    1.0.1-2.1                 world           system      base=libnetfilter_cttimeout shstk-unmarked=0
+libnetfilter_queue                        1.0.5-2.1                 world           system      base=libnetfilter_queue shstk-unmarked=0
+libnewt                                   0.52.25-2.1               world           system      base=libnewt shstk-unmarked=0
+libnfnetlink                              1.0.2-2.1                 world           live+system base=libnfnetlink shstk-unmarked=0
+libnftnl                                  1.3.2-1.1                 world           live+system base=libnftnl shstk-unmarked=0
+libnghttp2                                1.71.0-1.1                world           live+system base=libnghttp2 shstk-unmarked=0
+libnghttp3                                1.19.0-1.1                world           live+system base=libnghttp3 shstk-unmarked=0
+libngtcp2                                 1.26.0-2.1                world           live+system base=libngtcp2 shstk-unmarked=0
+libnl                                     3.12.0-1.1                world           live+system base=libnl shstk-unmarked=0
+libnm                                     1.58.1-3.1                world           system      base=networkmanager shstk-unmarked=0
+libnma                                    1.10.6-3.1                world           system      base=libnma shstk-unmarked=0
+libnma-common                             1.10.6-3.1                world           system      base=libnma shstk-unmarked=0
+libnotify                                 0.8.9-1.1                 world           system      base=libnotify shstk-unmarked=0
+libnsl                                    2.0.1-2.1                 world           live+system base=libnsl shstk-unmarked=0
+libnvme                                   1.16.2-3.1                world           system      base=libnvme shstk-unmarked=0
+libobjc                                   16.2.1+r23+gd564253eb6c8-1MISSING         live+system base=gcc; world status 'building'
+libogg                                    1.3.6-1.1                 world           system      base=libogg shstk-unmarked=0
+libosinfo                                 1.12.0-3.1                world           system      base=libosinfo shstk-unmarked=0
+libp11-kit                                0.26.6-1.1                world           live+system base=p11-kit shstk-unmarked=0
+libpcap                                   1.11.0-1.1                world           live+system base=libpcap shstk-unmarked=0
+libpciaccess                              0.19-1.1                  world           system      base=libpciaccess shstk-unmarked=0
+libpgm                                    5.3.128-4.1               world           system      base=libpgm shstk-unmarked=0
+libpipeline                               1.5.8-1.1                 world           system      base=libpipeline shstk-unmarked=0
+libplist                                  2.7.0-3.1                 world           system      base=libplist shstk-unmarked=0
+libpng                                    1.6.59-1.1                world           system      base=libpng shstk-unmarked=0
+libproxy                                  0.5.12-1.1                world           system      base=libproxy shstk-unmarked=0
+libpsl                                    0.21.5-2.1                world           live+system base=libpsl shstk-unmarked=0
+libpulse                                  17.0+r134+g77d25a1e6-2.1  world           system      base=pulseaudio shstk-unmarked=0
+libquadmath                               16.2.1+r23+gd564253eb6c8-1MISSING         live+system base=gcc; world status 'building'
+libraqm                                   0.11.0-1.1                world           system      base=libraqm shstk-unmarked=0
+libraw1394                                2.1.2-4.1                 world           system      base=libraw1394 shstk-unmarked=0
+librsvg                                   2:2.63.4-1                MISSING         system      base=librsvg; queued in bases.txt, no world status yet
+libsasl                                   2.1.28-6.1                world           live+system base=libsasl shstk-unmarked=0
+libseccomp                                2.6.2-1.1                 world           live+system base=libseccomp shstk-unmarked=0
+libsecret                                 0.21.8.2-1.1              world           live+system base=libsecret shstk-unmarked=0
+libselinux                                3.11-1                    own             system      selinux/libselinux
+libsemanage                               3.11-1                    own             system      selinux/libsemanage
+libsepol                                  3.11-1                    own             system      selinux/libsepol
+libshout                                  1:2.4.6-6.1               world           system      base=libshout shstk-unmarked=0
+libslirp                                  4.9.7-1.1                 world           system      base=libslirp shstk-unmarked=0
+libsm                                     1.2.6-1.1                 world           system      base=libsm shstk-unmarked=0
+libsndfile                                1.2.2-4.1                 world           system      base=libsndfile shstk-unmarked=0
+libsodium                                 1.0.22-1.1                world           system      base=libsodium shstk-unmarked=0
+libsoup3                                  3.8.1-1.1                 world           system      base=libsoup3 shstk-unmarked=0
+libssh2                                   1.11.1-8.1                world           live+system base=libssh2 shstk-unmarked=0
+libstdc++                                 16.2.1+r23+gd564253eb6c8-1MISSING         live+system base=gcc; world status 'building'
+libstemmer                                3.2.0-1.1                 world           system      base=snowball shstk-unmarked=0
+libsysprof-capture                        51.0-1.1                  world           live+system base=sysprof shstk-unmarked=0
+libtasn1                                  4.21.0-1.1                world           live+system base=libtasn1 shstk-unmarked=0
+libtatsu                                  1.0.5-1.1                 world           system      base=libtatsu shstk-unmarked=0
+libteam                                   1.32-3.1                  world           system      base=libteam shstk-unmarked=0
+libthai                                   0.1.30-1.1                world           system      base=libthai shstk-unmarked=0
+libtheora                                 1.2.0-1.1                 world           system      base=libtheora shstk-unmarked=0
+libtiff                                   4.7.2-2.1                 world           system      base=libtiff shstk-unmarked=0
+libtirpc                                  1.3.8-1.1                 world           live+system base=libtirpc shstk-unmarked=0
+libtool                                   2.6.2-5.1                 world           system      base=libtool shstk-unmarked=1
+libtpms                                   0.10.2-2.1                world           system      base=libtpms shstk-unmarked=0
+libtraceevent                             1:1.9.1-1.1               world           system      base=libtraceevent shstk-unmarked=0
+libtracefs                                1.8.4-1.1                 world           system      base=libtracefs shstk-unmarked=0
+libtsan                                   16.2.1+r23+gd564253eb6c8-1MISSING         live+system base=gcc; world status 'building'
+libubsan                                  16.2.1+r23+gd564253eb6c8-1MISSING         live+system base=gcc; world status 'building'
+libunistring                              1.4.2-1.1                 world           live+system base=libunistring shstk-unmarked=0
+libunwind                                 1.8.3-1.1                 world           system      base=libunwind shstk-unmarked=2
+liburing                                  2.15-1.1                  world           system      base=liburing shstk-unmarked=0
+libusb                                    1.0.30-1.1                world           live+system base=libusb shstk-unmarked=0
+libusbmuxd                                2.1.1-2.1                 world           system      base=libusbmuxd shstk-unmarked=0
+libutempter                               1.2.3-1.1                 world           system      base=libutempter shstk-unmarked=0
+libverto                                  0.3.2-6.1                 world           live+system base=libverto shstk-unmarked=0
+libvirt-glib                              5.0.0-3.1                 world           system      base=libvirt-glib shstk-unmarked=0
+libvirt-python                            1:12.9.0-1.1              world           system      base=libvirt-python shstk-unmarked=0
+libvirt-selinux                           1:12.9.0-1                own             system      pkgbuilds/libvirt-selinux
+libvorbis                                 1.3.7-4.1                 world           system      base=libvorbis shstk-unmarked=0
+libvpx                                    1.17.0-1.1                world           system      base=libvpx shstk-unmarked=1
+libwacom                                  2.20.0-1.1                world           system      base=libwacom shstk-unmarked=0
+libwebp                                   1.6.0-2.1                 world           system      base=libwebp shstk-unmarked=0
+libwnck3                                  43.3-1.1                  world           system      base=libwnck3 shstk-unmarked=0
+libx11                                    1.8.14-1.1                world           system      base=libx11 shstk-unmarked=0
+libxau                                    1.0.12-1.1                world           system      base=libxau shstk-unmarked=0
+libxcb                                    1.17.0-1.1                world           system      base=libxcb shstk-unmarked=0
+libxcomposite                             0.4.7-1.1                 world           system      base=libxcomposite shstk-unmarked=0
+libxcrypt                                 4.5.2-1.1                 world           live+system base=libxcrypt shstk-unmarked=0
+libxcursor                                1.2.3-1.1                 world           system      base=libxcursor shstk-unmarked=0
+libxcvt                                   0.1.3-1.1                 world           system      base=libxcvt shstk-unmarked=0
+libxdamage                                1.1.7-1.1                 world           system      base=libxdamage shstk-unmarked=0
+libxdmcp                                  1.1.5-2.1                 world           system      base=libxdmcp shstk-unmarked=0
+libxdp                                    1.6.3-2.1                 world           system      base=xdp-tools shstk-unmarked=2
+libxext                                   1.3.7-1.1                 world           system      base=libxext shstk-unmarked=0
+libxfce4ui                                4.20.2-1.1                world           system      base=libxfce4ui shstk-unmarked=0
+libxfce4util                              4.20.1-1.1                world           system      base=libxfce4util shstk-unmarked=0
+libxfce4windowing                         4.20.7-1.1                world           system      base=libxfce4windowing shstk-unmarked=0
+libxfixes                                 6.0.2-1.1                 world           system      base=libxfixes shstk-unmarked=0
+libxfont2                                 2.0.10-1.1                world           system      base=libxfont2 shstk-unmarked=0
+libxft                                    2.3.9-1.1                 world           system      base=libxft shstk-unmarked=0
+libxi                                     1.8.4-1.1                 world           system      base=libxi shstk-unmarked=0
+libxinerama                               1.1.6-1.1                 world           system      base=libxinerama shstk-unmarked=0
+libxkbcommon                              1.13.2-1.1                world           system      base=libxkbcommon shstk-unmarked=0
+libxkbfile                                1.2.0-1.1                 world           system      base=libxkbfile shstk-unmarked=0
+libxklavier                               5.4-7.1                   world           system      base=libxklavier shstk-unmarked=0
+libxml2                                   2.15.4-1                  MISSING         live+system base=libxml2; queued in bases.txt, no world status yet
+libxmu                                    1.3.1-1.1                 world           system      base=libxmu shstk-unmarked=0
+libxpresent                               1.0.2-1.1                 world           system      base=libxpresent shstk-unmarked=0
+libxrandr                                 1.5.5-1.1                 world           system      base=libxrandr shstk-unmarked=0
+libxrender                                0.9.13-1.1                world           system      base=libxrender shstk-unmarked=0
+libxres                                   1.2.3-1.1                 world           system      base=libxres shstk-unmarked=0
+libxshmfence                              1.3.3-1.1                 world           system      base=libxshmfence shstk-unmarked=0
+libxslt                                   1.1.45-3.1                world           system      base=libxslt shstk-unmarked=0
+libxss                                    1.2.5-1.1                 world           system      base=libxss shstk-unmarked=0
+libxt                                     1.3.1-1.1                 world           system      base=libxt shstk-unmarked=0
+libxtst                                   1.2.6-1.1                 world           system      base=libxtst shstk-unmarked=0
+libxv                                     1.0.13-1.1                world           system      base=libxv shstk-unmarked=0
+libxxf86vm                                1.1.7-1.1                 world           system      base=libxxf86vm shstk-unmarked=0
+libyaml                                   0.2.5-3.1                 world           system      base=libyaml shstk-unmarked=0
+libyuv                                    r2921+644251f25-1.1       world           system      base=libyuv shstk-unmarked=0
+licenses                                  20240728-1                any-snapshot    live+system base=licenses
+light-locker                              1.9.0-7.1                 world           system      base=light-locker shstk-unmarked=0
+lightdm                                   1:1.33.1-1.1              world           system      base=lightdm shstk-unmarked=0
+lightdm-gtk-greeter                       1:2.0.9-2.1               world           system      base=lightdm-gtk-greeter shstk-unmarked=0
+linux-api-headers                         7.3-1                     MISSING         live+system base=linux-api-headers; queued in bases.txt, no world status yet
+linux-firmware-amdgpu                     20261124-1                any-snapshot    live+system base=linux-firmware
+linux-firmware-whence                     20261124-1                any-snapshot    live+system base=linux-firmware
+linux-hardened-custom                     7.3.6.hardened1-1         own             live+system pkgbuilds/linux-hardened-custom
+lkrg-linux-hardened-custom                1.0.1.r0ec24e8-2          own             system      pkgbuilds/lkrg-linux-hardened-custom
+llvm                                      23.1.5-1                  MISSING         system      base=llvm; world status 'building'
+llvm-libs                                 23.1.5-1                  MISSING         system      base=llvm; world status 'building'
+llvm-lit                                  23.1.5-1                  MISSING         system      base=llvm; world status 'building'
+lm_sensors                                1:3.6.2-1.1               world           system      base=lm_sensors shstk-unmarked=0
+lmdb                                      0.9.35-1.1                world           live+system base=lmdb shstk-unmarked=0
+logrotate-selinux                         3.22.0-1                  own             system      selinux/logrotate-selinux
+lsof                                      4.99.7-1.1                world           system      base=lsof shstk-unmarked=0
+lua                                       5.5.1-1.1                 world           system      base=lua shstk-unmarked=0
+lynis                                     3.1.7-1                   any-snapshot    system      base=lynis
+lz4                                       1:1.11.1-1.1              world           live+system base=lz4 shstk-unmarked=0
+lzo                                       2.10-5.1                  world           live+system base=lzo shstk-unmarked=0
+man-db                                    2.13.3-1.1                world           system      base=man-db shstk-unmarked=0
+mdadm                                     4.6-2.1                   world           system      base=mdadm shstk-unmarked=0
+mesa                                      1:26.3.1-3                MISSING         system      base=mesa; queued in bases.txt, no world status yet
+mkinitcpio                                42.2-1                    any-snapshot    live+system base=mkinitcpio
+mkinitcpio-archiso                        73-1                      any-snapshot    live        base=mkinitcpio-archiso
+mkinitcpio-busybox                        1.36.1-1.1                world           live+system base=mkinitcpio-busybox shstk-unmarked=1
+mobile-broadband-provider-info            20261111-1                any-snapshot    system      base=mobile-broadband-provider-info
+mousepad                                  0.7.0-1.1                 world           system      base=mousepad shstk-unmarked=0
+mpdecimal                                 4.0.1-3.1                 world           system      base=mpdecimal shstk-unmarked=0
+mpfr                                      4.2.2-1.1                 world           live+system base=mpfr shstk-unmarked=0
+mpg123                                    1.33.7-1.1                world           system      base=mpg123 shstk-unmarked=0
+mtdev                                     1.1.7-1.1                 world           system      base=mtdev shstk-unmarked=0
+nano                                      9.3-1.1                   world           live+system base=nano shstk-unmarked=0
+ncurses                                   6.6-2.1                   world           live+system base=ncurses shstk-unmarked=0
+ndctl                                     85-1.1                    world           system      base=ndctl shstk-unmarked=0
+netavark                                  2.1.0-3.1                 world           system      base=netavark shstk-unmarked=1
+nettle                                    4.0-1.1                   world           live+system base=nettle shstk-unmarked=0
+network-manager-applet                    1.36.0-2.1                world           system      base=network-manager-applet shstk-unmarked=0
+networkmanager                            1.58.1-3.1                world           system      base=networkmanager shstk-unmarked=0
+nftables                                  1:1.1.7-3.1               world           live+system base=nftables shstk-unmarked=0
+nm-connection-editor                      1.36.0-2.1                world           system      base=network-manager-applet shstk-unmarked=0
+noto-fonts                                1:2026.11.01-1            any-snapshot    system      base=noto-fonts
+npth                                      1.8-1.1                   world           live+system base=npth shstk-unmarked=0
+nspr                                      4.41-1.1                  world           system      base=nspr shstk-unmarked=0
+nss                                       3.134-1                   MISSING         system      base=nss; queued in bases.txt, no world status yet
+numactl                                   2.0.19-1.1                world           system      base=numactl shstk-unmarked=0
+onetbb                                    2023.2.0-1.1              world           system      base=onetbb shstk-unmarked=0
+opencore-amr                              0.1.6-2.1                 world           system      base=opencore-amr shstk-unmarked=0
+openjpeg2                                 2.5.4-1.1                 world           system      base=openjpeg2 shstk-unmarked=0
+openssh-selinux                           10.6p2-1                  own             system      selinux/openssh-selinux
+openssl                                   4.1.0-1                   MISSING         live+system base=openssl; queued in bases.txt, no world status yet
+openssl-3                                 3.5.9-2.1                 world           system      base=openssl-3 shstk-unmarked=0
+opus                                      1.6.1-1.1                 world           system      base=opus shstk-unmarked=0
+orc                                       0.4.44-1.1                world           system      base=orc shstk-unmarked=0
+osinfo-db                                 20260812-1                any-snapshot    system      base=osinfo-db
+p11-kit                                   0.26.6-1.1                world           live+system base=p11-kit shstk-unmarked=0
+pacman                                    7.1.0.r9.g54d9411-4.1     world           live+system base=pacman shstk-unmarked=0
+pacman-mirrorlist                         20260610-1                any-snapshot    live+system base=pacman-mirrorlist
+pam                                       1.7.3-1                   MISSING         live        base=pam; pkgbase not in bases.txt (not rebuilt by design)
+pam-selinux                               1.7.3-1                   own             system      selinux/pam-selinux
+pambase                                   20260616-1                any-snapshot    live        base=pambase
+pambase-selinux                           20260616-1                own             system      selinux/pambase-selinux
+pango                                     1:1.58.2-1.1              world           system      base=pango shstk-unmarked=0
+papirus-icon-theme                        20260801-1                any-snapshot    system      base=papirus-icon-theme
+parted                                    3.8-1.1                   world           live+system base=parted shstk-unmarked=0
+passt                                     2026_10_02.cba3570-1.1    world           system      base=passt shstk-unmarked=0
+passwdqc                                  2.1.0-1                   own             live+system pkgbuilds/passwdqc
+pciutils                                  3.15.0-1.1                world           live+system base=pciutils shstk-unmarked=0
+pcre                                      8.45-5.1                  world           system      base=pcre shstk-unmarked=0
+pcre2                                     10.49-1.1                 world           live+system base=pcre2 shstk-unmarked=0
+pcsclite                                  2.5.4-1.1                 world           system      base=pcsclite shstk-unmarked=0
+perl                                      5.44.0-1                  MISSING         system      base=perl; queued in bases.txt, no world status yet
+phodav                                    3.2-1.1                   world           system      base=phodav shstk-unmarked=0
+pinentry                                  1.3.3-1.1                 world           live+system base=pinentry shstk-unmarked=1
+pixman                                    0.46.4-1.1                world           system      base=pixman shstk-unmarked=0
+podman                                    6.2.1-1                   MISSING         system      base=podman; queued in bases.txt, no world status yet
+policycoreutils                           3.11-1                    own             system      selinux/policycoreutils
+polkit                                    128-1.1                   world           system      base=polkit shstk-unmarked=0
+polkit-gnome                              0.105-12.1                world           system      base=polkit-gnome shstk-unmarked=0
+popt                                      1.19-2.1                  world           live+system base=popt shstk-unmarked=0
+procps-ng                                 4.0.7-1.1                 world           live+system base=procps-ng shstk-unmarked=0
+protobuf                                  36.1-1                    MISSING         system      base=protobuf; world status 'requeued-heavy' (0s)
+protobuf-c                                1.5.2-15.1                world           system      base=protobuf-c shstk-unmarked=0
+psmisc                                    23.7-2                    MISSING         live        base=psmisc; pkgbase not in bases.txt (not rebuilt by design)
+psmisc-selinux                            23.7-2                    own             system      selinux/psmisc-selinux
+python                                    3.14.10-1                 MISSING         system      base=python; queued in bases.txt, no world status yet
+python-audit                              4.2.1-1.1                 world           system      base=audit shstk-unmarked=0
+python-autocommand                        2.2.2-9                   any-snapshot    system      base=python-autocommand
+python-cairo                              1.29.2-1.1                world           system      base=python-cairo shstk-unmarked=0
+python-certifi                            2026.10.23-1              any-snapshot    system      base=python-certifi
+python-charset-normalizer                 3.5.1-1                   any-snapshot    system      base=python-charset-normalizer
+python-contourpy                          1.4.0-1.1                 world           system      base=python-contourpy shstk-unmarked=0
+python-cycler                             0.12.1-4                  any-snapshot    system      base=python-cycler
+python-dateutil                           4.0.0-1                   any-snapshot    system      base=python-dateutil
+python-fonttools                          4.69.1-1.1                world           system      base=python-fonttools shstk-unmarked=0
+python-gobject                            3.58.1-1.1                world           system      base=pygobject shstk-unmarked=0
+python-idna                               3.20-1                    any-snapshot    system      base=python-idna
+python-jaraco.collections                 5.1.0-3                   any-snapshot    system      base=python-jaraco.collections
+python-jaraco.context                     6.1.2-1                   any-snapshot    system      base=python-jaraco.context
+python-jaraco.functools                   4.1.0-3                   any-snapshot    system      base=python-jaraco.functools
+python-jaraco.text                        4.0.0-4                   any-snapshot    system      base=python-jaraco.text
+python-kiwisolver                         1.5.1-1.1                 world           system      base=python-kiwisolver shstk-unmarked=0
+python-matplotlib                         3.11.2-1.1                world           system      base=python-matplotlib shstk-unmarked=0
+python-more-itertools                     11.2.1-1                  any-snapshot    system      base=python-more-itertools
+python-networkx                           3.7-1                     any-snapshot    system      base=python-networkx
+python-numpy                              2.5.5-1.1                 world           system      base=python-numpy shstk-unmarked=0
+python-packaging                          26.4-1                    any-snapshot    system      base=python-packaging
+python-pandas                             2.3.3-7.1                 world           system      base=python-pandas shstk-unmarked=0
+python-pillow                             13.0.0-1.1                world           system      base=python-pillow shstk-unmarked=0
+python-platformdirs                       4.14.9-1                  any-snapshot    system      base=python-platformdirs
+python-pooch                              1.9.0-1                   any-snapshot    system      base=python-pooch
+python-protobuf                           36.1-1                    MISSING         system      base=protobuf; world status 'requeued-heavy' (0s)
+python-pyparsing                          3.3.3-1                   any-snapshot    system      base=python-pyparsing
+python-pytz                               2026.1-1                  any-snapshot    system      base=python-pytz
+python-requests                           2.34.2-1                  any-snapshot    system      base=python-requests
+python-scipy                              1.18.1-1                  MISSING         system      base=python-scipy; queued in bases.txt, no world status yet
+python-setuptools                         1:84.2.1-1                any-snapshot    system      base=python-setuptools
+python-urllib3                            2.8.0-1                   any-snapshot    system      base=python-urllib3
+python-wheel                              0.48.0-1                  any-snapshot    system      base=python-wheel
+qemu-chardev-spice                        11.1.3-1                  MISSING         system      base=qemu; queued in bases.txt, no world status yet
+qemu-common                               11.1.3-1                  MISSING         system      base=qemu; queued in bases.txt, no world status yet
+qemu-hw-display-virtio-gpu                11.1.3-1                  MISSING         system      base=qemu; queued in bases.txt, no world status yet
+qemu-hw-display-virtio-gpu-pci            11.1.3-1                  MISSING         system      base=qemu; queued in bases.txt, no world status yet
+qemu-hw-display-virtio-vga                11.1.3-1                  MISSING         system      base=qemu; queued in bases.txt, no world status yet
+qemu-img                                  11.1.3-1                  MISSING         system      base=qemu; queued in bases.txt, no world status yet
+qemu-system-x86                           11.1.3-1                  MISSING         system      base=qemu; queued in bases.txt, no world status yet
+qemu-system-x86-firmware                  11.1.3-1                  MISSING         system      base=qemu; queued in bases.txt, no world status yet
+qemu-ui-opengl                            11.1.3-1                  MISSING         system      base=qemu; queued in bases.txt, no world status yet
+qemu-ui-spice-core                        11.1.3-1                  MISSING         system      base=qemu; queued in bases.txt, no world status yet
+qhull                                     2020.2-6.1                world           system      base=qhull shstk-unmarked=0
+rav1e                                     0.8.1-3.1                 world           system      base=rav1e shstk-unmarked=2
+rdma-core                                 66.0-1.1                  world           system      base=rdma-core shstk-unmarked=0
+readline                                  8.3.6-1.1                 world           live+system base=readline shstk-unmarked=0
+seabios                                   1.17.0-2                  any-snapshot    system      base=seabios
+secilc                                    3.11-1                    own             system      selinux/secilc
+sed                                       4.10-2.1                  world           live+system base=sed shstk-unmarked=0
+selinux-alpm-hook                         0.1-4                     own             system      selinux/selinux-alpm-hook
+selinux-hardarch-local                    1.0-1                     own             system      pkgbuilds/selinux-hardarch-local
+selinux-python                            3.11-1                    own             system      selinux/selinux-python
+selinux-refpolicy-hardarch                20260922-1                own             system      pkgbuilds/selinux-refpolicy-hardarch
+semodule-utils                            3.11-1                    own             system      selinux/semodule-utils
+setools                                   4.7.1-1                   own             system      selinux/setools
+shadow                                    4.20.0.arch1-1            MISSING         live        base=shadow; pkgbase not in bases.txt (not rebuilt by design)
+shadow-selinux                            4.20.0.arch1-1            own             system      selinux/shadow-selinux
+shared-mime-info                          2.5.1-2.1                 world           system      base=shared-mime-info shstk-unmarked=0
+simdutf                                   9.3.3-1.1                 world           system      base=simdutf shstk-unmarked=0
+slang                                     2.3.3-4.1                 world           system      base=slang shstk-unmarked=0
+snappy                                    1.3.1-1.1                 world           system      base=snappy shstk-unmarked=0
+sound-theme-freedesktop                   0.8-6                     any-snapshot    system      base=sound-theme-freedesktop
+speex                                     1.2.1-3.1                 world           system      base=speex shstk-unmarked=0
+speexdsp                                  1.2.1-3.1                 world           system      base=speexdsp shstk-unmarked=0
+spice                                     0.16.0-5.1                world           system      base=spice shstk-unmarked=0
+spice-gtk                                 0.43-2.1                  world           system      base=spice-gtk shstk-unmarked=0
+spice-protocol                            0.14.5-1                  any-snapshot    system      base=spice-protocol
+spirv-tools                               1:1.4.363.0-1.1           world           system      base=spirv-tools shstk-unmarked=0
+sqlite                                    3.54.1-1                  MISSING         live+system base=sqlite; queued in bases.txt, no world status yet
+squashfs-tools                            4.7.5-1                   MISSING         live        base=squashfs-tools; pkgbase not in bases.txt (not rebuilt by design)
+startup-notification                      0.12-9.1                  world           system      base=startup-notification shstk-unmarked=0
+strace                                    7.3-1.1                   world           system      base=strace shstk-unmarked=0
+sudo-selinux                              1.9.17.p2-7               own             system      selinux/sudo-selinux
+svt-av1                                   4.3.0-1.1                 world           system      base=svt-av1 shstk-unmarked=1
+swtpm                                     0.10.2-2.1                world           system      base=swtpm shstk-unmarked=0
+syslinux                                  6.04.pre3.r3.g05ac953c-5  MISSING         live        base=syslinux; pkgbase not in bases.txt (not rebuilt by design)
+systemd                                   262.2-1                   MISSING         live        base=systemd; queued in bases.txt, no world status yet
+systemd-libs                              262.2-1                   MISSING         live+system base=systemd; queued in bases.txt, no world status yet
+systemd-libs-selinux                      262.2-1                   own             system      selinux/systemd-selinux
+systemd-selinux                           262.2-1                   own             system      selinux/systemd-selinux
+systemd-sysvcompat                        262.2-1                   MISSING         live+system base=systemd; queued in bases.txt, no world status yet
+taglib                                    2.3.2-1.1                 world           system      base=taglib shstk-unmarked=0
+tar                                       1.35-5.1                  world           live+system base=tar shstk-unmarked=0
+tdb                                       1.4.15-2.1                world           system      base=tdb shstk-unmarked=0
+tetragon-bin                              1.8.0-1                   own             system      pkgbuilds/tetragon-bin
+thunar                                    4.20.10-1.1               world           system      base=thunar shstk-unmarked=0
+tinysparql                                3.12.0-1.1                world           system      base=tinysparql shstk-unmarked=0
+tpm2-tss                                  4.2.2s-2.1                world           live+system base=tpm2-tss shstk-unmarked=0
+ttf-dejavu                                2.37+18+g9b5d1b2f-8       any-snapshot    system      base=ttf-dejavu
+twolame                                   0.4.0-4.1                 world           system      base=twolame shstk-unmarked=0
+tzdata                                    2026f-1.1                 world           live+system base=tzdata shstk-unmarked=0
+udisks2                                   2.12.0-1.1                world           system      base=udisks2 shstk-unmarked=0
+upower                                    1.91.5-1.1                world           system      base=upower shstk-unmarked=0
+usbredir                                  0.15.0-1.1                world           system      base=usbredir shstk-unmarked=0
+util-linux                                2.42.4-1                  MISSING         live        base=util-linux; pkgbase not in bases.txt (not rebuilt by design)
+util-linux-libs                           2.42.4-1                  MISSING         live+system base=util-linux; pkgbase not in bases.txt (not rebuilt by design)
+util-linux-libs-selinux                   2.42.4-1                  own             system      selinux/util-linux-selinux
+util-linux-selinux                        2.42.4-1                  own             system      selinux/util-linux-selinux
+v4l-utils                                 1.32.0-2.1                world           system      base=v4l-utils shstk-unmarked=0
+vde2                                      2.3.3-10.1                world           system      base=vde2 shstk-unmarked=0
+virt-install                              5.1.0-4                   any-snapshot    system      base=virt-manager
+virt-manager                              5.1.0-4                   any-snapshot    system      base=virt-manager
+volume_key                                0.3.12-12.1               world           system      base=volume_key shstk-unmarked=0
+vte-common                                0.84.2-1.1                world           system      base=vte3 shstk-unmarked=0
+vte3                                      0.84.2-1.1                world           system      base=vte3 shstk-unmarked=0
+wavpack                                   5.9.0-1.1                 world           system      base=wavpack shstk-unmarked=0
+wayland                                   1.26.0-1.1                world           system      base=wayland shstk-unmarked=0
+which                                     2.25-1.1                  world           system      base=which shstk-unmarked=0
+wolfssl                                   5.9.4-1.1                 world           system      base=wolfssl shstk-unmarked=0
+wpa_supplicant                            2:2.12-2.1                world           system      base=wpa_supplicant shstk-unmarked=0
+xcb-proto                                 1.17.0-4                  any-snapshot    system      base=xcb-proto
+xcb-util                                  0.4.1-2.1                 world           system      base=xcb-util shstk-unmarked=0
+xcb-util-image                            0.4.1-3.1                 world           system      base=xcb-util-image shstk-unmarked=0
+xcb-util-keysyms                          0.4.1-5.1                 world           system      base=xcb-util-keysyms shstk-unmarked=0
+xcb-util-renderutil                       0.3.10-2.1                world           system      base=xcb-util-renderutil shstk-unmarked=0
+xcb-util-wm                               0.4.2-2.1                 world           system      base=xcb-util-wm shstk-unmarked=0
+xclip                                     0.13-6.1                  world           system      base=xclip shstk-unmarked=0
+xf86-input-libinput                       1.5.0-1.1                 world           system      base=xf86-input-libinput shstk-unmarked=0
+xfce4-notifyd                             0.9.7-3.1                 world           system      base=xfce4-notifyd shstk-unmarked=0
+xfce4-panel                               4.20.8-1.1                world           system      base=xfce4-panel shstk-unmarked=0
+xfce4-power-manager                       4.20.1-1.1                world           system      base=xfce4-power-manager shstk-unmarked=0
+xfce4-session                             4.20.4-1.1                world           system      base=xfce4-session shstk-unmarked=0
+xfce4-settings                            4.20.5-1.1                world           system      base=xfce4-settings shstk-unmarked=0
+xfce4-terminal                            1.2.0-1.1                 world           system      base=xfce4-terminal shstk-unmarked=0
+xfce4-xkb-plugin                          0.9.0-1.1                 world           system      base=xfce4-xkb-plugin shstk-unmarked=0
+xfconf                                    4.20.0-2.1                world           system      base=xfconf shstk-unmarked=0
+xfdesktop                                 4.20.2-1.1                world           system      base=xfdesktop shstk-unmarked=0
+xfwm4                                     4.20.0-2.1                world           system      base=xfwm4 shstk-unmarked=0
+xkeyboard-config                          2.49-1                    any-snapshot    system      base=xkeyboard-config
+xorg-fonts-encodings                      1.1.0-2                   any-snapshot    system      base=xorg-fonts-encodings
+xorg-iceauth                              1.0.11-1.1                world           system      base=xorg-iceauth shstk-unmarked=0
+xorg-server                               21.1.26-1                 MISSING         system      base=xorg-server; queued in bases.txt, no world status yet
+xorg-server-common                        21.1.26-1                 MISSING         system      base=xorg-server; queued in bases.txt, no world status yet
+xorg-server-xephyr                        21.1.26-1                 MISSING         system      base=xorg-server; queued in bases.txt, no world status yet
+xorg-setxkbmap                            1.3.5-1.1                 world           system      base=xorg-setxkbmap shstk-unmarked=0
+xorg-xauth                                1.1.5-1.1                 world           system      base=xorg-xauth shstk-unmarked=0
+xorg-xinit                                1.4.4-1.1                 world           system      base=xorg-xinit shstk-unmarked=0
+xorg-xkbcomp                              1.5.0-1.1                 world           system      base=xorg-xkbcomp shstk-unmarked=0
+xorg-xmodmap                              1.0.12-1.1                world           system      base=xorg-xmodmap shstk-unmarked=0
+xorg-xprop                                1.2.8-1.1                 world           system      base=xorg-xprop shstk-unmarked=0
+xorg-xrandr                               1.5.4-1.1                 world           system      base=xorg-xrandr shstk-unmarked=0
+xorg-xrdb                                 1.2.3-1.1                 world           system      base=xorg-xrdb shstk-unmarked=0
+xorgproto                                 2026.1-1                  any-snapshot    system      base=xorgproto
+xz                                        5.8.4-1.1                 world           live+system base=xz shstk-unmarked=0
+zeromq                                    4.3.5-3.1                 world           system      base=zeromq shstk-unmarked=0
+zip                                       3.0-14.1                  world           system      base=zip shstk-unmarked=0
+zlib                                      1:1.4-1.1                 world           live+system base=zlib shstk-unmarked=0
+zram-generator                            1.2.1-1.1                 world           system      base=zram-generator shstk-unmarked=1
+zstd                                      1.6.0-1                   MISSING         live+system base=zstd; queued in bases.txt, no world status yet
+
+not required by the images (info): world rebuilds 116, own 11

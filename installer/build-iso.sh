@@ -3,16 +3,22 @@
 # Live system: archiso releng profile cut down to the install tools, booted with
 # our kernel; it carries the prebuilt system image (work/rootfs.sfs) and starts
 # hardarch-install on tty1. No network in the live system.
+# Usage: build-iso.sh [--repo NAME]   NAME = hardarch | hardarch-testfill: the live system is installed ONLY from
+#   our signed repo /srv/hardarch/repo/NAME (installer/iso-packages.txt) and carries work/rootfs-NAME.sfs;
+#   the ISO is named hardarch[-testfill]-<date>-x86_64.iso. Without --repo: the old behaviour (Arch mirrors).
 set -euo pipefail
-P=/build/work/iso-profile; OUT=/build/iso; W=/build/work/iso-work
-[ -f /build/work/rootfs.sfs ] || { echo "make rootfs first" >&2; exit 1; }
-[ -f /build/repo/x86_64/hardarch.db ] || { echo "make repo first" >&2; exit 1; }
+REPO=; [ "${1:-}" = --repo ] && REPO=$2
+SFS=/build/work/rootfs${REPO:+-$REPO}.sfs; ISO_NAME=${REPO:-hardarch}
+P=/build/work/iso-profile${REPO:+-$REPO}; OUT=/build/iso; W=/build/work/iso-work${REPO:+-$REPO}
+[ -f $SFS ] || { echo "make rootfs first ($SFS)" >&2; exit 1; }
+if [ -n "$REPO" ]; then RD=/build/repo/$REPO/x86_64; [ -f $RD/hardarch.db.sig ] || { echo "signed repo missing: $RD" >&2; exit 1; }
+else [ -f /build/repo/x86_64/hardarch.db ] || { echo "make repo first" >&2; exit 1; }; fi
 pacman -S --noconfirm --needed archiso >/dev/null 2>&1
 rm -rf "$P" "$W"; cp -r /usr/share/archiso/configs/releng "$P"
 
 cat > "$P/profiledef.sh" <<'EOF'
 #!/usr/bin/env bash
-iso_name="hardarch"
+iso_name="@ISO_NAME@"
 iso_label="HARDARCH_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="hardarch"
 iso_application="hardarch installer"
@@ -32,34 +38,18 @@ file_permissions=(
   ["/usr/share/hardarch/rootfs.sfs"]="0:0:644"
 )
 EOF
+sed -i "s/@ISO_NAME@/$ISO_NAME/" "$P/profiledef.sh"
 
-cat > "$P/packages.x86_64" <<'EOF'
-base
-linux-hardened-custom
-mkinitcpio
-mkinitcpio-archiso
-amd-ucode
-linux-firmware-amdgpu
-syslinux
-grub
-efibootmgr
-dosfstools
-e2fsprogs
-gptfdisk
-parted
-cryptsetup
-arch-install-scripts
-squashfs-tools
-dialog
-passwdqc
-attr
-kbd
-less
-nano
-EOF
+grep -vE '^\s*(#|$)' /build/installer/iso-packages.txt > "$P/packages.x86_64"
 
-# pacman: our repo first, no NoExtract (the live system needs nothing extra, but keep it clean)
-sed -e '/^NoExtract/d' -e '/^\[core\]/i [hardarch]\nSigLevel = Optional TrustAll\nServer = file:///build/repo/$arch\n' /etc/pacman.conf > "$P/pacman.conf"
+# pacman: legacy = our repo first (+ Arch); --repo = ONLY our signed repo and keyring (built by build-rootfs.sh --repo)
+if [ -n "$REPO" ]; then
+  [ -d /build/work/$REPO-gnupg ] || { echo "run build-rootfs.sh --repo $REPO first (keyring)" >&2; exit 1; }
+  rm -rf /build/work/$REPO-cache; mkdir -p /build/work/$REPO-cache
+  sed -e "s|@REPO@|$RD|; s|@GPGDIR@|/build/work/$REPO-gnupg|; s|@CACHEDIR@|/build/work/$REPO-cache|" /build/conf/pacman-pacstrap.conf.in > "$P/pacman.conf"
+else
+  sed -e '/^NoExtract/d' -e '/^\[core\]/i [hardarch]\nSigLevel = Optional TrustAll\nServer = file:///build/repo/$arch\n' /etc/pacman.conf > "$P/pacman.conf"
+fi
 
 # kernel name: linux -> linux-hardened-custom everywhere in the boot configs
 A="$P/airootfs"
@@ -102,7 +92,7 @@ rm -rf "$A/etc/systemd/network" "$A/etc/systemd/system/systemd-networkd-wait-onl
 
 # installer + system image
 install -Dm755 /build/installer/hardarch-install "$A/usr/local/bin/hardarch-install"
-install -Dm644 /build/work/rootfs.sfs "$A/usr/share/hardarch/rootfs.sfs"
+install -Dm644 $SFS "$A/usr/share/hardarch/rootfs.sfs"
 # start the installer on tty1 (autologin root is part of releng)
 rm -f "$A/root/.zlogin"
 cat > "$A/root/.bash_profile" <<'EOF'
@@ -113,6 +103,6 @@ fi
 EOF
 
 mkdir -p "$OUT"
-mkarchiso -v -r -w "$W" -o "$OUT" "$P" > /build/logs/mkarchiso.log 2>&1 || { tail -30 /build/logs/mkarchiso.log; exit 1; }
+mkarchiso -v -r -w "$W" -o "$OUT" "$P" > /build/logs/mkarchiso${REPO:+-$REPO}.log 2>&1 || { tail -30 /build/logs/mkarchiso${REPO:+-$REPO}.log; exit 1; }
 ls -la "$OUT"
-cd "$OUT" && sha256sum hardarch-*.iso | tee hardarch.sha256
+cd "$OUT" && sha256sum $ISO_NAME-[0-9]*.iso | tee $ISO_NAME.sha256

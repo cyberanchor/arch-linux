@@ -4,7 +4,7 @@
 # permissive, serial console, selftest unit. Nothing of this is in the real image.
 set -euo pipefail
 MODE=${1:-permissive}
-SFS=/build/work/rootfs.sfs; IMG=/build/vm/sysimg.img; MNT=/mnt/sysimg
+SFS=${SFS:-/build/work/rootfs.sfs}; IMG=/build/vm/sysimg.img; MNT=/mnt/sysimg   # SFS=/build/work/rootfs-hardarch-testfill.sfs for an image built from our repo
 [ -f $SFS ] || { echo "make rootfs first" >&2; exit 1; }
 mountpoint -q $MNT && umount -R $MNT || true
 rm -f $IMG; truncate -s 16G $IMG; mkfs.ext4 -q -F -L sysroot $IMG

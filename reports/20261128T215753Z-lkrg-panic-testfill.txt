@@ -1,0 +1,22 @@
+LKRG panic of the image built from the hardarch repo (2026-11-28), analysis notes
+
+Symptom: the installed system (legacy and UEFI) and the sysimg test disk panic 15-22 s after boot:
+  LKRG: ALERT: DETECT: Kernel: _stext hash changed unexpectedly
+  LKRG: ALERT: DETECT: Kernel: Module hash changed unexpectedly, name nf_nat / nf_conntrack
+  Kernel panic - not syncing: Kernel: 7 checksums changed unexpectedly   (workqueue p_check_integrity [lkrg])
+Reports: *-install-legacy-testfill.txt, *-install-uefi-testfill.txt (no login prompt).
+
+Experiments (all on the same image):
+  1. module_blacklist=lkrg on the kernel command line: installed system boots, SELinux Enforcing, 0 failed units
+     (*-install-*-testfill-nolkrg.txt); sysimg selftest: desktop up, 10 Tetragon policies, nftables loaded
+     (*-sysimg-testfill-nolkrg.txt, only lkrg.service failed).
+  2. Control, old ISO hardarch-2026.11.28-x86_64.iso (16:23, rootfs of 10:38): boots, LKRG loaded
+     (*-install-legacy-control-old-iso.txt). So the test harness and the host are fine.
+  3. systemd.mask=tetragon.service: LKRG panic remains (_stext + nf_nat/nf_conntrack).
+  4. systemd.mask=nftables.service: LKRG alert remains (_stext, 1 checksum).
+  5. lkrg-1 module (built 11:03) instead of lkrg-2 (11:12): CFI failure in do_one_initcall(init_module [lkrg]) at load.
+Conclusion: not caused by the repo userland and not by one service: LKRG on the current kernel package
+(linux-hardened-custom 7.3.6.hardened1-1 built 11:03 is the Clang/kCFI/RANDSTRUCT variant: __cfi_* in the trace, taint T)
+reports kernel text patching (static keys/jump labels when netfilter hooks, kprobes) as tampering. The old tested image
+carried the earlier GCC kernel with lkrg-1. Needs a decision: GCC kernel for the release image, or fix LKRG for the
+kCFI kernel (tmux gccq on the server is rebuilding the GCC packages).

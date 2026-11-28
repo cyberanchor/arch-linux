@@ -1,0 +1,84 @@
+hardarch installer end-to-end test: legacy (2026-11-28T21:12:06Z) [testfill]
+ISO: /srv/hardarch/iso/hardarch-testfill-2026.11.28-x86_64.iso 2454470656 bytes sha256 f24d9ff7421a9abc8458f7d35d188db32881672bf977c89f6c79bfa77a23bbfc
+worktree commit: 72e83f2
+
+== runner output
+== stage 1: unattended install from /srv/hardarch/iso/hardarch-testfill-2026.11.28-x86_64.iso
+hardarch-install finished
+== stage 2: boot the installed system from the stick (legacy)
+usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
+usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
+usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
+luks prompt: True
+login prompt: False
+Traceback (most recent call last):
+  File "<stdin>", line 22, in <module>
+  File "<stdin>", line 18, in send
+BrokenPipeError: [Errno 32] Broken pipe
+
+== stage 1 (installer, unattended) log lines
+hardarch-install: == wipe signatures
+hardarch-install: + wipefs -a /dev/sdb
+hardarch-install: == boot USB: GPT, BIOS boot + ESP + /boot
+hardarch-install: + sgdisk --zap-all /dev/sdb
+hardarch-install: + sgdisk -n1:0:+1M -t1:ef02 -c1:biosboot -n2:0:+300M -t2:ef00 -c2:EFI -n3:0:0 -t3:8300 -c3:hardboot /dev/sdb
+hardarch-install: + partprobe /dev/sdb
+hardarch-install: + udevadm settle
+hardarch-install: + mkfs.vfat -F 32 -n HARDEFI /dev/sdb2
+hardarch-install: + mkfs.ext4 -q -F -L hardboot -O ^has_journal /dev/sdb3
+hardarch-install: + mount /dev/sdb3 /tmp/hb
+hardarch-install: == LUKS2 with detached header
+hardarch-install: + cryptsetup luksFormat --batch-mode --type luks2 --header /tmp/hb/hardarch/nvme.hdr --cipher aes-xts-plain64 --key-size 512 --hash sha512 --pbkdf argon2id --pbkdf-memory 1048576 --pbkdf-parallel 4 --iter-time 4000 --use-random --sector-size 4096 --key-file - /dev/nvme0n1 (passphrase on stdin)
+hardarch-install: + cryptsetup open --header /tmp/hb/hardarch/nvme.hdr --key-file - --perf-no_read_workqueue --perf-no_write_workqueue --persistent /dev/nvme0n1 cryptroot (passphrase on stdin)
+hardarch-install: + mkfs.ext4 -q -L hardroot /dev/mapper/cryptroot
+hardarch-install: == mount and unpack the system image
+hardarch-install: + mount -o noatime /dev/mapper/cryptroot /mnt/target
+hardarch-install: + unsquashfs
+hardarch-install: + cp -a --preserve=all /mnt/target/boot/. /tmp/hb/
+hardarch-install: + mount /dev/sdb3 /mnt/target/boot
+hardarch-install: + mount /dev/sdb2 /mnt/target/boot/efi
+hardarch-install: == configure
+hardarch-install: == boot loader
+hardarch-install: + arch-chroot /mnt/target grub-install --target=i386-pc --boot-directory=/boot /dev/sdb
+hardarch-install: + arch-chroot /mnt/target grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
+hardarch-install: + arch-chroot /mnt/target grub-mkconfig -o /boot/grub/grub.cfg
+hardarch-install: == SELinux labels, AIDE baseline, journal sealing key
+hardarch-install: + arch-chroot /mnt/target setfiles -F /etc/selinux/hardarch/contexts/files/file_contexts /
+hardarch-install: == done
+hardarch-install: FSS verification key generated
+hardarch-install: installation finished OK
+hardarch-install finished
+
+== stage 2 (installed system) serial log, tail
+P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=1eb131e56f7045868000cbeb547204d9;user=root;hostname=archlinux;machineid=dfcf2e1dbf5f4723a86d2a8bb2184056;bootid=79688f27ece9498a85953b20f901ee34;pid=1;pidfdid=1;comm=systemd;type=boot\[0;1;39mPlease enter passphrase for disk QEMU NVMe Ctrl (cryptroot): (press TAB for no echo) [0m                        •••••••••••••••••••••••••••••••••
+P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=31d4ac41f5e34441b2d144dc2b971c6f;user=root;hostname=hardtest;machineid=81c4256d0ecc4d3a830c87469b45484f;bootid=79688f27ece9498a85953b20f901ee34;pid=1;pidfdid=1;comm=systemd;type=boot\[[0;1;31m SKIP [0m] Ordering cycle found, skipping [0;1;39mNetwork is Online[0m
+[   22.399984] LKRG: ALERT: DETECT: Kernel: _stext hash changed unexpectedly
+[   22.421421] LKRG: ALERT: DETECT: Kernel: Module hash changed unexpectedly, name nf_nat
+[   22.421486] LKRG: ALERT: DETECT: Kernel: Module hash changed unexpectedly, name nf_conntrack
+[   22.421546] LKRG: ALERT: DETECT: Kernel: Module list hash changed unexpectedly
+[   22.421594] LKRG: ALERT: DETECT: Kernel: Module KOBJ list hash changed unexpectedly
+[   22.421644] LKRG: ALERT: DETECT: Kernel: Module KOBJ hash changed unexpectedly, name nf_conntrack
+[   22.421697] LKRG: ALERT: DETECT: Kernel: Module KOBJ hash changed unexpectedly, name nf_nat
+[   22.421749] LKRG: ALERT: DETECT: Kernel: 7 checksums changed unexpectedly
+[   22.422422] LKRG: ALERT: BLOCK: Kernel: 7 checksums changed unexpectedly
+[   22.422467] Kernel panic - not syncing: Kernel: 7 checksums changed unexpectedly
+[   22.453380] CPU: 2 UID: 0 PID: 86 Comm: kworker/u16:6 Tainted: G           O    T   7.3.6-hardened1-1-hardened-custom #1 PREEMPT(full)  d3c125044c6329e12cd2f09db79ac954989a199c
+[   22.461262] Tainted: [O]=OOT_MODULE, [T]=RANDSTRUCT
+[   22.461824] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 1.16.3-debian-1.16.3-2 04/01/2014
+[   22.464053] Workqueue: events_unbound p_check_integrity [lkrg]
+[   22.464731] Call Trace:
+[   22.470165]  <TASK>
+[   22.470418]  vpanic+0x128/0x380
+[   22.470795]  panic+0x4f/0x50
+[   22.471138]  p_check_integrity+0x5e7/0x1c00 [lkrg 3bf1275d5a0fb77b0605d40e0d3d21653ac34a56]
+[   22.477242]  process_scheduled_works+0x22d/0x4b0
+[   22.477751]  worker_thread+0x23a/0x340
+[   22.478144]  ? __cfi_worker_thread+0x10/0x10
+[   22.478596]  kthread+0x120/0x150
+[   22.478943]  ? __cfi_kthread+0x10/0x10
+[   22.479368]  ret_from_fork+0x11b/0x2c0
+[   22.481373]  ? __cfi_kthread+0x10/0x10
+[   22.485182]  ret_from_fork_asm+0x1a/0x30
+[   22.485640]  </TASK>
+[   22.490959] Kernel Offset: 0x28000000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)
+[   22.498066] Rebooting in 10 seconds..

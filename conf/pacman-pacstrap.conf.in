@@ -1,0 +1,12 @@
+# hardarch: pacstrap / mkarchiso configuration that uses ONLY our signed repository (no core/extra).
+# @REPO@, @GPGDIR@ and @CACHEDIR@ (private, never the host cache: stale or foreign-signed copies) are filled in by rootfs/build-rootfs.sh and installer/build-iso.sh.
+[options]
+HoldPkg = pacman glibc
+Architecture = x86_64
+GPGDir = @GPGDIR@
+CacheDir = @CACHEDIR@
+SigLevel = Required DatabaseRequired
+LocalFileSigLevel = Required
+
+[hardarch]
+Server = file://@REPO@
