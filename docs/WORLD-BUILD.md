@@ -67,6 +67,6 @@ downloads and verifies all sources into the shared SRCDEST before the build lane
 pkgbases checked, all verified except libnewt (above) and nss (hg source: the image has no mercurial, it is installed by `makepkg -s` in the real build; hg.mozilla.org reachable).
 | libnotify (and libdrm) | configure needs a checkdepend (gtk4 / cairo), the build runs with !check | build-one.sh appends checkdepends to makedepends for every package (Arch builds with check) |
 | libtpms | pod2man not found: non-login shell, perl bin dirs missing from PATH | build-one.sh adds /usr/bin/{site,vendor,core}_perl to PATH for every package |
-| libxcrypt | glibc 2.44 C23 const-preserving strchr -> -Werror=discarded-qualifiers in crypt-{sm3,gost}-yescrypt.c (any flags) | `const char *hptr` (read-only pointer), world/patches/libxcrypt.sh |
+| libxcrypt | glibc 2.44 C23 const-preserving strchr -> -Werror=discarded-qualifiers in crypt-{sm3,gost}-yescrypt.c (any flags); the pointer targets a writable buffer | -Wno-error=discarded-qualifiers for this package only (world/patches/libxcrypt.sh) |
 
 Key refresh asks *all* keyservers: keys.openpgp.org lacked Philip Withnall's newest signing subkey, keyserver.ubuntu.com had it.
