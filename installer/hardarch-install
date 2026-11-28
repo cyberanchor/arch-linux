@@ -191,7 +191,7 @@ printf '%s:%s\n' "$U" "$UPW" | arch-chroot $T chpasswd >&3 2>&1 || die "setting 
 unset UPW
 
 step 75 "boot loader"
-CMD="root=/dev/mapper/cryptroot rw $(cat $T/usr/lib/hardarch/cmdline)"
+CMD="root=/dev/mapper/cryptroot rw $(cat $T/usr/lib/hardarch/cmdline) ${ANS_CMDLINE_EXTRA:-}"
 sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"\"|; s|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX=\"$CMD\"|; s|^#\?GRUB_DISABLE_OS_PROBER=.*|GRUB_DISABLE_OS_PROBER=true|; s|^GRUB_TIMEOUT=.*|GRUB_TIMEOUT=2|; s|^#\?GRUB_GFXPAYLOAD_LINUX=.*|GRUB_GFXPAYLOAD_LINUX=keep|" $T/etc/default/grub
 mount -o remount,rw $T/boot/efi 2>/dev/null
 case $BOOT in legacy|both) run arch-chroot $T grub-install --target=i386-pc --boot-directory=/boot "$USB" ;; esac

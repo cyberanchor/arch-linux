@@ -1,0 +1,93 @@
+#!/bin/bash
+# End-to-end test on the build host: install from the ISO into blank virtual disks
+# (NVMe + USB stick), then boot the installed system from the stick (SeaBIOS =
+# Legacy, like the laptop), unlock LUKS on the serial console, log in and check.
+# Usage: run-install-test.sh [legacy|uefi]
+set -euo pipefail
+MODE=${1:-legacy}
+D=/srv/hardarch/vm/inst; L=/srv/hardarch/logs; ISO=$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)
+mkdir -p $D
+LUKS='correct horse battery staple 2026'
+UPW='Hq7-Rw2x!m'
+qemu-img create -q -f raw $D/nvme.img 40G
+qemu-img create -q -f raw $D/stick.img 4G
+# answers disk (vfat, label ANSWERS)
+truncate -s 8M $D/answers.img; mkfs.vfat -n ANSWERS $D/answers.img >/dev/null
+cat > $D/answers.env <<EOF
+L=en
+SYS=/dev/nvme0n1
+USB=\$(readlink -f /dev/disk/by-id/usb-*HARDSTICK* 2>/dev/null | grep -v part | head -1)
+BOOT=both
+CIPHER=aes-xts-plain64
+INTEG=no
+FILL=no
+ANS_LUKS='$LUKS'
+U=tester
+ANS_UPW='$UPW'
+H=hardtest
+LANGSEL=ru_RU.UTF-8
+TZ=Europe/Moscow
+ANS_CMDLINE_EXTRA='console=tty0 console=ttyS0,115200'
+EOF
+mcopy -i $D/answers.img $D/answers.env ::answers.env
+# kernel + initramfs of the live ISO for direct boot (to pass hardarch.answers)
+mkdir -p $D/live; bsdtar -xf "$ISO" -C $D/live arch/boot/x86_64/vmlinuz-linux-hardened-custom arch/boot/x86_64/initramfs-linux-hardened-custom.img
+LABEL=$(isoinfo -d -i "$ISO" 2>/dev/null | awk -F': ' '/Volume id/{print $2}')
+FW=(); [ "$MODE" = uefi ] && FW=(-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=$D/vars.fd) && cp /usr/share/OVMF/OVMF_VARS_4M.fd $D/vars.fd
+echo "== stage 1: unattended install from $ISO"
+timeout 1800 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6144 -no-reboot \
+  -kernel $D/live/arch/boot/x86_64/vmlinuz-linux-hardened-custom -initrd $D/live/arch/boot/x86_64/initramfs-linux-hardened-custom.img \
+  -append "archisobasedir=arch archisolabel=$LABEL hardarch.answers=ANSWERS console=tty0 console=ttyS0,115200" \
+  -drive file="$ISO",media=cdrom,readonly=on,if=none,id=cd -device ide-cd,drive=cd \
+  -drive file=$D/nvme.img,if=none,id=nv,format=raw -device nvme,serial=hardnvme,drive=nv \
+  -device qemu-xhci -drive file=$D/stick.img,if=none,id=st,format=raw -device usb-storage,drive=st,serial=HARDSTICK \
+  -drive file=$D/answers.img,if=none,id=an,format=raw -device usb-storage,drive=an,serial=ANSWERS \
+  -display none -serial file:$L/install-stage1.log < /dev/null || true
+grep -aE "hardarch-install finished|FATAL" $L/install-stage1.log | tail -3
+echo "== stage 2: boot the installed system from the stick ($MODE)"
+rm -f /tmp/hardarch-s2.sock
+timeout 900 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6144 -no-reboot "${FW[@]}" \
+  -drive file=$D/nvme.img,if=none,id=nv,format=raw -device nvme,serial=hardnvme,drive=nv \
+  -device qemu-xhci -drive file=$D/stick.img,if=none,id=st,format=raw -device usb-storage,drive=st,serial=HARDSTICK,bootindex=0 \
+  -device usb-net,netdev=n0 -netdev user,id=n0 -vga std -display none \
+  -monitor unix:/tmp/hardarch-s2mon.sock,server,nowait \
+  -chardev socket,id=s0,path=/tmp/hardarch-s2.sock,server=on,wait=off,logfile=$L/install-stage2.log -serial chardev:s0 < /dev/null &
+QP=$!
+python3 -I - "$LUKS" "$UPW" <<'PY'
+import socket, sys, time, re
+luks, upw = sys.argv[1], sys.argv[2]
+time.sleep(2)
+s = socket.socket(socket.AF_UNIX); s.connect("/tmp/hardarch-s2.sock"); s.settimeout(1)
+buf = b""
+def expect(pat, timeout):
+    global buf
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            d = s.recv(4096)
+            if d: buf += d
+        except socket.timeout:
+            pass
+        if re.search(pat.encode(), buf):
+            m = re.search(pat.encode(), buf); buf = buf[m.end():]; return True
+    return False
+def send(x): s.sendall(x.encode() + b"\r")
+ok = expect(r"(?i)passphrase", 240); print("luks prompt:", ok); send(luks)
+ok = expect(r"login:", 240); print("login prompt:", ok)
+time.sleep(30)          # let the desktop and services settle
+send("tester"); expect(r"(?i)password:", 30); send(upw); expect(r"\$ ", 60)
+cmds = ["echo ==MARK==; getenforce; id -Z", "systemctl --failed --no-legend",
+        "echo '%s' | sudo -S -p '' hardarch-status 2>&1 | head -60" % upw,
+        "echo '%s' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'" % upw,
+        "echo '%s' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE \"denied +\\{[^}]*\\} for .*tclass=[a-z_]+\" | sed -E \"s/pid=[0-9]+ //;s/ino=[0-9]+ //\" | sort | uniq -c | sort -rn | head -80'" % upw,
+        "lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS", "findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot",
+        "echo ==END=="]
+for c in cmds:
+    send(c); time.sleep(4)
+expect(r"==END==", 60); time.sleep(3)
+send("echo '%s' | sudo -S -p '' systemctl poweroff" % upw)
+time.sleep(5)
+PY
+echo "screendump $L/install-stage2.ppm" | socat - UNIX-CONNECT:/tmp/hardarch-s2mon.sock >/dev/null 2>&1 || true
+wait $QP || true
+sed -n '/==MARK==/,/==END==/p' $L/install-stage2.log | tr -d '\r' | tail -200
