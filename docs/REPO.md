@@ -3,7 +3,7 @@
 Цель: система и ISO собираются из пакетов одного подписанного репозитория `[hardarch]`, без `core`/`extra`.
 Пакеты берутся из трёх мест (приоритет сверху вниз при одинаковом имени):
 
-1. **own**: наши pkgbuilds (`/srv/hardarch/pkgbuilds/*/`, `/srv/hardarch/src/selinux/*/`): ядро, LKRG, `*-selinux`, `hardarch-config` и т. д.
+1. **own**: наши pkgbuilds (`/srv/hardarch/pkgbuilds/*/`, `/srv/hardarch/src/selinux/*/`): `*-selinux`, `hardarch-config` и т. д. Ядро и LKRG (`linux-hardened-custom`, `-headers`, `lkrg-linux-hardened-custom`) берутся не оттуда, а из `/srv/hardarch/pkgs/<вариант>/` (`--kernel gcc|clang`, по умолчанию gcc: у вариантов одно имя пакета, в каталоге pkgbuilds лежит то, что собрано последним). Вариант Clang экспериментальный, см. `docs/CLANG-LKRG.md`.
 2. **world**: пересборка Arch с флагами hardening (`/srv/hardarch/world/out/<pkgbase>/`, статус `ok` или `fallback`), новейшая версия каждого имени.
 3. **any-snapshot**: пакеты `arch=any` из замороженного снимка (их пока не пересобираем, в INVENTORY они помечены).
 
@@ -16,6 +16,7 @@
     tools/repo-build.sh --inventory-only   # только INVENTORY.txt (что нужно образам и откуда это берётся)
     tools/repo-build.sh                    # /srv/hardarch/repo/hardarch/x86_64 (подписанный, без заполнения пробелов)
     tools/repo-build.sh --test-fill        # /srv/hardarch/repo/hardarch-testfill/x86_64 + MISSING.txt (громкое предупреждение)
+    tools/repo-build.sh --kernel clang     # ядро+LKRG из /srv/hardarch/pkgs/clang вместо gcc (по умолчанию --kernel gcc)
 
 Результаты рядом с репозиторием: `INVENTORY.txt` (`/srv/hardarch/repo/`), `MISSING.txt`, `hardarch-repo.asc`, `MODE` (`release` или `testfill`).
 Пакеты в каталоге репозитория это жёсткие ссылки на файлы world/pkgbuilds/snap, подписи лежат рядом (`*.pkg.tar.zst.sig`).

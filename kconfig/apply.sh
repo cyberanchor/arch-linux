@@ -30,7 +30,7 @@ for f in "${FRAGS[@]}"; do
     # known and accepted: debugfs is selected by tracing, but built ALLOW_NONE (unmountable)
     [ "$sym" = CONFIG_DEBUG_FS ] && grep -q '^CONFIG_DEBUG_FS_ALLOW_NONE=y' .config && continue
     echo "MISMATCH $(basename "$f"): want $want have $have"; bad=1
-  done < <(grep -E '^(CONFIG_|# CONFIG_)' "$f")
+  done < <(grep -E '^(CONFIG_[A-Za-z0-9_]+=|# CONFIG_[A-Za-z0-9_]+ is not set$)' "$f")   # not free-form comments that start with '# CONFIG_'
 done
 printf '%-9s modules=%-5s builtin=%s\n' stock "$(grep -c '=m$' $F/stock.config)" "$(grep -c '=y$' $F/stock.config)"
 printf '%-9s modules=%-5s builtin=%s\n' "$VARIANT" "$(grep -c '=m$' "$OUT")" "$(grep -c '=y$' "$OUT")"

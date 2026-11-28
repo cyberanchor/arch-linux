@@ -1,0 +1,63 @@
+Clang kernel (7.3.6.hardened1-1, kCFI/RANDSTRUCT_FULL/ThinLTO) + LKRG 1.0.1.r0ec24e8: QEMU runs on the testfill image (copy of vm/sysimg.img),
+q35, 4 vCPU, usb-net (user, restrict=on); serial log filtered for LKRG / panic / CFI lines. Diagnosis: docs/CLANG-LKRG.md
+
+--- objdump -d vmlinux (Clang build): callers of the jump-label / text-poke functions
+  <arch_jump_label_transform_apply>: ffffffff812640e5:	call   ffffffff8126b730 <smp_text_poke_batch_finish>
+  <__jump_label_update>: ffffffff815e281b:	call   ffffffff81263e70 <arch_jump_label_transform_queue>
+  <__jump_label_update>: ffffffff815e2830:	call   ffffffff8126b730 <smp_text_poke_batch_finish>
+  <__jump_label_update>: ffffffff815e2860:	call   ffffffff81263e70 <arch_jump_label_transform_queue>
+  <__jump_label_update>: ffffffff815e2893:	call   ffffffff8126b730 <smp_text_poke_batch_finish>
+  -> arch_jump_label_transform_apply has NO caller (inlined into __jump_label_update, which calls smp_text_poke_batch_finish directly)
+
+--- 1. lkrg 1.0.1-2 (hook on arch_jump_label_transform_apply), default cmdline: PANIC
+=== base2: []
+[   13.758627] lkrg: loading out-of-tree module taints kernel.
+[   13.817529] LKRG: ALIVE: Loading LKRG
+[   14.093221] LKRG: ALIVE: LKRG initialized successfully
+[   19.639338] LKRG: ALERT: DETECT: Kernel: _stext hash changed unexpectedly
+[   19.650070] LKRG: ALERT: DETECT: Kernel: Module hash changed unexpectedly, name nf_nat
+[   19.650076] LKRG: ALERT: DETECT: Kernel: Module hash changed unexpectedly, name nf_conntrack
+[   19.650080] LKRG: ALERT: DETECT: Kernel: Module list hash changed unexpectedly
+[   19.650084] LKRG: ALERT: DETECT: Kernel: Module KOBJ list hash changed unexpectedly
+[   19.650087] LKRG: ALERT: DETECT: Kernel: Module KOBJ hash changed unexpectedly, name nf_conntrack
+[   19.650088] LKRG: ALERT: DETECT: Kernel: Module KOBJ hash changed unexpectedly, name nf_nat
+[   19.650091] LKRG: ALERT: DETECT: Kernel: 7 checksums changed unexpectedly
+[   19.650092] LKRG: ALERT: BLOCK: Kernel: 7 checksums changed unexpectedly
+[   19.650094] Kernel panic - not syncing: Kernel: 7 checksums changed unexpectedly
+[   19.665882] Workqueue: events_unbound p_check_integrity [lkrg]
+--- 2. same, cfi=kcfi (no FineIBT): PANIC
+=== kcfi: [cfi=kcfi]
+[   12.980625] lkrg: loading out-of-tree module taints kernel.
+[   13.070736] LKRG: ALIVE: Loading LKRG
+[   13.347850] LKRG: ALIVE: LKRG initialized successfully
+[   18.430366] LKRG: ALERT: DETECT: Kernel: _stext hash changed unexpectedly
+[   18.459079] LKRG: ALERT: DETECT: Kernel: Module hash changed unexpectedly, name nf_nat
+[   18.459084] LKRG: ALERT: DETECT: Kernel: Module hash changed unexpectedly, name nf_conntrack
+[   18.459087] LKRG: ALERT: DETECT: Kernel: Module list hash changed unexpectedly
+[   18.459091] LKRG: ALERT: DETECT: Kernel: Module KOBJ list hash changed unexpectedly
+[   18.459094] LKRG: ALERT: DETECT: Kernel: Module KOBJ hash changed unexpectedly, name nf_conntrack
+[   18.459096] LKRG: ALERT: DETECT: Kernel: Module KOBJ hash changed unexpectedly, name nf_nat
+[   18.459099] LKRG: ALERT: DETECT: Kernel: 7 checksums changed unexpectedly
+[   18.459100] LKRG: ALERT: BLOCK: Kernel: 7 checksums changed unexpectedly
+[   18.459101] Kernel panic - not syncing: Kernel: 7 checksums changed unexpectedly
+[   18.482040] Workqueue: events_unbound p_check_integrity [lkrg]
+--- 3. same without NIC (-nic none, no netfilter modules loaded): no panic in 100 s (trigger = static key patching at nf_* load)
+--- 4. lkrg 1.0.1-3 (PKGBUILD retarget to smp_text_poke_batch_finish), two boots, 150 s each (selftest included): no alert, no panic
+=== hookfix1: []
+[   12.014304] lkrg: loading out-of-tree module taints kernel.
+[   12.166211] LKRG: ALIVE: Loading LKRG
+[   12.334063] LKRG: ALIVE: LKRG initialized successfully
+lkrg.profile_validate = 3
+lkrg.profile_enforce = 2
+lkrg                       active
+{"time": "2026-11-28T22:27:25+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active lkrg (pid 1309, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"
+  LKRG                       loaded, validate=3 enforce=2 block_modules=1
+=== hookfix2: []
+[   10.527182] lkrg: loading out-of-tree module taints kernel.
+[   10.560941] LKRG: ALIVE: Loading LKRG
+[   10.832272] LKRG: ALIVE: LKRG initialized successfully
+lkrg.profile_validate = 3
+lkrg.profile_enforce = 2
+lkrg                       active
+{"time": "2026-11-28T22:29:50+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active lkrg (pid 1340, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"
+  LKRG                       loaded, validate=3 enforce=2 block_modules=1
