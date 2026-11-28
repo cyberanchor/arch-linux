@@ -1,0 +1,6 @@
+#!/bin/bash
+# re-lay the VPN host routes whenever the uplink (re)gets an address
+case "$2" in up|dhcp4-change|connectivity-change)
+  case "$1" in tun*|virbr*|podman*|lo) exit 0 ;; esac
+  systemctl is-active -q sing-box && /usr/bin/hardarch-vpn-routes up || true ;;
+esac

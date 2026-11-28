@@ -28,3 +28,6 @@ kconfig/final.config
 kconfig/merge.log
 kconfig/localmod.err
 kconfig/syms.txt
+
+# owner-specific network data (VPN configs, server lists, secrets)
+/private/

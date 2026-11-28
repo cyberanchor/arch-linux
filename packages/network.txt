@@ -6,3 +6,4 @@ nftables
 sing-box
 dnscrypt-proxy
 chrony
+conntrack-tools
