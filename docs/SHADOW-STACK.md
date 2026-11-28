@@ -43,6 +43,26 @@ GCC/Clang для C/C++ при `-fcf-protection` (в флагах Arch по ум�
 | mesa | libLLVM/libclang не маркированы | только пакет `mesa`, без LLVM: radeonsi (ACO) + softpipe, VA-API сохранён; Vulkan, rusticl, прочие драйверы не собираются |
 | gstreamer | libunwind/libdw; Rust (gst-ptp-helper) | `libunwind=disabled`, `libdw=disabled`, `RUSTFLAGS` |
 | lapack | Fortran без cf-protection | `-fcf-protection` в `CMAKE_Fortran_FLAGS` для обеих сборок |
+| aom, svt-av1, libvpx | SIMD asm (yasm/nasm) без `.note.gnu.property`, у проектов нет опции CET | `LDFLAGS+=-Wl,-z,shstk` (листовые функции, call/ret) |
+| libdv | `.S` файлы только с `.note.GNU-stack` | `LDFLAGS+=-Wl,-z,shstk` |
+| libimagequant, rav1e, aardvark-dns, netavark, zram-generator, arch-audit | Rust | `RUSTFLAGS+=-C link-arg=-Wl,-z,shstk` в build() И package() (`cargo install`/`make install` пересобирают); в Cargo.lock нет stacker/psm/corosensei/context/generator/may |
+| criu | `plugins/*/Makefile` задают свой `PLUGIN_CFLAGS`, CFLAGS игнорируются | `-fcf-protection=full` в `PLUGIN_CFLAGS` (компилятор ставит метку сам) |
+| libxdp | тестовые программы `usr/share/xdp-tools/tests/libxdp/*` (статическая линковка) | не поставляются |
+| pinentry | `CXXFLAGS="-std=c++17" ./configure` затирает все флаги makepkg | `CXXFLAGS="$CXXFLAGS -std=c++17"` |
+| mkinitcpio-busybox | `!buildflags` и asm SHA1/SHA256 (`*_HWACCEL`) без метки | `-fcf-protection=full` в CFLAGS busybox, `*_HWACCEL` выключены |
+| bpf (linux-tools) | ядерная система сборки игнорирует CFLAGS, bpftool линкует libLLVM | `EXTRA_CFLAGS=-fcf-protection=full`, `SKIP_LLVM=1` (libbfd вместо libLLVM); собирается только пакет bpf |
+| syslinux | `!buildflags`: хост-утилиты без cf-protection | `-fcf-protection=full` в Makefile-ах linux/extlinux/mtools/utils; загрузочные модули (BIOS/EFI) не процессы Linux: `usr/lib/syslinux/*` в allow-list; без efi32 (нет multilib) |
+| strace, gperftools | линкуются с libunwind (см. ниже) | `--with-libdw` (elfutils) / `--disable-libunwind` (frame pointers) |
+
+### Проверка IBT и `.shstk-allow`
+
+`world/build-one.sh` требует у каждого ELF И IBT, И SHSTK. Принудительная метка `-z shstk` ставит только SHSTK: IBT
+остаётся только если все входные объекты его несут, а asm без `endbr64` и Rust (std) его не имеют. Linux не
+применяет IBT в пользовательском пространстве, а для glibc решает только SHSTK, поэтому такие файлы перечислены в
+`world/patches/<pkgbase>.shstk-allow` (aom, svt-av1, libvpx, libdv, libimagequant, rav1e, aardvark-dns, netavark,
+zram-generator, arch-audit, gmp, dav1d), а наличие SHSTK проверяется вручную `readelf -n`. Внимание: ранее добавленные
+патчи zstd/gnutls/b3sum/glycin/librsvg/nss используют тот же `-z shstk` и по этой же причине могут показать IBT-only
+расхождение; тогда нужен такой же `.shstk-allow` (или ослабление проверки до одного SHSTK).
 
 После сборки каждый ELF проверяется `readelf -n` на SHSTK. Исключения перечислены в
 `world/patches/<pkgbase>.shstk-allow` (по одному glob на строку, путь внутри пакета).
@@ -61,7 +81,18 @@ GCC/Clang для C/C++ при `-fcf-protection` (в флагах Arch по ум�
   (без падения приложения). Если приложение загрузит такой плагин до включения защиты,
   shadow stack для него не включится.
 - libheif тянет libx265/libaom/libopenh264: загрузчик HEIF в glycin работает без shadow stack.
-- Allow-list (`.shstk-allow`) не нужен ни для одного из пакетов: все ELF самих пакетов помечены.
+- libunwind (nongnu 1.8.3): поддержки shadow stack нет (в исходниках нет `incssp`/`rdssp`), а `unw_resume`,
+  `setcontext` и `libunwind-setjmp` передают управление без парного `ret`, то есть ломают shadow stack. Помечать
+  принудительно нельзя. Чистый обход стека (`unw_step`) безопасен, но сама библиотека остаётся немаркированной, и любой
+  процесс, у которого она в DT_NEEDED, теряет shadow stack. Потребители в мире: strace, gperftools (оба исправлены:
+  libdw / frame pointers), sysprof (GUI-профайлер, в образ не входит; `libsysprof-capture` libunwind не использует),
+  xorg-server и gstreamer (убран раньше). Никто в образе libunwind линковать не должен.
+- `usr/bin/captree` (libcap) - Go: `libcap.shstk-allow`. Go-бинарники tetragon, podman, quadlet, rootlessport - см. выше.
+- gmp и dav1d: SHSTK есть (gmp: `-z shstk` из PKGBUILD, dav1d: нота в x86inc.asm), нет только IBT: `.shstk-allow`.
+- lib32-* (multilib, ELFCLASS32; glibc даёт 280 таких объектов, libtool - lib32-libltdl): пользовательский shadow stack Linux
+  есть только у 64-bit. `tools/shstk-closure.py` пропускает ELF32, `tools/repo-assemble.py` не кладёт `lib32-*` из `world/out`
+  в репозиторий (образам они не нужны); `libtool.shstk-allow` покрывает `usr/lib32/libltdl.so*`, пока проверка в build-one.sh не
+  пропускает ELF32.
 - Всё, что собрано не нами и не входит в список выше.
 
 ## Проверка в рантайме
@@ -80,3 +111,13 @@ GCC/Clang для C/C++ при `-fcf-protection` (в флагах Arch по ум�
 Параметр командной строки ядра `clearcpuid=user_shstk` отключает пользовательский shadow stack
 целиком (glibc увидит, что он недоступен, и работает как раньше). Добавляется в загрузчике на один
 запуск без пересборки. Постоянно: в конфиг загрузчика.
+
+## Пакеты, добавленные в world для live ISO
+
+dialog, gptfdisk, squashfs-tools, syslinux, bpf (pkgbase linux-tools, остальные подпакеты не собираются: `world/patches/linux-tools.sh`)
+дописаны в `/srv/hardarch/world/bases.txt` (версии снимка; резервная копия `bases.txt.pre-shstk2`), PKGBUILD-репозитории получены
+`tools/world-fetch.sh`, зависимости докачаны `tools/world-snap-download.sh`. Live ISO берёт SELinux-варианты из нашего репозитория
+(`installer/iso-packages.txt`: pam, pambase, coreutils, findutils, iproute2, psmisc, shadow, util-linux, systemd, dbus, dbus-broker,
+systemd-libs, systemd-sysvcompat, util-linux-libs), оригиналов Arch в замыкании live больше нет.
+Заметка про dialog: `invisible-mirror.net` отдаёт ботам HTML-страницу "One moment, please..." вместо tgz (7 КБ, попадает в srcdest и
+не проходит sha512); исходник подкладывается в srcdest побайтно идентичным (sha512 из PKGBUILD совпал) с invisible-island.net.

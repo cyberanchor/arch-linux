@@ -1,0 +1,2 @@
+# libgmp: the PKGBUILD itself forces -Wl,-z,shstk (fat x86_64 asm without notes, plain call/ret); IBT absent (asm).
+usr/lib/libgmp.so*

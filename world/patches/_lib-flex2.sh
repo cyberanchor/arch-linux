@@ -13,6 +13,7 @@ flex2() {
 # addcflags '-Wno-error=foo': append warning flags to CFLAGS/CXXFLAGS at the top of build() (after flex2 or alone)
 addcflags() {
   local fl=$1 f=PKGBUILD
+  grep -qF -- "$fl" "$f" && return 0
   grep -q '^build() *{' "$f" || { echo "addcflags: no build() in $f" >&2; return 1; }
   sed -i "0,/^build() *{/ s//build() {\n  export CFLAGS=\"\$CFLAGS $fl\" CXXFLAGS=\"\$CXXFLAGS $fl\"/" "$f"
   grep -qF -- "$fl" "$f" || { echo "addcflags: edit failed" >&2; return 1; }

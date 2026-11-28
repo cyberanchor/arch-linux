@@ -1,0 +1,2 @@
+# arch-audit: Rust, SHSTK forced by arch-audit.sh (verified with readelf); IBT is not emitted by rustc/std.
+usr/bin/arch-audit

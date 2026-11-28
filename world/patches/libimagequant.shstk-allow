@@ -1,0 +1,2 @@
+# libimagequant: Rust, SHSTK forced by libimagequant.sh (verified with readelf); IBT is not emitted by rustc/std.
+usr/lib/libimagequant.so*

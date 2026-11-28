@@ -1,0 +1,4 @@
+# Boot payloads, not Linux processes: BIOS modules (*.c32, *.0, ldlinux.bss/sys, ...) and the UEFI ldlinux.e64/*.e64 run in
+# the boot environment, no user shadow stack exists there. The Linux host tools (syslinux, extlinux, isohybrid,
+# gethostip, memdiskfind) are built with -fcf-protection=full by syslinux.sh and are NOT covered by this list.
+usr/lib/syslinux/*

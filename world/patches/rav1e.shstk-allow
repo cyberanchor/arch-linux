@@ -1,0 +1,3 @@
+# rav1e: Rust, SHSTK forced by rav1e.sh (verified with readelf); IBT is not emitted by rustc/std.
+usr/bin/rav1e
+usr/lib/librav1e.so*

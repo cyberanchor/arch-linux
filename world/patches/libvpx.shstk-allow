@@ -1,0 +1,2 @@
+# libvpx: SHSTK forced by libvpx.sh (verified with readelf); IBT absent (asm without endbr64).
+usr/lib/libvpx.so*

@@ -18,6 +18,8 @@ def is_elf(path):
         return None
     if len(h) < 20 or h[:4] != b"\x7fELF":
         return None
+    if h[4] != 2:  # ELFCLASS32 (lib32-*): the Linux user shadow stack is x86-64 only, out of scope
+        return None
     et = int.from_bytes(h[16:18], "little" if h[5] == 1 else "big")
     return et  # 1 REL, 2 EXEC, 3 DYN
 

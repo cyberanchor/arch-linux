@@ -1,0 +1,2 @@
+# aardvark-dns: Rust, SHSTK forced by aardvark-dns.sh (verified with readelf); IBT is not emitted by rustc/std.
+usr/lib/podman/aardvark-dns

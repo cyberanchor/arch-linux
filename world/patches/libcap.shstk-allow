@@ -1,0 +1,2 @@
+# captree is a Go program (goapps/captree): Go cannot emit the property, the process just runs without a shadow stack.
+usr/bin/captree

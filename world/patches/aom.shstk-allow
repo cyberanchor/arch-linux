@@ -1,0 +1,2 @@
+# libaom: SHSTK is forced by aom.sh (-Wl,-z,shstk, verified with readelf); IBT is absent because the SIMD asm has no endbr64.
+usr/lib/libaom.so*

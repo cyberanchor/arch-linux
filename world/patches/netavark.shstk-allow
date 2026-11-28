@@ -1,0 +1,2 @@
+# netavark: Rust, SHSTK forced by netavark.sh (verified with readelf); IBT is not emitted by rustc/std.
+usr/lib/podman/netavark

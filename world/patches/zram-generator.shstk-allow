@@ -1,0 +1,2 @@
+# zram-generator: Rust, SHSTK forced by zram-generator.sh (verified with readelf); IBT is not emitted by rustc/std.
+usr/lib/systemd/system-generators/zram-generator

@@ -1,0 +1,2 @@
+# lib32-libltdl (multilib, 32-bit ELF): the x86-64 shadow stack does not apply to 32-bit compat processes.
+usr/lib32/libltdl.so*
