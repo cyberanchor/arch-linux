@@ -57,5 +57,6 @@ shared; ok/fallback pkgbases of the same version are skipped - delete `status/<p
 | libdrm | cairo is only a checkdepend, the build runs with !check but modetest needs it | cairo added to makedepends (world/patches/libdrm.sh) |
 | libedit | thrysoee.dk answers HTTP 454 | Debian orig tarball, byte-identical (same sha256/b2sum), pre-seeded into SRCDEST; no PKGBUILD change |
 | libgcrypt | tarball signed by Niibe Yutaka (GnuPG release key AC8E115B…), which Arch ships in keys/pgp but has commented out of validpgpkeys | key enabled in validpgpkeys (world/patches/libgcrypt.sh) |
+| less | www.greenwoodsoftware.com unreachable (connect timeout) | tarball from the NetBSD distfiles mirror pre-seeded into SRCDEST (same b2sum); the .sig exists only upstream and is dropped (world/patches/less.sh) |
 
 Key refresh asks *all* keyservers: keys.openpgp.org lacked Philip Withnall's newest signing subkey, keyserver.ubuntu.com had it.
