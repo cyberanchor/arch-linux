@@ -1,0 +1,5 @@
+# World rebuilds that build fine but are broken at run time. They are left out of the repo (shown as MISSING with this
+# reason; --test-fill takes the snapshot binary instead). One package name per line, then the reason. Remove the line
+# when a fixed build exists. Found by the first image build from the repo (2026-11-28).
+acl FORTIFY abort ("buffer overflow detected") in libacl 2.4.0-1.1 when systemd-tmpfiles calls it; snapshot libacl works
+gnupg gpg 2.4.9-4.1 aborts ("buffer overflow detected") on --check-trustdb/--list-keys, pacman-key --init fails; snapshot gpg works with the world libs

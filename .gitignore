@@ -31,3 +31,4 @@ kconfig/syms.txt
 
 # owner-specific network data (VPN configs, server lists, secrets)
 /private/
+__pycache__/

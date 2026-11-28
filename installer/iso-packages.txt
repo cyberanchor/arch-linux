@@ -1,0 +1,24 @@
+# Packages of the live installer system (archiso profile packages.x86_64). Read by installer/build-iso.sh
+# and by tools/repo-assemble.py (inventory). Kernel and mkinitcpio-archiso come from our repo.
+base
+linux-hardened-custom
+mkinitcpio
+mkinitcpio-archiso
+amd-ucode
+linux-firmware-amdgpu
+syslinux
+grub
+efibootmgr
+dosfstools
+e2fsprogs
+gptfdisk
+parted
+cryptsetup
+arch-install-scripts
+squashfs-tools
+dialog
+passwdqc
+attr
+kbd
+less
+nano

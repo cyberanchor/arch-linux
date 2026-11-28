@@ -2,10 +2,10 @@
 # End-to-end test on the build host: install from the ISO into blank virtual disks
 # (NVMe + USB stick), then boot the installed system from the stick (SeaBIOS =
 # Legacy, like the laptop), unlock LUKS on the serial console, log in and check.
-# Usage: run-install-test.sh [legacy|uefi]
+# Usage: [ISO=/path/to.iso] run-install-test.sh [legacy|uefi]   (default ISO: newest iso/hardarch-*.iso)
 set -euo pipefail
 MODE=${1:-legacy}
-D=/srv/hardarch/vm/inst; L=/srv/hardarch/logs; ISO=$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)
+D=/srv/hardarch/vm/inst; L=/srv/hardarch/logs; ISO=${ISO:-$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)}
 mkdir -p $D
 LUKS='correct horse battery staple 2026'
 UPW='Hq7-Rw2x!m'
