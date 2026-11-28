@@ -1,0 +1,29 @@
+#!/bin/bash
+# hardarch-update: manual system update from OUR signed repository (no mirrors, no network repos).
+#   sudo hardarch-update <source> [pacman -Su options]
+# <source> = directory with x86_64/ (hardarch.db, hardarch.db.sig, *.pkg.tar.zst, *.sig), e.g. a mounted USB stick,
+#            or [user@]host:/path/to/hardarch (rsync over ssh, from the build server).
+# 1. copy to /var/lib/hardarch-repo.new  2. check that hardarch.db is signed by the pinned repo key
+# 3. swap the directory (the old one is kept as .old)  4. pacman -Syu (pacman verifies every package signature itself)
+# docs/UPDATES.md
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "run as root: sudo hardarch-update <source>" >&2; exit 1; }
+SRC=${1:?usage: hardarch-update <dir-with-x86_64 | host:/path> [pacman options]}; shift
+DST=/var/lib/hardarch-repo; NEW=$DST.new; KEY=/usr/share/hardarch/hardarch-repo.asc
+PIN=$(gpg --show-keys --with-colons "$KEY" | awk -F: '$1=="fpr"{print $10; exit}')
+rm -rf "$NEW"; mkdir -p "$NEW"
+case $SRC in
+  /*|./*) [ -f "$SRC/x86_64/hardarch.db" ] || { echo "no $SRC/x86_64/hardarch.db" >&2; exit 1; }
+          cp -rL --no-preserve=ownership "$SRC/x86_64" "$NEW/" ;;
+  *:*)    rsync -rtL --no-owner --no-group -e ssh "$SRC/x86_64" "$NEW/" ;;
+  *)      echo "source must be an absolute path or host:/path" >&2; exit 1 ;;
+esac
+db=$NEW/x86_64/hardarch.db.tar.zst
+[ -s "$db" ] && [ -s "$db.sig" ] || { echo "hardarch.db.tar.zst or its signature is missing" >&2; rm -rf "$NEW"; exit 1; }
+st=$(gpg --homedir /etc/pacman.d/gnupg --status-fd 1 --verify "$db.sig" "$db" 2>/dev/null || true)
+grep -q "^\[GNUPG:\] VALIDSIG $PIN " <<<"$st" || { echo "database signature is NOT valid for the repo key $PIN" >&2; rm -rf "$NEW"; exit 1; }
+echo "database signature OK (key $PIN)"
+chmod -R a+rX "$NEW"; command -v restorecon >/dev/null && restorecon -R "$NEW" || true
+rm -rf "$DST.old"; [ -e "$DST" ] && mv "$DST" "$DST.old"; mv "$NEW" "$DST"
+pacman -Syu "$@"
+echo "update finished. Previous repository copy: $DST.old (delete it when the system works)."

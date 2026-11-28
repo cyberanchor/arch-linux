@@ -2,7 +2,7 @@
 # Boot the test system in QEMU/KVM (on the build host). Serial -> logs/sysimg-serial.log,
 # screenshot of the desktop -> logs/sysimg-screen.ppm (taken 120 s after start).
 D=/srv/hardarch/vm; L=/srv/hardarch/logs
-CMD="root=LABEL=sysroot rw vga=0x318 console=tty0 console=ttyS0,115200 $(sed 's/ quiet / /' /srv/hardarch/overlay/rootfs/usr/lib/hardarch/cmdline)"
+CMD="root=LABEL=sysroot rw vga=0x318 console=tty0 console=ttyS0,115200 ${EXTRA_CMDLINE:-} $(sed 's/ quiet / /' /srv/hardarch/overlay/rootfs/usr/lib/hardarch/cmdline)"
 rm -f $L/sysimg-screen.ppm /tmp/sysimg-mon.sock
 timeout ${TIMEOUT:-600} qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6144 -no-reboot \
   -kernel $D/sysimg-vmlinuz -initrd $D/sysimg-initramfs.img -append "$CMD" \

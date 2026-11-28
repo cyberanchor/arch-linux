@@ -1,0 +1,165 @@
+hardarch installer end-to-end test: legacy (2026-11-28T21:43:41Z) [control-old-iso]
+ISO: /srv/hardarch/iso/hardarch-2026.11.28-x86_64.iso 1531150336 bytes sha256 245928c4182077d96f94e08807b1c794a2cdc42822ba27f7ddfa66799d11d727
+worktree commit: 72e83f2
+
+== runner output
+== stage 1: unattended install from /srv/hardarch/iso/hardarch-2026.11.28-x86_64.iso
+hardarch-install finished
+== stage 2: boot the installed system from the stick (legacy)
+usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
+usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
+usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
+luks prompt: True
+login prompt: True
+]3008;start=9e032fccccb04bf98c2ea90b7ad37bc7;user=root;hostname=hardtest;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;bootid=fbf0d072f6a645f2bb2e32c00c66610b;pid=591;pidfdid=12438;comm=login;targetuser=tester;sessionid=2;type=session\]3008;start=d4c2bd0d-bed3-4d36-a24e-a5b51148f5aa;type=shell;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo ==MARK==; getenforce; id -Z
+[?2004l]3008;start=522ec336-c77e-480e-a85c-82004b126975;type=command;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\==MARK==
+Enforcing
+staff_u:staff_r:staff_t:s0-s0:c0.c1023
+]3008;end=522ec336-c77e-480e-a85c-82004b126975;exit=success\]3008;start=d4c2bd0d-bed3-4d36-a24e-a5b51148f5aa;type=shell;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\[?2004h[tester@hardtest ~]$ systemctl --failed --no-legend
+[?2004l]3008;start=9d63907a-0e91-4d26-a42d-8552cdc3a579;type=command;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\]3008;end=9d63907a-0e91-4d26-a42d-8552cdc3a579;exit=success\]3008;start=d4c2bd0d-bed3-4d36-a24e-a5b51148f5aa;type=shell;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' hardarch-status 2>&1 | head -60
+[?2004l]3008;start=095faf9e-a92e-4a96-89da-0d8219eb3d41;type=command;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;boottid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\
+Мы полагаем, что ваш системный администратор изложил вам основы
+безопасности. Как правило, всё сводится к трём следующим правилам:
+
+    №1) Уважайте частную жизнь других.
+    №2) Думайте, прежде чем что-то вводить.
+    №3) С большой властью приходит большая ответственность.
+
+По соображениям безопасности пароль, который вы введёте, не будет виден.
+
+== kernel
+  kernel                     7.3.6-hardened1-1-hardened-custom
+  lockdown                   [integrity]
+  LSM                        lockdown,capability,landlock,yama,selinux,bpf
+  modules_disabled           1
+  taint                      4096
+  LKRG                       loaded, validate=- enforce=- block_modules=-
+== MAC / audit / sensors
+  SELinux                    Enforcing (hardarch)
+Failed to retrieve unit state: Access denied
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE "denied +\{[^}]*\} for .*tclass=[a-z_]+" | sed -E "s/pid=[0-9]+ //;s/ino=[0-9]+ //" | sort | uniq -c | sort -rn | head -80'
+  auditd                      enabled= (2 = immutable)
+Failed to retrieve unit state: Access denied
+  tetragon                    policies=0
+Failed to retrieve unit state: Access denied
+  alertd                     
+  AIDE last check            
+== network
+  nftables                   MISSING
+  kill switch                kill switch ON
+  sing-box                   
+  dnscrypt-proxy             
+  listening sockets          1 non-local
+== system
+  failed units               0
+  CPU vulnerabilities        gather_data_sampling,retbleed,srbds
+== last alerts
+]3008;end=095faf9e-a92e-4a96-89da-0d8219eb3d41;exit=success\]3008;start=d4c2bd0d-bed3-4d36-a24e-a5b51148f5aa;type=shell;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot
+echo ==END==
+
+== stage 1 (installer, unattended) log lines
+hardarch-install: == wipe signatures
+hardarch-install: + wipefs -a /dev/sdb
+hardarch-install: + wipefs -a /dev/nvme0n1
+hardarch-install: == boot USB: GPT, BIOS boot + ESP + /boot
+hardarch-install: + sgdisk --zap-all /dev/sdb
+hardarch-install: + partprobe /dev/sdb
+hardarch-install: + udevadm settle
+hardarch-install: + mkfs.vfat -F 32 -n HARDEFI /dev/sdb2
+hardarch-install: + mkfs.ext4 -q -F -L hardboot -O ^has_journal /dev/sdb3
+hardarch-install: + mount /dev/sdb3 /tmp/hb
+hardarch-install: == LUKS2 with detached header
+hardarch-install: + cryptsetup luksFormat --batch-mode --type luks2 --header /tmp/hb/hardarch/nvme.hdr --cipher aes-xts-plain64 --key-size 512 --hash sha512 --pbkdf argon2id --pbkdf-memory 1048576 --pbkdf-parallel 4 --iter-time 4000 --use-random --sector-size 4096 --key-file - /dev/nvme0n1 (passphrase on stdin)
+hardarch-install: + cryptsetup open --header /tmp/hb/hardarch/nvme.hdr --key-file - --perf-no_read_workqueue --perf-no_write_workqueue --persistent /dev/nvme0n1 cryptroot (passphrase on stdin)
+hardarch-install: + mkfs.ext4 -q -L hardroot /dev/mapper/cryptroot
+hardarch-install: == mount and unpack the system image
+hardarch-install: + mount -o noatime /dev/mapper/cryptroot /mnt/target
+hardarch-install: + unsquashfs
+hardarch-install: + cp -a --preserve=all /mnt/target/boot/. /tmp/hb/
+hardarch-install: + mount /dev/sdb3 /mnt/target/boot
+hardarch-install: + mount /dev/sdb2 /mnt/target/boot/efi
+hardarch-install: == configure
+hardarch-install: == boot loader
+hardarch-install: + arch-chroot /mnt/target grub-install --target=i386-pc --boot-directory=/boot /dev/sdb
+hardarch-install: + arch-chroot /mnt/target grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
+hardarch-install: + arch-chroot /mnt/target grub-mkconfig -o /boot/grub/grub.cfg
+hardarch-install: == SELinux labels, AIDE baseline, journal sealing key
+hardarch-install: + arch-chroot /mnt/target setfiles -F /etc/selinux/hardarch/contexts/files/file_contexts /
+hardarch-install: == done
+hardarch-install: FSS verification key generated
+hardarch-install: installation finished OK
+hardarch-install finished
+
+== stage 2 (installed system) serial log, tail
+[?2004l]3008;start=9d63907a-0e91-4d26-a42d-8552cdc3a579;type=command;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\]3008;end=9d63907a-0e91-4d26-a42d-8552cdc3a579;exit=success\]3008;start=d4c2bd0d-bed3-4d36-a24e-a5b51148f5aa;type=shell;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' hardarch-status 2>&1 | head -60
+[?2004l]3008;start=095faf9e-a92e-4a96-89da-0d8219eb3d41;type=command;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;boottid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\
+Мы полагаем, что ваш системный администратор изложил вам основы
+безопасности. Как правило, всё сводится к трём следующим правилам:
+
+    №1) Уважайте частную жизнь других.
+    №2) Думайте, прежде чем что-то вводить.
+    №3) С большой властью приходит большая ответственность.
+
+По соображениям безопасности пароль, который вы введёте, не будет виден.
+
+== kernel
+  kernel                     7.3.6-hardened1-1-hardened-custom
+  lockdown                   [integrity]
+  LSM                        lockdown,capability,landlock,yama,selinux,bpf
+  modules_disabled           1
+  taint                      4096
+  LKRG                       loaded, validate=- enforce=- block_modules=-
+== MAC / audit / sensors
+  SELinux                    Enforcing (hardarch)
+Failed to retrieve unit state: Access denied
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE "denied +\{[^}]*\} for .*tclass=[a-z_]+" | sed -E "s/pid=[0-9]+ //;s/ino=[0-9]+ //" | sort | uniq -c | sort -rn | head -80'
+  auditd                      enabled= (2 = immutable)
+Failed to retrieve unit state: Access denied
+  tetragon                    policies=0
+Failed to retrieve unit state: Access denied
+  alertd                     
+  AIDE last check            
+== network
+  nftables                   MISSING
+  kill switch                kill switch ON
+  sing-box                   
+  dnscrypt-proxy             
+  listening sockets          1 non-local
+== system
+  failed units               0
+  CPU vulnerabilities        gather_data_sampling,retbleed,srbds
+== last alerts
+]3008;end=095faf9e-a92e-4a96-89da-0d8219eb3d41;exit=success\]3008;start=d4c2bd0d-bed3-4d36-a24e-a5b51148f5aa;type=shell;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot
+echo ==END==
+[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'
+[?2004l]3008;start=72cf1643-4ffc-4740-ba76-2950cdaf88a7;type=command;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\]3008;start=29d936b243884db9aa8bb2bec1c3edac;user=tester;hostname=hardtest;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;bootid=fbf0d072f6a645f2bb2e32c00c66610b;pid=1706;pidfdid=12716;comm=sudo;targetuser=root;type=session\0
+]3008;end=29d936b243884db9aa8bb2bec1c3edac\]3008;end=72cf1643-4ffc-4740-ba76-2950cdaf88a7;exit=failure;status=1\]3008;start=d4c2bd0d-bed3-4d36-a24e-a5b51148f5aa;type=shell;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE "denied +\{[^}]*\} for .*tclass=[a-z_]+" | sed -E "s/pid=[0-9]+ //;s/ino=[0-9]+ //" | sort | uniq -c | sort -rn | head -80'
+[?2004l]3008;start=a7797f42-26e5-435f-bbc2-297f26e48bb5;type=command;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\]3008;starrt=88362715836548dea718264f8f7c9d66;user=tester;hostname=hardtest;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;bootid=fbf0d072f6a645f2bb2e32c00c66610b;pid=1725;pidfdid=12725;comm=sudo;targetuser=root;type=session\]3008;end=88362715836548dea718264f8f7c9d66\]3008;end=a7797f42-26e5-435f-bbc2-297f26e48bb5;exit=success\]3008;start=d4c2bd0d-bed3-4d36-a24e-a5b51148f5aa;type=shell;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\echo 'Hq7-Rw2x!m' | sudo -S -p '' systemctl poweroff
+[?2004h[tester@hardtest ~]$ lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+[?2004l]3008;start=0626e04a-ebe9-4cf2-a615-eb2189298a54;type=command;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\NAME         SIZE TYPE  FSTYPE MOUNTPOINTS
+sda            4G disk         
+├─sda1         1M part         
+├─sda2       300M part  vfat   
+└─sda3       3,7G part  ext4   /boot
+sr0         1024M rom          
+zram0        2,9G disk  swap   [SWAP]
+nvme0n1       40G disk         
+└─cryptroot   40G crypt ext4   /usr
+                               /home
+                               /
+]3008;end=0626e04a-ebe9-4cf2-a615-eb2189298a54;exit=success\]3008;start=d4c2bd0d-bed3-4d36-a24e-a5b51148f5aa;type=shell;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\[?2004h[tester@hardtest ~]$ findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot
+[?2004l]3008;start=0fa2eea5-f9bd-45dd-8104-5a7bc982eb7a;type=command;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\ro,nodev,noatime,seclabel,errors=remount-ro
+ro,nosuid,nodev,noexec,noatime,seclabel
+]3008;end=0fa2eea5-f9bd-45dd-8104-5a7bc982eb7a;exit=success\]3008;start=d4c2bd0d-bed3-4d36-a24e-a5b51148f5aa;type=shell;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo ==END==
+[?2004l]3008;start=ef00393c-d3a6-4af9-8f28-bb5b8f872e07;type=command;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\==END==
+]3008;end=ef00393c-d3a6-4af9-8f28-bb5b8f872e07;exit=success\]3008;start=d4c2bd0d-bed3-4d36-a24e-a5b51148f5aa;type=shell;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' systemctl poweroff
+[?2004l]3008;start=349e6e2d-aba2-4535-8411-ca367a988bfb;type=command;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;user=tester;hostname=hardtest;bootid=fbf0d072-f6a6-45f2-bb2e-32c00c66610b;pid=1335;cwd=/home/tester\]3008;start=fa7144150b3048f598a476000b32e0a6;user=tester;hostname=hardtest;machineid=ebc2a69dd65b4a37a0c36b063a6340d5;bootid=fbf0d072f6a645f2bb2e32c00c66610b;pid=1812;pidfdid=600;comm=sudo;targetuser=root;type=session\
+Broadcast message from root@hardtest on pts/0 (Sun 2026-11-29 00:49:29 MSK):
+
+The system will power off now!
+
+]3008;end=fa7144150b3048f598a476000b32e0a6\]3008;end=9e032fccccb04bf98c2ea90b7ad37bc7\[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;end=9917c2af3a35467bacf202db12f68b73\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J[  130.223569] reboot: Power down

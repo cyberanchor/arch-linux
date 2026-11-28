@@ -1,0 +1,573 @@
+== SHSTK closure report for /srv/hardarch/work/rootfs-hardarch-testfill
+ELF objects scanned: 3971; unmarked (no SHSTK property): 82 in 35 package(s)
+executables scanned: 1933; with an unmarked object in their DT_NEEDED closure (or themselves unmarked): 441
+
+== unmarked objects by package (source = INVENTORY source of the package)
+grub  [MISSING]  26 object(s)
+    usr/bin/grub-bios-setup
+    usr/bin/grub-editenv
+    usr/bin/grub-file
+    usr/bin/grub-fstest
+    usr/bin/grub-glue-efi
+    usr/bin/grub-install
+    usr/bin/grub-macbless
+    usr/bin/grub-menulst2cfg
+    usr/bin/grub-mkfont
+    usr/bin/grub-mkimage
+    usr/bin/grub-mklayout
+    usr/bin/grub-mknetdir
+    ... +14
+compiler-rt  [MISSING]  8 object(s)
+    usr/lib/clang/23/lib/i386-pc-linux-gnu/libclang_rt.asan.so
+    usr/lib/clang/23/lib/i386-pc-linux-gnu/libclang_rt.scudo_standalone.so
+    usr/lib/clang/23/lib/i386-pc-linux-gnu/libclang_rt.ubsan_minimal.so
+    usr/lib/clang/23/lib/i386-pc-linux-gnu/libclang_rt.ubsan_standalone.so
+    usr/lib/clang/23/lib/x86_64-pc-linux-gnu/libclang_rt.asan.so
+    usr/lib/clang/23/lib/x86_64-pc-linux-gnu/libclang_rt.hwasan.so
+    usr/lib/clang/23/lib/x86_64-pc-linux-gnu/libclang_rt.hwasan_aliases.so
+    usr/lib/clang/23/lib/x86_64-pc-linux-gnu/libclang_rt.tsan.so
+glycin  [MISSING]  6 object(s)
+    usr/bin/glycin-thumbnailer
+    usr/lib/glycin-loaders/2+/glycin-heif
+    usr/lib/glycin-loaders/2+/glycin-image-rs
+    usr/lib/glycin-loaders/2+/glycin-jxl
+    usr/lib/glycin-loaders/2+/glycin-svg
+    usr/lib/libglycin-2.so.0
+podman  [MISSING]  4 object(s)
+    usr/bin/podman
+    usr/bin/podman-remote
+    usr/lib/podman/quadlet
+    usr/lib/podman/rootlessport
+rav1e  [world]  2 object(s)
+    usr/bin/rav1e
+    usr/lib/librav1e.so.0.8.1
+librsvg  [MISSING]  2 object(s)
+    usr/bin/rsvg-convert
+    usr/lib/librsvg-2.so.2.63.4
+tetragon-bin  [own]  2 object(s)
+    usr/bin/tetra
+    usr/bin/tetragon
+criu  [world]  2 object(s)
+    usr/lib/criu/amdgpu_plugin.so
+    usr/lib/criu/cuda_plugin.so
+lapack  [MISSING]  2 object(s)
+    usr/lib/liblapack.so.3.12.0
+    usr/lib/libtmglib.so.3.12.0
+libunwind  [world]  2 object(s)
+    usr/lib/libunwind-setjmp.so.0.0.0
+    usr/lib/libunwind.so.8.2.0
+libxdp  [world]  2 object(s)
+    usr/share/xdp-tools/tests/libxdp/check_kern_compat
+    usr/share/xdp-tools/tests/libxdp/test_dispatcher_versions
+arch-audit  [world]  1 object(s)
+    usr/bin/arch-audit
+libcap  [world]  1 object(s)
+    usr/bin/captree
+checksec  [any-snapshot]  1 object(s)
+    usr/bin/checksec
+pinentry  [world]  1 object(s)
+    usr/bin/pinentry-qt
+gstreamer  [MISSING]  1 object(s)
+    usr/lib/gstreamer-1.0/gst-ptp-helper
+gst-plugins-good  [MISSING]  1 object(s)
+    usr/lib/gstreamer-1.0/libgstdeinterlace.so
+mkinitcpio-busybox  [world]  1 object(s)
+    usr/lib/initcpio/busybox
+llvm-libs  [MISSING]  1 object(s)
+    usr/lib/libLLVM.so.23.1
+svt-av1  [world]  1 object(s)
+    usr/lib/libSvtAv1Enc.so.4.3.0
+aom  [world]  1 object(s)
+    usr/lib/libaom.so.3.15.3
+libblake3  [MISSING]  1 object(s)
+    usr/lib/libblake3.so.1.8.7
+blas  [MISSING]  1 object(s)
+    usr/lib/libblas.so.3.12.0
+cblas  [MISSING]  1 object(s)
+    usr/lib/libcblas.so.3.12.0
+libdv  [world]  1 object(s)
+    usr/lib/libdv.so.4.0.3
+nss  [MISSING]  1 object(s)
+    usr/lib/libfreeblpriv3.so
+gnutls  [MISSING]  1 object(s)
+    usr/lib/libgnutls.so.30.43.0
+libimagequant  [world]  1 object(s)
+    usr/lib/libimagequant.so.0.4.1
+libvpx  [world]  1 object(s)
+    usr/lib/libvpx.so.12.1.0
+zstd  [MISSING]  1 object(s)
+    usr/lib/libzstd.so.1.6.0
+aardvark-dns  [world]  1 object(s)
+    usr/lib/podman/aardvark-dns
+netavark  [world]  1 object(s)
+    usr/lib/podman/netavark
+python-protobuf  [MISSING]  1 object(s)
+    usr/lib/python3.14/site-packages/google/_upb/_message.cpython-314-x86_64-linux-gnu.so
+zram-generator  [world]  1 object(s)
+    usr/lib/systemd/system-generators/zram-generator
+seabios  [any-snapshot]  1 object(s)
+    usr/share/qemu/bios-coreboot.bin
+
+== executables with SHSTK silently off, grouped by the package of the executable
+llvm  [MISSING]  73 executable(s)
+    usr/bin/dsymutil  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/llc  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/lli  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/llubi  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/llvm-ar  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/llvm-as  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/llvm-bcanalyzer  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/llvm-c-test  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/llvm-cas  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/llvm-cat  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/llvm-cfi-verify  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/llvm-cgdata  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/llvm-cov  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/llvm-ctxprof-util  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/llvm-cvtres  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    ... +58
+clang  [MISSING]  31 executable(s)
+    usr/bin/c-index-test  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-23  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-apply-replacements  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-change-namespace  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-check  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-doc  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-extdef-mapping  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-format  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-include-cleaner  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-include-fixer  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-installapi  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-linker-wrapper  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-move  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-nvlink-wrapper  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/clang-offload-bundler  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    ... +16
+grub  [MISSING]  25 executable(s)
+    usr/bin/grub-bios-setup  <- grub:grub-bios-setup
+    usr/bin/grub-editenv  <- grub:grub-editenv
+    usr/bin/grub-file  <- grub:grub-file
+    usr/bin/grub-fstest  <- grub:grub-fstest
+    usr/bin/grub-glue-efi  <- grub:grub-glue-efi
+    usr/bin/grub-install  <- grub:grub-install
+    usr/bin/grub-macbless  <- grub:grub-macbless
+    usr/bin/grub-menulst2cfg  <- grub:grub-menulst2cfg
+    usr/bin/grub-mkfont  <- grub:grub-mkfont
+    usr/bin/grub-mkimage  <- grub:grub-mkimage
+    usr/bin/grub-mklayout  <- grub:grub-mklayout
+    usr/bin/grub-mknetdir  <- grub:grub-mknetdir
+    usr/bin/grub-mkpasswd-argon2  <- grub:grub-mkpasswd-argon2
+    usr/bin/grub-mkpasswd-pbkdf2  <- grub:grub-mkpasswd-pbkdf2
+    usr/bin/grub-mkrelpath  <- grub:grub-mkrelpath
+    ... +10
+binutils  [MISSING]  23 executable(s)
+    usr/bin/addr2line  <- zstd:libzstd.so.1.6.0
+    usr/bin/ar  <- zstd:libzstd.so.1.6.0
+    usr/bin/as  <- zstd:libzstd.so.1.6.0
+    usr/bin/c++filt  <- zstd:libzstd.so.1.6.0
+    usr/bin/dwp  <- zstd:libzstd.so.1.6.0
+    usr/bin/gprof  <- zstd:libzstd.so.1.6.0
+    usr/bin/gprofng  <- zstd:libzstd.so.1.6.0
+    usr/bin/gprofng-archive  <- zstd:libzstd.so.1.6.0
+    usr/bin/gprofng-collect-app  <- zstd:libzstd.so.1.6.0
+    usr/bin/gprofng-display-src  <- zstd:libzstd.so.1.6.0
+    usr/bin/gprofng-display-text  <- zstd:libzstd.so.1.6.0
+    usr/bin/gprofng-gmon  <- zstd:libzstd.so.1.6.0
+    usr/bin/ld  <- zstd:libzstd.so.1.6.0
+    usr/bin/ld.bfd  <- zstd:libzstd.so.1.6.0
+    usr/bin/ld.gold  <- zstd:libzstd.so.1.6.0
+    ... +8
+libimobiledevice  [world]  21 executable(s)
+    usr/bin/afcclient  <- zstd:libzstd.so.1.6.0
+    usr/bin/idevice_id  <- zstd:libzstd.so.1.6.0
+    usr/bin/idevicebackup  <- zstd:libzstd.so.1.6.0
+    usr/bin/idevicebackup2  <- zstd:libzstd.so.1.6.0
+    usr/bin/idevicebtlogger  <- zstd:libzstd.so.1.6.0
+    usr/bin/idevicecrashreport  <- zstd:libzstd.so.1.6.0
+    usr/bin/idevicedate  <- zstd:libzstd.so.1.6.0
+    usr/bin/idevicedebug  <- zstd:libzstd.so.1.6.0
+    usr/bin/idevicedebugserverproxy  <- zstd:libzstd.so.1.6.0
+    usr/bin/idevicedevmodectl  <- zstd:libzstd.so.1.6.0
+    usr/bin/idevicediagnostics  <- zstd:libzstd.so.1.6.0
+    usr/bin/ideviceenterrecovery  <- zstd:libzstd.so.1.6.0
+    usr/bin/ideviceimagemounter  <- zstd:libzstd.so.1.6.0
+    usr/bin/ideviceinfo  <- zstd:libzstd.so.1.6.0
+    usr/bin/idevicename  <- zstd:libzstd.so.1.6.0
+    ... +6
+libtiff  [world]  19 executable(s)
+    usr/bin/fax2ps  <- zstd:libzstd.so.1.6.0
+    usr/bin/fax2tiff  <- zstd:libzstd.so.1.6.0
+    usr/bin/pal2rgb  <- zstd:libzstd.so.1.6.0
+    usr/bin/ppm2tiff  <- zstd:libzstd.so.1.6.0
+    usr/bin/raw2tiff  <- zstd:libzstd.so.1.6.0
+    usr/bin/tiff2bw  <- zstd:libzstd.so.1.6.0
+    usr/bin/tiff2pdf  <- zstd:libzstd.so.1.6.0
+    usr/bin/tiff2ps  <- zstd:libzstd.so.1.6.0
+    usr/bin/tiff2rgba  <- zstd:libzstd.so.1.6.0
+    usr/bin/tiffcmp  <- zstd:libzstd.so.1.6.0
+    usr/bin/tiffcp  <- zstd:libzstd.so.1.6.0
+    usr/bin/tiffcrop  <- zstd:libzstd.so.1.6.0
+    usr/bin/tiffdither  <- zstd:libzstd.so.1.6.0
+    usr/bin/tiffdump  <- zstd:libzstd.so.1.6.0
+    usr/bin/tiffgt  <- zstd:libzstd.so.1.6.0
+    ... +4
+libvirt-selinux  [own]  18 executable(s)
+    usr/bin/libvirtd  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virsh  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virt-admin  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virt-host-validate  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virt-pki-query-dn  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virt-pki-validate  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virt-qemu-run  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virt-ssh-helper  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virtlockd  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virtlogd  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virtnetworkd  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virtnodedevd  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virtproxyd  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virtqemud  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/virtsecretd  <- gnutls:libgnutls.so.30.43.0
+    ... +3
+xfce4-settings  [world]  12 executable(s)
+    usr/bin/xfce4-accessibility-settings  <- glycin:libglycin-2.so.0
+    usr/bin/xfce4-appearance-settings  <- glycin:libglycin-2.so.0
+    usr/bin/xfce4-color-settings  <- glycin:libglycin-2.so.0
+    usr/bin/xfce4-display-settings  <- glycin:libglycin-2.so.0
+    usr/bin/xfce4-find-cursor  <- glycin:libglycin-2.so.0
+    usr/bin/xfce4-keyboard-settings  <- glycin:libglycin-2.so.0
+    usr/bin/xfce4-mime-helper  <- glycin:libglycin-2.so.0
+    usr/bin/xfce4-mime-settings  <- glycin:libglycin-2.so.0
+    usr/bin/xfce4-mouse-settings  <- glycin:libglycin-2.so.0
+    usr/bin/xfce4-settings-editor  <- glycin:libglycin-2.so.0
+    usr/bin/xfce4-settings-manager  <- glycin:libglycin-2.so.0
+    usr/bin/xfsettingsd  <- glycin:libglycin-2.so.0
+gvfs  [world]  12 executable(s)
+    usr/lib/gvfs-udisks2-volume-monitor  <- zstd:libzstd.so.1.6.0
+    usr/lib/gvfsd  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/lib/gvfsd-admin  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/lib/gvfsd-cdda  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/lib/gvfsd-computer  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/lib/gvfsd-ftp  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/lib/gvfsd-http  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/lib/gvfsd-localtest  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/lib/gvfsd-network  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/lib/gvfsd-recent  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/lib/gvfsd-sftp  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/lib/gvfsd-trash  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+openssh-selinux  [own]  11 executable(s)
+    usr/bin/ssh  <- zstd:libzstd.so.1.6.0
+    usr/bin/ssh-add  <- zstd:libzstd.so.1.6.0
+    usr/bin/ssh-agent  <- zstd:libzstd.so.1.6.0
+    usr/bin/ssh-keygen  <- zstd:libzstd.so.1.6.0
+    usr/bin/ssh-keyscan  <- zstd:libzstd.so.1.6.0
+    usr/bin/sshd  <- zstd:libzstd.so.1.6.0
+    usr/lib/ssh/ssh-keysign  <- zstd:libzstd.so.1.6.0
+    usr/lib/ssh/ssh-pkcs11-helper  <- zstd:libzstd.so.1.6.0
+    usr/lib/ssh/ssh-sk-helper  <- zstd:libzstd.so.1.6.0
+    usr/lib/ssh/sshd-auth  <- zstd:libzstd.so.1.6.0
+    usr/lib/ssh/sshd-session  <- zstd:libzstd.so.1.6.0
+gstreamer  [MISSING]  8 executable(s)
+    usr/bin/gst-inspect-1.0  <- libunwind:libunwind.so.8.2.0, zstd:libzstd.so.1.6.0
+    usr/bin/gst-launch-1.0  <- libunwind:libunwind.so.8.2.0, zstd:libzstd.so.1.6.0
+    usr/bin/gst-stats-1.0  <- libunwind:libunwind.so.8.2.0, zstd:libzstd.so.1.6.0
+    usr/bin/gst-typefind-1.0  <- libunwind:libunwind.so.8.2.0, zstd:libzstd.so.1.6.0
+    usr/lib/gstreamer-1.0/gst-completion-helper  <- libunwind:libunwind.so.8.2.0, zstd:libzstd.so.1.6.0
+    usr/lib/gstreamer-1.0/gst-hotdoc-plugins-scanner  <- libunwind:libunwind.so.8.2.0, zstd:libzstd.so.1.6.0
+    usr/lib/gstreamer-1.0/gst-plugin-scanner  <- libunwind:libunwind.so.8.2.0, zstd:libzstd.so.1.6.0
+    usr/lib/gstreamer-1.0/gst-ptp-helper  <- gstreamer:gst-ptp-helper
+gnutls  [MISSING]  7 executable(s)
+    usr/bin/certtool  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/gnutls-cli  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/gnutls-cli-debug  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/gnutls-serv  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/ocsptool  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/p11tool  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/psktool  <- gnutls:libgnutls.so.30.43.0
+coreutils-selinux  [own]  7 executable(s)
+    usr/bin/cksum  <- zstd:libzstd.so.1.6.0
+    usr/bin/md5sum  <- zstd:libzstd.so.1.6.0
+    usr/bin/sha1sum  <- zstd:libzstd.so.1.6.0
+    usr/bin/sha224sum  <- zstd:libzstd.so.1.6.0
+    usr/bin/sha256sum  <- zstd:libzstd.so.1.6.0
+    usr/bin/sha384sum  <- zstd:libzstd.so.1.6.0
+    usr/bin/sha512sum  <- zstd:libzstd.so.1.6.0
+sudo-selinux  [own]  7 executable(s)
+    usr/bin/cvtsudoers  <- zstd:libzstd.so.1.6.0
+    usr/bin/sudo  <- zstd:libzstd.so.1.6.0
+    usr/bin/sudo_logsrvd  <- zstd:libzstd.so.1.6.0
+    usr/bin/sudo_sendlog  <- zstd:libzstd.so.1.6.0
+    usr/bin/sudoreplay  <- zstd:libzstd.so.1.6.0
+    usr/bin/visudo  <- zstd:libzstd.so.1.6.0
+    usr/lib/sudo/sesh  <- zstd:libzstd.so.1.6.0
+zeromq  [world]  7 executable(s)
+    usr/bin/inproc_lat  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/inproc_thr  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/local_lat  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/local_thr  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/proxy_thr  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/remote_lat  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/remote_thr  <- gnutls:libgnutls.so.30.43.0
+pinentry  [world]  6 executable(s)
+    usr/bin/pinentry-curses  <- zstd:libzstd.so.1.6.0
+    usr/bin/pinentry-emacs  <- zstd:libzstd.so.1.6.0
+    usr/bin/pinentry-gnome3  <- zstd:libzstd.so.1.6.0
+    usr/bin/pinentry-gtk  <- glycin:libglycin-2.so.0, zstd:libzstd.so.1.6.0
+    usr/bin/pinentry-qt  <- pinentry:pinentry-qt, zstd:libzstd.so.1.6.0
+    usr/bin/pinentry-tty  <- zstd:libzstd.so.1.6.0
+glycin  [MISSING]  5 executable(s)
+    usr/bin/glycin-thumbnailer  <- glycin:glycin-thumbnailer, glycin:libglycin-2.so.0
+    usr/lib/glycin-loaders/2+/glycin-heif  <- glycin:glycin-heif
+    usr/lib/glycin-loaders/2+/glycin-image-rs  <- glycin:glycin-image-rs
+    usr/lib/glycin-loaders/2+/glycin-jxl  <- glycin:glycin-jxl
+    usr/lib/glycin-loaders/2+/glycin-svg  <- glycin:glycin-svg, glycin:libglycin-2.so.0, librsvg:librsvg-2.so.2.63.4
+gtk3  [MISSING]  5 executable(s)
+    usr/bin/gtk-builder-tool  <- glycin:libglycin-2.so.0
+    usr/bin/gtk-encode-symbolic-svg  <- glycin:libglycin-2.so.0
+    usr/bin/gtk-launch  <- glycin:libglycin-2.so.0
+    usr/bin/gtk-query-immodules-3.0  <- glycin:libglycin-2.so.0
+    usr/bin/gtk-query-settings  <- glycin:libglycin-2.so.0
+xfwm4  [world]  5 executable(s)
+    usr/bin/xfwm4  <- glycin:libglycin-2.so.0
+    usr/bin/xfwm4-settings  <- glycin:libglycin-2.so.0
+    usr/bin/xfwm4-tweaks-settings  <- glycin:libglycin-2.so.0
+    usr/bin/xfwm4-workspace-settings  <- glycin:libglycin-2.so.0
+    usr/lib/xfce4/xfwm4/helper-dialog  <- glycin:libglycin-2.so.0
+libarchive  [world]  4 executable(s)
+    usr/bin/bsdcat  <- zstd:libzstd.so.1.6.0
+    usr/bin/bsdcpio  <- zstd:libzstd.so.1.6.0
+    usr/bin/bsdtar  <- zstd:libzstd.so.1.6.0
+    usr/bin/bsdunzip  <- zstd:libzstd.so.1.6.0
+podman  [MISSING]  4 executable(s)
+    usr/bin/podman  <- podman:podman
+    usr/bin/podman-remote  <- podman:podman-remote
+    usr/lib/podman/quadlet  <- podman:quadlet
+    usr/lib/podman/rootlessport  <- podman:rootlessport
+qemu-img  [MISSING]  4 executable(s)
+    usr/bin/qemu-img  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/bin/qemu-io  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/bin/qemu-nbd  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/bin/qemu-storage-daemon  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+swtpm  [world]  4 executable(s)
+    usr/bin/swtpm  <- zstd:libzstd.so.1.6.0
+    usr/bin/swtpm_cert  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/swtpm_cuse  <- zstd:libzstd.so.1.6.0
+    usr/bin/swtpm_setup  <- zstd:libzstd.so.1.6.0
+xfce4-session  [world]  4 executable(s)
+    usr/bin/xfce4-session  <- glycin:libglycin-2.so.0
+    usr/bin/xfce4-session-logout  <- glycin:libglycin-2.so.0
+    usr/bin/xfce4-session-settings  <- glycin:libglycin-2.so.0
+    usr/lib/xfce4/session/xfsm-shutdown-helper  <- glycin:libglycin-2.so.0
+libavif  [world]  3 executable(s)
+    usr/bin/avifdec  <- aom:libaom.so.3.15.3, rav1e:librav1e.so.0.8.1, svt-av1:libSvtAv1Enc.so.4.3.0
+    usr/bin/avifenc  <- aom:libaom.so.3.15.3, rav1e:librav1e.so.0.8.1, svt-av1:libSvtAv1Enc.so.4.3.0
+    usr/bin/avifgainmaputil  <- aom:libaom.so.3.15.3, rav1e:librav1e.so.0.8.1, svt-av1:libSvtAv1Enc.so.4.3.0
+cryptsetup  [world]  3 executable(s)
+    usr/bin/cryptsetup  <- zstd:libzstd.so.1.6.0
+    usr/bin/integritysetup  <- zstd:libzstd.so.1.6.0
+    usr/bin/veritysetup  <- zstd:libzstd.so.1.6.0
+ndctl  [world]  3 executable(s)
+    usr/bin/cxl  <- zstd:libzstd.so.1.6.0
+    usr/bin/daxctl  <- zstd:libzstd.so.1.6.0
+    usr/bin/ndctl  <- zstd:libzstd.so.1.6.0
+gnupg  [MISSING]  3 executable(s)
+    usr/bin/dirmngr  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/lib/gnupg/dirmngr_ldap  <- zstd:libzstd.so.1.6.0
+    usr/lib/gnupg/tpm2daemon  <- zstd:libzstd.so.1.6.0
+wpa_supplicant  [world]  3 executable(s)
+    usr/bin/eapol_test  <- zstd:libzstd.so.1.6.0
+    usr/bin/wpa_passphrase  <- zstd:libzstd.so.1.6.0
+    usr/bin/wpa_supplicant  <- zstd:libzstd.so.1.6.0
+gst-plugins-base-libs  [MISSING]  3 executable(s)
+    usr/bin/gst-device-monitor-1.0  <- libunwind:libunwind.so.8.2.0, zstd:libzstd.so.1.6.0
+    usr/bin/gst-discoverer-1.0  <- libunwind:libunwind.so.8.2.0, zstd:libzstd.so.1.6.0
+    usr/bin/gst-play-1.0  <- libunwind:libunwind.so.8.2.0, zstd:libzstd.so.1.6.0
+iproute2-selinux  [own]  3 executable(s)
+    usr/bin/ip  <- zstd:libzstd.so.1.6.0
+    usr/bin/ss  <- zstd:libzstd.so.1.6.0
+    usr/bin/tc  <- zstd:libzstd.so.1.6.0
+libosinfo  [world]  3 executable(s)
+    usr/bin/osinfo-detect  <- zstd:libzstd.so.1.6.0
+    usr/bin/osinfo-install-script  <- zstd:libzstd.so.1.6.0
+    usr/bin/osinfo-query  <- zstd:libzstd.so.1.6.0
+pacman  [world]  3 executable(s)
+    usr/bin/pacman  <- zstd:libzstd.so.1.6.0
+    usr/bin/pacman-conf  <- zstd:libzstd.so.1.6.0
+    usr/bin/testpkg  <- zstd:libzstd.so.1.6.0
+spice-gtk  [world]  3 executable(s)
+    usr/bin/spicy  <- glycin:libglycin-2.so.0, libunwind:libunwind.so.8.2.0, zstd:libzstd.so.1.6.0
+    usr/bin/spicy-screenshot  <- libunwind:libunwind.so.8.2.0, zstd:libzstd.so.1.6.0
+    usr/bin/spicy-stats  <- libunwind:libunwind.so.8.2.0, zstd:libzstd.so.1.6.0
+xfce4-panel  [world]  3 executable(s)
+    usr/bin/xfce4-panel  <- glycin:libglycin-2.so.0
+    usr/lib/xfce4/panel/migrate  <- glycin:libglycin-2.so.0
+    usr/lib/xfce4/panel/wrapper-2.0  <- glycin:libglycin-2.so.0
+gcc  [-]  3 executable(s)
+    usr/lib/gcc/x86_64-pc-linux-gnu/16/cc1  <- zstd:libzstd.so.1.6.0
+    usr/lib/gcc/x86_64-pc-linux-gnu/16/cc1plus  <- zstd:libzstd.so.1.6.0
+    usr/lib/gcc/x86_64-pc-linux-gnu/16/lto1  <- zstd:libzstd.so.1.6.0
+aom  [world]  2 executable(s)
+    usr/bin/aomdec  <- aom:libaom.so.3.15.3
+    usr/bin/aomenc  <- aom:libaom.so.3.15.3
+bpftrace  [MISSING]  2 executable(s)
+    usr/bin/bpftrace  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+    usr/bin/bpftrace-aotrt  <- llvm-libs:libLLVM.so.23.1, zstd:libzstd.so.1.6.0
+libdv  [world]  2 executable(s)
+    usr/bin/dubdv  <- libdv:libdv.so.4.0.3
+    usr/bin/encodedv  <- libdv:libdv.so.4.0.3
+exo  [world]  2 executable(s)
+    usr/bin/exo-desktop-item-edit  <- glycin:libglycin-2.so.0
+    usr/bin/exo-open  <- glycin:libglycin-2.so.0
+gcr-4  [world]  2 executable(s)
+    usr/bin/gcr-viewer-gtk4  <- gnutls:libgnutls.so.30.43.0
+    usr/lib/gcr-ssh-agent  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+gdk-pixbuf2  [world]  2 executable(s)
+    usr/bin/gdk-pixbuf-csource  <- glycin:libglycin-2.so.0
+    usr/bin/gdk-pixbuf-pixdata  <- glycin:libglycin-2.so.0
+gtk-vnc  [world]  2 executable(s)
+    usr/bin/gvnccapture  <- glycin:libglycin-2.so.0, gnutls:libgnutls.so.30.43.0
+    usr/bin/gvncviewer  <- glycin:libglycin-2.so.0, gnutls:libgnutls.so.30.43.0
+openjpeg2  [world]  2 executable(s)
+    usr/bin/opj_compress  <- zstd:libzstd.so.1.6.0
+    usr/bin/opj_decompress  <- zstd:libzstd.so.1.6.0
+zstd  [MISSING]  2 executable(s)
+    usr/bin/pzstd  <- zstd:libzstd.so.1.6.0
+    usr/bin/zstd  <- zstd:libzstd.so.1.6.0
+qemu-system-x86  [MISSING]  2 executable(s)
+    usr/bin/qemu-system-i386  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+    usr/bin/qemu-system-x86_64  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+libteam  [world]  2 executable(s)
+    usr/bin/teamd  <- gnutls:libgnutls.so.30.43.0
+    usr/bin/teamdctl  <- gnutls:libgnutls.so.30.43.0
+tetragon-bin  [own]  2 executable(s)
+    usr/bin/tetra  <- tetragon-bin:tetra
+    usr/bin/tetragon  <- tetragon-bin:tetragon
+thunar  [world]  2 executable(s)
+    usr/bin/thunar  <- glycin:libglycin-2.so.0
+    usr/lib/Thunar/thunar-sendto-email  <- glycin:libglycin-2.so.0
+libvpx  [world]  2 executable(s)
+    usr/bin/vpxdec  <- libvpx:libvpx.so.12.1.0
+    usr/bin/vpxenc  <- libvpx:libvpx.so.12.1.0
+libwnck3  [world]  2 executable(s)
+    usr/bin/wnck-urgency-monitor  <- glycin:libglycin-2.so.0
+    usr/bin/wnckprop  <- glycin:libglycin-2.so.0
+xfce4-notifyd  [world]  2 executable(s)
+    usr/bin/xfce4-notifyd-config  <- glycin:libglycin-2.so.0
+    usr/lib/xfce4/notifyd/xfce4-notifyd  <- glycin:libglycin-2.so.0
+xfce4-power-manager  [world]  2 executable(s)
+    usr/bin/xfce4-power-manager  <- glycin:libglycin-2.so.0
+    usr/bin/xfce4-power-manager-settings  <- glycin:libglycin-2.so.0
+xfdesktop  [world]  2 executable(s)
+    usr/bin/xfdesktop  <- glycin:libglycin-2.so.0
+    usr/bin/xfdesktop-settings  <- glycin:libglycin-2.so.0
+networkmanager  [world]  1 executable(s)
+    usr/bin/NetworkManager  <- zstd:libzstd.so.1.6.0
+svt-av1  [world]  1 executable(s)
+    usr/bin/SvtAv1EncApp  <- svt-av1:libSvtAv1Enc.so.4.3.0
+xorg-server-xephyr  [MISSING]  1 executable(s)
+    usr/bin/Xephyr  <- libunwind:libunwind.so.8.2.0
+arch-audit  [world]  1 executable(s)
+    usr/bin/arch-audit  <- arch-audit:arch-audit, zstd:libzstd.so.1.6.0
+libcanberra  [world]  1 executable(s)
+    usr/bin/canberra-gtk-play  <- glycin:libglycin-2.so.0
+libcap  [world]  1 executable(s)
+    usr/bin/captree  <- libcap:captree
+checksec  [any-snapshot]  1 executable(s)
+    usr/bin/checksec  <- checksec:checksec
+phodav  [world]  1 executable(s)
+    usr/bin/chezdav  <- zstd:libzstd.so.1.6.0
+chrony  [world]  1 executable(s)
+    usr/bin/chronyd  <- gnutls:libgnutls.so.30.43.0
+criu  [world]  1 executable(s)
+    usr/bin/criu  <- gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+crun  [world]  1 executable(s)
+    usr/bin/crun  <- libblake3:libblake3.so.1.8.7
+curl  [world]  1 executable(s)
+    usr/bin/curl  <- zstd:libzstd.so.1.6.0
+file  [world]  1 executable(s)
+    usr/bin/file  <- zstd:libzstd.so.1.6.0
+gtk-update-icon-cache  [MISSING]  1 executable(s)
+    usr/bin/gtk4-update-icon-cache  <- glycin:libglycin-2.so.0
+v4l-utils  [world]  1 executable(s)
+    usr/bin/ir-keytable  <- zstd:libzstd.so.1.6.0
+krb5  [world]  1 executable(s)
+    usr/bin/kdb5_ldap_util  <- zstd:libzstd.so.1.6.0
+kmod  [world]  1 executable(s)
+    usr/bin/kmod  <- zstd:libzstd.so.1.6.0
+light-locker  [world]  1 executable(s)
+    usr/bin/light-locker  <- glycin:libglycin-2.so.0
+lightdm-gtk-greeter  [world]  1 executable(s)
+    usr/bin/lightdm-gtk-greeter  <- glycin:libglycin-2.so.0
+pciutils  [world]  1 executable(s)
+    usr/bin/lspci  <- zstd:libzstd.so.1.6.0
+util-linux-selinux  [own]  1 executable(s)
+    usr/bin/more  <- zstd:libzstd.so.1.6.0
+mousepad  [world]  1 executable(s)
+    usr/bin/mousepad  <- glycin:libglycin-2.so.0
+nano  [world]  1 executable(s)
+    usr/bin/nano  <- zstd:libzstd.so.1.6.0
+network-manager-applet  [world]  1 executable(s)
+    usr/bin/nm-applet  <- glycin:libglycin-2.so.0, gnutls:libgnutls.so.30.43.0, zstd:libzstd.so.1.6.0
+nm-connection-editor  [world]  1 executable(s)
+    usr/bin/nm-connection-editor  <- glycin:libglycin-2.so.0, gnutls:libgnutls.so.30.43.0
+libnotify  [world]  1 executable(s)
+    usr/bin/notify-send  <- glycin:libglycin-2.so.0
+openssl  [MISSING]  1 executable(s)
+    usr/bin/openssl  <- zstd:libzstd.so.1.6.0
+libproxy  [world]  1 executable(s)
+    usr/bin/proxy  <- zstd:libzstd.so.1.6.0
+rav1e  [world]  1 executable(s)
+    usr/bin/rav1e  <- rav1e:rav1e
+librsvg  [MISSING]  1 executable(s)
+    usr/bin/rsvg-convert  <- librsvg:rsvg-convert
+libsecret  [world]  1 executable(s)
+    usr/bin/secret-tool  <- zstd:libzstd.so.1.6.0
+libshout  [world]  1 executable(s)
+    usr/bin/shout  <- zstd:libzstd.so.1.6.0
+gettext  [world]  1 executable(s)
+    usr/bin/spit  <- zstd:libzstd.so.1.6.0
+strace  [world]  1 executable(s)
+    usr/bin/strace  <- libunwind:libunwind.so.8.2.0
+lcms2  [world]  1 executable(s)
+    usr/bin/tificc  <- zstd:libzstd.so.1.6.0
+volume_key  [world]  1 executable(s)
+    usr/bin/volume_key  <- zstd:libzstd.so.1.6.0
+libxfce4ui  [world]  1 executable(s)
+    usr/bin/xfce4-about  <- glycin:libglycin-2.so.0
+xfce4-terminal  [world]  1 executable(s)
+    usr/bin/xfce4-terminal  <- glycin:libglycin-2.so.0, gnutls:libgnutls.so.30.43.0
+xorg-server  [MISSING]  1 executable(s)
+    usr/lib/Xorg  <- libunwind:libunwind.so.8.2.0
+glib-networking  [world]  1 executable(s)
+    usr/lib/glib-pacrunner  <- zstd:libzstd.so.1.6.0
+mkinitcpio-busybox  [world]  1 executable(s)
+    usr/lib/initcpio/busybox  <- mkinitcpio-busybox:busybox
+aardvark-dns  [world]  1 executable(s)
+    usr/lib/podman/aardvark-dns  <- aardvark-dns:aardvark-dns
+netavark  [world]  1 executable(s)
+    usr/lib/podman/netavark  <- netavark:netavark
+polkit-gnome  [world]  1 executable(s)
+    usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1  <- glycin:libglycin-2.so.0
+zram-generator  [world]  1 executable(s)
+    usr/lib/systemd/system-generators/zram-generator  <- zram-generator:zram-generator
+udisks2  [world]  1 executable(s)
+    usr/lib/udisks2/udisksd  <- zstd:libzstd.so.1.6.0
+upower  [world]  1 executable(s)
+    usr/lib/upowerd  <- zstd:libzstd.so.1.6.0
+
+== DT_NEEDED not found inside the image (resolved by ld.so at run time or really missing)
+  libQt6Gui.so.6  (3 executables)
+  libQt6Core.so.6  (3 executables)
+  libQt6Widgets.so.6  (3 executables)
+  libQt6OpenGL.so.6  (2 executables)
+  libQt6OpenGLWidgets.so.6  (2 executables)
+  libKF6WindowSystem.so.6  (1 executables)
+  libKF6GuiAddons.so.6  (1 executables)
+  libdb-6.2.so  (1 executables)
+  libQt6Core5Compat.so.6  (1 executables)
+  libgtk-4.so.1  (1 executables)
+  libgcr-base-3.so.1  (1 executables)
+  librrd.so.8  (1 executables)
+  libXaw.so.7  (1 executables)
+  libgd.so.3  (1 executables)
+  libheif.so.1  (1 executables)
+  libfido2.so.1  (1 executables)

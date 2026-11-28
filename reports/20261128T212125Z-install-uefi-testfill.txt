@@ -1,0 +1,86 @@
+hardarch installer end-to-end test: uefi (2026-11-28T21:21:25Z) [testfill]
+ISO: /srv/hardarch/iso/hardarch-testfill-2026.11.28-x86_64.iso 2454470656 bytes sha256 f24d9ff7421a9abc8458f7d35d188db32881672bf977c89f6c79bfa77a23bbfc
+worktree commit: 72e83f2
+
+== runner output
+== stage 1: unattended install from /srv/hardarch/iso/hardarch-testfill-2026.11.28-x86_64.iso
+hardarch-install finished
+== stage 2: boot the installed system from the stick (uefi)
+usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
+usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
+usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
+luks prompt: True
+login prompt: False
+Traceback (most recent call last):
+  File "<stdin>", line 22, in <module>
+  File "<stdin>", line 18, in send
+BrokenPipeError: [Errno 32] Broken pipe
+
+== stage 1 (installer, unattended) log lines
+hardarch-install: == wipe signatures
+hardarch-install: + wipefs -a /dev/sdb
+hardarch-install: + wipefs -a /dev/nvme0n1
+hardarch-install: == boot USB: GPT, BIOS boot + ESP + /boot
+hardarch-install: + sgdisk --zap-all /dev/sdb
+hardarch-install: + partprobe /dev/sdb
+hardarch-install: + udevadm settle
+hardarch-install: + mkfs.vfat -F 32 -n HARDEFI /dev/sdb2
+hardarch-install: + mkfs.ext4 -q -F -L hardboot -O ^has_journal /dev/sdb3
+hardarch-install: + mount /dev/sdb3 /tmp/hb
+hardarch-install: == LUKS2 with detached header
+hardarch-install: + cryptsetup luksFormat --batch-mode --type luks2 --header /tmp/hb/hardarch/nvme.hdr --cipher aes-xts-plain64 --key-size 512 --hash sha512 --pbkdf argon2id --pbkdf-memory 1048576 --pbkdf-parallel 4 --iter-time 4000 --use-random --sector-size 4096 --key-file - /dev/nvme0n1 (passphrase on stdin)
+hardarch-install: + cryptsetup open --header /tmp/hb/hardarch/nvme.hdr --key-file - --perf-no_read_workqueue --perf-no_write_workqueue --persistent /dev/nvme0n1 cryptroot (passphrase on stdin)
+hardarch-install: + mkfs.ext4 -q -L hardroot /dev/mapper/cryptroot
+hardarch-install: == mount and unpack the system image
+hardarch-install: + mount -o noatime /dev/mapper/cryptroot /mnt/target
+hardarch-install: + unsquashfs
+hardarch-install: + cp -a --preserve=all /mnt/target/boot/. /tmp/hb/
+hardarch-install: + mount /dev/sdb3 /mnt/target/boot
+hardarch-install: + mount /dev/sdb2 /mnt/target/boot/efi
+hardarch-install: == configure
+hardarch-install: == boot loader
+hardarch-install: + arch-chroot /mnt/target grub-install --target=i386-pc --boot-directory=/boot /dev/sdb
+hardarch-install: + arch-chroot /mnt/target grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
+hardarch-install: + arch-chroot /mnt/target grub-mkconfig -o /boot/grub/grub.cfg
+hardarch-install: == SELinux labels, AIDE baseline, journal sealing key
+hardarch-install: + arch-chroot /mnt/target setfiles -F /etc/selinux/hardarch/contexts/files/file_contexts /
+hardarch-install: == done
+hardarch-install: FSS verification key generated
+hardarch-install: installation finished OK
+hardarch-install finished
+
+== stage 2 (installed system) serial log, tail
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI QEMU QEMU USB HARDDRIVE HARDSTICK" from PciRoot(0x0)/Pci(0x3,0x0)/USB(0x0,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU QEMU USB HARDDRIVE HARDSTICK" from PciRoot(0x0)/Pci(0x3,0x0)/USB(0x0,0x0)
+P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=0394e5165ed94ab2906b0a3986a113a0;user=root;hostname=archlinux;machineid=815b15251545488dabb3d589ea0a6890;bootid=92873773930a44328db8d3c512a37d82;pid=1;pidfdid=1;comm=systemd;type=boot\[0;1;39mPlease enter passphrase for disk QEMU NVMe Ctrl (cryptroot): (press TAB for no echo) [0m                        •••••••••••••••••••••••••••••••••
+P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=05459fa405c5465887797cd5b7500558;user=root;hostname=hardtest;machineid=a13e7a13107d4f079547ce98ae01541b;bootid=92873773930a44328db8d3c512a37d82;pid=1;pidfdid=1;comm=systemd;type=boot\[[0;1;31m SKIP [0m] Ordering cycle found, skipping [0;1;39mNetwork is Online[0m
+[   21.906136] LKRG: ALERT: DETECT: Kernel: _stext hash changed unexpectedly
+[   21.914138] LKRG: ALERT: DETECT: Kernel: Module hash changed unexpectedly, name nf_nat
+[   21.914169] LKRG: ALERT: DETECT: Kernel: Module hash changed unexpectedly, name nf_conntrack
+[   21.914186] LKRG: ALERT: DETECT: Kernel: Module list hash changed unexpectedly
+[   21.914207] LKRG: ALERT: DETECT: Kernel: Module KOBJ list hash changed unexpectedly
+[   21.914224] LKRG: ALERT: DETECT: Kernel: Module KOBJ hash changed unexpectedly, name nf_conntrack
+[   21.914237] LKRG: ALERT: DETECT: Kernel: Module KOBJ hash changed unexpectedly, name nf_nat
+[   21.914252] LKRG: ALERT: DETECT: Kernel: 7 checksums changed unexpectedly
+[   21.914264] LKRG: ALERT: BLOCK: Kernel: 7 checksums changed unexpectedly
+[   21.914275] Kernel panic - not syncing: Kernel: 7 checksums changed unexpectedly
+[   21.932017] CPU: 2 UID: 0 PID: 84 Comm: kworker/u16:4 Tainted: G           O    T   7.3.6-hardened1-1-hardened-custom #1 PREEMPT(full)  d3c125044c6329e12cd2f09db79ac954989a199c
+[   21.946584] Tainted: [O]=OOT_MODULE, [T]=RANDSTRUCT
+[   21.947058] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+[   21.947924] Workqueue: events_unbound p_check_integrity [lkrg]
+[   21.948532] Call Trace:
+[   21.948799]  <TASK>
+[   21.949021]  vpanic+0x128/0x380
+[   21.949341]  panic+0x4f/0x50
+[   21.952599]  p_check_integrity+0x5e7/0x1c00 [lkrg 3bf1275d5a0fb77b0605d40e0d3d21653ac34a56]
+[   21.954846]  process_scheduled_works+0x22d/0x4b0
+[   21.955296]  worker_thread+0x23a/0x340
+[   21.956101]  ? __cfi_worker_thread+0x10/0x10
+[   21.957276]  kthread+0x120/0x150
+[   21.959041]  ? __cfi_kthread+0x10/0x10
+[   21.960528]  ret_from_fork+0x11b/0x2c0
+[   21.960897]  ? __cfi_kthread+0x10/0x10
+[   21.961218]  ret_from_fork_asm+0x1a/0x30
+[   21.966120]  </TASK>
+[   21.967829] Kernel Offset: 0x6000000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)
+[   21.972232] Rebooting in 10 seconds..
