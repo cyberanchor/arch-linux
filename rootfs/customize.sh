@@ -103,12 +103,12 @@ t.write(sys.argv[2], encoding="UTF-8", xml_declaration=True)
 PY
 fi
 
-log user session: no gpg/ssh agents, no accessibility bus (less IPC surface)
+log "user session: no gpg/ssh agents, no accessibility bus (less IPC surface)"
 systemctl --global mask gpg-agent.socket gpg-agent-ssh.socket gpg-agent-extra.socket gpg-agent-browser.socket \
   dirmngr.socket keyboxd.socket ssh-agent.socket ssh-agent.service at-spi-dbus-bus.service >/dev/null 2>&1 || true
 grep -q '^NO_AT_BRIDGE=' /etc/environment || echo 'NO_AT_BRIDGE=1' >> /etc/environment
 
-log tmpfiles must not put SUID/SGID back (permission hardener)
+log "tmpfiles must not put SUID/SGID back (permission hardener)"
 for f in /usr/lib/tmpfiles.d/*.conf; do
   if grep -qE '^[zZ][[:space:]]+[^[:space:]]+[[:space:]]+[0-7]?[2-7][0-7]{3}' "$f"; then
     grep -vE '^[zZ][[:space:]]+[^[:space:]]+[[:space:]]+[0-7]?[2-7][0-7]{3}' "$f" > "/etc/tmpfiles.d/$(basename "$f")"
