@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/*
+Target = opt/*
+
+[Action]
+Description = hardarch: removing SUID/SGID bits that are not allow-listed...
+When = PostTransaction
+Exec = /usr/bin/hardarch-permission-hardener

@@ -1,0 +1,14 @@
+# applied to /etc/audit/auditd.conf at image build (file is owned by audit)
+log_group = wheel
+write_logs = yes
+flush = INCREMENTAL_ASYNC
+freq = 50
+max_log_file = 50
+num_logs = 10
+max_log_file_action = ROTATE
+space_left = 500
+space_left_action = SYSLOG
+admin_space_left = 200
+admin_space_left_action = SUSPEND
+disk_full_action = SUSPEND
+disk_error_action = SYSLOG

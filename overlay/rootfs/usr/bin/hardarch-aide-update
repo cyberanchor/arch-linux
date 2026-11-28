@@ -1,0 +1,12 @@
+#!/bin/bash
+# Re-baseline AIDE after you reviewed the changes (e.g. after pacman -Syu):
+# writes a new database and copies it to the boot USB stick.
+set -euo pipefail
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+aide --init --config=/etc/aide.conf
+mountpoint -q /boot || { echo "insert and mount the boot USB stick (/boot) first" >&2; exit 1; }
+mount -o remount,rw /boot
+trap 'mount -o remount,ro /boot' EXIT
+install -Dm600 /var/lib/aide/aide.db.new.gz /boot/hardarch/aide.db.gz
+sha256sum /boot/hardarch/aide.db.gz | tee /var/lib/aide/baseline.sha256
+logger -t hardarch -p auth.notice "AIDE baseline updated"

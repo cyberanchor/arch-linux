@@ -1,0 +1,73 @@
+## hardarch audit rules (64-bit only: the kernel has no 32-bit ABI)
+-D
+-b 8192
+-f 1
+--backlog_wait_time 60000
+
+## identity, authentication and privilege configuration
+-w /etc/passwd -p wa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+-w /etc/subuid -p wa -k identity
+-w /etc/subgid -p wa -k identity
+-w /etc/sudoers -p wa -k sudoers
+-w /etc/sudoers.d/ -p wa -k sudoers
+-w /etc/pam.d/ -p wa -k pam
+-w /etc/security/ -p wa -k pam
+-w /etc/login.defs -p wa -k login
+-w /var/run/faillock/ -p wa -k logins
+-w /var/log/sudo.log -p wa -k sudo_log
+
+## privileged execution
+-a always,exit -F arch=b64 -S execve -C uid!=euid -F euid=0 -k setuid_exec
+-a always,exit -F arch=b64 -S execve -C gid!=egid -F egid=0 -k setgid_exec
+-a always,exit -F path=/usr/bin/sudo -F perm=x -F auid>=1000 -F auid!=unset -k priv_cmd
+-a always,exit -F path=/usr/bin/su -F perm=x -F auid>=1000 -F auid!=unset -k priv_cmd
+-a always,exit -F path=/usr/bin/passwd -F perm=x -F auid>=1000 -F auid!=unset -k priv_cmd
+
+## kernel: modules, ptrace, kernel parameters, boot files
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k modules
+-w /usr/bin/kmod -p x -k modules
+-a always,exit -F arch=b64 -S ptrace -k ptrace
+-a always,exit -F arch=b64 -S process_vm_writev -k ptrace
+-w /etc/sysctl.d/ -p wa -k sysctl
+-w /etc/modprobe.d/ -p wa -k modprobe
+-w /boot/ -p wa -k boot
+-w /etc/mkinitcpio.conf -p wa -k boot
+-w /etc/mkinitcpio.conf.d/ -p wa -k boot
+
+## mounts, time, hostname
+-a always,exit -F arch=b64 -S mount,umount2,move_mount,fsmount -F auid>=1000 -F auid!=unset -k mount
+-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k time_change
+-w /etc/localtime -p wa -k time_change
+-a always,exit -F arch=b64 -S sethostname,setdomainname -k netconf
+
+## network, firewall, VPN, MAC policy, virtualization
+-w /etc/hosts -p wa -k netconf
+-w /etc/resolv.conf -p wa -k netconf
+-w /etc/NetworkManager/ -p wa -k netconf
+-w /etc/nftables.d/ -p wa -k firewall
+-w /etc/sing-box/ -p wa -k vpn
+-w /etc/dnscrypt-proxy/ -p wa -k dns
+-w /etc/selinux/ -p wa -k mac_policy
+-w /etc/libvirt/ -p wa -k libvirt
+-w /etc/containers/ -p wa -k containers
+-w /etc/tetragon/ -p wa -k tetragon
+-w /etc/audit/ -p wa -k audit_conf
+-w /etc/aide.conf -p wa -k aide_conf
+-w /etc/systemd/ -p wa -k systemd
+-w /usr/lib/systemd/system/ -p wa -k systemd
+
+## suspicious execution locations (also mounted noexec)
+-a always,exit -F arch=b64 -S execve,execveat -F dir=/tmp -k exec_tmp
+-a always,exit -F arch=b64 -S execve,execveat -F dir=/var/tmp -k exec_tmp
+-a always,exit -F arch=b64 -S execve,execveat -F dir=/dev/shm -k exec_tmp
+
+## user actions (STIG): permission changes, failed access, deletes
+-a always,exit -F arch=b64 -S chmod,fchmod,fchmodat,fchmodat2 -F auid>=1000 -F auid!=unset -k perm_mod
+-a always,exit -F arch=b64 -S chown,fchown,fchownat,lchown -F auid>=1000 -F auid!=unset -k perm_mod
+-a always,exit -F arch=b64 -S setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr -F auid>=1000 -F auid!=unset -k perm_mod
+-a always,exit -F arch=b64 -S open,openat,openat2,truncate,ftruncate,creat -F exit=-EACCES -F auid>=1000 -F auid!=unset -k access
+-a always,exit -F arch=b64 -S open,openat,openat2,truncate,ftruncate,creat -F exit=-EPERM -F auid>=1000 -F auid!=unset -k access
+-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat,renameat2 -F auid>=1000 -F auid!=unset -k delete

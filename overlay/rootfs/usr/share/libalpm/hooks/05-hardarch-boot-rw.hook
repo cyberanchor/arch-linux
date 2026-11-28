@@ -1,0 +1,14 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = usr/lib/modules/*/vmlinuz
+Target = usr/lib/initcpio/*
+Target = boot/*
+
+[Action]
+Description = hardarch: remounting /boot read-write for the update...
+When = PreTransaction
+Exec = /usr/bin/sh -c 'mountpoint -q /boot || { echo "boot USB stick not mounted on /boot" >&2; exit 1; }; mount -o remount,rw /boot'
+AbortOnFail

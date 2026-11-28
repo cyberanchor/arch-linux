@@ -2,14 +2,16 @@
 # late module lockdown, zram). Files come from /build/overlay/rootfs and are
 # installed root-owned with explicit modes (never copy the overlay with cp -a).
 pkgname=hardarch-config
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='hardarch: hardened system configuration'
 arch=(any)
 license=(MIT)
-depends=(systemd zram-generator passwdqc sudo networkmanager)
+depends=(systemd zram-generator passwdqc sudo networkmanager hardened-malloc)
 _root=/build/overlay/rootfs
-backup=(etc/sysctl.d/90-hardarch.conf etc/modprobe.d/90-hardarch.conf etc/systemd/zram-generator.conf)
+backup=(etc/sysctl.d/90-hardarch.conf etc/modprobe.d/90-hardarch.conf etc/systemd/zram-generator.conf
+        etc/aide.conf etc/ld.so.preload etc/nftables.d/hardarch.nft etc/nftables.d/vpn-servers.set etc/hardarch/vpn-servers.extra
+        etc/security/passwdqc.conf etc/sudoers.d/10-hardarch)
 
 package() {
   cd "$_root"

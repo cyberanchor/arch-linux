@@ -1,0 +1,21 @@
+[Unit]
+Description=hardarch: AIDE file integrity check against the USB baseline
+ConditionPathExists=/boot/hardarch/aide.db.gz
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/aide --check --config=/etc/aide.conf
+SuccessExitStatus=0
+Nice=19
+IOSchedulingClass=idle
+ProtectSystem=strict
+ReadWritePaths=/var/lib/aide /var/log/aide
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native

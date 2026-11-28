@@ -1,0 +1,11 @@
+[Unit]
+Description=hardarch: AIDE check 5 minutes after boot and daily
+
+[Timer]
+OnBootSec=5min
+OnCalendar=daily
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

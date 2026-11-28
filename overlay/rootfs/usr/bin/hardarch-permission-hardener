@@ -1,0 +1,15 @@
+#!/bin/bash
+# Strip SUID/SGID from every file except an explicit allow-list (idea from
+# Kicksecure permission-hardener). Runs at image build and after every pacman
+# transaction. Prints what it changed.
+set -u
+allow=(/usr/bin/sudo /usr/bin/su /usr/bin/passwd /usr/bin/unix_chkpwd /usr/lib/polkit-1/polkit-agent-helper-1)
+is_allowed() { local a; for a in "${allow[@]}"; do [ "$1" = "$a" ] && return 0; done; return 1; }
+changed=0
+while IFS= read -r -d '' f; do
+  r=$(readlink -f "$f")
+  is_allowed "$r" && continue
+  chmod ug-s "$r" && { echo "removed SUID/SGID: $r"; changed=$((changed+1)); }
+done < <(find /usr /opt -xdev -type f \( -perm -4000 -o -perm -2000 \) -print0 2>/dev/null)
+[ "$changed" -gt 0 ] && logger -t hardarch -p auth.notice "permission-hardener removed SUID/SGID from $changed files"
+exit 0
