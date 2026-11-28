@@ -58,6 +58,13 @@ shared; ok/fallback pkgbases of the same version are skipped - delete `status/<p
 | libedit | thrysoee.dk answers HTTP 454 | Debian orig tarball, byte-identical (same sha256/b2sum), pre-seeded into SRCDEST; no PKGBUILD change |
 | libgcrypt | tarball signed by Niibe Yutaka (GnuPG release key AC8E115B…), which Arch ships in keys/pgp but has commented out of validpgpkeys | key enabled in validpgpkeys (world/patches/libgcrypt.sh) |
 | less | www.greenwoodsoftware.com unreachable (connect timeout) | tarball from the NetBSD distfiles mirror pre-seeded into SRCDEST (same b2sum); the .sig exists only upstream and is dropped (world/patches/less.sh) |
+| volume_key | upstream (releases.pagure.org answers HTTP 404) | Debian pool `volume-key_0.3.12.orig.tar.xz`, byte-identical (sha512 + b2sum pinned by Arch both checked), pre-seeded into SRCDEST as `volume_key-0.3.12.tar.xz`; no PKGBUILD change |
+| libnewt | upstream (pagure.io `/archive/` endpoint answers 404 for every tag, also r0-52-24) | NOT fixed, needs a decision. The pinned file is a pagure-generated git archive; neither `git archive` of tag r0-52-25 (pagure.io git works) nor the release tarballs (NetBSD/Alpine `newt-0.52.25.tar.gz`, different content: generated configure) match the b2sum. Retry first: the 404 may be a pagure outage |
+| libtraceevent gtk3 | transient | git.kernel.org snapshot returned an EMPTY file (0 bytes stay in SRCDEST and later fail the checksum: delete `srcdest/libtraceevent-1.9.1.tar.gz` if it reappears); gtk3 git clone aborted ("initial ref transaction called with existing refs", concurrent clone of the shared `srcdest/gtk` by gtk3 and gtk4). Both fine on retry |
+
+Prefetch: `tools/world-prefetch.sh <pkgbase>...` (3 containers at a time, `world/prefetch-one.sh` = key import + patch + `makepkg --verifysource`, no build)
+downloads and verifies all sources into the shared SRCDEST before the build lanes reach them. Logs/results: `$W/tmp/prefetch/`. 2026-11-28: 257 queued
+pkgbases checked, all verified except libnewt (above) and nss (hg source: the image has no mercurial, it is installed by `makepkg -s` in the real build; hg.mozilla.org reachable).
 | libnotify (and libdrm) | configure needs a checkdepend (gtk4 / cairo), the build runs with !check | build-one.sh appends checkdepends to makedepends for every package (Arch builds with check) |
 | libtpms | pod2man not found: non-login shell, perl bin dirs missing from PATH | build-one.sh adds /usr/bin/{site,vendor,core}_perl to PATH for every package |
 
