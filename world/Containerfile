@@ -1,0 +1,17 @@
+# Build image for the world rebuild. Build with:
+#   podman build -v /srv/hardarch/world/snap:/snap:ro -f world/Containerfile -t localhost/hardarch-world:<snapshot> world/
+FROM docker.io/library/archlinux:latest
+COPY pacman.conf /etc/pacman.conf
+RUN pacman -Sy --noconfirm archlinux-keyring \
+ && pacman -Su --noconfirm base-devel git sudo gnupg file \
+ && rm -rf /var/cache/pacman/pkg/* \
+ && useradd -m -u 1000 -s /bin/bash builder \
+ && echo 'builder ALL=(root) NOPASSWD: /usr/bin/pacman' > /etc/sudoers.d/builder \
+ && chmod 440 /etc/sudoers.d/builder \
+ && mkdir -p /etc/makepkg.conf.d /world
+COPY makepkg-hardarch.conf /etc/makepkg.conf.d/zz-hardarch.conf
+COPY build-one.sh /world/build-one.sh
+USER root
+RUN chmod 644 /etc/pacman.conf /etc/makepkg.conf.d/zz-hardarch.conf && chmod 755 /world/build-one.sh
+USER builder
+WORKDIR /home/builder
