@@ -59,5 +59,6 @@ shared; ok/fallback pkgbases of the same version are skipped - delete `status/<p
 | libgcrypt | tarball signed by Niibe Yutaka (GnuPG release key AC8E115B…), which Arch ships in keys/pgp but has commented out of validpgpkeys | key enabled in validpgpkeys (world/patches/libgcrypt.sh) |
 | less | www.greenwoodsoftware.com unreachable (connect timeout) | tarball from the NetBSD distfiles mirror pre-seeded into SRCDEST (same b2sum); the .sig exists only upstream and is dropped (world/patches/less.sh) |
 | libnotify (and libdrm) | configure needs a checkdepend (gtk4 / cairo), the build runs with !check | build-one.sh appends checkdepends to makedepends for every package (Arch builds with check) |
+| libtpms | pod2man not found: non-login shell, perl bin dirs missing from PATH | build-one.sh adds /usr/bin/{site,vendor,core}_perl to PATH for every package |
 
 Key refresh asks *all* keyservers: keys.openpgp.org lacked Philip Withnall's newest signing subkey, keyserver.ubuntu.com had it.
