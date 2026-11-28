@@ -16,7 +16,7 @@ AUTO=0
 log() { echo "[$(date +%T)] $*" >&3; [ "$AUTO" = 1 ] && echo "hardarch-install: $*" >/dev/console 2>/dev/null; return 0; }
 die() {
   log "FATAL: $1"
-  if [ "$AUTO" = 1 ]; then echo "hardarch-install: FATAL: $1" >/dev/console 2>/dev/null; tail -n 60 "$LOG" >/dev/console 2>/dev/null; cleanup; exit 1; fi
+  if [ "$AUTO" = 1 ]; then echo "hardarch-install: FATAL: $1" >/dev/console 2>/dev/null; tail -n 60 "$LOG" >/dev/console 2>/dev/null; cleanup; systemctl poweroff; exit 1; fi
   "${DLG[@]}" --title "$(t err)" --msgbox "$1\n\n$(t seelog) $LOG" 12 70; cleanup; exit 1
 }
 run() { log "+ $*"; "$@" >&3 2>&1 || die "$(t failed): $*"; }
@@ -229,7 +229,12 @@ step 40 "mount and unpack the system image"
 mkdir -p $T && run mount -o noatime /dev/mapper/cryptroot $T
 log "+ unsquashfs"
 unsquashfs -f -q -d $T -xattrs "$SFS" >&3 2>&1 || die "unsquashfs failed"
-umount /tmp/hb; mkdir -p $T/boot && run mount "$BP" $T/boot
+# the image carries /boot (kernel, initramfs): move it onto the stick before the stick is mounted over it
+mkdir -p $T/boot
+ls $T/boot/vmlinuz-* >/dev/null 2>&1 || die "the system image has no kernel in /boot"
+run cp -a --preserve=all $T/boot/. /tmp/hb/
+find $T/boot -mindepth 1 -delete
+umount /tmp/hb; run mount "$BP" $T/boot
 mkdir -p $T/boot/efi && run mount "$EFI" $T/boot/efi
 
 step 60 "configure"
@@ -238,12 +243,31 @@ cat > $T/etc/fstab <<F
 /dev/mapper/cryptroot  /         ext4   rw,noatime,errors=remount-ro              0 1
 UUID=$BUUID            /boot     ext4   ro,nosuid,nodev,noexec,noatime            0 2
 UUID=$(blkid -s UUID -o value "$EFI")  /boot/efi vfat   ro,noauto,nosuid,nodev,noexec,umask=0077 0 0
-/usr                   /usr      none   bind,ro,nodev                             0 0
 /home                  /home     none   bind,nosuid,nodev                         0 0
 tmpfs                  /tmp      tmpfs  rw,nosuid,nodev,noexec,size=50%,mode=1777 0 0
 tmpfs                  /dev/shm  tmpfs  rw,nosuid,nodev,noexec                    0 0
 proc                   /proc     proc   rw,nosuid,nodev,noexec,hidepid=invisible,gid=proc 0 0
 F
+# /usr read-only: NOT in fstab (an fstab /usr entry is handled in the initrd and makes a mount ordering cycle
+# sysroot-usr.mount <-> sysusr-usr.mount, the boot ends in emergency mode)
+cat > $T/etc/systemd/system/hardarch-usr-ro.service <<'U'
+[Unit]
+Description=Read-only bind mount of /usr
+DefaultDependencies=no
+After=local-fs.target
+Before=sysinit.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/mount --bind /usr /usr
+ExecStart=/usr/bin/mount -o remount,bind,ro,nodev /usr
+
+[Install]
+WantedBy=sysinit.target
+U
+mkdir -p $T/etc/systemd/system/sysinit.target.wants
+ln -sf ../hardarch-usr-ro.service $T/etc/systemd/system/sysinit.target.wants/hardarch-usr-ro.service
 echo "cryptroot $SYSID none header=/hardarch/nvme.hdr:UUID=$BUUID,no-read-workqueue,no-write-workqueue" > $T/etc/crypttab.initramfs
 echo "$H" > $T/etc/hostname
 printf '127.0.0.1 localhost\n127.0.1.1 %s\n' "$H" > $T/etc/hosts
@@ -261,7 +285,11 @@ hwclock --systohc --utc || true
 sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
 /usr/bin/hardarch-honeyfiles "$U"
 sed -i 's/^HOOKS=.*/HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck)/; s/^MODULES=.*/MODULES=(nvme usb_storage uas xhci_pci ext4 dm_crypt dm_integrity)/' /etc/mkinitcpio.conf
-mkinitcpio -P
+# mkinitcpio exits 1 on harmless hook warnings (kms: no drm_privacy_screen module in our kernel):
+# accept that only if the image exists and contains the LUKS unlock machinery
+mkinitcpio -P || echo "mkinitcpio returned non-zero, checking the image"
+IMG=/boot/initramfs-linux-hardened-custom.img
+[ -s \$IMG ] && lsinitcpio -l \$IMG | grep -q 'cryptsetup' && lsinitcpio -l \$IMG | grep -q 'etc/crypttab'
 C
 printf '%s:%s\n' "$U" "$UPW" | arch-chroot $T chpasswd >&3 2>&1 || die "setting the user password failed"
 unset UPW

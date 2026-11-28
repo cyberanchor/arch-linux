@@ -27,7 +27,7 @@ ANS_UPW='$UPW'
 H=hardtest
 LANGSEL=ru_RU.UTF-8
 TZ=Europe/Moscow
-ANS_CMDLINE_EXTRA='console=tty0 console=ttyS0,115200'
+ANS_CMDLINE_EXTRA='console=tty0 console=ttyS0,115200 ${TEST_CMDLINE_EXTRA:-}'
 EOF
 mcopy -i $D/answers.img $D/answers.env ::answers.env
 # kernel + initramfs of the live ISO for direct boot (to pass hardarch.answers)
