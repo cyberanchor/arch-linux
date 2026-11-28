@@ -1,0 +1,29 @@
+# Tetragon eBPF security observability + runtime enforcement (Cilium),
+# official release tarball checked against the published sha256.
+# Not shipped: gops (debug agent), bundled bpftool, the metrics HTTP server
+# config. Our tetragon.conf.d and TracingPolicies come with hardarch-config.
+pkgname=tetragon-bin
+pkgver=1.8.0
+pkgrel=1
+pkgdesc='eBPF-based security observability and runtime enforcement'
+arch=(x86_64)
+url='https://tetragon.io/'
+license=(Apache-2.0)
+provides=(tetragon)
+conflicts=(tetragon)
+options=(!strip !debug)
+source=("https://github.com/cilium/tetragon/releases/download/v${pkgver}/tetragon-v${pkgver}-amd64.tar.gz")
+sha256sums=('e88691c5f05a2a61aba58974a080603050b924c7f13ecc06f3d05172feb05f59')
+
+package() {
+  cd "tetragon-v${pkgver}-amd64"
+  install -Dm755 usr/local/bin/tetragon "$pkgdir/usr/bin/tetragon"
+  install -Dm755 usr/local/bin/tetra "$pkgdir/usr/bin/tetra"
+  install -d "$pkgdir/usr/lib/tetragon/bpf"
+  install -m644 usr/local/lib/tetragon/bpf/*.o "$pkgdir/usr/lib/tetragon/bpf/"
+  install -d "$pkgdir/usr/lib/tetragon/tetragon.conf.d"
+  for f in bpf-lib export-filename export-file-compress log-format log-level; do
+    install -m644 "usr/local/lib/tetragon/tetragon.conf.d/$f" "$pkgdir/usr/lib/tetragon/tetragon.conf.d/"
+  done
+  echo /usr/lib/tetragon/bpf/ > "$pkgdir/usr/lib/tetragon/tetragon.conf.d/bpf-lib"
+}

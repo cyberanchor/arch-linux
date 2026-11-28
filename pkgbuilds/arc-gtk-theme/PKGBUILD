@@ -1,0 +1,26 @@
+# Arc theme (jnsh soft fork), only the GTK 2/3/4 and xfwm4 parts we use.
+pkgname=arc-gtk-theme
+_pkgname=arc-theme
+pkgver=20221218
+pkgrel=1
+pkgdesc='Arc flat theme for GTK 2/3/4 and xfwm4'
+arch=(any)
+url='https://github.com/jnsh/arc-theme'
+license=(GPL-3.0-or-later)
+makedepends=(meson sassc glib2 gdk-pixbuf2)
+source=("${_pkgname}-${pkgver}.tar.xz::${url}/releases/download/${pkgver}/${_pkgname}-${pkgver}.tar.xz"
+        "${_pkgname}-${pkgver}.tar.xz.sig::${url}/releases/download/${pkgver}/${_pkgname}-${pkgver}.tar.xz.asc")
+sha512sums=('5a84b717de022c673c6af260381542365550f629f43ae99c7ab8b22b4c09024403a1bc06279b40d3560e86d9810683c2e8337799a4cc67ef7aeb93223b5f56a1'
+            'SKIP')
+validpgpkeys=('31743CDF250EF641E57503E5FAEDBC4FB5AA3B17')
+
+build() {
+  cd ${_pkgname}-${pkgver}
+  arch-meson build -Dthemes=gtk2,gtk3,gtk4,xfwm -Dvariants=dark
+  meson compile -C build
+}
+
+package() {
+  cd ${_pkgname}-${pkgver}
+  DESTDIR="$pkgdir" meson install -C build
+}

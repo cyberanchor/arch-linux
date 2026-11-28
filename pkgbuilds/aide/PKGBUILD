@@ -1,0 +1,29 @@
+# AIDE file integrity checker. Based on the AUR PKGBUILD, but without curl
+# (no remote database fetch) and without its config/units: hardarch-config
+# ships aide.conf and the systemd units.
+pkgname=aide
+pkgver=0.19.5
+pkgrel=1
+pkgdesc='Advanced Intrusion Detection Environment (file integrity checker)'
+arch=(x86_64)
+url='https://aide.github.io/'
+license=(GPL-2.0-or-later)
+depends=(acl attr e2fsprogs libselinux nettle pcre2 zlib)
+source=("https://github.com/aide/aide/releases/download/v$pkgver/aide-$pkgver.tar.gz"{,.asc})
+b2sums=('9c9adf4fa0fe94d56c1f099f3344d3cce9822c33d966e31fb8d8ffee99531517eff9cbb8cfde077143f2e7f8f406d68c53095a3656c353468461c15fff6b65f0'
+        'SKIP')
+validpgpkeys=('2BBBD30FAAB29B3253BCFBA6F6947DAB68E7B931') # Hannes von Haugwitz
+
+build() {
+  cd "$pkgname-$pkgver"
+  ./configure --prefix=/usr --sysconfdir=/etc --disable-static \
+    --with-posix-acl --with-xattr --with-selinux --with-e2fsattrs \
+    --with-zlib --with-nettle --without-curl
+  make
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  make DESTDIR="$pkgdir" install
+  install -d -m700 "$pkgdir/var/lib/aide" "$pkgdir/var/log/aide"
+}

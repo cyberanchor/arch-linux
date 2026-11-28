@@ -1,0 +1,28 @@
+# passwdqc from Openwall: pam_passwdqc, pwqcheck (used by the installer to rate
+# the LUKS passphrase) and pwqgen. Source is PGP-verified with the Openwall
+# offline signing key (the AUR package uses http + md5).
+pkgname=passwdqc
+pkgver=2.1.0
+pkgrel=1
+pkgdesc='Openwall password/passphrase strength checking and policy enforcement'
+arch=(x86_64)
+url='https://www.openwall.com/passwdqc/'
+license=(BSD-3-Clause)
+depends=(pam libxcrypt)
+backup=(etc/passwdqc.conf)
+source=("https://www.openwall.com/passwdqc/$pkgname-$pkgver.tar.gz"{,.sign})
+sha256sums=(SKIP SKIP)
+validpgpkeys=('297AD21CF86C948081520C1805C027FD4BDC136E') # Openwall offline signing key
+
+build() {
+  cd "$pkgname-$pkgver"
+  make CFLAGS="$CFLAGS -DLINUX_PAM" LDFLAGS="$LDFLAGS" \
+    SHARED_LIBDIR=/usr/lib SECUREDIR=/usr/lib/security
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  make DESTDIR="$pkgdir" SHARED_LIBDIR=/usr/lib SECUREDIR=/usr/lib/security \
+    BINDIR=/usr/bin MANDIR=/usr/share/man DEVEL_LIBDIR=/usr/lib CONFDIR=/etc install
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
