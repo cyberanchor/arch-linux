@@ -1,0 +1,230 @@
+# libvirt rebuilt for hardarch: SELinux + sVirt (Arch builds it with -Dselinux=disabled),
+# only the QEMU driver, dir storage, nftables firewall backend, no ssh/sasl/curl/fuse/nwfilter.
+# Maintainer: Sven-Hendrik Haase <svenstaro@archlinux.org>
+# Maintainer: Robin Broda <robin@broda.me>
+# Contributor: Christian Rebischke <chris.rebischke@archlinux.org>
+# Contributor: Sergej Pupykin <pupykin.s+arch@gmail.com>
+# Contributor: Jonathan Wiersma <archaur at jonw dot org>
+
+pkgname=libvirt-selinux
+_pkgname=libvirt
+epoch=1
+pkgver=12.9.0
+pkgrel=1
+pkgdesc="libvirt for hardarch: QEMU only, SELinux/sVirt, nftables, no remote transports"
+arch=('x86_64')
+url="https://libvirt.org/"
+license=(
+  'LGPL-2.1-or-later'
+  'GPL-3.0-or-later' # libvirt_parthelper links to libparted
+)
+depends=(
+  libselinux
+  acl
+  audit
+  bash
+  device-mapper
+  libgcc
+  glib2
+  glibc
+  gnutls
+  json-c
+  libcap-ng
+  libnl
+  libpciaccess
+  libtirpc
+  libxml2
+  numactl
+  polkit
+  readline
+  systemd-libs
+  util-linux-libs
+)
+makedepends=(
+  bash-completion
+  git
+  libxslt
+  meson
+  python-docutils
+  systemd
+)
+optdepends=(
+  'dmidecode: DMI system info support'
+  'dnsmasq: required for default NAT/DHCP for guests'
+  'gettext: required for libvirt-guests.service'
+  'libvirt-python: for virt-qemu-qmp-proxy and virt-qemu-sev-validate commands'
+  'qemu-base: QEMU/KVM support'
+  'qemu-desktop: QEMU/KVM desktop support'
+)
+
+backup=(
+  'etc/libvirt/libvirt-admin.conf'
+  'etc/libvirt/libvirt.conf'
+  'etc/libvirt/libvirtd.conf'
+  'etc/libvirt/lxc.conf'
+  'etc/libvirt/network.conf'
+  'etc/libvirt/network.conf'
+  'etc/libvirt/qemu.conf'
+  'etc/libvirt/qemu-lockd.conf'
+  'etc/libvirt/qemu/networks/default.xml'
+  'etc/libvirt/virtchd.conf'
+  'etc/libvirt/virtinterfaced.conf'
+  'etc/libvirt/virtlockd.conf'
+  'etc/libvirt/virtlogd.conf'
+  'etc/libvirt/virt-login-shell.conf'
+  'etc/libvirt/virtlxcd.conf'
+  'etc/libvirt/virtnetworkd.conf'
+  'etc/libvirt/virtnodedevd.conf'
+  'etc/libvirt/virtproxyd.conf'
+  'etc/libvirt/virtqemud.conf'
+  'etc/libvirt/virtsecretd.conf'
+  'etc/libvirt/virtstoraged.conf'
+  'etc/libvirt/virtvboxd.conf'
+  'etc/logrotate.d/libvirtd'
+  'etc/logrotate.d/libvirtd.lxc'
+  'etc/logrotate.d/libvirtd.qemu'
+  'etc/sasl2/libvirt.conf'
+)
+source=(
+  "git+https://gitlab.com/libvirt/libvirt.git#tag=v${pkgver}"
+)
+sha256sums=('c25a2758829dbdc9bc6310413598ed192dd2d57c277b8787c9d09b416de8fe51')
+
+prepare() {
+  cd ${_pkgname}
+  sed -i 's|/sysconfig/|/conf.d/|g' \
+    src/remote/libvirtd.service.in \
+    tools/{libvirt-guests.service,libvirt-guests.sh}.in \
+    docs/manpages/libvirt-guests.rst \
+    src/locking/virtlockd.service.in \
+    src/logging/virtlogd.service.in
+  sed -i 's|/usr/libexec/qemu-bridge-helper|/usr/lib/qemu/qemu-bridge-helper|g' \
+    src/qemu/qemu.conf.in \
+    src/qemu/test_libvirtd_qemu.aug.in
+}
+
+build() {
+  cd ${_pkgname}
+
+  arch-meson build \
+    -Dwerror=false -Dgit_werror=disabled \
+    --libexecdir=lib/libvirt \
+    -Drunstatedir=/run \
+    -Dqemu_user=libvirt-qemu \
+    -Dqemu_group=libvirt-qemu \
+    -Dinit_script=systemd \
+    -Dfirewall_backend_priority=nftables \
+    -Dselinux=enabled \
+    -Dsecdriver_selinux=enabled \
+    -Daudit=enabled \
+    -Dcapng=enabled \
+    -Djson_c=enabled \
+    -Dlibnl=enabled \
+    -Dnumactl=enabled \
+    -Dpciaccess=enabled \
+    -Dpolkit=enabled \
+    -Dreadline=enabled \
+    -Dudev=enabled \
+    -Dblkid=enabled \
+    -Dattr=enabled \
+    -Ddriver_qemu=enabled \
+    -Ddriver_remote=enabled \
+    -Ddriver_libvirtd=enabled \
+    -Ddriver_network=enabled \
+    -Ddriver_nodedev=enabled \
+    -Ddriver_secret=enabled \
+    -Ddriver_storage=enabled \
+    -Dstorage_dir=enabled \
+    -Dhost_validate=enabled \
+    -Dnls=enabled \
+    -Dapparmor=disabled \
+    -Dapparmor_profiles=disabled \
+    -Dsecdriver_apparmor=disabled \
+    -Dcurl=disabled \
+    -Dfuse=disabled \
+    -Dglusterfs=disabled \
+    -Dlibiscsi=disabled \
+    -Dlibpcap=disabled \
+    -Dlibssh=disabled \
+    -Dlibssh2=disabled \
+    -Dnetcf=disabled \
+    -Dopenwsman=disabled \
+    -Dsanlock=disabled \
+    -Dsasl=disabled \
+    -Dwireshark_dissector=disabled \
+    -Ddriver_bhyve=disabled \
+    -Ddriver_ch=disabled \
+    -Ddriver_esx=disabled \
+    -Ddriver_hyperv=disabled \
+    -Ddriver_libxl=disabled \
+    -Ddriver_lxc=disabled \
+    -Ddriver_openvz=disabled \
+    -Ddriver_test=disabled \
+    -Ddriver_vbox=disabled \
+    -Ddriver_vmware=disabled \
+    -Ddriver_vz=disabled \
+    -Ddriver_interface=disabled \
+    -Ddriver_nwfilter=disabled \
+    -Dstorage_disk=disabled \
+    -Dstorage_fs=disabled \
+    -Dstorage_gluster=disabled \
+    -Dstorage_iscsi=disabled \
+    -Dstorage_iscsi_direct=disabled \
+    -Dstorage_lvm=disabled \
+    -Dstorage_mpath=disabled \
+    -Dstorage_rbd=disabled \
+    -Dstorage_scsi=disabled \
+    -Dstorage_vstorage=disabled \
+    -Dstorage_zfs=disabled \
+    -Ddtrace=disabled \
+    -Dfirewalld=disabled \
+    -Dfirewalld_zone=disabled \
+    -Dnss=disabled \
+    -Dnumad=disabled \
+    -Dnbdkit=disabled \
+    -Dnbdkit_config_default=disabled \
+    -Dpm_utils=disabled \
+    -Dssh_proxy=disabled \
+    -Dlogin_shell=disabled \
+    -Dsysctl_config=disabled \
+    -Ddocs=disabled \
+    -Dtests=disabled \
+    -Dexpensive_tests=disabled \
+    -Dremote_default_mode=direct
+
+  meson compile -C build
+}
+
+package() {
+  conflicts=(libvirt)
+  provides=(
+    "libvirt=$pkgver"
+    libvirt.so
+    libvirt-admin.so
+    libvirt-lxc.so
+    libvirt-qemu.so
+  )
+  cd ${_pkgname}
+  meson install -C build --destdir ${pkgdir}
+
+  mkdir -p "${pkgdir}"/usr/lib/{sysusers,tmpfiles}.d
+  echo 'g libvirt - -' > "${pkgdir}"/usr/lib/sysusers.d/libvirt-qemu.conf
+  echo 'u! libvirt-qemu /var/lib/libvirt "Libvirt QEMU user"' >> "${pkgdir}"/usr/lib/sysusers.d/libvirt.conf
+  echo 'm libvirt-qemu kvm' >> "${pkgdir}"/usr/lib/sysusers.d/libvirt.conf
+  echo 'z /var/lib/libvirt/qemu 0751' > "${pkgdir}"/usr/lib/tmpfiles.d/libvirt.conf
+
+  chmod 600 "${pkgdir}"/etc/libvirt/qemu/networks/default.xml
+  chmod 700 "${pkgdir}"/etc/libvirt/secrets
+  chmod 711 "${pkgdir}"/var/lib/libvirt/swtpm
+  chmod 730 "${pkgdir}"/var/log/swtpm/libvirt/qemu
+
+  rm -rf \
+    "${pkgdir}"/run \
+    "${pkgdir}"/var/lib/libvirt/qemu \
+    "${pkgdir}"/var/cache/libvirt/qemu \
+    "${pkgdir}"/etc/logrotate.d/libvirtd.libxl
+
+  rm -f "${pkgdir}"/etc/libvirt/qemu/networks/autostart/default.xml
+
+}
+
