@@ -59,6 +59,17 @@ USB-флешка (открытая)               NVMe (выглядит как 
    - Сеть: NAT с изоляцией портов, ВМ не видят хост, выход только через туннель sing-box.
 8. **Браузер.** LibreWolf в rootful podman: `container_t` со своей MCS-категорией, `--userns=auto`, без capabilities, без GPU, отдельный X-сервер Xephyr на каждый запуск.
 
+## Чужие наработки, которые учтены
+
+| Источник | Что взято |
+|---|---|
+| linux-hardened (Daniel Micay, Levente Polyak) | основа ядра |
+| GrapheneOS hardened_malloc | аллокатор для всей системы (`ld.so.preload`), сборка из подписанного тега |
+| Kicksecure security-misc | значения sysctl и параметров загрузки, подход permission-hardener. Файлы не копируются: у проекта лицензия AGPL-3+ |
+| a13xp0p0v kernel-hardening-checker | проверка kconfig, cmdline и sysctl, результаты в `reports/` |
+| Openwall | LKRG, passwdqc (pam_passwdqc, pwqcheck), yescrypt |
+| ComplianceAsCode RHEL 9 STIG | чек-лист для `hardarch-audit`. Пункты, противоречащие решениям владельца, помечены как исключения |
+
 ## Принятые решения и компромиссы
 
 | Решение | Почему |
