@@ -12,7 +12,7 @@ install=selinux-hardarch-local.install
 
 build() {
   install -d "$srcdir/m"
-  cp /build/selinux/modules/*.te "$srcdir/m/"
+  cp /build/selinux/modules/*.te /build/selinux/modules/*.fc "$srcdir/m/"
   cd "$srcdir/m"
   make -B -f /usr/share/selinux/hardarch/include/Makefile $(ls ./*.te | sed 's/\.te$/.pp/; s#^\./##')
 }

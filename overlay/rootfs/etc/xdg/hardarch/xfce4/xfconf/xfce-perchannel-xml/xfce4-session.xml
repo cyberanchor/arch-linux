@@ -9,6 +9,14 @@
     <property name="LaunchGNOME" type="bool" value="false"/>
     <property name="LaunchKDE" type="bool" value="false"/>
   </property>
+  <property name="startup" type="empty">
+    <property name="ssh-agent" type="empty">
+      <property name="enabled" type="bool" value="false"/>
+    </property>
+    <property name="gpg-agent" type="empty">
+      <property name="enabled" type="bool" value="false"/>
+    </property>
+  </property>
   <property name="shutdown" type="empty">
     <property name="LockScreen" type="bool" value="false"/>
     <property name="ShowSuspend" type="bool" value="false"/>

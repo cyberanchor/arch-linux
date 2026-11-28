@@ -50,3 +50,7 @@ policykit_get_unit_status(system_dbusd_t)
 systemd_status_power_units(system_dbusd_t)
 
 dev_read_urand(podman_t)
+
+# journal flush reads NSS configuration
+gen_require(`type etc_t;')
+files_read_etc_files(systemd_journal_init_t)

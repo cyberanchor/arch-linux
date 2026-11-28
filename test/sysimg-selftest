@@ -16,8 +16,8 @@ s hardarch-status; /usr/bin/hardarch-status 2>&1
 s avc-denials; ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE 'avc:  denied  \{[^}]*\} for .*(scontext|tcontext|tclass)=[^ ]*' | sed -E 's/pid=[0-9]+ //; s/ino=[0-9]+ //; s/dev="[^"]*" //' | sort | uniq -c | sort -rn | head -150
 s avc-raw-count; ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c 'avc:'
 s systemd-security; systemd-analyze security --no-pager 2>/dev/null | head -60
-s service-domains; ps -eZ -o label,comm 2>/dev/null | awk 'NR>1 && $1 ~ /system_r/ {split($1,a,":"); print a[3], $2}' | sort | uniq -c | sort -rn | head -60
-s initrc-and-unconfined; ps -eZ -o label,user,comm | grep -E 'initrc_t|unconfined_t|kernel_t' | grep -v grep
+s service-domains; ps -e -o label,comm 2>/dev/null | awk 'NR>1 && $1 ~ /system_r/ {split($1,a,":"); print a[3], $2}' | sort | uniq -c | sort -rn | head -60
+s initrc-and-unconfined; ps -e -o label,user,comm | grep -E 'initrc_t|unconfined_t|kernel_t' | grep -v grep
 s unlabeled-files; find / -xdev \( -context '*:unlabeled_t:*' -o -context '*:file_t:*' \) 2>/dev/null | head -30
 s suid; find /usr -xdev -type f \( -perm -4000 -o -perm -2000 \) 2>/dev/null
 s toolchains; for b in gcc cc clang make cmake go rustc as ld; do command -v $b; done; echo "(none above = ok)"

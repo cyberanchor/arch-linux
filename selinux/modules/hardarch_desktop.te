@@ -36,3 +36,15 @@ allow staff_bubblewrap_t self:process signal;
 # /dev/udmabuf (kernel DMA buffers) stays forbidden for the session; only silence the probe
 gen_require(`type dma_device_t;')
 dontaudit { staff_t iceauth_t } dma_device_t:chr_file { read write open ioctl };
+
+# dconf keeps its runtime database in /run/user/UID/dconf (user_tmp_t)
+gen_require(`type user_tmp_t, user_tmpfs_t; class unix_stream_socket { read setattr };')
+userdom_manage_user_tmp_dirs(staff_systemd_t)
+userdom_manage_user_tmp_files(staff_systemd_t)
+allow staff_systemd_t user_tmp_t:file map;
+# ICE authentication in the XFCE session hands iceauth a memfd
+allow iceauth_t user_tmpfs_t:file { read write };
+# systemd --user passes sockets of the session
+allow staff_systemd_t staff_t:unix_stream_socket { read setattr };
+# podman's user generator only looks at /etc/containers
+container_search_config(staff_systemd_t)
