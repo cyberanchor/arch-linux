@@ -36,6 +36,9 @@ done
 for D in /world/patches /opt/arch-linux/world/patches; do [ -f "$D/$base.sh" ] && { P=$D/$base.sh; break; }; done
 P=${P:-/nonexistent}
 if [ -f "$P" ]; then echo "== applying patch $P"; bash "$P" || { echo "PATCH FAILED"; exit 91; }; fi
+# checkdepends: the world build runs with !check, so makepkg would not install them, yet some configure steps need them
+# (libdrm: cairo, libnotify: gtk4). Arch always builds with check, so install them too and get the same feature set.
+grep -q '^checkdepends=' PKGBUILD && printf '\nmakedepends+=("${checkdepends[@]}")\n' >> PKGBUILD
 if [ -n "$keys" ]; then
   if ! makepkg --verifysource -f --noconfirm --noprogressbar >/tmp/vs.log 2>&1; then
     if grep -q 'unknown public key' /tmp/vs.log; then
