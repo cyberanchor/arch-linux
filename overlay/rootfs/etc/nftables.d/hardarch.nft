@@ -4,8 +4,12 @@
 #  - established/related is accepted ONLY on tun*, the VM/container bridges and
 #    to the VPN servers: if sing-box dies, open TCP sessions cannot leak through
 #    the uplink (owner's fix, kept)
-#  - the physical uplink (phone USB tethering, any name) may only reach the VPN
-#    servers in @vpn_servers (+ DHCP); everything else leaves through tun*
+#  - the physical uplink (phone USB tethering, any name) carries only DHCP and the
+#    sing-box process (uid 960) talking to @vpn_servers; everything else leaves
+#    through tun*. A second layer (hardarch-uplink-guard, netdev egress on the
+#    uplink device) enforces the same for raw packet sockets
+#  - fail closed: nft-load falls back to a drop-all ruleset, NetworkManager requires
+#    nftables, hardarch-nft-guard re-checks the rules every 30 s
 #  - sing-box (system/mixed stack) hands connections back via tun0: input from tun* accepted
 #  - VMs (virbr*) and containers (podman*): DHCP/DNS from the host only, every DNS
 #    query of a guest is forced to the host resolver, forwarded only to tun*
@@ -57,9 +61,11 @@ table inet hardarch {
         oifname { "virbr*", "podman*" } ct state established,related accept
         oifname { "virbr*", "podman*" } tcp dport 22 accept
         oifname { "virbr*", "podman*" } udp sport { 53, 67 } accept
-        # physical uplink: DHCP and the VPN servers only (new and established)
+        # physical uplink: DHCP, and ONLY the sing-box process (uid 960) to the VPN
+        # servers. Any other process - root included - cannot reach even a VPN
+        # server IP directly (its traffic must go through tun0).
         udp sport 68 udp dport 67 accept
-        ip daddr @vpn_servers meta l4proto { tcp, udp } accept
+        meta skuid 960 ip daddr @vpn_servers meta l4proto { tcp, udp } accept
         oifname @direct_ok accept
         meta l4proto { tcp, udp } th dport 53 limit rate 6/minute burst 10 packets log prefix "KILL-OUT DNS DROP: " level warn
         limit rate 6/minute burst 10 packets log prefix "KILL-OUT DROP: " level info

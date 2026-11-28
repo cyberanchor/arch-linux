@@ -1,0 +1,9 @@
+#!/usr/sbin/nft -f
+# Loaded when the real ruleset cannot be loaded: nothing leaves, nothing enters
+# (loopback only). Network stays dead until the problem is fixed.
+flush ruleset
+table inet hardarch_failsafe {
+    chain input  { type filter hook input  priority -300; policy drop; iif lo accept; }
+    chain output { type filter hook output priority -300; policy drop; oif lo accept; }
+    chain forward { type filter hook forward priority -300; policy drop; }
+}

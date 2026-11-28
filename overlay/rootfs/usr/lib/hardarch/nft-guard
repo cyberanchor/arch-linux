@@ -1,0 +1,15 @@
+#!/bin/bash
+# Every 30 s: the kill switch table must exist and its rules (not the dynamic
+# set elements) must be unchanged. Otherwise reload it and raise a critical alert.
+set -u
+cur=$(/usr/bin/nft -s list table inet hardarch 2>/dev/null | grep -vE '^\s*elements = |^\s*[0-9.,/ ]+,?$' | sha256sum | cut -d' ' -f1)
+want=$(cat /run/hardarch-nft.sha 2>/dev/null)
+if ! /usr/bin/nft list table inet hardarch >/dev/null 2>&1; then
+  /usr/bin/logger -t hardarch -p auth.crit "KILL SWITCH: table inet hardarch is GONE, reloading"
+  /usr/lib/hardarch/nft-load
+elif [ -n "$want" ] && [ "$cur" != "$want" ]; then
+  /usr/bin/logger -t hardarch -p auth.crit "KILL SWITCH: rules of inet hardarch were CHANGED at runtime, reloading"
+  /usr/lib/hardarch/nft-load
+fi
+# the uplink egress guard must exist for every uplink that is up
+/usr/bin/hardarch-uplink-guard check

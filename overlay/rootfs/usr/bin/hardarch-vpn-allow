@@ -57,4 +57,5 @@ with open(tmp, "w") as f:
 os.replace(tmp, "/etc/nftables.d/vpn-servers.set")
 subprocess.run(["nft", "-c", "-f", "/etc/nftables.d/hardarch.nft"], check=True)
 subprocess.run(["systemctl", "reload", "nftables"], check=False)
+subprocess.run(["/usr/bin/hardarch-uplink-guard", "reload-set"], check=False)
 print("allowed VPN servers: %d (unresolved hostnames: %d)" % (len(items), len(unresolved)))

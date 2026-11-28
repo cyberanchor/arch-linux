@@ -1,0 +1,8 @@
+[Unit]
+Description=hardarch: kill switch guard every 30 seconds
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=30s
+AccuracySec=5s
+[Install]
+WantedBy=timers.target

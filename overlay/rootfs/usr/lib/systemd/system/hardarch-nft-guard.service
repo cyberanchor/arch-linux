@@ -1,0 +1,6 @@
+[Unit]
+Description=hardarch: verify the kill switch is loaded and unchanged
+After=nftables.service
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/hardarch/nft-guard

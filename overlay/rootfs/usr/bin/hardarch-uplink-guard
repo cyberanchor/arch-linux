@@ -1,0 +1,49 @@
+#!/bin/bash
+# Second kill-switch layer on the physical uplink itself (nftables netdev egress):
+# it also sees raw packet sockets that bypass the inet hooks. Allowed out of the
+# uplink: ARP, DHCP, and IPv4 to the VPN servers. Everything else is dropped.
+#   hardarch-uplink-guard add DEV | del DEV | check
+set -euo pipefail
+T=hardarch_egress
+set_file=/etc/nftables.d/vpn-servers.set
+ensure_table() {
+  nft list table netdev $T >/dev/null 2>&1 && return
+  nft -f - <<N
+table netdev $T {
+    set vpn_servers { type ipv4_addr; flags interval; include "$set_file" }
+}
+N
+}
+add() {
+  local dev=$1 ch; ch=up_$(tr -c 'a-zA-Z0-9_\n' '_' <<<"$dev")
+  ensure_table
+  nft list chain netdev $T "$ch" >/dev/null 2>&1 && nft delete chain netdev $T "$ch"
+  nft -f - <<N
+table netdev $T {
+    chain $ch {
+        type filter hook egress device "$dev" priority -500; policy drop;
+        ether type arp accept
+        ether type ip udp sport 68 udp dport 67 accept
+        ether type ip ip daddr @vpn_servers accept
+        limit rate 6/minute burst 10 packets log prefix "KILL-EGRESS DROP: " level warn
+        drop
+    }
+}
+N
+  logger -t hardarch -p auth.notice "uplink egress guard on $dev"
+}
+case "${1:-check}" in
+  add) add "${2:?dev}" ;;
+  del) ch=up_$(tr -c 'a-zA-Z0-9_\n' '_' <<<"${2:?dev}"); nft delete chain netdev $T "$ch" 2>/dev/null || true ;;
+  reload-set)  # after the VPN allow-list changed
+    if nft list table netdev $T >/dev/null 2>&1; then nft flush set netdev $T vpn_servers; nft -f - <<N
+table netdev $T { set vpn_servers { type ipv4_addr; flags interval; include "$set_file" } }
+N
+    fi ;;
+  check)
+    for dev in $(ip -4 route show default | awk '{for(i=1;i<=NF;i++) if($i=="dev") print $(i+1)}' | grep -vE '^(tun|virbr|podman|lo)' | sort -u); do
+      ch=up_$(tr -c 'a-zA-Z0-9_\n' '_' <<<"$dev")
+      nft list chain netdev $T "$ch" >/dev/null 2>&1 || { logger -t hardarch -p auth.crit "KILL SWITCH: egress guard missing on $dev, adding"; add "$dev"; }
+    done ;;
+  *) echo "usage: hardarch-uplink-guard add|del DEV | check | reload-set" >&2; exit 2 ;;
+esac

@@ -1,0 +1,7 @@
+#!/bin/bash
+# put the egress guard on every physical interface as soon as it comes up
+case "$1" in tun*|virbr*|podman*|veth*|lo|"") exit 0 ;; esac
+case "$2" in
+  pre-up|up) /usr/bin/hardarch-uplink-guard add "$1" ;;
+  down) /usr/bin/hardarch-uplink-guard del "$1" ;;
+esac

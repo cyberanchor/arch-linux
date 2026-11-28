@@ -1,0 +1,11 @@
+#!/bin/bash
+# Load the kill switch; if that fails for any reason, load the drop-all failsafe.
+set -u
+if /usr/bin/nft -f /etc/nftables.d/hardarch.nft; then
+  /usr/bin/nft -s list chain inet hardarch output >/dev/null && \
+  /usr/bin/nft -s list table inet hardarch | grep -vE '^\s*elements = |^\s*[0-9.,/ ]+,?$' | sha256sum | cut -d' ' -f1 > /run/hardarch-nft.sha
+  exit 0
+fi
+/usr/bin/nft -f /usr/lib/hardarch/nft-failsafe.nft
+/usr/bin/logger -t hardarch -p auth.crit "KILL SWITCH: ruleset failed to load, FAILSAFE drop-all active"
+exit 1
