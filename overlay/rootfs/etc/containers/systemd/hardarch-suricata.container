@@ -1,0 +1,34 @@
+# Suricata IDS (passive, af-packet) on the VPN interface and the uplink: alerts only,
+# no IPS. Root inside the container (raw sockets) but ONLY CAP_NET_RAW/NET_ADMIN/SYS_NICE,
+# read-only rootfs, no network of its own use. eve.json -> /var/log/suricata -> Alloy.
+# Interface list: /etc/hardarch/mon/suricata-interfaces (one file, see mon-suricata-conf).
+[Unit]
+Description=hardarch monitoring: Suricata IDS (container)
+Requires=nftables.service hardarch-images.service
+After=nftables.service hardarch-images.service sing-box.service network-online.target
+Wants=sing-box.service
+
+[Container]
+Image=localhost/hardarch-suricata:8.0.8
+ContainerName=hardarch-suricata
+Pull=never
+Network=host
+UserNS=host
+DropCapability=all
+AddCapability=CAP_NET_RAW CAP_NET_ADMIN CAP_SYS_NICE
+NoNewPrivileges=true
+ReadOnly=true
+Volume=/run/hardarch-mon/suricata.yaml:/etc/hardarch-suricata.yaml:ro
+Volume=/var/log/suricata:/var/log/suricata:rw
+Exec=-c /etc/hardarch-suricata.yaml --af-packet -l /var/log/suricata
+PodmanArgs=--pids-limit=256 --memory=1700m
+LogDriver=journald
+
+[Service]
+ExecStartPre=+/usr/lib/hardarch/mon-suricata-conf
+MemoryMax=1800M
+Restart=on-failure
+RestartSec=20
+
+[Install]
+WantedBy=multi-user.target

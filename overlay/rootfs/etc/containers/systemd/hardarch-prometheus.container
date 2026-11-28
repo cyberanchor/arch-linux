@@ -1,0 +1,31 @@
+# Prometheus (metrics, 30 days) of the local monitoring stack: 127.0.0.1:9090.
+[Unit]
+Description=hardarch monitoring: Prometheus (container)
+Requires=nftables.service hardarch-images.service
+After=nftables.service hardarch-images.service
+
+[Container]
+Image=localhost/hardarch-prometheus:3.16.0
+ContainerName=hardarch-prometheus
+Pull=never
+Network=host
+UserNS=host
+User=971
+Group=971
+DropCapability=all
+NoNewPrivileges=true
+ReadOnly=true
+Volume=/etc/hardarch/mon/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+Volume=/var/lib/hardarch-mon/prometheus:/prometheus:rw
+Exec=--config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=30d --storage.tsdb.retention.size=2GB --web.listen-address=127.0.0.1:9090 --log.level=warn
+PodmanArgs=--pids-limit=256 --memory=512m
+LogDriver=journald
+
+[Service]
+ExecStartPre=+/usr/bin/install -d -m 0750 -o 971 -g 971 /var/lib/hardarch-mon/prometheus
+MemoryMax=600M
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

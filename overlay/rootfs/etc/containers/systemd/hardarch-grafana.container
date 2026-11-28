@@ -1,0 +1,42 @@
+# Grafana: no TCP listener at all, only the unix socket /run/hardarch-mon/grafana.sock
+# (0660, group hmon-view). Users in hmon-view reach it with hardarch-dashboard.
+# The admin password is generated on first start (/var/lib/hardarch-mon/grafana-admin-password).
+[Unit]
+Description=hardarch monitoring: Grafana (container)
+Requires=nftables.service hardarch-images.service
+After=nftables.service hardarch-images.service hardarch-loki.service hardarch-prometheus.service
+Wants=hardarch-loki.service hardarch-prometheus.service
+
+[Container]
+Image=localhost/hardarch-grafana:13.0.2
+ContainerName=hardarch-grafana
+Pull=never
+Network=host
+UserNS=host
+User=973
+Group=973
+GroupAdd=975
+DropCapability=all
+NoNewPrivileges=true
+ReadOnly=true
+Environment=GF_SECURITY_ADMIN_PASSWORD__FILE=/run/secrets/grafana-admin-password
+Volume=/etc/hardarch/mon/grafana.ini:/etc/grafana/grafana.ini:ro
+Volume=/etc/hardarch/mon/grafana/provisioning:/etc/grafana/provisioning:ro
+Volume=/usr/share/hardarch/mon/dashboards:/etc/grafana/dashboards:ro
+Volume=/var/lib/hardarch-mon/grafana:/var/lib/grafana:rw
+Volume=/var/lib/hardarch-mon/grafana-admin-password:/run/secrets/grafana-admin-password:ro
+Volume=/run/hardarch-mon:/run/hardarch-mon:rw
+PodmanArgs=--pids-limit=256 --memory=512m
+LogDriver=journald
+
+[Service]
+ExecStartPre=+/usr/lib/hardarch/mon-grafana-password
+ExecStartPre=+/usr/bin/install -d -m 0750 -o 973 -g 975 /run/hardarch-mon
+ExecStartPre=+/usr/bin/install -d -m 0750 -o 973 -g 973 /var/lib/hardarch-mon/grafana
+ExecStartPre=+/usr/bin/rm -f /run/hardarch-mon/grafana.sock
+MemoryMax=600M
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
