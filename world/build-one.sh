@@ -4,6 +4,9 @@
 base=$1; mode=${2:-main}
 set -u
 export PKGDEST=/out SRCDEST=/srcdest LANG=C.UTF-8
+# non-login shell: /etc/profile.d/perlbin.sh is not sourced, so pod2man & co. (core_perl, vendor_perl) would be missing
+# from PATH (libtpms failed on pod2man). Same PATH as an Arch login shell / devtools chroot.
+export PATH="$PATH:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl"
 B=$HOME/build/$base
 rm -rf "$B"; mkdir -p "$B"; cp -a /pkgsrc/. "$B"/; cd "$B" || exit 90
 rm -rf .git
