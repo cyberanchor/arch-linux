@@ -61,7 +61,7 @@ selinux: sync ## build the SELinux userland + *-selinux core packages (hours)
 
 repo: ## collect built packages into the work area repo/x86_64 (local pacman repo "hardarch")
 	cd $(WORK) && mkdir -p repo/x86_64
-	cd $(WORK) && cp -f $(KPKG)/linux-hardened-custom-7*.pkg.tar.zst $(LPKG)/*.pkg.tar.zst $(CPKG)/*.pkg.tar.zst repo/x86_64/
+	cd $(WORK) && cp -f pkgbuilds/*/*.pkg.tar.zst repo/x86_64/
 	-cd $(WORK) && cp -f src/selinux/*/*.pkg.tar.zst repo/x86_64/ 2>/dev/null
 	cd $(WORK) && rm -f repo/x86_64/hardarch.db* repo/x86_64/hardarch.files*
 	$(BR) hardarch-builder bash -c 'cd /build/repo/x86_64 && repo-add -q hardarch.db.tar.zst *.pkg.tar.zst'
