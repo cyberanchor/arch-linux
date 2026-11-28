@@ -1,0 +1,10 @@
+[Unit]
+Description=hardarch: BPF inventory every 5 minutes
+
+[Timer]
+OnBootSec=90
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
