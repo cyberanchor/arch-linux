@@ -56,5 +56,6 @@ shared; ok/fallback pkgbases of the same version are skipped - delete `status/<p
 | libcanberra | git.0pointer.net TLS certificate mismatch | same pinned commit from the GitHub mirror Seafoam-Labs/libcanberra (world/patches/libcanberra.sh) |
 | libdrm | cairo is only a checkdepend, the build runs with !check but modetest needs it | cairo added to makedepends (world/patches/libdrm.sh) |
 | libedit | thrysoee.dk answers HTTP 454 | Debian orig tarball, byte-identical (same sha256/b2sum), pre-seeded into SRCDEST; no PKGBUILD change |
+| libgcrypt | tarball signed by Niibe Yutaka (GnuPG release key AC8E115B…), which Arch ships in keys/pgp but has commented out of validpgpkeys | key enabled in validpgpkeys (world/patches/libgcrypt.sh) |
 
 Key refresh asks *all* keyservers: keys.openpgp.org lacked Philip Withnall's newest signing subkey, keyserver.ubuntu.com had it.
