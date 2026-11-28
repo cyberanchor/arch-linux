@@ -69,7 +69,7 @@ ALL_kver='/boot/vmlinuz-linux-hardened-custom'
 archiso_config='/etc/mkinitcpio.conf.d/archiso.conf'
 archiso_image="/boot/initramfs-linux-hardened-custom.img"
 EOF
-LIVE="lockdown=integrity module.sig_enforce=1 ipv6.disable=1 selinux=0 slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1 randomize_kstack_offset=on"
+LIVE="lockdown=integrity module.sig_enforce=1 ipv6.disable=1 selinux=0 slab_nomerge init_on_alloc=1 init_on_free=1 randomize_kstack_offset=on"
 for f in $(grep -rl 'vmlinuz-linux\|initramfs-linux' "$P/syslinux" "$P/grub" "$P/efiboot" 2>/dev/null); do
   sed -i 's/vmlinuz-linux\b/vmlinuz-linux-hardened-custom/g; s/initramfs-linux\.img/initramfs-linux-hardened-custom.img/g' "$f"
   sed -i "s|archisosearchuuid=%ARCHISO_UUID%|archisosearchuuid=%ARCHISO_UUID% $LIVE|g" "$f"

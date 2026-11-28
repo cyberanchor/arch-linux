@@ -40,7 +40,31 @@ su -s /bin/bash tester -c 'cd /tmp && bwrap --unshare-all --die-with-parent --ch
 s virt-podman; ls -la /run/libvirt/ 2>&1 | head; virsh -c qemu:///system list --all 2>&1 | head -5; virsh -c qemu:///system net-list --all 2>&1 | head -5
 podman images 2>&1 | head; systemctl status hardarch-images.service --no-pager 2>&1 | tail -3
 s suid; find /usr -xdev -type f \( -perm -4000 -o -perm -2000 \) 2>/dev/null
-s toolchains; echo "as the user (every line must be DENIED):"; for b in gcc cc clang cpp as ld make cmake go rustc lli llc; do p=$(command -v $b) || continue; if su -s /bin/sh tester -c "test -x $p || test -r $p"; then echo "ALLOWED $p $(stat -c %a $p)"; else echo "DENIED  $p"; fi; done; su -s /bin/sh tester -c 'ls /usr/lib/gcc' 2>&1 | head -1
+s toolchains
+# every compiler/interpreter-class tool must be DENIED for the unprivileged user.
+# NOTINST = not on root's PATH (nothing to test), DENIED = exists but tester cannot exec/read it (PASS),
+# FAIL-RAN = tester executed it, FAIL-READABLE = tester cannot exec but can read it.
+tc_fail=0; tc_seen=" "
+for b in gcc cc clang cpp as ld make cmake go rustc lli llc g++ c++ clang++ ld.lld ld.bfd cargo; do
+  p=$(command -v "$b" 2>/dev/null) || { printf 'NOTINST     %s\n' "$b"; continue; }
+  p=$(readlink -f "$p"); case "$tc_seen" in *" $p "*) printf 'SAMEAS      %s -> %s\n' "$b" "$p"; continue;; esac; tc_seen="$tc_seen$p "
+  out=$(su -s /bin/sh tester -c "timeout 10 '$p' --version </dev/null" 2>&1); rc=$?
+  if grep -qiE 'shared librar|segmentation|illegal instruction' <<<"$out"; then
+    echo "FAIL-RAN    $b $p (loaded, then broke: rc=$rc) $(stat -c %a "$p")"; tc_fail=1
+  elif [ $rc -eq 126 ] || { [ $rc -eq 127 ] && grep -qiE 'not found|no such file' <<<"$out"; } || grep -qiE 'permission denied|not permitted' <<<"$out"; then
+    if su -s /bin/sh tester -c "test -r '$p'"; then echo "FAIL-READABLE $b $p $(stat -c %a "$p")"; tc_fail=1
+    else echo "DENIED      $b $p"; fi
+  else
+    echo "FAIL-RAN    $b $p (rc=$rc) $(stat -c %a "$p")"; tc_fail=1
+  fi
+done
+# extra binaries not in the list above (versioned / triplet-prefixed gcc, clang-NN, llvm-*, rustc-*, ...)
+for p in /usr/bin/*-gcc* /usr/bin/gcc-* /usr/bin/g++-* /usr/bin/clang-* /usr/bin/llvm-* /usr/bin/*-pc-linux-gnu-* /usr/bin/rustc* /usr/local/bin/*; do
+  [ -e "$p" ] || continue; r=$(readlink -f "$p"); case "$tc_seen" in *" $r "*) continue;; esac; tc_seen="$tc_seen$r "
+  if su -s /bin/sh tester -c "test -x '$r' || test -r '$r'"; then echo "FAIL-RAN    (extra) $p $(stat -c %a "$r")"; tc_fail=1; else echo "DENIED      (extra) $p"; fi
+done
+su -s /bin/sh tester -c 'ls /usr/lib/gcc' 2>&1 | head -1
+[ $tc_fail -eq 0 ] && echo "TOOLCHAIN-RESULT: PASS (nothing runnable or readable as tester)" || echo "TOOLCHAIN-RESULT: FAIL"
 s listening; ss -Htulpn 2>&1
 s journal-errors; journalctl -b -p err --no-pager -o short-monotonic 2>&1 | tail -60
 echo "=====SELFTEST-END====="

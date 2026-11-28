@@ -16,8 +16,61 @@
   </property>
   <property name="backdrop" type="empty">
     <property name="single-workspace-mode" type="bool" value="true"/>
+    <!-- Solid #2f343f (Arc-Dark window background). xfdesktop >= 4.16 looks up the monitor by
+         its output name (monitorVirtual-1 in QEMU, monitoreDP on the laptop), not by index, so
+         the same solid colour is listed for the usual names; monitor0 is the legacy index. -->
     <property name="screen0" type="empty">
       <property name="monitor0" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="image-style" type="int" value="0"/>
+          <property name="color-style" type="int" value="0"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.184"/><value type="double" value="0.204"/>
+            <value type="double" value="0.247"/><value type="double" value="1"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitorVirtual-1" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="image-style" type="int" value="0"/>
+          <property name="color-style" type="int" value="0"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.184"/><value type="double" value="0.204"/>
+            <value type="double" value="0.247"/><value type="double" value="1"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitoreDP" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="image-style" type="int" value="0"/>
+          <property name="color-style" type="int" value="0"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.184"/><value type="double" value="0.204"/>
+            <value type="double" value="0.247"/><value type="double" value="1"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitoreDP-1" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="image-style" type="int" value="0"/>
+          <property name="color-style" type="int" value="0"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.184"/><value type="double" value="0.204"/>
+            <value type="double" value="0.247"/><value type="double" value="1"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitorHDMI-A-1" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="image-style" type="int" value="0"/>
+          <property name="color-style" type="int" value="0"/>
+          <property name="rgba1" type="array">
+            <value type="double" value="0.184"/><value type="double" value="0.204"/>
+            <value type="double" value="0.247"/><value type="double" value="1"/>
+          </property>
+        </property>
+      </property>
+      <property name="monitorDP-1" type="empty">
         <property name="workspace0" type="empty">
           <property name="image-style" type="int" value="0"/>
           <property name="color-style" type="int" value="0"/>
