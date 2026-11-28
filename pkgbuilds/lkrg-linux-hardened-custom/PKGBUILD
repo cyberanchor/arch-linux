@@ -3,7 +3,7 @@
 pkgname=lkrg-linux-hardened-custom
 _commit=0ec24e87897d84c6141ddc100fa63f96179b8104
 pkgver=1.0.1.r0ec24e8
-pkgrel=1
+pkgrel=2
 pkgdesc='Linux Kernel Runtime Guard for linux-hardened-custom (signed module)'
 arch=(x86_64)
 url='https://lkrg.org'
@@ -18,6 +18,21 @@ source=("lkrg::git+file:///build/src/lkrg#commit=${_commit}"
 sha256sums=(SKIP SKIP SKIP)
 
 _kver() { cat "${_ksrc}/version"; }
+
+prepare() {
+  cd lkrg
+  if grep -q '^CONFIG_CFI=y' "${_ksrc}/.config"; then
+    # kCFI kernel (Clang): LKRG's release build strips -fpatchable-function-entry
+    # to keep ftrace off its functions. With CALL_PADDING/FineIBT that flag also
+    # defines the CFI preamble layout, so stripping it leaves init_module with a
+    # preamble the kernel cannot verify -> "CFI failure ... init_module [lkrg]"
+    # and a panic at load. Keep the flag (LKRG still watches ftrace itself).
+    sed -i '/^\t\t-fpatchable-function-entry% \\$/d' Makefile
+    ! grep -q 'fpatchable-function-entry%' Makefile
+    # 7.x renamed CONFIG_CFI_CLANG to CONFIG_CFI (CFI_CLANG is only transitional)
+    sed -i 's/defined(CONFIG_CFI_CLANG)/(defined(CONFIG_CFI_CLANG) || defined(CONFIG_CFI))/g' src/p_lkrg_main.h
+  fi
+}
 
 build() {
   cd lkrg

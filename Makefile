@@ -87,6 +87,7 @@ test: ## boot vm/test-$(VARIANT).img in QEMU/KVM, save the selftest report under
 	$(WORK)/test/run-test.sh $(VARIANT)
 	sed -n '/=====SELFTEST-BEGIN=====/,/=====SELFTEST-END=====/p' $(LOG)/qemu-$(VARIANT).log > reports/$(NOW)-$(VARIANT).txt
 	@cat reports/$(NOW)-$(VARIANT).txt
+	@grep -q '=====SELFTEST-END=====' reports/$(NOW)-$(VARIANT).txt || { echo 'TEST FAILED: no self-test report'; grep -aE 'CFI failure|Kernel panic|Oops|BUG:' $(LOG)/qemu-$(VARIANT).log | head; exit 1; }
 	@echo "report: reports/$(NOW)-$(VARIANT).txt"
 
 iso: sync ## build the installer ISO (iso/hardarch-*.iso) from work/rootfs.sfs and the repo

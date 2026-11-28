@@ -1,0 +1,588 @@
+sysimg login: =====SELFTEST-BEGIN=====
+
+##### kernel
+7.3.6-hardened1-1-hardened-custom
+none [integrity] confidentiality
+lockdown,capability,landlock,yama,selinux,bpf
+kernel.modules_disabled = 1
+lkrg.profile_validate = 3
+lkrg.profile_enforce = 2
+
+##### selinux
+Permissive
+SELinux status:                 enabled
+SELinuxfs mount:                /sys/fs/selinux
+SELinux root directory:         /etc/selinux
+Loaded policy name:             hardarch
+Current mode:                   permissive
+Mode from config file:          permissive
+Policy MLS status:              enabled
+Policy deny_unknown status:     denied
+Memory protection checking:     actual (secure)
+Max kernel policy version:      35
+system_u:system_r:initrc_t:s0
+
+##### failed-units
+
+##### desktop
+1 1000 tester seat0 499 user    - no -
+2 1000 tester -     508 manager - no -
+root     system_u:system_r:xdm_t:s0      lightdm
+root     system_u:system_r:xserver_t:s0  Xorg
+root     system_u:system_r:xdm_t:s0      lightdm
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfce4-session
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfwm4
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfce4-panel
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 Thunar
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfdesktop
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 nm-applet
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 hardarch-notify
+
+##### services
+NetworkManager             active
+nftables                   active
+chronyd                    active
+dnscrypt-proxy             activating
+sing-box                   inactive
+auditd                     active
+tetragon                   active
+hardarch-alertd            active
+lkrg                       active
+hardarch-late-lockdown     active
+lightdm                    active
+virtqemud.socket           active
+virtnetworkd.socket        active
+systemd-oomd               active
+
+##### nftables
+table inet hardarch
+table inet hardarch {
+	set vpn_servers {
+		type ipv4_addr
+		flags interval
+		elements = { 192.0.2.255 }
+
+##### audit
+enabled 2
+backlog_limit 8192
+backlog 0
+backlog_wait_time 60000
+backlog_wait_time_actual 0
+54
+
+##### tetragon
+ID   NAME                          DOMAIN   STATE     FILTERID   NAMESPACE   SENSORS          KERNELMEMORY   MODE           NPOST   NENFORCE   NMONITOR
+2    hardarch-exec-from-writable   static   enabled   0          (global)    generic_lsm      3.27 MB        enforce        0       0          0
+3    hardarch-fileless-exec        static   enabled   0          (global)    generic_lsm      3.27 MB        enforce        0       0          0
+9    hardarch-userns               static   enabled   0          (global)    generic_kprobe   346.06 kB      monitor_only   0       0          0
+11   hardarch-system-writes        static   enabled   0          (global)    generic_kprobe   346.06 kB      monitor_only   0       0          0
+4    hardarch-credential-files     static   enabled   0          (global)    generic_kprobe   346.14 kB      enforce        0       0          0
+5    hardarch-qemu-no-exec         static   enabled   0          (global)    generic_lsm      3.27 MB        enforce        0       0          0
+6    hardarch-daemons-no-exec      static   enabled   0          (global)    generic_lsm      3.27 MB        enforce        0       0          0
+7    hardarch-ptrace-modules       static   enabled   0          (global)    generic_kprobe   355.90 kB      monitor_only   2648    0          0
+8    hardarch-reverse-shell        static   enabled   0          (global)    generic_kprobe   346.14 kB      enforce        0       0          0
+10   hardarch-bpf-load             static   enabled   0          (global)    generic_kprobe   346.06 kB      monitor_only   0       0          0
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="failed to locate bpftool binary, on bugtool debugging ensure you have bpftool installed"
+level=warn msg="failed to locate gops binary, on bugtool debugging ensure you have gops installed"
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+
+##### alerts
+{"time": "2026-11-28T10:38:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/lib/systemd/systemd --switched-root --system --deserialize=54 (pid 1, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:23+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/lib/systemd/systemd --user (pid 508, uid 1000) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:57+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/lib/gvfsd-trash --spawner :1.6 /org/gtk/gvfs/exec_spaw/0 (pid 999, uid 1000) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/lib/systemd/systemd --switched-root --system --deserialize=54 (pid 1, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl --failed --no-legend (pid 1790, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/ps -eo user,label,comm (pid 1792, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active NetworkManager (pid 1795, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active nftables (pid 1796, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active chronyd (pid 1798, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active dnscrypt-proxy (pid 1799, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active sing-box (pid 1800, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active auditd (pid 1801, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active tetragon (pid 1802, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active hardarch-alertd (pid 1803, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active lkrg (pid 1804, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active hardarch-late-lockdown (pid 1805, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active lightdm (pid 1806, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active virtqemud.socket (pid 1807, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active virtnetworkd.socket (pid 1808, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-28T10:39:59+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active systemd-oomd (pid 1809, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+
+##### hardarch-status
+== kernel
+  kernel                     7.3.6-hardened1-1-hardened-custom
+  lockdown                   [integrity]
+  LSM                        lockdown,capability,landlock,yama,selinux,bpf
+  modules_disabled           1
+  taint                      4096
+  LKRG                       loaded, validate=3 enforce=2 block_modules=1
+== MAC / audit / sensors
+  SELinux                    Permissive (hardarch)
+  auditd                     active enabled=2 (2 = immutable)
+  tetragon                   active policies=10
+  alertd                     active
+  AIDE last check            success 
+== network
+  nftables                   hardarch table loaded
+  kill switch                kill switch ON
+  sing-box                   inactive
+  dnscrypt-proxy             activating
+  listening sockets          1 non-local
+== system
+  failed units               0
+  CPU vulnerabilities        gather_data_sampling,retbleed,srbds
+== last alerts
+  10:39:59 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl is-active systemd-oomd (pid 1809, uid 0) KPROBE_ACTION_POST
+  10:40:00 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl is-active auditd (pid 1855, uid 0) KPROBE_ACTION_POST
+  10:40:00 high     tetragon:hardarch-ptrace-modules /usr/lib/systemd/systemd-journald  (pid 219, uid 0) KPROBE_ACTION_POST
+  10:40:00 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl is-active tetragon (pid 1862, uid 0) KPROBE_ACTION_POST
+  10:40:00 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl is-active hardarch-alertd (pid 1892, uid 0) KPROBE_ACTION_POST
+  10:40:00 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl show -p Result,ExecMainExitTimestamp --value hardarch-aide-check.servic
+  10:40:00 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl is-active sing-box (pid 1903, uid 0) KPROBE_ACTION_POST
+  10:40:00 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl is-active dnscrypt-proxy (pid 1905, uid 0) KPROBE_ACTION_POST
+  10:40:00 high     tetragon:hardarch-ptrace-modules /usr/bin/ss -Htuln (pid 1907, uid 0) KPROBE_ACTION_POST
+  10:40:00 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl --failed --no-legend (pid 1914, uid 0) KPROBE_ACTION_POST
+
+##### avc-denials
+      6 avc:  denied  { signal } for  comm="tetragon" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      5 avc:  denied  { search } for  comm="tetragon" name="kernel" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_kernel_t:s0 tclass=dir
+      5 avc:  denied  { search } for  comm="tetragon" name="bin" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:bin_t:s0 tclass=dir
+      4 avc:  denied  { read } for  comm="tetragon" name="kptr_restrict" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_kernel_t:s0 tclass=file
+      4 avc:  denied  { open } for  comm="tetragon" path="/proc/sys/kernel/kptr_restrict" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_kernel_t:s0 tclass=file
+      4 avc:  denied  { map } for  comm="tetragon" path="/sys/kernel/btf/vmlinux" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysfs_t:s0 tclass=file
+      4 avc:  denied  { getsched } for  comm="tetragon" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      4 avc:  denied  { getattr } for  comm="tetragon" path="/proc/sys/kernel/kptr_restrict" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_kernel_t:s0 tclass=file
+      4 avc:  denied  { getattr } for  comm="tetragon" name="/" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:bpf_t:s0 tclass=filesystem
+      3 avc:  denied  { map } for  comm="blocking-1" path=2F6D656D66643A676C7963696E2D6672616D65202864656C6574656429 scontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmpfs_t:s0 tclass=file
+      2 avc:  denied  { search } for  comm="tetragon" name="sbin" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:bin_t:s0 tclass=dir
+      2 avc:  denied  { read } for  comm="tetragon" name="kallsyms" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:system_map_t:s0 tclass=file
+      2 avc:  denied  { open } for  comm="tetragon" path="/proc/kallsyms" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:system_map_t:s0 tclass=file
+      2 avc:  denied  { getsched } for  comm="async-io" scontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { getattr } for  comm="tetragon" name="/" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:proc_t:s0 tclass=filesystem
+      2 avc:  denied  { execute_no_trans } for  comm="bwrap" path="/usr/lib/glycin-loaders/2+/glycin-image-rs" scontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tcontext=system_u:object_r:lib_t:s0 tclass=file
+      1 avc:  denied  { write open } for  comm="tetragon" path="/run/tetragon/tetragon.pid" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:tetragon_runtime_t:s0 tclass=file
+      1 avc:  denied  { write open } for  comm="tetragon" path="/run/tetragon/tetragon-info.json" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:tetragon_runtime_t:s0 tclass=file
+      1 avc:  denied  { write } for  comm="nft" path="/dev/ttyS0" scontext=system_u:system_r:iptables_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      1 avc:  denied  { setopt } for  comm="tetragon" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=tcp_socket
+      1 avc:  denied  { search } for  comm="tetragon" name="net" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_net_t:s0 tclass=dir
+      1 avc:  denied  { search } for  comm="tetragon" name="core" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_net_t:s0 tclass=dir
+      1 avc:  denied  { read write } for  comm="bwrap" path="/dev/udmabuf" scontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tcontext=system_u:object_r:dma_device_t:s0 tclass=chr_file
+      1 avc:  denied  { read } for  comm="tetragon" name="somaxconn" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_net_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="tetragon" name="/" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:security_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="tetragon" name="cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="tetragon" name="cgroup.controllers" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="tetragon" path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="tetragon" path="/sys/fs/cgroup/cgroup.controllers" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="tetragon" path="/proc/sys/net/core/somaxconn" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_net_t:s0 tclass=file
+      1 avc:  denied  { node_bind } for  comm="tetragon" src=6789 scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:node_t:s0 tclass=tcp_socket
+      1 avc:  denied  { name_bind } for  comm="tetragon" src=6789 scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cyphesis_port_t:s0 tclass=tcp_socket
+      1 avc:  denied  { mounton } for  comm="tetragon" path="/run/tetragon/cgroup2" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:tetragon_runtime_t:s0 tclass=dir
+      1 avc:  denied  { mount } for  comm="tetragon" name="/" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=filesystem
+      1 avc:  denied  { module_request } for  comm="tetragon" kmod="net-pf-10" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=system
+      1 avc:  denied  { listen } for  comm="tetragon" lport=6789 scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=tcp_socket
+      1 avc:  denied  { ioctl } for  comm="nft" path="/dev/ttyS0" ioctlcmd=0x542a scontext=system_u:system_r:iptables_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      1 avc:  denied  { getsched } for  comm="blocking-2" scontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tclass=process
+      1 avc:  denied  { getopt } for  comm="tetragon" lport=6789 scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=tcp_socket
+      1 avc:  denied  { getattr } for  comm="tetragon" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { getattr } for  comm="tetragon" path="time:[4026531834]" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:nsfs_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="tetragon" path="/sys/fs/cgroup/cgroup.controllers" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="tetragon" name="/" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=filesystem
+      1 avc:  denied  { getattr } for  comm="tetragon" lport=6789 scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=tcp_socket
+      1 avc:  denied  { getattr } for  comm="nft" path="/dev/ttyS0" scontext=system_u:system_r:iptables_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      1 avc:  denied  { create } for  comm="tetragon" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=tcp_socket
+      1 avc:  denied  { create } for  comm="tetragon" name="tetragon" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:bpf_t:s0 tclass=dir
+      1 avc:  denied  { create } for  comm="tetragon" name="tetragon.pid" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:tetragon_runtime_t:s0 tclass=file
+      1 avc:  denied  { create } for  comm="tetragon" name="tetragon-info.json" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:tetragon_runtime_t:s0 tclass=file
+      1 avc:  denied  { create } for  comm="tetragon" name="static:hardarch-qemu-no-exec" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:bpf_t:s0 tclass=dir
+      1 avc:  denied  { create } for  comm="tetragon" name="static:hardarch-credential-files" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:bpf_t:s0 tclass=dir
+      1 avc:  denied  { create } for  comm="tetragon" name="__base__" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:bpf_t:s0 tclass=dir
+      1 avc:  denied  { bind } for  comm="tetragon" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=tcp_socket
+      1 avc:  denied  { accept } for  comm="tetragon" lport=6789 scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=tcp_socket
+
+##### avc-raw-count
+93
+
+##### systemd-security
+UNIT                                 EXPOSURE PREDICATE HAPPY
+NetworkManager.service                    6.8 MEDIUM    :-|
+auditd.service                            9.4 UNSAFE    :-{
+chronyd.service                           3.8 OK        :-)
+dbus-broker.service                       8.7 EXPOSED   :-(
+dirmngr@etc-pacman.d-gnupg.service        9.6 UNSAFE    :-{
+dm-event.service                          9.5 UNSAFE    :-{
+dnscrypt-proxy.service                    9.8 UNSAFE    :-{
+emergency.service                         9.5 UNSAFE    :-{
+getty@tty1.service                        9.6 UNSAFE    :-{
+gpg-agent@etc-pacman.d-gnupg.service      9.6 UNSAFE    :-{
+hardarch-alertd.service                   4.7 OK        :-)
+keyboxd@etc-pacman.d-gnupg.service        9.6 UNSAFE    :-{
+libvirtd.service                          9.6 UNSAFE    :-{
+lightdm.service                           9.6 UNSAFE    :-{
+podman.service                            9.6 UNSAFE    :-{
+polkit.service                            1.2 OK        :-)
+rescue.service                            9.5 UNSAFE    :-{
+serial-getty@ttyS0.service                9.6 UNSAFE    :-{
+shadow.service                            1.2 OK        :-)
+sing-box.service                          9.8 UNSAFE    :-{
+systemd-ask-password-console.service      9.4 UNSAFE    :-{
+systemd-ask-password-wall.service         9.4 UNSAFE    :-{
+systemd-bsod.service                      9.5 UNSAFE    :-{
+systemd-hostnamed.service                 1.7 OK        :-)
+systemd-importd.service                   5.0 MEDIUM    :-|
+systemd-journald.service                  4.9 OK        :-)
+systemd-logind.service                    2.8 OK        :-)
+systemd-machined.service                  6.2 MEDIUM    :-|
+systemd-oomd.service                      1.8 OK        :-)
+systemd-udevd.service                     7.0 MEDIUM    :-|
+systemd-userdbd.service                   2.3 OK        :-)
+tetragon.service                          9.0 UNSAFE    :-{
+udisks2.service                           9.6 UNSAFE    :-{
+upower.service                            2.4 OK        :-)
+user@1000.service                         9.4 UNSAFE    :-{
+virtlockd.service                         9.6 UNSAFE    :-{
+virtlogd.service                          2.2 OK        :-)
+virtnetworkd.service                      9.6 UNSAFE    :-{
+virtnodedevd.service                      9.6 UNSAFE    :-{
+virtqemud.service                         9.6 UNSAFE    :-{
+virtsecretd.service                       9.6 UNSAFE    :-{
+virtstoraged.service                      9.6 UNSAFE    :-{
+
+##### service-domains
+      4 systemd_userdbd_t systemd-userwor
+      3 kernel_t psimon
+      2 xdm_t lightdm
+      2 initrc_t sort
+      1 xserver_t Xorg
+      1 udev_t systemd-udevd
+      1 tetragon_t tetragon
+      1 systemd_userdbd_t systemd-userdbd
+      1 systemd_logind_t systemd-logind
+      1 systemd_journal_init_t journalctl
+      1 system_dbusd_t dbus-broker-lau
+      1 system_dbusd_t dbus-broker
+      1 syslogd_t systemd-journal
+      1 policykit_t polkitd
+      1 NetworkManager_t NetworkManager
+      1 kernel_t watchdogd
+      1 kernel_t scsi_eh_5
+      1 kernel_t scsi_eh_4
+      1 kernel_t scsi_eh_3
+      1 kernel_t scsi_eh_2
+      1 kernel_t scsi_eh_1
+      1 kernel_t scsi_eh_0
+      1 kernel_t rcu_tasks_rude_kthread
+      1 kernel_t rcu_tasks_kthread
+      1 kernel_t rcu_preempt
+      1 kernel_t rcu_exp_par_gp_kthread_worker/0
+      1 kernel_t rcu_exp_gp_kthread_worker
+      1 kernel_t rcub/0
+      1 kernel_t pr/ttyS0
+      1 kernel_t pool_workqueue_release
+      1 kernel_t oom_reaper
+      1 kernel_t migration/3
+      1 kernel_t migration/2
+      1 kernel_t migration/1
+      1 kernel_t migration/0
+      1 kernel_t kworker/u17:0
+      1 kernel_t kworker/u16:9-events_power_efficient
+      1 kernel_t kworker/u16:8-scsi_tmf_1
+      1 kernel_t kworker/u16:7-pm
+      1 kernel_t kworker/u16:6-pm
+      1 kernel_t kworker/u16:5-events_unbound
+      1 kernel_t kworker/u16:4-events_unbound
+      1 kernel_t kworker/u16:3-events_unbound
+      1 kernel_t kworker/u16:2-flush-259:0
+      1 kernel_t kworker/u16:1-events_unbound
+      1 kernel_t kworker/u16:11
+      1 kernel_t kworker/u16:10
+      1 kernel_t kworker/u16:0-events_unbound
+      1 kernel_t kworker/R-writeback
+      1 kernel_t kworker/R-uas
+      1 kernel_t kworker/R-sync_wq
+      1 kernel_t kworker/R-slub_flushwq
+      1 kernel_t kworker/R-scsi_tmf_5
+      1 kernel_t kworker/R-scsi_tmf_4
+      1 kernel_t kworker/R-scsi_tmf_3
+      1 kernel_t kworker/R-scsi_tmf_2
+      1 kernel_t kworker/R-scsi_tmf_1
+      1 kernel_t kworker/R-scsi_tmf_0
+      1 kernel_t kworker/R-rcu_gp
+      1 kernel_t kworker/R-nvme-wq
+
+##### initrc-and-unconfined
+system_u:system_r:kernel_t:s0   root     kthreadd
+system_u:system_r:kernel_t:s0   root     pool_workqueue_release
+system_u:system_r:kernel_t:s0   root     kworker/R-rcu_gp
+system_u:system_r:kernel_t:s0   root     kworker/R-sync_wq
+system_u:system_r:kernel_t:s0   root     kworker/R-kvfree_rcu_reclaim
+system_u:system_r:kernel_t:s0   root     kworker/R-slub_flushwq
+system_u:system_r:kernel_t:s0   root     kworker/R-netns
+system_u:system_r:kernel_t:s0   root     kworker/0:0-events
+system_u:system_r:kernel_t:s0   root     kworker/0:1-events
+system_u:system_r:kernel_t:s0   root     kworker/0:0H-events_highpri
+system_u:system_r:kernel_t:s0   root     kworker/u16:0-events_unbound
+system_u:system_r:kernel_t:s0   root     kworker/u16:1-events_unbound
+system_u:system_r:kernel_t:s0   root     kworker/R-mm_percpu_wq
+system_u:system_r:kernel_t:s0   root     ksoftirqd/0
+system_u:system_r:kernel_t:s0   root     rcu_preempt
+system_u:system_r:kernel_t:s0   root     rcub/0
+system_u:system_r:kernel_t:s0   root     rcu_exp_par_gp_kthread_worker/0
+system_u:system_r:kernel_t:s0   root     rcu_exp_gp_kthread_worker
+system_u:system_r:kernel_t:s0   root     migration/0
+system_u:system_r:kernel_t:s0   root     kprobe-optimizer
+system_u:system_r:kernel_t:s0   root     idle_inject/0
+system_u:system_r:kernel_t:s0   root     cpuhp/0
+system_u:system_r:kernel_t:s0   root     cpuhp/1
+system_u:system_r:kernel_t:s0   root     idle_inject/1
+system_u:system_r:kernel_t:s0   root     migration/1
+system_u:system_r:kernel_t:s0   root     ksoftirqd/1
+system_u:system_r:kernel_t:s0   root     kworker/1:0-events
+system_u:system_r:kernel_t:s0   root     kworker/1:0H-events_highpri
+system_u:system_r:kernel_t:s0   root     cpuhp/2
+system_u:system_r:kernel_t:s0   root     idle_inject/2
+system_u:system_r:kernel_t:s0   root     migration/2
+system_u:system_r:kernel_t:s0   root     ksoftirqd/2
+system_u:system_r:kernel_t:s0   root     kworker/2:0-cgroup_free
+system_u:system_r:kernel_t:s0   root     kworker/2:0H-kblockd
+system_u:system_r:kernel_t:s0   root     cpuhp/3
+system_u:system_r:kernel_t:s0   root     idle_inject/3
+system_u:system_r:kernel_t:s0   root     migration/3
+system_u:system_r:kernel_t:s0   root     ksoftirqd/3
+system_u:system_r:kernel_t:s0   root     kworker/3:0-cgroup_free
+system_u:system_r:kernel_t:s0   root     kworker/3:0H-events_highpri
+system_u:system_r:kernel_t:s0   root     kdevtmpfs
+system_u:system_r:kernel_t:s0   root     kworker/R-inet_frag_wq
+system_u:system_r:kernel_t:s0   root     rcu_tasks_kthread
+system_u:system_r:kernel_t:s0   root     rcu_tasks_rude_kthread
+system_u:system_r:kernel_t:s0   root     kworker/1:1-cgroup_free
+system_u:system_r:kernel_t:s0   root     kauditd
+system_u:system_r:kernel_t:s0   root     pr/ttyS0
+system_u:system_r:kernel_t:s0   root     khungtaskd
+system_u:system_r:kernel_t:s0   root     kworker/2:1-cgroup_release
+system_u:system_r:kernel_t:s0   root     oom_reaper
+system_u:system_r:kernel_t:s0   root     kworker/u16:2-flush-259:0
+system_u:system_r:kernel_t:s0   root     kworker/R-writeback
+system_u:system_r:kernel_t:s0   root     kcompactd0
+system_u:system_r:kernel_t:s0   root     khugepaged
+system_u:system_r:kernel_t:s0   root     kworker/R-bio_complete
+system_u:system_r:kernel_t:s0   root     kworker/R-kblockd
+system_u:system_r:kernel_t:s0   root     kworker/R-kintegrityd
+system_u:system_r:kernel_t:s0   root     irq/9-acpi
+system_u:system_r:kernel_t:s0   root     kworker/u16:3-events_unbound
+system_u:system_r:kernel_t:s0   root     kworker/R-ata_sff
+system_u:system_r:kernel_t:s0   root     kworker/R-edac-poller
+system_u:system_r:kernel_t:s0   root     kworker/R-devfreq_wq
+system_u:system_r:kernel_t:s0   root     watchdogd
+system_u:system_r:kernel_t:s0   root     kworker/2:1H-kblockd
+system_u:system_r:kernel_t:s0   root     kworker/1:1H-kblockd
+system_u:system_r:kernel_t:s0   root     kswapd0
+system_u:system_r:kernel_t:s0   root     kworker/R-kthrotld
+system_u:system_r:kernel_t:s0   root     kworker/R-acpi_thermal_pm
+system_u:system_r:kernel_t:s0   root     kworker/0:1H-kblockd
+system_u:system_r:kernel_t:s0   root     kworker/3:1H-kblockd
+system_u:system_r:kernel_t:s0   root     scsi_eh_0
+system_u:system_r:kernel_t:s0   root     kworker/R-scsi_tmf_0
+system_u:system_r:kernel_t:s0   root     scsi_eh_1
+system_u:system_r:kernel_t:s0   root     kworker/R-scsi_tmf_1
+system_u:system_r:kernel_t:s0   root     scsi_eh_2
+system_u:system_r:kernel_t:s0   root     kworker/R-scsi_tmf_2
+system_u:system_r:kernel_t:s0   root     scsi_eh_3
+system_u:system_r:kernel_t:s0   root     kworker/R-scsi_tmf_3
+system_u:system_r:kernel_t:s0   root     scsi_eh_4
+system_u:system_r:kernel_t:s0   root     kworker/R-scsi_tmf_4
+system_u:system_r:kernel_t:s0   root     scsi_eh_5
+system_u:system_r:kernel_t:s0   root     kworker/R-scsi_tmf_5
+system_u:system_r:kernel_t:s0   root     kworker/u16:4-events_unbound
+system_u:system_r:kernel_t:s0   root     kworker/u16:5-events_unbound
+system_u:system_r:kernel_t:s0   root     kworker/u16:6-pm
+system_u:system_r:kernel_t:s0   root     kworker/u16:7-pm
+system_u:system_r:kernel_t:s0   root     kworker/u16:8-scsi_tmf_1
+system_u:system_r:kernel_t:s0   root     kworker/u16:9-events_power_efficient
+system_u:system_r:kernel_t:s0   root     kworker/u16:10
+system_u:system_r:kernel_t:s0   root     kworker/u16:11
+system_u:system_r:kernel_t:s0   root     kworker/3:1-events
+system_u:system_r:kernel_t:s0   root     kworker/3:2
+system_u:system_r:kernel_t:s0   root     kworker/R-kstrp
+system_u:system_r:kernel_t:s0   root     kworker/u17:0
+system_u:system_r:kernel_t:s0   root     kworker/0:2-memcg
+system_u:system_r:kernel_t:s0   root     kworker/2:2-memcg
+system_u:system_r:kernel_t:s0   root     kworker/R-nvme-wq
+system_u:system_r:kernel_t:s0   root     kworker/R-nvme-reset-wq
+system_u:system_r:kernel_t:s0   root     kworker/R-nvme-delete-wq
+system_u:system_r:kernel_t:s0   root     kworker/R-nvme-auth-wq
+system_u:system_r:kernel_t:s0   root     jbd2/nvme0n1-8
+system_u:system_r:kernel_t:s0   root     kworker/R-ext4-rsv-conversion
+system_u:system_r:kernel_t:s0   root     kworker/1:2-events
+system_u:system_r:kernel_t:s0   root     psimon
+system_u:system_r:kernel_t:s0   root     kworker/2:3
+system_u:system_r:kernel_t:s0   root     psimon
+system_u:system_r:kernel_t:s0   root     kworker/0:3-events
+system_u:system_r:kernel_t:s0   root     psimon
+system_u:system_r:kernel_t:s0   root     kworker/3:3-cgroup_free
+system_u:system_r:kernel_t:s0   root     audit_prune_tree
+system_u:system_r:initrc_t:s0   root     hardarch-alertd
+system_u:system_r:kernel_t:s0   root     kworker/1:3-events
+system_u:system_r:kernel_t:s0   root     kworker/R-dm_bufio_cache
+system_u:system_r:kernel_t:s0   root     kworker/R-uas
+system_u:system_r:kernel_t:s0   root     kworker/2:2H-kblockd
+system_u:system_r:initrc_t:s0   root     tail
+system_u:system_r:initrc_t:s0   root     sysimg-selftest
+system_u:system_r:initrc_t:s0   root     ps
+
+##### unlabeled-files
+
+##### userns-diag
+kernel.unprivileged_userns_clone = 1
+user.max_user_namespaces = 23479
+bwrap-rc=0
+unshare-rc=0
+-rwxr-xr-x. 1 root root 84464 Oct 14 22:06 /usr/bin/bwrap
+bubblewrap 0.13.1
+
+##### glycin-diag
+[2m2026-11-28T10:40:10.104041Z[0m [34mDEBUG[0m [2mglycin_core::gobject[0m[2m:[0m Glycin 4.0.5
+[2m2026-11-28T10:40:10.104101Z[0m [34mDEBUG[0m [2mglycin_core::api::loader[0m[2m:[0m Loading image [3mimage[0m[2m=[0m"/usr/share/icons/Papirus-Dark/16x16/actions/action-unavailable.svg"
+[2m2026-11-28T10:40:10.104116Z[0m [34mDEBUG[0m [2mglycin_core::main_context[0m[2m:[0m Using global glycin MainContext.
+[2m2026-11-28T10:40:10.104122Z[0m [34mDEBUG[0m [2mglycin_core::main_context[0m[2m:[0m Creating glycin global MainContext.
+[2m2026-11-28T10:40:10.104354Z[0m [34mDEBUG[0m [2mglycin_core::config[0m[2m:[0m Looking for loaders in "/home/tester/.local/share/glycin-loaders/2+/conf.d"
+[2m2026-11-28T10:40:10.104503Z[0m [34mDEBUG[0m [2mglycin_core::config[0m[2m:[0m Looking for loaders in "/usr/local/share/glycin-loaders/2+/conf.d"
+[2m2026-11-28T10:40:10.104565Z[0m [34mDEBUG[0m [2mglycin_core::config[0m[2m:[0m Looking for loaders in "/usr/share/glycin-loaders/2+/conf.d"
+[2m2026-11-28T10:40:10.106097Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m Testing bwrap availability with: "bwrap" "--unshare-all" "--die-with-parent" "--chdir" "/" "--ro-bind" "/usr" "/usr" "--dev" "/dev" "--ro-bind-try" "/etc/ld.so.cache" "/etc/ld.so.cache" "--ro-bind-try" "/nix/store" "/nix/store" "--tmpfs" "/tmp-home" "--tmpfs" "/tmp-run" "--clearenv" "--setenv" "HOME" "/tmp-home" "--setenv" "XDG_RUNTIME_DIR" "/tmp-run" "--setenv" "RUST_BACKTRACE" "1" "--setenv" "RUST_LOG" "glycin=debug" "--symlink" "/usr/lib" "/lib" "--symlink" "/usr/lib" "/lib64" "--seccomp" "11" "/usr/bin/true"
+[2m2026-11-28T10:40:10.125164Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m bwrap availability test returned: Output { status: ExitStatus(unix_wait_status(0)), stdout: "", stderr: "Setting process memory limit\n" } (Signal: None, Code: Some(0))
+[2m2026-11-28T10:40:10.125209Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m bwrap sandboxing available: true
+[2m2026-11-28T10:40:10.125221Z[0m [34mDEBUG[0m [2mglycin_core::pool[0m[2m:[0m No existing loader/editor in pool. Spawning new one.
+[2m2026-11-28T10:40:10.135222Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m Couldn't canonicalize path "/home/tester/.cache/fontconfig": No such file or directory (os error 2)
+[2m2026-11-28T10:40:10.135257Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m Couldn't canonicalize path "/home/tester/.fontconfig": No such file or directory (os error 2)
+[2m2026-11-28T10:40:10.135275Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m Couldn't canonicalize path "/home/tester/.fonts": No such file or directory (os error 2)
+[2m2026-11-28T10:40:10.135305Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m Couldn't canonicalize path "/home/tester/.local/share/fonts": No such file or directory (os error 2)
+[2m2026-11-28T10:40:10.135556Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Spawning loader/editor:
+    "bwrap" "--unshare-all" "--die-with-parent" "--chdir" "/" "--ro-bind" "/usr" "/usr" "--dev" "/dev" "--ro-bind-try" "/etc/ld.so.cache" "/etc/ld.so.cache" "--ro-bind-try" "/nix/store" "/nix/store" "--tmpfs" "/tmp-home" "--tmpfs" "/tmp-run" "--clearenv" "--setenv" "HOME" "/tmp-home" "--setenv" "XDG_RUNTIME_DIR" "/tmp-run" "--setenv" "RUST_BACKTRACE" "1" "--setenv" "RUST_LOG" "glycin=debug" "--symlink" "/usr/lib" "/lib" "--symlink" "/usr/lib" "/lib64" "--ro-bind-try" "/etc/fonts/conf.d" "/etc/fonts/conf.d" "--ro-bind-try" "/etc/fonts/fonts.conf" "/etc/fonts/fonts.conf" "--ro-bind-try" "/var/cache/fontconfig" "/var/cache/fontconfig" "--bind-try" "/home/tester/.cache/glycin/usr/lib/glycin-loaders/2+/glycin-svg" "/home/tester/.cache/glycin/usr/lib/glycin-loaders/2+/glycin-svg" "--setenv" "XDG_CACHE_HOME" "/home/tester/.cache/glycin/usr/lib/glycin-loaders/2+/glycin-svg" "--seccomp" "12" "/usr/lib/glycin-loaders/2+/glycin-svg" "--dbus-fd" "11"
+[2m2026-11-28T10:40:10.139880Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: Setting process memory limit
+[2m2026-11-28T10:40:10.163923Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-28T10:40:10.163Z INFO  glycin_utils::instruction_handler] Loader glycin-svg v2.2.0 startup
+[2m2026-11-28T10:40:10.163952Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-28T10:40:10.163Z DEBUG glycin_utils::instruction_handler] Creating zbus connection to glycin
+[2m2026-11-28T10:40:10.164337Z[0m [34mDEBUG[0m [2mglycin_core::api::loader[0m[2m:[0m Using external loader
+[2m2026-11-28T10:40:10.164436Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-28T10:40:10.164Z DEBUG glycin_utils::instruction_handler] D-Bus connection to glycin created
+[2m2026-11-28T10:40:10.166301Z[0m [34mDEBUG[0m [2mglycin_utils::editing::change_memory_format[0m[2m:[0m Starting to transform image format from B8g8r8a8Premultiplied to R8g8b8a8
+[2m2026-11-28T10:40:10.166813Z[0m [34mDEBUG[0m [2mglycin_utils::editing::change_memory_format[0m[2m:[0m Transformation completed after 483.186µs
+[2m2026-11-28T10:40:10.167094Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-28T10:40:10.167Z DEBUG glycin_utils::external_api::loader] Disconnecting /org/gnome/glycin/image/1
+[2m2026-11-28T10:40:10.167134Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-28T10:40:10.167Z DEBUG glycin_utils::external_api::loader] Removed /org/gnome/glycin/image/1
+[2m2026-11-28T10:40:10.167173Z[0m [34mDEBUG[0m [2mglycin_core::api::loader[0m[2m:[0m Loading image [3mimage[0m[2m=[0m"/usr/share/themes/Arc-Dark/xfwm4/left-active.png"
+[2m2026-11-28T10:40:10.167182Z[0m [34mDEBUG[0m [2mglycin_core::main_context[0m[2m:[0m Using global glycin MainContext.
+[2m2026-11-28T10:40:10.167307Z[0m [34mDEBUG[0m [2mglycin_core::pool[0m[2m:[0m No existing loader/editor in pool. Spawning new one.
+[2m2026-11-28T10:40:10.167569Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Spawning loader/editor:
+    "bwrap" "--unshare-all" "--die-with-parent" "--chdir" "/" "--ro-bind" "/usr" "/usr" "--dev" "/dev" "--ro-bind-try" "/etc/ld.so.cache" "/etc/ld.so.cache" "--ro-bind-try" "/nix/store" "/nix/store" "--tmpfs" "/tmp-home" "--tmpfs" "/tmp-run" "--clearenv" "--setenv" "HOME" "/tmp-home" "--setenv" "XDG_RUNTIME_DIR" "/tmp-run" "--setenv" "RUST_BACKTRACE" "1" "--setenv" "RUST_LOG" "glycin=debug" "--symlink" "/usr/lib" "/lib" "--symlink" "/usr/lib" "/lib64" "--seccomp" "14" "/usr/lib/glycin-loaders/2+/glycin-image-rs" "--dbus-fd" "12"
+[2m2026-11-28T10:40:10.169735Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: Setting process memory limit
+[2m2026-11-28T10:40:10.186746Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-28T10:40:10.186Z INFO  glycin_utils::instruction_handler] Loader glycin-image-rs v2.2.4 startup
+[2m2026-11-28T10:40:10.186766Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-28T10:40:10.186Z DEBUG glycin_utils::instruction_handler] Creating zbus connection to glycin
+[2m2026-11-28T10:40:10.187126Z[0m [34mDEBUG[0m [2mglycin_core::api::loader[0m[2m:[0m Using external loader
+[2m2026-11-28T10:40:10.187252Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-28T10:40:10.187Z DEBUG glycin_utils::instruction_handler] D-Bus connection to glycin created
+[2m2026-11-28T10:40:10.188399Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-28T10:40:10.188Z DEBUG glycin_utils::external_api::loader] Disconnecting /org/gnome/glycin/image/1
+OK /usr/share/icons/Papirus-Dark/16x16/actions/image-missing.svg 16
+OK /usr/share/themes/Arc-Dark/xfwm4/left-active.png 4
+[2m2026-11-28T10:40:10.188444Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-28T10:40:10.188Z DEBUG glycin_utils::external_api::loader] Removed /org/gnome/glycin/image/1
+[2026-11-28T10:40:10.270Z ERROR glycin_utils::instruction_handler] FD that facilitates the D-Bus connection not specified via --dbus-fd
+loader-rc=2
+
+##### virt-podman
+total 0
+drwxr-xr-x.  2 root root 340 Nov 28 10:38 .
+drwxr-xr-x. 30 root root 720 Nov 28 10:38 ..
+srw-------.  1 root root   0 Nov 28 10:38 virtnetworkd-admin-sock
+srw-rw-rw-.  1 root root   0 Nov 28 10:38 virtnetworkd-sock
+srw-rw-rw-.  1 root root   0 Nov 28 10:38 virtnetworkd-sock-ro
+srw-------.  1 root root   0 Nov 28 10:38 virtnodedevd-admin-sock
+srw-rw-rw-.  1 root root   0 Nov 28 10:38 virtnodedevd-sock
+srw-rw-rw-.  1 root root   0 Nov 28 10:38 virtnodedevd-sock-ro
+srw-------.  1 root root   0 Nov 28 10:38 virtqemud-admin-sock
+error: failed to connect to the hypervisor
+error: Cannot recv data: Connection reset by peer
+error: failed to connect to the hypervisor
+error: Failed to connect socket to '/var/run/libvirt/virtqemud-sock': No such file or directory
+Error: database static dir "/build/work/rootfs/var/lib/containers/storage/libpod" does not match our static dir "/var/lib/containers/storage/libpod": database configuration mismatch
+Unit hardarch-images.service could not be found.
+
+##### suid
+/usr/bin/unix_chkpwd
+/usr/bin/sudo
+/usr/bin/passwd
+/usr/bin/su
+
+##### toolchains
+/usr/bin/gcc
+/usr/bin/cc
+/usr/bin/clang
+/usr/bin/as
+/usr/bin/ld
+(none above = ok)
+
+##### listening
+tcp     LISTEN     0          0              0.0.0.0:6789         0.0.0.0:*      users:(("tetragon",pid=374,fd=20))                                             
+
+##### journal-errors
+[    6.804835] sysimg systemd[1]: sing-box.service: Found ordering cycle: network-online.target/start after sing-box.service/start - after network-online.target
+[    8.581034] sysimg kernel: kvm_amd: CPU 0 isn't AMD or Hygon
+[    8.687835] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   11.033771] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   13.402394] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   15.745732] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   18.118072] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   20.472786] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   22.833546] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   25.200502] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   27.549508] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   29.891884] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   32.254871] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   34.603201] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   36.942415] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   39.287637] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   41.543755] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   43.886691] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   46.235891] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   48.437835] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   50.690898] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   53.000603] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   55.187399] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   57.440044] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   59.689356] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   61.941210] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   64.201796] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   66.448224] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   68.705152] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   70.945977] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   73.220871] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   75.446792] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   77.688351] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   79.802016] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   81.950510] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   84.185618] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   86.443519] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   88.696979] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+[   89.777135] sysimg virtqemud[2108]: Cannot find 'dmidecode' in path: No such file or directory
+[   89.787398] sysimg virtqemud[2108]: Unable to detect SCHED_CORE: No such device
+[   89.787804] sysimg virtqemud[2108]: Initialization of QEMU state driver failed: Unable to detect SCHED_CORE: No such device
+[   89.787825] sysimg virtqemud[2108]: Driver state initialization failed
+[   89.823262] sysimg virtqemud[2128]: Cannot find 'dmidecode' in path: No such file or directory
+[   89.832791] sysimg virtqemud[2128]: Unable to detect SCHED_CORE: No such device
+[   89.833071] sysimg virtqemud[2128]: Initialization of QEMU state driver failed: Unable to detect SCHED_CORE: No such device
+[   89.833102] sysimg virtqemud[2128]: Driver state initialization failed
+[   89.868095] sysimg virtqemud[2148]: Cannot find 'dmidecode' in path: No such file or directory
+[   89.876551] sysimg virtqemud[2148]: Unable to detect SCHED_CORE: No such device
+[   89.876751] sysimg virtqemud[2148]: Initialization of QEMU state driver failed: Unable to detect SCHED_CORE: No such device
+[   89.876773] sysimg virtqemud[2148]: Driver state initialization failed
+[   89.911211] sysimg virtqemud[2169]: Cannot find 'dmidecode' in path: No such file or directory
+[   89.918984] sysimg virtqemud[2169]: Unable to detect SCHED_CORE: No such device
+[   89.919197] sysimg virtqemud[2169]: Initialization of QEMU state driver failed: Unable to detect SCHED_CORE: No such device
+[   89.919219] sysimg virtqemud[2169]: Driver state initialization failed
+[   89.956828] sysimg virtqemud[2189]: Cannot find 'dmidecode' in path: No such file or directory
+[   89.964859] sysimg virtqemud[2189]: Unable to detect SCHED_CORE: No such device
+[   89.965099] sysimg virtqemud[2189]: Initialization of QEMU state driver failed: Unable to detect SCHED_CORE: No such device
+[   89.965120] sysimg virtqemud[2189]: Driver state initialization failed
+[   89.970882] sysimg systemd[1]: Failed to start libvirt QEMU daemon.
+[   90.958061] sysimg systemd[1]: Failed to start dnscrypt-proxy (container).
+=====SELFTEST-END=====
