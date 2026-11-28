@@ -1,0 +1,273 @@
+{
+ "annotations": {
+  "list": []
+ },
+ "editable": false,
+ "panels": [
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 0,
+    "y": 0
+   },
+   "id": 15,
+   "options": {
+    "colorMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "max(max_over_time({source=\"bpf\", kind=\"summary\"} | json | unwrap progs [15m]))",
+     "legendFormat": "",
+     "refId": "A"
+    }
+   ],
+   "title": "loaded programs",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 6,
+    "y": 0
+   },
+   "id": 16,
+   "options": {
+    "colorMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "max(max_over_time({source=\"bpf\", kind=\"summary\"} | json | unwrap maps [15m]))",
+     "legendFormat": "",
+     "refId": "A"
+    }
+   ],
+   "title": "maps",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 6,
+    "w": 12,
+    "x": 12,
+    "y": 0
+   },
+   "id": 17,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "max(max_over_time({source=\"bpf\", kind=\"summary\"} | json | unwrap progs [10m]))",
+     "legendFormat": "programs",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "max(max_over_time({source=\"bpf\", kind=\"summary\"} | json | unwrap maps [10m]))",
+     "legendFormat": "maps",
+     "refId": "B"
+    }
+   ],
+   "title": "programs / maps over time",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "h": 12,
+    "w": 24,
+    "x": 0,
+    "y": 6
+   },
+   "id": 18,
+   "options": {
+    "enableLogDetails": true,
+    "showTime": true,
+    "sortOrder": "Descending",
+    "wrapLogMessage": true
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{source=\"bpf\", kind=\"prog\"} | json | line_format \"{{.id}} {{.type}} {{.name}} tag={{.tag}} loaded={{.loaded_at}} pids={{.pids}}\"",
+     "legendFormat": "",
+     "refId": "A"
+    }
+   ],
+   "title": "programs of the last run",
+   "type": "logs"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 24,
+    "x": 0,
+    "y": 18
+   },
+   "id": 19,
+   "options": {
+    "enableLogDetails": true,
+    "showTime": true,
+    "sortOrder": "Descending",
+    "wrapLogMessage": true
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{source=\"bpf\", kind=\"map\"} | json | line_format \"{{.id}} {{.type}} {{.name}} pids={{.pids}}\"",
+     "legendFormat": "",
+     "refId": "A"
+    }
+   ],
+   "title": "maps of the last run",
+   "type": "logs"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 24,
+    "x": 0,
+    "y": 26
+   },
+   "id": 20,
+   "options": {
+    "enableLogDetails": true,
+    "showTime": true,
+    "sortOrder": "Descending",
+    "wrapLogMessage": true
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{source=\"tetragon\", policy=\"hardarch-bpf-load\"} | json | line_format \"{{.process_kprobe_process_binary}} {{.process_kprobe_process_arguments}}\"",
+     "legendFormat": "",
+     "refId": "A"
+    }
+   ],
+   "title": "BPF load events (Tetragon hardarch-bpf-load)",
+   "type": "logs"
+  }
+ ],
+ "refresh": "30s",
+ "schemaVersion": 39,
+ "tags": [
+  "hardarch",
+  "bpf"
+ ],
+ "templating": {
+  "list": []
+ },
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "timezone": "browser",
+ "title": "hardarch: BPF inventory",
+ "uid": "hardarch-bpf",
+ "version": 1
+}

@@ -84,3 +84,6 @@ table inet hardarch {
         iifname { "virbr*", "podman*" } oifname "tun*" masquerade
     }
 }
+
+# monitoring containers (uids 970-979): loopback only
+include "/etc/nftables.d/hardarch-mon.nft"
