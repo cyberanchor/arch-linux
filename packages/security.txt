@@ -1,0 +1,13 @@
+# Detection, audit and hardening tools
+audit
+aide
+tetragon-bin
+bpftrace
+strace
+lsof
+hardened-malloc
+passwdqc
+lynis
+arch-audit
+checksec
+libnotify

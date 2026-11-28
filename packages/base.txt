@@ -1,0 +1,21 @@
+# Core system. SELinux variants of pam/systemd/coreutils/... come from our repo
+# and satisfy the dependencies of "base" (they provide the original names).
+base
+linux-hardened-custom
+lkrg-linux-hardened-custom
+hardarch-config
+amd-ucode
+linux-firmware-amdgpu
+mkinitcpio
+cryptsetup
+e2fsprogs
+dosfstools
+grub
+efibootmgr
+zram-generator
+sudo
+nano
+less
+which
+man-db
+bash-completion

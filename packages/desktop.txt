@@ -1,3 +1,32 @@
-# User-facing applications on the host (official Arch packages, shipped offline in the ISO)
+# XFCE trimmed to the essentials, LightDM, theme and fonts.
+# Not installed on purpose: tumbler (thumbnails), xfce4-goodies, gvfs-smb/-mtp/-afc, sound.
+xorg-server
+xorg-server-xephyr
+xf86-input-libinput
+xorg-setxkbmap
+xorg-xrandr
+mesa
+lightdm
+lightdm-gtk-greeter
+light-locker
+xfwm4
+xfce4-panel
+xfce4-session
+xfce4-settings
+xfdesktop
+xfconf
+thunar
+xfce4-terminal
+xfce4-notifyd
+xfce4-power-manager
+polkit
+udisks2
+gvfs
+arc-gtk-theme
+papirus-icon-theme
+ttf-dejavu
+noto-fonts
+xclip
+# user-requested editors
 nano
 mousepad

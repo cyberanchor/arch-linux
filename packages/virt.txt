@@ -1,0 +1,19 @@
+# KVM host: our minimal libvirt with SELinux; QEMU split packages only for
+# what the VMs use (x86 system emulator, SPICE server, virtio-gpu 2D)
+libvirt-selinux
+qemu-system-x86
+qemu-img
+qemu-ui-spice-core
+qemu-chardev-spice
+qemu-hw-display-virtio-gpu
+qemu-hw-display-virtio-gpu-pci
+qemu-hw-display-virtio-vga
+seabios
+edk2-ovmf
+dnsmasq
+virt-manager
+podman
+crun
+netavark
+aardvark-dns
+passt

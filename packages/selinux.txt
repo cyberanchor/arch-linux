@@ -1,0 +1,26 @@
+# SELinux userland, policy and core packages rebuilt with SELinux (our repo)
+libsepol
+libselinux
+libsemanage
+checkpolicy
+secilc
+policycoreutils
+semodule-utils
+setools
+selinux-python
+selinux-alpm-hook
+selinux-refpolicy-arch
+pambase-selinux
+pam-selinux
+coreutils-selinux
+findutils-selinux
+iproute2-selinux
+logrotate-selinux
+openssh-selinux
+psmisc-selinux
+shadow-selinux
+sudo-selinux
+util-linux-selinux
+systemd-selinux
+dbus-selinux
+dbus-broker-selinux

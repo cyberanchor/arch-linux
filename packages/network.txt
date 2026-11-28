@@ -1,0 +1,8 @@
+# Network: NetworkManager on the phone USB uplink, nftables kill switch,
+# sing-box tunnel, dnscrypt-proxy, chrony with NTS
+networkmanager
+network-manager-applet
+nftables
+sing-box
+dnscrypt-proxy
+chrony
