@@ -24,7 +24,8 @@ help: ## show targets
 
 sync: ## copy repo files into the work area /srv/hardarch
 	mkdir -p $(WORK)
-	rsync -a --chown=1000:1000 kconfig overlay test conf selinux packages rootfs containers installer $(WORK)/
+	rsync -a --chown=1000:1000 kconfig conf packages $(WORK)/
+	rsync -a --delete --chown=1000:1000 --exclude "*.pp" --exclude tmp/ overlay test selinux rootfs containers installer $(WORK)/
 	rsync -a --chown=1000:1000 --exclude src/ --exclude pkg/ pkgbuilds/ $(WORK)/pkgbuilds/
 	cp selinux/build_hardarch.sh $(WORK)/src/selinux/ 2>/dev/null || true
 
