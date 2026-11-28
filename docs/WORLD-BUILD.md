@@ -53,5 +53,6 @@ shared; ok/fallback pkgbases of the same version are skipped - delete `status/<p
 | gobject-introspection | snapshot skew | PKGBUILD pins `glib2=2.86.3` (+ glib source tag with b2sum) but the snapshot has glib2 2.90.2 | `gobject-introspection.sh`: pin to the snapshot's glib2, glib tag b2sum -> SKIP (tag PGP signature still verified) |
 | llvm | resources (OOM) | the PKGBUILD calls plain `ninja -C build` (nproc+2 = 14 jobs, ignores NINJAFLAGS) -> memcg OOM in 11g/16g at ~40 % (clangSema) | `llvm.sh`: `ninja -j8` in all build() calls, `-DLLVM_PARALLEL_LINK_JOBS=2`. Sphinx stays ON (package() installs the docs-*-man components). Not rerun yet; edit `JOBS` in the patch for a bigger HEAVY_MEM |
 | libasyncns | upstream (TLS) | git.0pointer.net serves a certificate for another hostname | `libasyncns.sh`: same pinned commit 68cd5af from the GitHub mirror Seafoam-Labs/libasyncns (third-party; the commit id is the integrity check), TLS verification stays on; pkgver() from `_commit` (mirror tags differ). Result identical version 0.8+r3+g68cd5af |
+| libcanberra | git.0pointer.net TLS certificate mismatch | same pinned commit from the GitHub mirror Seafoam-Labs/libcanberra (world/patches/libcanberra.sh) |
 
 Key refresh asks *all* keyservers: keys.openpgp.org lacked Philip Withnall's newest signing subkey, keyserver.ubuntu.com had it.
