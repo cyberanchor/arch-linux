@@ -23,6 +23,20 @@ s userns-diag; sysctl kernel.unprivileged_userns_clone user.max_user_namespaces 
 su -s /bin/bash tester -c 'bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/lib /lib64 --symlink usr/lib /lib --dev /dev /usr/bin/true; echo bwrap-rc=$?' 2>&1
 su -s /bin/bash tester -c 'unshare -U -r true; echo unshare-rc=$?' 2>&1
 su -s /bin/bash tester -c 'ls -la /usr/bin/bwrap; bwrap --version' 2>&1
+s glycin-diag
+cat > /tmp/gl.py <<'PY'
+import gi
+gi.require_version('GdkPixbuf', '2.0')
+from gi.repository import GdkPixbuf
+for f in ('/usr/share/icons/Papirus-Dark/16x16/actions/image-missing.svg', '/usr/share/themes/Arc-Dark/xfwm4/left-active.png'):
+    try:
+        p = GdkPixbuf.Pixbuf.new_from_file(f); print('OK', f, p.get_width())
+    except Exception as e:
+        print('FAIL', f, e)
+PY
+chmod 644 /tmp/gl.py
+su -s /bin/bash tester -c 'G_MESSAGES_DEBUG=all RUST_LOG=glycin=debug RUST_BACKTRACE=1 python3 /tmp/gl.py' 2>&1 | grep -vE '^\s*$' | tail -40
+su -s /bin/bash tester -c 'cd /tmp && bwrap --unshare-all --die-with-parent --chdir / --ro-bind /usr /usr --dev /dev --ro-bind-try /etc/ld.so.cache /etc/ld.so.cache --tmpfs /tmp-home --tmpfs /tmp-run --clearenv --setenv HOME /tmp-home --symlink /usr/lib /lib --symlink /usr/lib /lib64 /usr/lib/glycin-loaders/2+/glycin-svg --help; echo loader-rc=$?' 2>&1 | tail -15
 s suid; find /usr -xdev -type f \( -perm -4000 -o -perm -2000 \) 2>/dev/null
 s toolchains; for b in gcc cc clang make cmake go rustc as ld; do command -v $b; done; echo "(none above = ok)"
 s listening; ss -Htulpn 2>&1

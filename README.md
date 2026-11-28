@@ -64,7 +64,7 @@ USB-флешка (открытая)               NVMe (выглядит как 
 | Источник | Что взято |
 |---|---|
 | linux-hardened (Daniel Micay, Levente Polyak) | основа ядра |
-| GrapheneOS hardened_malloc | аллокатор для всей системы (`ld.so.preload`), сборка из подписанного тега |
+| GrapheneOS hardened_malloc | аллокатор для системных демонов (NetworkManager, chronyd, polkit, udisks2, auditd, libvirt, logind) через `LD_PRELOAD` в их юнитах. Не глобально: глобальный `ld.so.preload` ломает песочницу загрузчиков картинок GTK (bwrap под `RLIMIT_AS`). Сборка из подписанного тега |
 | Kicksecure security-misc | значения sysctl и параметров загрузки, подход permission-hardener. Файлы не копируются: у проекта лицензия AGPL-3+ |
 | a13xp0p0v kernel-hardening-checker | проверка kconfig, cmdline и sysctl, результаты в `reports/` |
 | Openwall | LKRG, passwdqc (pam_passwdqc, pwqcheck), yescrypt |

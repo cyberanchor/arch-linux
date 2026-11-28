@@ -12,7 +12,7 @@
 - kill-switch в nftables;
 - Tetragon;
 - auditd и AIDE;
-- hardened_malloc.
+- hardened_malloc для системных демонов.
 
 ## 1. Сетевые сервисы (данные приходят из интернета)
 
