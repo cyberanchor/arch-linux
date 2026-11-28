@@ -1,0 +1,24 @@
+# System configuration of the hardarch laptop image (sysctl, modprobe, cmdline,
+# late module lockdown, zram). Files come from /build/overlay/rootfs and are
+# installed root-owned with explicit modes (never copy the overlay with cp -a).
+pkgname=hardarch-config
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='hardarch: hardened system configuration'
+arch=(any)
+license=(MIT)
+depends=(systemd zram-generator)
+_root=/build/overlay/rootfs
+backup=(etc/sysctl.d/90-hardarch.conf etc/modprobe.d/90-hardarch.conf etc/systemd/zram-generator.conf)
+
+package() {
+  cd "$_root"
+  local f
+  while IFS= read -r -d '' f; do
+    f=${f#./}
+    case "$f" in
+      usr/lib/hardarch/late-lockdown|usr/local/bin/*) install -Dm755 "$f" "$pkgdir/$f" ;;
+      *) install -Dm644 "$f" "$pkgdir/$f" ;;
+    esac
+  done < <(find . -type f -print0)
+}

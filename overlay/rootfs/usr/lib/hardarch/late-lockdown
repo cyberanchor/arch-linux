@@ -1,0 +1,12 @@
+#!/bin/bash
+# Loads every module this system may need later, then disables module loading
+# until reboot (kernel.modules_disabled=1 plus lkrg.block_modules=1).
+set -u
+mods=(kvm kvm_amd tun bridge veth overlay
+      nf_tables nft_ct nft_nat nft_masq nft_chain_nat nft_reject_inet nft_fib_inet nft_limit nft_log
+      dm_crypt dm_integrity usb_storage uas vfat exfat isofs loop zram
+      cdc_ether rndis_host cdc_ncm sr_mod)
+for m in "${mods[@]}"; do modprobe -q "$m" || echo "late-lockdown: could not load $m" >&2; done
+sysctl -q lkrg.block_modules=1 2>/dev/null || echo "late-lockdown: LKRG not loaded" >&2
+sysctl -q kernel.modules_disabled=1
+logger -t hardarch -p auth.notice "module loading disabled until reboot"

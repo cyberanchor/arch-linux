@@ -1,0 +1,13 @@
+[Unit]
+Description=hardarch: preload needed modules, then disable module loading
+After=lkrg.service systemd-modules-load.service network-pre.target
+Before=libvirtd.service podman.service lightdm.service
+ConditionKernelCommandLine=!hardarch.nolockdown
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/hardarch/late-lockdown
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
