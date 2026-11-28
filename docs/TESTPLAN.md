@@ -6,6 +6,7 @@
 
 Рекомендации по усилению изоляции: [ISOLATION-ROADMAP.md](ISOLATION-ROADMAP.md)
 Матрица параметров ядра: [CMDLINE-MATRIX.md](CMDLINE-MATRIX.md)
+Clang-сборка: [CLANG-REVIEW.md](CLANG-REVIEW.md)
 
 ---
 
