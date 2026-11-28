@@ -37,6 +37,8 @@ PY
 chmod 644 /tmp/gl.py
 su -s /bin/bash tester -c 'G_MESSAGES_DEBUG=all RUST_LOG=glycin=debug RUST_BACKTRACE=1 python3 /tmp/gl.py' 2>&1 | grep -vE '^\s*$' | tail -40
 su -s /bin/bash tester -c 'cd /tmp && bwrap --unshare-all --die-with-parent --chdir / --ro-bind /usr /usr --dev /dev --ro-bind-try /etc/ld.so.cache /etc/ld.so.cache --tmpfs /tmp-home --tmpfs /tmp-run --clearenv --setenv HOME /tmp-home --symlink /usr/lib /lib --symlink /usr/lib /lib64 /usr/lib/glycin-loaders/2+/glycin-svg --help; echo loader-rc=$?' 2>&1 | tail -15
+s virt-podman; ls -la /run/libvirt/ 2>&1 | head; virsh -c qemu:///system list --all 2>&1 | head -5; virsh -c qemu:///system net-list --all 2>&1 | head -5
+podman images 2>&1 | head; systemctl status hardarch-images.service --no-pager 2>&1 | tail -3
 s suid; find /usr -xdev -type f \( -perm -4000 -o -perm -2000 \) 2>/dev/null
 s toolchains; for b in gcc cc clang make cmake go rustc as ld; do command -v $b; done; echo "(none above = ok)"
 s listening; ss -Htulpn 2>&1

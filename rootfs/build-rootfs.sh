@@ -30,11 +30,11 @@ arch-chroot $ROOT /bin/bash /root/customize.sh $SEL > /build/logs/rootfs-customi
   || { tail -40 /build/logs/rootfs-customize.log; exit 1; }
 rm -f $ROOT/root/customize.sh
 cleanup; trap - EXIT
-# preload the VPN/DNS container images into the system's podman storage
-for img in /build/work/images/*.tar; do
-  podman --root $ROOT/var/lib/containers/storage --runroot /tmp/hardarch-runroot --storage-driver overlay load -q -i "$img"
-done
-podman --root $ROOT/var/lib/containers/storage --runroot /tmp/hardarch-runroot --storage-driver overlay images
+# container images go in as OCI archives and are loaded on first boot by
+# hardarch-images.service (loading into a podman store from the build host would
+# record the build path as the store's static dir)
+install -d -m 0755 $ROOT/usr/share/hardarch/images
+cp /build/work/images/*.tar $ROOT/usr/share/hardarch/images/
 printf 'nameserver 127.0.0.1\noptions edns0 trust-ad\n' > $ROOT/etc/resolv.conf
 cleanup; trap - EXIT
 rm -rf $ROOT/var/cache/pacman/pkg/* $ROOT/var/log/pacman.log $ROOT/etc/machine-id $ROOT/var/lib/systemd/random-seed

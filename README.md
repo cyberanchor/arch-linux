@@ -37,7 +37,7 @@ USB-флешка (открытая)               NVMe (выглядит как 
 
 **Уровни защиты:**
 
-1. **Ядро `linux-hardened-custom`.** Это linux-hardened 7.3.x с собственным конфигом: 124 модуля вместо 6268 в штатном.
+1. **Ядро `linux-hardened-custom`.** Это linux-hardened 7.3.x с собственным конфигом: 118 модулей вместо 6268 в штатном.
    - Вырезаны Wi-Fi, Bluetooth, звук, камера, FireWire, Thunderbolt, NFC, IR, SMB, NFS, лишние ФС и протоколы, 32-битная эмуляция, io_uring, kexec, гибернация и сон, KSM, vhost.
    - Включены lockdown=integrity, обязательная подпись модулей (SHA-512, ключ генерируется для каждой сборки отдельно) и `SCHED_CORE`.
    - Включены защиты памяти: init_on_alloc/free, KSTACK_ERASE, PAGE_TABLE_CHECK, `zero_call_used_regs`.

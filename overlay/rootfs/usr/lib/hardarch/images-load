@@ -1,0 +1,11 @@
+#!/bin/bash
+# Load every shipped OCI archive whose checksum changed since the last load.
+set -u
+st=/var/lib/hardarch/images.sha256; mkdir -p /var/lib/hardarch
+for a in /usr/share/hardarch/images/*.tar; do
+  sum=$(sha256sum "$a" | cut -d' ' -f1)
+  grep -q "$sum" "$st" 2>/dev/null && continue
+  if /usr/bin/podman load -q -i "$a"; then echo "$sum  $(basename "$a")" >> "$st"; logger -t hardarch "loaded container image $(basename "$a")"
+  else logger -t hardarch -p auth.warning "failed to load container image $(basename "$a")"; fi
+done
+exit 0

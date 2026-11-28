@@ -19,7 +19,9 @@ if ! podman container exists hardarch-builder; then
   setup hardarch-builder
   podman exec hardarch-builder pacman -Syu --noconfirm --needed base-devel archiso devtools git dialog \
     squashfs-tools libisoburn grub cryptsetup arch-install-scripts pacman-contrib bc cpio python pahole \
-    clang llvm lld
+    clang llvm lld podman fuse-overlayfs minisign
+  # podman inside the (overlay) builder container needs fuse-overlayfs
+  podman exec hardarch-builder sh -c 'printf "[storage]\ndriver = \"overlay\"\n[storage.options.overlay]\nmount_program = \"/usr/bin/fuse-overlayfs\"\n" > /etc/containers/storage.conf'
 fi
 if ! podman container exists hardarch-selinux; then
   podman run -d --name hardarch-selinux --memory 10g --cpus 2 --hostname selinux-builder \

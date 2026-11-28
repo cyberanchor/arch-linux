@@ -1,0 +1,13 @@
+[Unit]
+Description=hardarch: load the shipped container images into podman storage (first boot / after updates)
+After=local-fs.target
+Before=sing-box.service dnscrypt-proxy.service
+ConditionDirectoryNotEmpty=/usr/share/hardarch/images
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/hardarch/images-load
+
+[Install]
+WantedBy=multi-user.target

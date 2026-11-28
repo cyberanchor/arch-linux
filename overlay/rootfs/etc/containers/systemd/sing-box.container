@@ -4,8 +4,8 @@
 [Unit]
 Description=sing-box VPN client (container)
 ConditionPathExists=/etc/sing-box/client.json
-Requires=nftables.service
-After=nftables.service network-pre.target
+Requires=nftables.service hardarch-images.service
+After=nftables.service hardarch-images.service network-pre.target
 Before=network-online.target
 
 [Container]
