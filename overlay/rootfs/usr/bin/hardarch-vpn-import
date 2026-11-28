@@ -1,19 +1,28 @@
 #!/usr/bin/python3 -I
 """hardarch-vpn-import FILE [--cloaking FILE] [--extra FILE]
-Installs a sing-box client config for the hardarch system and adapts what must
-differ from the old gateway: logs to the journal at level warn (trace wrote every
-destination to a file), cache and clash UI under /var/lib/sing-box, the UI is
-downloaded through the tunnel instead of 'direct' (that bypassed the kill switch).
-Everything else (outbounds, selector, tun0 address, auto_route=false) is kept.
-Then rebuilds the kill-switch allow-list and restarts sing-box."""
-import json, os, re, shutil, subprocess, sys, grp, argparse
+Install the sing-box client config entered by the owner (it never ships in the
+ISO). Adapted on the way in, everything else (outbounds, selector, tun0 address,
+auto_route=false) is kept:
+ - route.auto_detect_interface=true: sing-box binds its sockets to the uplink, so
+   the kill switch can allow exactly that process and no host routes are needed;
+ - logs to the journal at level warn (trace wrote every destination to a file);
+ - cache and clash UI under /var/lib/sing-box; the UI download goes through the
+   selector instead of "direct" (that bypassed the tunnel).
+--cloaking: "hostname IPv4" lines for VPN servers given by name (merged into the
+dnscrypt cloaking rules, so they resolve without DNS before the tunnel is up).
+--extra: extra VPN server IPv4/CIDR lines for the kill switch allow-list.
+Validates with the containerized sing-box, rebuilds the allow-list, restarts."""
+import argparse, json, os, re, shutil, subprocess, sys
+IMG = "localhost/hardarch-sing-box:1.14.6"
 ap = argparse.ArgumentParser(); ap.add_argument("config"); ap.add_argument("--cloaking"); ap.add_argument("--extra")
 a = ap.parse_args()
 if os.geteuid() != 0:
     os.execvp("sudo", ["sudo", sys.executable, "-I", os.path.abspath(sys.argv[0])] + sys.argv[1:])
-raw = re.sub(r'(?m)^\s*//.*$', '', open(a.config, encoding="utf-8").read())
-c = json.loads(raw)
+c = json.loads(re.sub(r'(?m)^\s*//.*$', '', open(a.config, encoding="utf-8").read()))
 c["log"] = {"disabled": False, "level": "warn", "timestamp": False}
+r = c.setdefault("route", {})
+if not r.get("default_interface"):
+    r["auto_detect_interface"] = True
 sel = next((o["tag"] for o in c.get("outbounds", []) if o.get("type") in ("selector", "urltest")), None)
 exp = c.setdefault("experimental", {})
 if "cache_file" in exp:
@@ -27,19 +36,23 @@ if "clash_api" in exp:
 for i in c.get("inbounds", []):
     if i.get("type") == "tun":
         i.setdefault("interface_name", "tun0")
-os.makedirs("/etc/sing-box", exist_ok=True)
-tmp = "/etc/sing-box/client.json.new"
+os.makedirs("/etc/sing-box", mode=0o750, exist_ok=True)
+os.chown("/etc/sing-box", 0, 960)
+tmp = "/etc/sing-box/.client.json.new"
 with open(tmp, "w", encoding="utf-8") as f:
     json.dump(c, f, ensure_ascii=False, indent=2)
-gid = grp.getgrnam("sing-box").gr_gid
-os.chown(tmp, 0, gid); os.chmod(tmp, 0o640)
-subprocess.run(["/usr/bin/sing-box", "check", "-c", tmp], check=True)
+os.chown(tmp, 0, 960); os.chmod(tmp, 0o640)
+subprocess.run(["podman", "run", "--rm", "--network", "none", "--userns", "host", "--user", "960:960",
+                "--read-only", "-v", "/etc/sing-box:/etc/sing-box:ro", IMG, "check", "-c", "/etc/sing-box/.client.json.new"], check=True)
 os.replace(tmp, "/etc/sing-box/client.json")
 if a.cloaking:
-    shutil.copy(a.cloaking, "/etc/dnscrypt-proxy/cloaking-rules.txt"); os.chmod("/etc/dnscrypt-proxy/cloaking-rules.txt", 0o644)
+    base = open("/etc/dnscrypt-proxy/cloaking-rules.base.txt").read()
+    shutil.copy(a.cloaking, "/etc/dnscrypt-proxy/cloaking-rules.vpn.txt")
+    with open("/etc/dnscrypt-proxy/cloaking-rules.txt", "w") as f:
+        f.write(base + "\n" + open(a.cloaking).read())
 if a.extra:
     shutil.copy(a.extra, "/etc/hardarch/vpn-servers.extra"); os.chmod("/etc/hardarch/vpn-servers.extra", 0o644)
 subprocess.run(["/usr/bin/hardarch-vpn-allow"], check=True)
-subprocess.run(["systemctl", "restart", "dnscrypt-proxy"], check=False)
-subprocess.run(["systemctl", "restart", "sing-box"], check=False)
-print("sing-box config installed; outbounds: %d, selector: %s" % (len(c.get("outbounds", [])), sel))
+subprocess.run(["systemctl", "restart", "dnscrypt-proxy.service"], check=False)
+subprocess.run(["systemctl", "restart", "sing-box.service"], check=False)
+print("installed: %d outbounds, selector %s, auto_detect_interface=%s" % (len(c.get("outbounds", [])), sel, r.get("auto_detect_interface")))

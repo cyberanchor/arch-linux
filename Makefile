@@ -15,7 +15,7 @@ KPKG    := pkgbuilds/linux-hardened-custom
 LPKG    := pkgbuilds/lkrg-linux-hardened-custom
 CPKG    := pkgbuilds/hardarch-config
 
-.PHONY: help sync containers sources kconfig kernel lkrg config-pkg selinux pkgs repo rootfs testimg test sysimg systest status
+.PHONY: images help sync containers sources kconfig kernel lkrg config-pkg selinux pkgs repo rootfs testimg test sysimg systest status
 .DEFAULT_GOAL := help
 
 help: ## show targets
@@ -24,7 +24,7 @@ help: ## show targets
 
 sync: ## copy repo files into the work area /srv/hardarch
 	mkdir -p $(WORK)
-	rsync -a --chown=1000:1000 kconfig overlay test conf selinux packages rootfs $(WORK)/
+	rsync -a --chown=1000:1000 kconfig overlay test conf selinux packages rootfs containers $(WORK)/
 	rsync -a --chown=1000:1000 --exclude src/ --exclude pkg/ pkgbuilds/ $(WORK)/pkgbuilds/
 	cp selinux/build_hardarch.sh $(WORK)/src/selinux/ 2>/dev/null || true
 
@@ -72,6 +72,9 @@ pkgs: sync ## build the extra packages (aide, passwdqc, theme, hardened-malloc, 
 	  $(B) -w /build/pkgbuilds/$$p hardarch-builder makepkg -s -f --noconfirm > $(LOG)/pkg-$$p.log 2>&1 || exit 1; done
 	for p in aide libvirt-selinux; do \
 	  $(B) -w /build/pkgbuilds/$$p hardarch-selinux makepkg -s -f --noconfirm > $(LOG)/pkg-$$p.log 2>&1 || exit 1; done
+
+images: sync ## build the sing-box (musl) and dnscrypt-proxy container images from verified releases
+	$(BR) hardarch-builder /build/containers/build.sh
 
 rootfs: sync repo ## build the system image work/rootfs.sfs (SELINUX=0 for a test without SELinux)
 	$(BR) hardarch-builder /build/rootfs/build-rootfs.sh $(if $(filter 0,$(SELINUX)),--no-selinux)

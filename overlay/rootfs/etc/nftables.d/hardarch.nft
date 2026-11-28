@@ -34,6 +34,7 @@ table inet hardarch {
         iif lo accept
         iifname "tun*" accept
         ct state established,related accept
+        udp sport 67 udp dport 68 accept
         iifname { "virbr*", "podman*" } udp dport { 53, 67 } accept
         iifname { "virbr*", "podman*" } tcp dport 53 accept
         limit rate 6/minute burst 10 packets log prefix "KILL-IN DROP: " level info

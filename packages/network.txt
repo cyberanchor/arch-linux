@@ -1,9 +1,9 @@
 # Network: NetworkManager on the phone USB uplink, nftables kill switch,
-# sing-box tunnel, dnscrypt-proxy, chrony with NTS
+# chrony with NTS. sing-box and dnscrypt-proxy run as containers (containers/,
+# official musl / static builds, preloaded into the image)
 networkmanager
 network-manager-applet
 nftables
-sing-box
-dnscrypt-proxy
 chrony
 conntrack-tools
+podman

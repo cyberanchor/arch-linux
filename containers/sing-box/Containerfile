@@ -1,0 +1,8 @@
+# sing-box (official musl build), nothing else in the image: no shell, no libc
+# besides what the binary carries, CA bundle only.
+FROM scratch
+COPY sing-box /usr/bin/sing-box
+COPY ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+USER 960:960
+ENTRYPOINT ["/usr/bin/sing-box"]
+CMD ["run", "-c", "/etc/sing-box/client.json", "-D", "/var/lib/sing-box"]

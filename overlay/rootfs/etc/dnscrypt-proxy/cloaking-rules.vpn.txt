@@ -1,0 +1,2 @@
+# VPN endpoints with hostnames: "hostname IPv4" per line (filled by the owner,
+# merged into cloaking-rules.txt by hardarch-vpn-import --cloaking FILE).

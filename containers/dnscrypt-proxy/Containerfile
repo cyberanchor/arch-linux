@@ -1,0 +1,7 @@
+# dnscrypt-proxy (official static Go build, no libc at all), CA bundle only.
+FROM scratch
+COPY dnscrypt-proxy /usr/bin/dnscrypt-proxy
+COPY ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+USER 961:961
+ENTRYPOINT ["/usr/bin/dnscrypt-proxy"]
+CMD ["-config", "/etc/dnscrypt-proxy/dnscrypt-proxy.toml"]

@@ -1,0 +1,721 @@
+##############################################
+#                                            #
+#        dnscrypt-proxy configuration        #
+#                                            #
+##############################################
+
+## Этот файл настроен для использования серверов DoH и DoT из dnscry.pt.
+## Включены только указанные резолверы, DNSCrypt отключён, IPv6 отключён, максимальное логирование.
+## Добавлен cloaking для статического резолвинга доменов.
+
+##################################
+# Блок 1: Основные настройки     #
+##################################
+
+# Локальный адрес для приёма DNS-запросов
+# Используем только IPv4 для безопасности
+listen_addresses = ['127.0.0.1:53']
+
+# Максимальное количество одновременных клиентов
+# Ограничение до 50 для контроля нагрузки
+max_clients = 250
+
+# Игнорирование системных DNS
+# Предотвращает утечки через настройки ОС
+ignore_system_dns = true
+
+# Принудительное использование TCP (отключение UDP)
+force_tcp = true
+
+# Таймаут ответа от сервера (в миллисекундах)
+# 5 секунд для надёжности
+timeout = 5000
+
+# Время жизни HTTP-соединений (в секундах)
+# 30 секунд для DoH
+keepalive = 30
+
+##################################
+# Блок 2: Поддержка протоколов   #
+##################################
+
+# Включение только IPv4-серверов
+ipv4_servers = true
+
+# Отключение IPv6-серверов
+ipv6_servers = false
+
+# Отключение DNSCrypt
+dnscrypt_servers = false
+
+# Включение DoH для шифрования через HTTPS
+doh_servers = true
+
+# Отключение Oblivious DoH (не требуется)
+odoh_servers = false
+
+# Отключение HTTP/3 (экспериментальная функция)
+http3 = false
+
+# Требование DNSSEC для проверки подлинности
+require_dnssec = true
+
+# Требование серверов без логов
+require_nolog = true
+
+# Требование серверов без фильтрации
+require_nofilter = true
+
+# Список игнорируемых серверов
+# Пусто, так как используем только указанные
+disabled_server_names = []
+
+tls_cipher_suite = [4865, 4866, 4867, 49195, 49199, 52392, 52393]
+#skip_cert_verification = true
+
+##################################
+# Блок 3: Логирование и отладка  #
+##################################
+
+# Уровень логирования (0 - максимальная детализация)
+log_level = 0
+
+# Файл для записи логов приложения
+log_file = '/var/log/dnscrypt-proxy/dnscrypt-proxy.log'
+
+
+use_syslog = false
+
+
+##################################
+# Блок 4: Фильтры и блокировка   #
+##################################
+
+# Полное блокирование IPv6-запросов
+block_ipv6 = true
+
+# Блокировка запросов без домена
+block_unqualified = true
+
+# Блокировка запросов к неделегированным зонам
+block_undelegated = true
+
+# TTL для заблокированных запросов (в секундах)
+reject_ttl = 10
+
+##################################
+# Блок 5: Кэширование            #
+##################################
+
+# Включение кэша для производительности
+cache = true
+
+# Размер кэша (в записях)
+cache_size = 4096
+
+# Минимальный TTL кэша (в секундах)
+cache_min_ttl = 2400
+
+# Максимальный TTL кэша (в секундах)
+cache_max_ttl = 86400
+
+# Минимальный TTL отрицательного кэша (в секундах)
+cache_neg_min_ttl = 60
+
+# Максимальный TTL отрицательного кэша (в секундах)
+cache_neg_max_ttl = 600
+
+##################################
+# Блок 6: Cloaking (маскировка)  #
+##################################
+
+# Секция для настройки статического резолвинга доменов
+# Путь к файлу с правилами cloaking
+# Указывает, какие домены резолвятся в статические IP
+cloaking_rules = '/etc/dnscrypt-proxy/cloaking-rules.txt'
+
+# TTL для cloaking-записей (в секундах)
+# 3600 секунд (1 час) для стабильности
+cloak_ttl = 3600
+
+# Отключение обратного резолвинга (PTR) для cloaking
+cloak_ptr = false
+
+
+
+##################################
+# Блок 8: Bootstrap и сеть       #
+##################################
+
+# Отключение bootstrap-resolvers
+# Исключает внешние DNS-запросы при старте
+bootstrap_resolvers = []
+
+# Время ожидания сетевого подключения (в секундах)
+netprobe_timeout = 30
+
+# Фиктивный адрес для проверки сети
+netprobe_address = '192.0.2.1:53'
+
+##################################
+# Блок 9: Дополнительные настройки #
+##################################
+
+# Интервал обновления сертификатов (в минутах)
+cert_refresh_delay = 240
+
+# Отключение ephemeral keys (не используется)
+dnscrypt_ephemeral_keys = false
+
+# Отключение сессионных билетов TLS для приватности
+tls_disable_session_tickets = true
+
+
+
+# Отключение внешних источников серверов
+[sources]
+  # Пустая секция, так как используем только [static]
+
+# Логирование всех запросов клиентов
+[query_log]
+  file = '/var/log/dnscrypt-proxy/query.log'
+  format = 'tsv'
+  ignored_qtypes = []
+
+# Логирование запросов к несуществующим зонам
+[nx_log]
+  file = '/var/log/dnscrypt-proxy/nx.log'
+  format = 'tsv'
+
+##################################
+# Блок 7: Ручные серверы         #
+##################################
+
+# Секция статических серверов
+# Включены указанные резолверы с DoH и DoT
+# Сгенерировано dnscrypt-update.sh из dnscry.pt/resolvers.json
+# Вставить вместо секции [static] в dnscrypt-proxy.toml
+
+
+[static]
+
+  # abe01.dnscry.pt | 23.137.253.24 | US | Allentown | IncogNet LLC
+  [static.'abe01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTIzLjEzNy4yNTMuMjSg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPYWJlMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # abn01.dnscry.pt | 77.247.127.107 | US | Ashburn | Clouvider
+  [static.'abn01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjc3LjI0Ny4xMjcuMTA3oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2FibjAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # adl01.dnscry.pt | 175.45.182.179 | AU | Adelaide | Mammoth Media Pty Ltd
+  [static.'adl01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE3NS40NS4xODIuMTc5oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2FkbDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # akl01.dnscry.pt | 185.99.133.112 | NZ | Auckland | Zappie Host
+  [static.'akl01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE4NS45OS4xMzMuMTEyoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2FrbDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # ams01.dnscry.pt | 198.140.141.46 | NL | Amsterdam | Gigahost AS
+  [static.'ams01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE5OC4xNDAuMTQxLjQ2oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2FtczAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # ams02.dnscry.pt | 45.86.162.110 | NL | Amsterdam 02 | GWY IT PTY LTD
+  [static.'ams02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTQ1Ljg2LjE2Mi4xMTCg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPYW1zMDIuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # ams03.dnscry.pt | 23.137.249.26 | NL | Amsterdam 03 | IncogNet LLC
+  [static.'ams03-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTIzLjEzNy4yNDkuMjag2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPYW1zMDMuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # aqx01.dnscry.pt | 23.129.180.195 | US | Allendale | RAVNIX LLC
+  [static.'aqx01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjIzLjEyOS4xODAuMTk1oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2FxeDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # atl01.dnscry.pt | 170.249.237.154 | US | Atlanta | PrivateSystems Networks
+  [static.'atl01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE3MC4yNDkuMjM3LjE1NKDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9hdGwwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # bei01.dnscry.pt | 193.42.246.108 | US | Berkeley Springs | Reliable Hosting Services
+  [static.'bei01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE5My40Mi4yNDYuMTA4oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2JlaTAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # bkk01.dnscry.pt | 103.38.250.55 | TH | Bangkok | Server Galactic Private Limited
+  [static.'bkk01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTEwMy4zOC4yNTAuNTWg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPYmtrMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # blr01.dnscry.pt | 160.191.182.216 | IN | Bengaluru | RACKVOLT CLOUD SOLUTIONS PRIVATE LIMITED
+  [static.'blr01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE2MC4xOTEuMTgyLjIxNqDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9ibHIwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # bne01.dnscry.pt | 43.224.180.137 | AU | Brisbane | Mammoth Media Pty Ltd
+  [static.'bne01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjQzLjIyNC4xODAuMTM3oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2JuZTAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # bom02.dnscry.pt | 157.20.27.79 | IN | Mumbai 02 | Intech Online Private Limited
+  [static.'bom02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDE1Ny4yMC4yNy43OaDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9ib20wMi5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # bre01.dnscry.pt | 89.106.78.106 | DE | Bremen | LWLcom GmbH
+  [static.'bre01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTg5LjEwNi43OC4xMDag2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPYnJlMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # bts01.dnscry.pt | 95.131.202.105 | SK | Bratislava | Castlegem SRL
+  [static.'bts01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjk1LjEzMS4yMDIuMTA1oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2J0czAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # buh01.dnscry.pt | 185.93.221.167 | RO | Bucharest | Shock Hosting LLC
+  [static.'buh01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE4NS45My4yMjEuMTY3oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2J1aDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # cph01.dnscry.pt | 192.121.119.19 | DK | Copenhagen | Stacket Group ApS
+  [static.'cph01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE5Mi4xMjEuMTE5LjE5oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2NwaDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # cpt01.dnscry.pt | 102.216.79.237 | ZA | Cape Town | Atomic (Pty) Ltd
+  [static.'cpt01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjEwMi4yMTYuNzkuMjM3oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2NwdDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # cpt02.dnscry.pt | 160.119.233.245 | ZA | Cape Town 02 | Web Squad Connect (Pty) Ltd
+  [static.'cpt02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE2MC4xMTkuMjMzLjI0NaDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9jcHQwMi5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # cvt01.dnscry.pt | 45.155.37.165 | GB | Coventry | Shock Hosting LLC
+  [static.'cvt01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTQ1LjE1NS4zNy4xNjWg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPY3Z0MDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # dac01.dnscry.pt | 103.174.51.71 | BD | Dhaka | Flarezen Ltd.
+  [static.'dac01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTEwMy4xNzQuNTEuNzGg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPZGFjMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # den01.dnscry.pt | 216.120.201.105 | US | Denver | Shock Hosting LLC
+  [static.'den01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzIxNi4xMjAuMjAxLjEwNaDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9kZW4wMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # dfw02.dnscry.pt | 23.230.253.98 | US | Dallas | LINVEO, LLC
+  [static.'dfw02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTIzLjIzMC4yNTMuOTig2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPZGZ3MDIuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # dtw01.dnscry.pt | 66.187.7.140 | US | Detroit | Hostodo
+  [static.'dtw01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDY2LjE4Ny43LjE0MKDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9kdHcwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # dub01.dnscry.pt | 194.26.213.15 | IE | Dublin | MVPS LTD
+  [static.'dub01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTE5NC4yNi4yMTMuMTWg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPZHViMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # dus01.dnscry.pt | 5.175.180.171 | DE | Düsseldorf | Jan Smyrek
+  [static.'dus01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTUuMTc1LjE4MC4xNzGg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPZHVzMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # dus02.dnscry.pt | 37.114.58.115 | DE | Düsseldorf 02 | Realtox Media
+  [static.'dus02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTM3LjExNC41OC4xMTWg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPZHVzMDIuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # dus03.dnscry.pt | 118.91.184.89 | DE | Düsseldorf 03 | Luca Heidemann
+  [static.'dus03-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTExOC45MS4xODQuODmg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPZHVzMDMuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # eyg01.dnscry.pt | 93.95.115.21 | NL | Eygelshoven | MillenialHost Limited
+  [static.'eyg01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDkzLjk1LjExNS4yMaDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9leWcwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # fet02.dnscry.pt | 167.88.48.18 | NG | Fremont 02 | SiteHUB Agency Ltd
+  [static.'fet02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDE2Ny44OC40OC4xOKDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9mZXQwMi5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # fnt01.dnscry.pt | 147.189.140.136 | US | Flint | 123.Net, Inc.
+  [static.'fnt01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE0Ny4xODkuMTQwLjEzNqDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9mbnQwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # fra01.dnscry.pt | 45.82.120.61 | DE | Frankfurt | synlinq.de
+  [static.'fra01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDQ1LjgyLjEyMC42MaDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9mcmEwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # fra02.dnscry.pt | 45.147.51.123 | DE | Frankfurt 02 | Owl Limited
+  [static.'fra02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTQ1LjE0Ny41MS4xMjOg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPZnJhMDIuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # gdn01.dnscry.pt | 82.118.21.189 | PL | Gdańsk | GREEN FLOID LLC
+  [static.'gdn01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTgyLjExOC4yMS4xODmg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPZ2RuMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # geg01.dnscry.pt | 104.36.86.181 | US | Spokane | Redoubt Networks
+  [static.'geg01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTEwNC4zNi44Ni4xODGg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPZ2VnMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # grr01.dnscry.pt | 185.165.44.164 | US | Grand Rapids | RackGenius
+  [static.'grr01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE4NS4xNjUuNDQuMTY0oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2dycjAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # gva01.dnscry.pt | 45.90.59.193 | CH | Geneva | GREEN FLOID LLC
+  [static.'gva01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDQ1LjkwLjU5LjE5M6DaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9ndmEwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # haf01.dnscry.pt | 192.71.218.121 | IS | Hafnarfjordur | Advania Island ehf
+  [static.'haf01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE5Mi43MS4yMTguMTIxoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2hhZjAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # han01.dnscry.pt | 103.199.16.93 | VN | Hanoi | 365 Online technology joint stock company
+  [static.'han01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTEwMy4xOTkuMTYuOTOg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPaGFuMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # hel01.dnscry.pt | 37.228.129.160 | FI | Helsinki | FlokiNET ehf
+  [static.'hel01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjM3LjIyOC4xMjkuMTYwoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2hlbDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # hkg01.dnscry.pt | 96.9.228.27 | HK | Hong Kong | LEASEWEB HONG KONG LIMITED
+  [static.'hkg01-doh']
+    stamp = 'sdns://AgcAAAAAAAAACzk2LjkuMjI4LjI3oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2hrZzAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # hkg02.dnscry.pt | 216.250.97.148 | HK | Hong Kong 02 | HostHatch, LLC
+  [static.'hkg02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjIxNi4yNTAuOTcuMTQ4oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2hrZzAyLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # hkg03.dnscry.pt | 45.123.188.129 | HK | Hong Kong 03 | Tele Asia Limited
+  [static.'hkg03-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjQ1LjEyMy4xODguMTI5oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2hrZzAzLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # huv01.dnscry.pt | 95.143.196.16 | SE | Hudiksvall | Internetport Sweden AB
+  [static.'huv01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTk1LjE0My4xOTYuMTag2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPaHV2MDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # iah01.dnscry.pt | 209.135.170.51 | US | Houston | Snaju Development
+  [static.'iah01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjIwOS4xMzUuMTcwLjUxoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2lhaDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # iev01.dnscry.pt | 217.12.221.61 | UA | Kyiv | GREEN FLOID LLC
+  [static.'iev01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTIxNy4xMi4yMjEuNjGg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPaWV2MDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # iev02.dnscry.pt | 185.126.255.30 | UA | Kyiv 02 | South Park Networks LLC
+  [static.'iev02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE4NS4xMjYuMjU1LjMwoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2lldjAyLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # ind01.dnscry.pt | 198.134.107.82 | US | Indianapolis | Unlimited Net, LLC
+  [static.'ind01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE5OC4xMzQuMTA3LjgyoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2luZDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # isb01.dnscry.pt | 103.99.133.110 | PK | Islamabad | Virtury Cloud Private Limited
+  [static.'isb01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjEwMy45OS4xMzMuMTEwoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2lzYjAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # ist01.dnscry.pt | 193.228.1.199 | TR | Istanbul | TradeZone LLC
+  [static.'ist01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTE5My4yMjguMS4xOTmg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPaXN0MDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # jax01.dnscry.pt | 104.225.129.106 | US | Jacksonville | Shock Hosting LLC
+  [static.'jax01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzEwNC4yMjUuMTI5LjEwNqDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9qYXgwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # jen01.dnscry.pt | 81.7.11.246 | DE | Jena | ISPpro Internet KG
+  [static.'jen01-doh']
+    stamp = 'sdns://AgcAAAAAAAAACzgxLjcuMTEuMjQ2oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2plbjAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # jhb01.dnscry.pt | 45.249.91.150 | MY | Johor | Terabix
+  [static.'jhb01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTQ1LjI0OS45MS4xNTCg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPamhiMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # jkt01.dnscry.pt | 151.243.222.94 | ID | Jakarta | PT Industri Kreatif Digital
+  [static.'jkt01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE1MS4yNDMuMjIyLjk0oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2prdDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # jnb01.dnscry.pt | 169.239.128.124 | ZA | Johannesburg | Zappie Host
+  [static.'jnb01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE2OS4yMzkuMTI4LjEyNKDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9qbmIwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # jnb02.dnscry.pt | 160.119.234.156 | ZA | Johannesburg 02 | Web Squad Connect (Pty) Ltd
+  [static.'jnb02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE2MC4xMTkuMjM0LjE1NqDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9qbmIwMi5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # kiv01.dnscry.pt | 176.123.10.105 | MD | Chișinău | ALEXHOST SRL
+  [static.'kiv01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE3Ni4xMjMuMTAuMTA1oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2tpdjAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # las01.dnscry.pt | 66.187.4.39 | US | Las Vegas | Hostodo
+  [static.'las01-doh']
+    stamp = 'sdns://AgcAAAAAAAAACzY2LjE4Ny40LjM5oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2xhczAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # lax01.dnscry.pt | 104.156.154.11 | US | Los Angeles | EXTRAVM LLC
+  [static.'lax01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjEwNC4xNTYuMTU0LjExoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2xheDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # lax02.dnscry.pt | 104.200.67.194 | US | Los Angeles 02 | GWY IT PTY LTD
+  [static.'lax02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjEwNC4yMDAuNjcuMTk0oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D2xheDAyLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # lis01.dnscry.pt | 143.20.12.32 | PT | Lisbon | Joel Conceição trading as WebTejo
+  [static.'lis01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDE0My4yMC4xMi4zMqDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9saXMwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # lis02.dnscry.pt | 91.209.16.98 | PT | Lisbon 02 | Netureza, Lda.
+  [static.'lis02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDkxLjIwOS4xNi45OKDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9saXMwMi5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # llk01.dnscry.pt | 23.184.48.19 | US | Liberty Lake | IncogNet LLC
+  [static.'llk01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDIzLjE4NC40OC4xOaDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9sbGswMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # lon01.dnscry.pt | 45.67.84.132 | GB | London | Kuroit Limited
+  [static.'lon01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDQ1LjY3Ljg0LjEzMqDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9sb24wMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # los02.dnscry.pt | 167.88.51.245 | NG | Ikeja | SiteHUB Agency Ltd
+  [static.'los02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTE2Ny44OC41MS4yNDWg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPbG9zMDIuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # mad01.dnscry.pt | 5.134.118.198 | ES | Madrid | GINERNET S.L.
+  [static.'mad01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTUuMTM0LjExOC4xOTig2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPbWFkMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # man01.dnscry.pt | 216.245.140.20 | GB | Manchester | Clouvider
+  [static.'man01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjIxNi4yNDUuMTQwLjIwoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D21hbjAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # mci01.dnscry.pt | 23.150.40.121 | US | Kansas City | Rozint
+  [static.'mci01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTIzLjE1MC40MC4xMjGg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPbWNpMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # mel01.dnscry.pt | 103.108.228.15 | AU | Melbourne | Alpha Layer Pty Ltd
+  [static.'mel01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjEwMy4xMDguMjI4LjE1oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D21lbDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # mia01.dnscry.pt | 128.254.207.50 | US | Miami | ReliableSite.Net LLC
+  [static.'mia01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjEyOC4yNTQuMjA3LjUwoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D21pYTAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # mil01.dnscry.pt | 82.118.16.121 | IT | Milan | GREEN FLOID LLC
+  [static.'mil01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTgyLjExOC4xNi4xMjGg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPbWlsMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # moe01.dnscry.pt | 91.108.80.159 | DE | Mölln | Stephan Rakowski, trading as CSN-Solutions GmbH
+  [static.'moe01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTkxLjEwOC44MC4xNTmg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPbW9lMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # mow01.dnscry.pt | 93.183.106.222 | RU | Moscow | JSC ER-Telecom Holding
+  [static.'mow01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjkzLjE4My4xMDYuMjIyoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D21vdzAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # mrs01.dnscry.pt | 45.140.164.127 | FR | Marseille | Ouiheberg SARL
+  [static.'mrs01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjQ1LjE0MC4xNjQuMTI3oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D21yczAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # mru02.dnscry.pt | 196.46.50.93 | MU | Ebène City 02 | Rogers Capital Technology Services Ltd
+  [static.'mru02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDE5Ni40Ni41MC45M6DaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9tcnUwMi5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # muc01.dnscry.pt | 194.39.205.10 | DE | Munich | Webhosting24 GmbH
+  [static.'muc01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTE5NC4zOS4yMDUuMTCg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPbXVjMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # naw01.dnscry.pt | 45.95.38.29 | NL | Naaldwijk | Maarten Strootman trading as Straeder
+  [static.'naw01-doh']
+    stamp = 'sdns://AgcAAAAAAAAACzQ1Ljk1LjM4LjI5oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D25hdzAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # ncl01.dnscry.pt | 82.22.20.34 | GB | Newcastle | GLITCH SERVERS
+  [static.'ncl01-doh']
+    stamp = 'sdns://AgcAAAAAAAAACzgyLjIyLjIwLjM0oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D25jbDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # nue01.dnscry.pt | 202.61.236.67 | DE | Nuremberg | netcup GmbH
+  [static.'nue01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTIwMi42MS4yMzYuNjeg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPbnVlMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # nyc01.dnscry.pt | 199.119.137.74 | US | New York | EXTRAVM LLC
+  [static.'nyc01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE5OS4xMTkuMTM3Ljc0oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D255YzAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # ogd01.dnscry.pt | 107.182.173.83 | US | Ogden | WebNX, Inc.
+  [static.'ogd01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjEwNy4xODIuMTczLjgzoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D29nZDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # omr01.dnscry.pt | 185.207.125.100 | RO | Oradea | Andrei Tiberiu Holt
+  [static.'omr01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE4NS4yMDcuMTI1LjEwMKDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9vbXIwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # ord01.dnscry.pt | 45.41.204.204 | US | Chicago | GigeNET
+  [static.'ord01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTQ1LjQxLjIwNC4yMDSg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPb3JkMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # ott01.dnscry.pt | 104.234.231.239 | US | Ottoville | LINVEO, LLC
+  [static.'ott01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzEwNC4yMzQuMjMxLjIzOaDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9vdHQwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # par01.dnscry.pt | 89.117.2.17 | FR | Paris | Hosteons Pte. Ltd.
+  [static.'par01-doh']
+    stamp = 'sdns://AgcAAAAAAAAACzg5LjExNy4yLjE3oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D3BhcjAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # pdx01.dnscry.pt | 103.124.106.233 | US | Portland | Hosteons Pte. Ltd.
+  [static.'pdx01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzEwMy4xMjQuMTA2LjIzM6DaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9wZHgwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # ped01.dnscry.pt | 176.111.219.126 | US | Port Edwards | CYBERONEDATA-ASN
+  [static.'ped01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE3Ni4xMTEuMjE5LjEyNqDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9wZWQwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # per01.dnscry.pt | 203.29.240.249 | AU | Perth | Mammoth Media Pty Ltd
+  [static.'per01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjIwMy4yOS4yNDAuMjQ5oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D3BlcjAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # phx01.dnscry.pt | 173.249.205.198 | US | Phoenix | tzulo, inc.
+  [static.'phx01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE3My4yNDkuMjA1LjE5OKDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9waHgwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # prg01.dnscry.pt | 195.123.245.19 | CZ | Prague | GREEN FLOID LLC
+  [static.'prg01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE5NS4xMjMuMjQ1LjE5oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D3ByZzAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # rdd01.dnscry.pt | 45.67.85.219 | GB | Redditch | Kuroit Limited
+  [static.'rdd01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDQ1LjY3Ljg1LjIxOaDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9yZGQwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # rix01.dnscry.pt | 195.123.212.200 | LV | Riga | GREEN FLOID LLC
+  [static.'rix01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE5NS4xMjMuMjEyLjIwMKDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9yaXgwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # sao01.dnscry.pt | 207.180.3.189 | BR | São Paulo | JeskeSolutions LTDA
+  [static.'sao01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTIwNy4xODAuMy4xODmg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPc2FvMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # sea01.dnscry.pt | 209.182.225.103 | US | Seattle | Shock Hosting LLC
+  [static.'sea01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzIwOS4xODIuMjI1LjEwM6DaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9zZWEwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # sel02.dnscry.pt | 151.245.106.181 | KR | Seoul 02 | HostHatch, LLC
+  [static.'sel02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE1MS4yNDUuMTA2LjE4MaDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9zZWwwMi5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # sgn01.dnscry.pt | 165.99.131.95 | VN | Ho-Chi-Minh City | HYPERCORE TECHNOLOGY JOINT STOCK COMPANY
+  [static.'sgn01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTE2NS45OS4xMzEuOTWg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPc2duMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # sin02.dnscry.pt | 103.179.44.73 | SG | Singapore 02 | WebHorizon Internet Services
+  [static.'sin02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTEwMy4xNzkuNDQuNzOg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPc2luMDIuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # sin03.dnscry.pt | 157.20.105.115 | SG | Singapore | Host Universal Pty Ltd
+  [static.'sin03-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE1Ny4yMC4xMDUuMTE1oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D3NpbjAzLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # sjc01.dnscry.pt | 176.111.223.167 | US | Santa Clara | EGIHosting
+  [static.'sjc01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE3Ni4xMTEuMjIzLjE2N6DaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9zamMwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # sjc02.dnscry.pt | 185.106.96.210 | US | San Jose | DESIVPS
+  [static.'sjc02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE4NS4xMDYuOTYuMjEwoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D3NqYzAyLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # skg01.dnscry.pt | 85.90.197.7 | GR | Thessaloniki | GREEN FLOID LLC
+  [static.'skg01-doh']
+    stamp = 'sdns://AgcAAAAAAAAACzg1LjkwLjE5Ny43oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D3NrZzAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # slc01.dnscry.pt | 103.114.162.65 | US | Salt Lake City | Hosteons Pte. Ltd.
+  [static.'slc01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjEwMy4xMTQuMTYyLjY1oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D3NsYzAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # sof01.dnscry.pt | 79.124.7.43 | BG | Sofia | DA International Group Ltd.
+  [static.'sof01-doh']
+    stamp = 'sdns://AgcAAAAAAAAACzc5LjEyNC43LjQzoNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D3NvZjAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # sto01.dnscry.pt | 195.72.60.66 | SE | Stockholm | Hollander & Jacobsen UG (haftungsbeschraenkt)
+  [static.'sto01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDE5NS43Mi42MC42NqDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9zdG8wMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # sto02.dnscry.pt | 185.231.100.106 | SE | Stockholm 02 | No ACK Group Holding AB
+  [static.'sto02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE4NS4yMzEuMTAwLjEwNqDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA9zdG8wMi5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # syd02.dnscry.pt | 195.114.14.74 | AU | Sydney 02 | Alpha Layer Pty Ltd
+  [static.'syd02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTE5NS4xMTQuMTQuNzSg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPc3lkMDIuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # tbs01.dnscry.pt | 194.135.119.158 | GE | Tbilisi | TradeZone LLC
+  [static.'tbs01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE5NC4xMzUuMTE5LjE1OKDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA90YnMwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # tia01.dnscry.pt | 185.75.243.80 | AL | Tirana | Castlegem SRL
+  [static.'tia01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTE4NS43NS4yNDMuODCg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPdGlhMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # tll01.dnscry.pt | 185.194.53.22 | EE | Tallinn | xTom GmbH
+  [static.'tll01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTE4NS4xOTQuNTMuMjKg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPdGxsMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # tpa01.dnscry.pt | 165.140.117.248 | US | Tampa | Solid Systems LLC
+  [static.'tpa01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE2NS4xNDAuMTE3LjI0OKDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA90cGEwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # tpe01.dnscry.pt | 103.131.189.191 | TW | Taipeh | HostingInside LTD
+  [static.'tpe01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzEwMy4xMzEuMTg5LjE5MaDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA90cGUwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # trf01.dnscry.pt | 194.32.107.48 | NO | Sandefjord | Gigahost AS
+  [static.'trf01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTE5NC4zMi4xMDcuNDig2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPdHJmMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # tsm01.dnscry.pt | 63.133.223.138 | US | Taos | Brownrice Internet, Inc.
+  [static.'tsm01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjYzLjEzMy4yMjMuMTM4oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D3RzbTAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # tsr01.dnscry.pt | 45.134.48.25 | RO | Timișoara | UNMANAGED LTD
+  [static.'tsr01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDQ1LjEzNC40OC4yNaDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA90c3IwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # tuu01.dnscry.pt | 65.21.252.201 | FI | Tuusula | Hetzner Online GmbH
+  [static.'tuu01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTY1LjIxLjI1Mi4yMDGg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPdHV1MDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # tyo02.dnscry.pt | 103.179.45.6 | JP | Tokyo 02 | WebHorizon Internet Services
+  [static.'tyo02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDEwMy4xNzkuNDUuNqDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA90eW8wMi5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # tyo03.dnscry.pt | 45.67.86.123 | JP | Tokyo | Host Universal Pty Ltd
+  [static.'tyo03-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDQ1LjY3Ljg2LjEyM6DaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA90eW8wMy5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # vie01.dnscry.pt | 83.138.55.186 | AT | Vienna | Hohl IT e.U.
+  [static.'vie01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTgzLjEzOC41NS4xODag2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPdmllMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # vno01.dnscry.pt | 162.254.86.13 | LT | Vilnius | Castlegem SRL
+  [static.'vno01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTE2Mi4yNTQuODYuMTOg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPdm5vMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # vte01.dnscry.pt | 103.228.101.178 | LA | Vientiane | Lao Data Center (LaoDC)
+  [static.'vte01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzEwMy4yMjguMTAxLjE3OKDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA92dGUwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # waw01.dnscry.pt | 195.3.221.162 | PL | Warsaw | MEVSPACE sp. z o.o.
+  [static.'waw01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTE5NS4zLjIyMS4xNjKg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPd2F3MDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # yhz01.dnscry.pt | 23.191.80.43 | CA | Halifax | Free Range Cloud Hosting Inc.
+  [static.'yhz01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDIzLjE5MS44MC40M6DaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA95aHowMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # ymq01.dnscry.pt | 147.189.136.183 | CA | Montreal | Hive Data Center Inc.
+  [static.'ymq01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADzE0Ny4xODkuMTM2LjE4M6DaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA95bXEwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # yvr01.dnscry.pt | 23.154.81.92 | CA | Vancouver | Free Range Cloud Hosting Inc.
+  [static.'yvr01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADDIzLjE1NC44MS45MqDaknoeSuGKZzxJQKvh_GfVvPIDQDR7BwylmZ9bf9CtSKA2nRz4WOMJwCqigkw3Y-EsBZdeAykb_yu0YlZ7y-k_ISCMUDOXP_5P8e8KqSmE_JMoG6epJ474v2QSJriY0Q1OdA95dnIwMS5kbnNjcnkucHQKL2Rucy1xdWVyeQ'
+
+  # yyc01.dnscry.pt | 23.133.64.121 | CA | Calgary | Free Range Cloud Hosting Inc.
+  [static.'yyc01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTIzLjEzMy42NC4xMjGg2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPeXljMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # yyz01.dnscry.pt | 172.93.167.214 | CA | Toronto | Amanah Tech Inc.
+  [static.'yyz01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjE3Mi45My4xNjcuMjE0oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D3l5ejAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # yyz02.dnscry.pt | 103.144.177.57 | CA | Toronto 02 | Free Range Cloud Hosting Inc.
+  [static.'yyz02-doh']
+    stamp = 'sdns://AgcAAAAAAAAADjEwMy4xNDQuMTc3LjU3oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D3l5ejAyLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+
+  # zal01.dnscry.pt | 216.73.159.26 | CL | Valdivia | Zappie Host
+  [static.'zal01-doh']
+    stamp = 'sdns://AgcAAAAAAAAADTIxNi43My4xNTkuMjag2pJ6Hkrhimc8SUCr4fxn1bzyA0A0ewcMpZmfW3_QrUigNp0c-FjjCcAqooJMN2PhLAWXXgMpG_8rtGJWe8vpPyEgjFAzlz_-T_HvCqkphPyTKBunqSeO-L9kEia4mNENTnQPemFsMDEuZG5zY3J5LnB0Ci9kbnMtcXVlcnk'
+
+  # zrh01.dnscry.pt | 94.26.35.57 | CH | Zürich | Private Layer INC
+  [static.'zrh01-doh']
+    stamp = 'sdns://AgcAAAAAAAAACzk0LjI2LjM1LjU3oNqSeh5K4YpnPElAq-H8Z9W88gNANHsHDKWZn1t_0K1IoDadHPhY4wnAKqKCTDdj4SwFl14DKRv_K7RiVnvL6T8hIIxQM5c__k_x7wqpKYT8kygbp6knjvi_ZBImuJjRDU50D3pyaDAxLmRuc2NyeS5wdAovZG5zLXF1ZXJ5'
+

@@ -71,12 +71,7 @@ cmdport 0
 bindcmdaddress /run/chrony/chronyd.sock
 C
 
-log dnscrypt-proxy: local resolver 127.0.0.1:53, DNSSEC, no-log, no IPv6
-t=/etc/dnscrypt-proxy/dnscrypt-proxy.toml
-if [ -f $t ]; then
-  sed -i -E "s/^listen_addresses = .*/listen_addresses = ['127.0.0.1:53']/" $t
-  sed -i -E 's/^ipv6_servers = .*/ipv6_servers = false/; s/^require_dnssec = .*/require_dnssec = true/; s/^require_nolog = .*/require_nolog = true/; s/^require_nofilter = .*/require_nofilter = true/; s/^block_ipv6 = .*/block_ipv6 = true/' $t
-fi
+log dnscrypt-proxy: config shipped by hardarch-config (container)
 # resolv.conf is written by build-rootfs.sh outside the chroot (arch-chroot bind-mounts the builder's file)
 
 log podman userns=auto ranges
@@ -85,7 +80,7 @@ grep -q '^containers:' /etc/subgid || echo 'containers:2147483647:2147483648' >>
 
 log services
 en=(NetworkManager chronyd nftables lightdm auditd tetragon hardarch-alertd lkrg hardarch-late-lockdown
-    hardarch-aide-check.timer hardarch-nft-guard.timer dnscrypt-proxy sing-box systemd-oomd
+    hardarch-aide-check.timer hardarch-nft-guard.timer systemd-oomd
     virtqemud.socket virtnetworkd.socket virtstoraged.socket virtnodedevd.socket virtsecretd.socket virtlogd.socket)
 for u in "${en[@]}"; do systemctl enable "$u" >/dev/null 2>&1 || echo "WARN: cannot enable $u"; done
 for u in libvirtd.service libvirtd.socket libvirtd-ro.socket libvirtd-admin.socket systemd-timesyncd.service sshd.service; do systemctl disable "$u" >/dev/null 2>&1 || true; done

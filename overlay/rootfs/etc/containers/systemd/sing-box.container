@@ -1,0 +1,39 @@
+# sing-box VPN client in a container (podman quadlet). Host network because it
+# owns tun0 and binds its sockets to the uplink (route.auto_detect_interface);
+# fixed uid 960 because the kill switch lets only that uid out of the uplink.
+[Unit]
+Description=sing-box VPN client (container)
+ConditionPathExists=/etc/sing-box/client.json
+Requires=nftables.service
+After=nftables.service network-pre.target
+Before=network-online.target
+
+[Container]
+Image=localhost/hardarch-sing-box:1.14.6
+ContainerName=sing-box
+Pull=never
+Network=host
+UserNS=host
+User=960
+Group=960
+AddDevice=/dev/net/tun
+DropCapability=all
+AddCapability=CAP_NET_ADMIN CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ReadOnly=true
+Volume=/etc/sing-box:/etc/sing-box:ro
+Volume=/var/lib/sing-box:/var/lib/sing-box:rw
+PodmanArgs=--pids-limit=512 --memory=768m --ulimit=nofile=65535:65535
+LogDriver=journald
+
+[Service]
+ExecStartPre=+/usr/bin/install -d -m 0750 -o 960 -g 960 /var/lib/sing-box
+ExecStartPre=+/usr/bin/hardarch-vpn-allow
+ExecStartPost=+/bin/sh -c 'for i in $(seq 1 100); do ip link show tun0 >/dev/null 2>&1 && break; sleep 0.2; done; /usr/bin/hardarch-vpn-routes up'
+ExecStopPost=+/usr/bin/hardarch-vpn-routes down
+ExecStopPost=+/usr/bin/conntrack -F
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
