@@ -18,13 +18,16 @@ echo "== build-one $base mode=$mode $(date -u +%FT%TZ) flags: $(grep -c strict-f
 #     Packages that needed the keyserver are appended to /srcdest/_keys-fetched.txt.
 compgen -G "keys/pgp/*.asc" >/dev/null && gpg --batch -q --import keys/pgp/*.asc 2>&1 | tail -3
 keys=$(bash -c 'source ./PKGBUILD >/dev/null 2>&1; printf "%s\n" "${validpgpkeys[@]}"' 2>/dev/null | tr -d ' ')
-fetch_key() { # fpr -> 0 if the exact primary fingerprint is in the keyring afterwards
-  local k=$1 ks
+fetch_key() { # fpr [all] -> 0 if the exact primary fingerprint is in the keyring afterwards.
+  # default: stop at the first keyserver that yields the key; "all": ask every keyserver (each one may know different subkeys)
+  local k=$1 all=${2:-} ks have=1
   for ks in hkps://keys.openpgp.org hkps://keyserver.ubuntu.com; do
     timeout 90 gpg --batch --keyserver "$ks" --recv-keys "$k" 2>&1 | tail -2
-    gpg --batch --with-colons --list-keys "$k" 2>/dev/null | awk -F: '$1=="fpr"{print $10; exit}' | grep -qix "$k" && return 0
+    if gpg --batch --with-colons --list-keys "$k" 2>/dev/null | awk -F: '$1=="fpr"{print $10; exit}' | grep -qix "$k"; then
+      have=0; [ -z "$all" ] && return 0
+    fi
   done
-  return 1
+  return $have
 }
 for k in $keys; do
   gpg --batch --list-keys "$k" >/dev/null 2>&1 || { echo "== key $k not in keys/pgp: fetching by fingerprint"; fetch_key "$k" && echo "$base $k fetched-missing" >> /srcdest/_keys-fetched.txt || echo "== WARNING key $k could not be fetched"; }
@@ -37,7 +40,7 @@ if [ -n "$keys" ]; then
   if ! makepkg --verifysource -f --noconfirm --noprogressbar >/tmp/vs.log 2>&1; then
     if grep -q 'unknown public key' /tmp/vs.log; then
       echo "== source verification: unknown public key -> refreshing validpgpkeys from keyserver"
-      for k in $keys; do fetch_key "$k" && echo "$base $k refreshed-subkeys" >> /srcdest/_keys-fetched.txt; done
+      for k in $keys; do fetch_key "$k" all && echo "$base $k refreshed-subkeys" >> /srcdest/_keys-fetched.txt; done
     else tail -5 /tmp/vs.log; fi
   fi
 fi
