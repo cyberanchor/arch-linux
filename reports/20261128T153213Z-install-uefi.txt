@@ -1,0 +1,168 @@
+hardarch installer end-to-end test: uefi (2026-11-28T15:32:13Z)
+ISO: /srv/hardarch/iso/hardarch-2026.11.28-x86_64.iso 1531150336 bytes
+worktree commit: e1ec07f
+
+== runner output
+== stage 1: unattended install from /srv/hardarch/iso/hardarch-2026.11.28-x86_64.iso
+hardarch-install finished
+== stage 2: boot the installed system from the stick (uefi)
+luks prompt: True
+login prompt: True
+[tester@hardtest ~]$ echo ==MARK==; getenforce; id -Z
+==MARK==
+Enforcing
+staff_u:staff_r:staff_t:s0-s0:c0.c1023
+[tester@hardtest ~]$ systemctl --failed --no-legend
+[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' hardarch-status 2>&1 | head -60
+
+Мы полагаем, что ваш системный администратор изложил вам основы
+безопасности. Как правило, всё сводится к трём следующим правилам:
+
+    №1) Уважайте частную жизнь других.
+    №2) Думайте, прежде чем что-то вводить.
+    №3) С большой властью приходит большая ответственность.
+
+По соображениям безопасности пароль, который вы введёте, не будет виден.
+
+== kernel
+  kernel                     7.3.6-hardened1-1-hardened-custom
+  lockdown                   [integrity]
+  LSM                        lockdown,capability,landlock,yama,selinux,bpf
+  modules_disabled           1
+  taint                      4096
+  LKRG                       loaded, validate=- enforce=- block_modules=-
+== MAC / audit / sensors
+  SELinux                    Enforcing (hardarch)
+Failed to retrieve unit state: Access denied
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE "denied +\{[^}]*\} for .*tclass=[a-z_]+" | sed -E "s/pid=[0-9]+ //;s/ino=[0-9]+ //" | sort | uniq -c | sort -rn | head -80'
+  auditd                      enabled= (2 = immutable)
+Failed to retrieve unit state: Access denied
+  tetragon                    policies=0
+Failed to retrieve unit state: Access denied
+  alertd                     
+  AIDE last check            
+== network
+  nftables                   MISSING
+  kill switch                kill switch ON
+  sing-box                   
+  dnscrypt-proxy             
+  listening sockets          1 non-local
+== system
+  failed units               0
+  CPU vulnerabilities        gather_data_sampling,retbleed,srbds
+== last alerts
+lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot
+echo ==END==
+
+== stage 1 (installer, unattended) log lines
+hardarch-install: == wipe signatures
+hardarch-install: + wipefs -a /dev/sdb
+hardarch-install: + wipefs -a /dev/nvme0n1
+hardarch-install: == boot USB: GPT, BIOS boot + ESP + /boot
+hardarch-install: + sgdisk --zap-all /dev/sdb
+hardarch-install: + partprobe /dev/sdb
+hardarch-install: + udevadm settle
+hardarch-install: + mkfs.vfat -F 32 -n HARDEFI /dev/sdb2
+hardarch-install: + mkfs.ext4 -q -F -L hardboot -O ^has_journal /dev/sdb3
+hardarch-install: + mount /dev/sdb3 /tmp/hb
+hardarch-install: == LUKS2 with detached header
+hardarch-install: + cryptsetup luksFormat --batch-mode --type luks2 --header /tmp/hb/hardarch/nvme.hdr --cipher aes-xts-plain64 --key-size 512 --hash sha512 --pbkdf argon2id --pbkdf-memory 1048576 --pbkdf-parallel 4 --iter-time 4000 --use-random --se
+hardarch-install: + cryptsetup open --header /tmp/hb/hardarch/nvme.hdr --key-file - --perf-no_read_workqueue --perf-no_write_workqueue --persistent /dev/nvme0n1 cryptroot (passphrase on stdin)
+hardarch-install: + mkfs.ext4 -q -L hardroot /dev/mapper/cryptroot
+hardarch-install: == mount and unpack the system image
+hardarch-install: + mount -o noatime /dev/mapper/cryptroot /mnt/target
+hardarch-install: + unsquashfs
+hardarch-install: + cp -a --preserve=all /mnt/target/boot/. /tmp/hb/
+hardarch-install: + mount /dev/sdb3 /mnt/target/boot
+hardarch-install: + mount /dev/sdb2 /mnt/target/boot/efi
+hardarch-install: == configure
+hardarch-install: == boot loader
+hardarch-install: + arch-chroot /mnt/target grub-install --target=i386-pc --boot-directory=/boot /dev/sdb
+hardarch-install: + arch-chroot /mnt/target grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
+hardarch-install: + arch-chroot /mnt/target grub-mkconfig -o /boot/grub/grub.cfg
+hardarch-install: == SELinux labels, AIDE baseline, journal sealing key
+hardarch-install: + arch-chroot /mnt/target setfiles -F /etc/selinux/hardarch/contexts/files/file_contexts /
+hardarch-install: == done
+hardarch-install: installation finished OK
+hardarch-install finished
+
+== stage 2 (installed system) serial log, tail
+[=3h[=3h[=3hBdsDxe: loading Boot0001 "UEFI QEMU QEMU USB HARDDRIVE HARDSTICK" from PciRoot(0x0)/Pci(0x3,0x0)/USB(0x0,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU QEMU USB HARDDRIVE HARDSTICK" from PciRoot(0x0)/Pci(0x3,0x0)/USB(0x0,0x0)
+P+q6E616D6578[!pPlease enter passphrase for disk QEMU NVMe Ctrl (cryptroot): (press TAB for no echo)                         •••••••�
+P+q6E616D6578[!p[ SKIP ] Ordering cycle found, skipping sing-box VPN client (container)
+[FAILED] Failed to start dnscrypt-proxy (container).
+[!p78[!p78P+q6E616D65
+Arch Linux 7.3.6-hardened1-1-hardened-custom (ttyS0)
+hardtest login: tester
+Пароль: 
+[tester@hardtest ~]$ echo ==MARK==; getenforce; id -Z
+==MARK==
+Enforcing
+staff_u:staff_r:staff_t:s0-s0:c0.c1023
+[tester@hardtest ~]$ systemctl --failed --no-legend
+[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' hardarch-status 2>&1 | head -60
+Мы полагаем, что ваш системный администратор изложил вам основы
+безопасности. Как правило, всё сводится к трём следующим правилам:
+    №1) Уважайте частную жизнь других.
+    №2) Думайте, прежде чем что-то вводить.
+    №3) С большой властью приходит большая ответственность.
+По соображениям безопасности пароль, который вы введёте, не будет виден.
+== kernel
+  kernel                     7.3.6-hardened1-1-hardened-custom
+  lockdown                   [integrity]
+  LSM                        lockdown,capability,landlock,yama,selinux,bpf
+  modules_disabled           1
+  taint                      4096
+  LKRG                       loaded, validate=- enforce=- block_modules=-
+== MAC / audit / sensors
+  SELinux                    Enforcing (hardarch)
+Failed to retrieve unit state: Access denied
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE "denied +\{[^}]*\} for .*tclass=[a-z_]+" | sed -E "s/pid=[0-9]+ //;s/ino=[0-9]+ //" | sort | uniq -c |
+  auditd                      enabled= (2 = immutable)
+Failed to retrieve unit state: Access denied
+  tetragon                    policies=0
+Failed to retrieve unit state: Access denied
+  alertd                     
+  AIDE last check            
+== network
+  nftables                   MISSING
+  kill switch                kill switch ON
+  sing-box                   
+  dnscrypt-proxy             
+  listening sockets          1 non-local
+== system
+  failed units               0
+  CPU vulnerabilities        gather_data_sampling,retbleed,srbds
+== last alerts
+lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot
+echo ==END==
+[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'
+0
+[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE "denied +\{[^}]*\} for .*tclass=[a-z_]+" | sed -E "s/pid=[0-9]+ //;s/ino=[0-9]+ /
+echo 'Hq7-Rw2x!m' | sudo -S -p '' systemctl poweroff
+[tester@hardtest ~]$ lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+NAME         SIZE TYPE  FSTYPE MOUNTPOINTS
+sda            4G disk         
+├─sda1         1M part         
+├─sda2       300M part  vfat   
+└─sda3       3,7G part  ext4   /boot
+sr0         1024M rom          
+zram0        2,9G disk  swap   [SWAP]
+nvme0n1       40G disk         
+└─cryptroot   40G crypt ext4   /usr
+                               /home
+                               /
+[tester@hardtest ~]$ findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot
+ro,nodev,noatime,seclabel,errors=remount-ro
+ro,nosuid,nodev,noexec,noatime,seclabel
+[tester@hardtest ~]$ echo ==END==
+==END==
+[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' systemctl poweroff
+Broadcast message from root@hardtest on pts/0 (Sat 2026-11-28 18:31:10 MSK):
+The system will power off now!
+[!p7878[!p[  135.279050] reboot: Power down
