@@ -1,0 +1,14 @@
+# LibreWolf from the official LibreWolf Debian repository (apt verifies the repo
+# signature with the LibreWolf key). Runs as an unprivileged user, no sound/GPU.
+FROM docker.io/library/debian:stable-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gnupg \
+ && curl -fsSL https://repo.librewolf.net/pubkey.gpg | gpg --dearmor -o /usr/share/keyrings/librewolf.gpg \
+ && echo "deb [signed-by=/usr/share/keyrings/librewolf.gpg] https://repo.librewolf.net librewolf main" > /etc/apt/sources.list.d/librewolf.list \
+ && apt-get update && apt-get install -y --no-install-recommends librewolf fonts-dejavu-core fonts-noto-core \
+ && apt-get purge -y curl gnupg && apt-get autoremove -y && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
+RUN useradd -m -u 1000 -s /usr/sbin/nologin browser
+COPY librewolf.overrides.cfg /home/browser/.librewolf/librewolf.overrides.cfg
+RUN chown -R browser:browser /home/browser
+USER browser
+ENV HOME=/home/browser MOZ_DISABLE_CONTENT_SANDBOX=0 MOZ_X11_EGL=0 LIBGL_ALWAYS_SOFTWARE=1
+ENTRYPOINT ["/usr/bin/librewolf", "--no-remote"]

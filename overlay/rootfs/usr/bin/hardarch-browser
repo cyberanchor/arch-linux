@@ -1,0 +1,14 @@
+#!/bin/bash
+# hardarch-browser [URL] — LibreWolf in an isolated container on its own nested X
+# server (Xephyr). The browser never sees the real X display (no keylogging or
+# screenshots of other windows), no GPU, no sound, network only via the tunnel.
+set -euo pipefail
+n=10; while [ -e "/tmp/.X11-unix/X$n" ]; do n=$((n+1)); done
+cookie=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
+auth=$(mktemp -p "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" xauth.browser.XXXXXX)
+xauth -f "$auth" add ":$n" . "$cookie"
+Xephyr ":$n" -auth "$auth" -nolisten tcp -nolisten local -resizeable -screen 1600x900 -title "LibreWolf (isolated)" -no-host-grab -br &
+xp=$!
+trap 'kill $xp 2>/dev/null; rm -f "$auth"' EXIT
+for i in $(seq 50); do [ -S "/tmp/.X11-unix/X$n" ] && break; sleep 0.1; done
+sudo -n /usr/lib/hardarch/browser-run "$n" "$auth" "${1:-}"

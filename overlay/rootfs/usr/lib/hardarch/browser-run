@@ -1,0 +1,20 @@
+#!/bin/bash
+# root helper for hardarch-browser (sudoers allows exactly this script):
+# starts the LibreWolf container attached to the given Xephyr display only.
+set -euo pipefail
+n=${1:?display}; auth=${2:?xauth}; url=${3:-}
+[[ "$n" =~ ^[0-9]{2,3}$ ]] || exit 2
+[[ "$auth" =~ ^/run/user/[0-9]+/xauth\.browser\.[A-Za-z0-9]{6}$ ]] || exit 2
+[ -S "/tmp/.X11-unix/X$n" ] || exit 2
+[ -z "$url" ] || [[ "$url" =~ ^https?://[^[:space:]\'\"]+$ ]] || exit 2
+owner=${SUDO_UID:?}
+[ "$(stat -c %u "$auth")" = "$owner" ] || exit 2
+exec podman run --rm --name "librewolf-$owner-$n" --pull=never \
+  --userns=auto --security-opt no-new-privileges --cap-drop=all \
+  --read-only --tmpfs /tmp:rw,nosuid,nodev,noexec,size=1g --shm-size=2g \
+  --pids-limit=1024 --memory=4g \
+  --network podman --dns 10.88.0.1 \
+  -v "/tmp/.X11-unix/X$n:/tmp/.X11-unix/X0:rw" -v "$auth:/home/browser/.Xauthority:ro" \
+  -v librewolf-profile:/home/browser/.librewolf:rw,U \
+  -e DISPLAY=:0 -e XAUTHORITY=/home/browser/.Xauthority \
+  localhost/hardarch-librewolf:latest ${url:+"$url"}

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LibreWolf (isolated)
+Comment=Browser in a sandboxed container on its own display
+Exec=hardarch-browser %u
+Icon=librewolf
+Categories=Network;WebBrowser;
