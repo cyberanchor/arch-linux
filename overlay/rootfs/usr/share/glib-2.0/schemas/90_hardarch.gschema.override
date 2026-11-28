@@ -1,0 +1,7 @@
+# light-locker: never lock automatically (owner's decision); manual lock still works
+[apps.light-locker]
+lock-after-screensaver=uint32 0
+late-locking=false
+lock-on-suspend=false
+lock-on-lid=false
+idle-hint=false

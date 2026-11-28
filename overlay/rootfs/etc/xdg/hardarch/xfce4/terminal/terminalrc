@@ -1,0 +1,14 @@
+[Configuration]
+MiscBell=FALSE
+MiscBellUrgent=FALSE
+MiscConfirmClose=TRUE
+MiscCursorBlinks=FALSE
+MiscMenubarDefault=FALSE
+MiscToolbarDefault=FALSE
+MiscShowUnsafePasteDialog=TRUE
+ScrollingLines=10000
+FontName=DejaVu Sans Mono 10
+ColorForeground=#d3dae3
+ColorBackground=#2f343f
+ColorCursor=#d3dae3
+ColorPalette=#2f343f;#e06c75;#98c379;#e5c07b;#61afef;#c678dd;#56b6c2;#d3dae3;#5c6370;#e06c75;#98c379;#e5c07b;#61afef;#c678dd;#56b6c2;#ffffff

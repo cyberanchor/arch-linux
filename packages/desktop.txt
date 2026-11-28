@@ -19,6 +19,7 @@ thunar
 xfce4-terminal
 xfce4-notifyd
 xfce4-power-manager
+xfce4-xkb-plugin
 polkit
 udisks2
 gvfs
