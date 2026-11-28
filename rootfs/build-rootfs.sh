@@ -6,7 +6,7 @@ set -euo pipefail
 W=/build/work; ROOT=$W/rootfs; LISTS=/build/packages
 SEL=1; [ "${1:-}" = --no-selinux ] && SEL=0
 [ -f /build/repo/x86_64/hardarch.db ] || { echo "run make repo first" >&2; exit 1; }
-sed '/^\[core\]/i [hardarch]\nSigLevel = Optional TrustAll\nServer = file:///build/repo/$arch\n' /etc/pacman.conf > $W/pacman-rootfs.conf
+sed -e '/^NoExtract/d' -e '/^\[core\]/i [hardarch]\nSigLevel = Optional TrustAll\nServer = file:///build/repo/$arch\n' /etc/pacman.conf > $W/pacman-rootfs.conf
 pkgs() { grep -hvE '^\s*(#|$)' "$@" | awk '{print $1}' | sort -u; }
 lists=("$LISTS/base.txt" "$LISTS/security.txt" "$LISTS/network.txt" "$LISTS/virt.txt" "$LISTS/desktop.txt")
 [ $SEL = 1 ] && lists+=("$LISTS/selinux.txt")

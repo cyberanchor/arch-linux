@@ -4,7 +4,7 @@ set -euo pipefail
 V=${1:-gcc}
 R=/build/repo/x86_64
 [ -f $R/hardarch.db ] || { echo "run make repo first" >&2; exit 1; }
-sed '/^\[core\]/i [hardarch]\nSigLevel = Optional TrustAll\nServer = file:///build/repo/$arch\n' /etc/pacman.conf > /tmp/pacman-test.conf
+sed -e '/^NoExtract/d' -e '/^\[core\]/i [hardarch]\nSigLevel = Optional TrustAll\nServer = file:///build/repo/$arch\n' /etc/pacman.conf > /tmp/pacman-test.conf
 IMG=/build/vm/test-$V.img; MNT=/mnt/test-$V
 rm -f $IMG; truncate -s 6G $IMG; mkfs.ext4 -q -F -L testroot $IMG
 mkdir -p $MNT; mount -o loop $IMG $MNT
