@@ -52,7 +52,7 @@ lkrg: sync ## build LKRG against the kernel tree and sign it with that build's k
 	@tail -1 $(LOG)/lkrg-build.log
 
 config-pkg: sync ## package overlay/rootfs as hardarch-config (root-owned, explicit modes)
-	$(B) -w /build/$(CPKG) hardarch-builder makepkg -f --noconfirm > $(LOG)/config-pkg.log 2>&1
+	$(B) -w /build/$(CPKG) hardarch-builder makepkg -f -d --noconfirm > $(LOG)/config-pkg.log 2>&1
 	@tail -1 $(LOG)/config-pkg.log
 
 selinux: sync ## build the SELinux userland + *-selinux core packages (hours)
