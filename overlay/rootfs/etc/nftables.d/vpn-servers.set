@@ -1,0 +1,3 @@
+# Filled by hardarch-vpn-allow from /etc/sing-box/*.json (one element per line).
+# Placeholder that matches nothing real (TEST-NET-1), so the set is never empty.
+elements = { 192.0.2.255 }

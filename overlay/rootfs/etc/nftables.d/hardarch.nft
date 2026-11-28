@@ -1,0 +1,65 @@
+#!/usr/sbin/nft -f
+# hardarch firewall: default drop in every direction, kill switch for the uplink.
+#  - the physical uplink (phone USB tethering, any name) may only talk to the VPN
+#    servers in @vpn_servers (+ DHCP); everything else leaves through tun0 (sing-box)
+#  - VMs (virbr*) and containers (podman*) reach the host only for DHCP/DNS and
+#    are forwarded only to tun0; they never see each other, the host or the phone LAN
+#  - IPv6 is disabled at boot; ip6 is dropped here as well
+flush ruleset
+
+table inet hardarch {
+    set vpn_servers {
+        type ipv4_addr
+        flags interval
+        include "/etc/nftables.d/vpn-servers.set"
+    }
+    # set by "hardarch-killswitch off" for emergencies (direct access without VPN)
+    set direct_ok {
+        type ifname
+    }
+
+    chain input {
+        type filter hook input priority filter; policy drop;
+        meta nfproto ipv6 drop
+        ct state invalid drop
+        ct state established,related accept
+        iif lo accept
+        iifname { "virbr*", "podman*" } udp dport { 53, 67 } accept
+        iifname { "virbr*", "podman*" } tcp dport 53 accept
+        limit rate 6/minute burst 10 packets log prefix "nft-in-drop " level info
+        drop
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        meta nfproto ipv6 drop
+        ct state invalid drop
+        ct state established,related accept
+        iifname { "virbr*", "podman*" } oifname "tun*" accept
+        limit rate 6/minute burst 10 packets log prefix "nft-fwd-drop " level info
+        drop
+    }
+
+    chain output {
+        type filter hook output priority filter; policy drop;
+        meta nfproto ipv6 drop
+        ct state invalid drop
+        ct state established,related accept
+        oif lo accept
+        oifname "tun*" accept
+        # host -> guests: only ssh (vmclip) and DHCP/DNS replies (established)
+        oifname { "virbr*", "podman*" } tcp dport 22 accept
+        oifname { "virbr*", "podman*" } udp sport { 53, 67 } accept
+        # physical uplink: DHCP and the VPN servers only
+        udp sport 68 udp dport 67 accept
+        ip daddr @vpn_servers meta l4proto { tcp, udp } accept
+        oifname @direct_ok accept
+        limit rate 6/minute burst 10 packets log prefix "nft-out-drop " level info
+        drop
+    }
+
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        iifname { "virbr*", "podman*" } oifname "tun*" masquerade
+    }
+}

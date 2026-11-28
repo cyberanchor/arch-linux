@@ -1,0 +1,16 @@
+#!/bin/bash
+# hardarch-killswitch on|off|status  -- "off" lets ONE interface talk directly
+# (for first setup or debugging); it is logged and reverts on reboot.
+set -euo pipefail
+case "${1:-status}" in
+  off) dev=${2:?usage: hardarch-killswitch off <uplink-interface>}
+       nft add element inet hardarch direct_ok "{ \"$dev\" }"
+       logger -t hardarch -p auth.warning "kill switch OFF for $dev by ${SUDO_USER:-root}"
+       echo "kill switch is OFF for $dev until reboot or 'hardarch-killswitch on'" ;;
+  on)  nft flush set inet hardarch direct_ok
+       logger -t hardarch -p auth.notice "kill switch ON"; echo "kill switch is ON" ;;
+  status) nft list set inet hardarch direct_ok | grep -q 'elements' \
+            && echo "kill switch OFF for: $(nft list set inet hardarch direct_ok | grep -oP 'elements = \{\K[^}]*')" \
+            || echo "kill switch ON" ;;
+  *) echo "usage: hardarch-killswitch on|off <if>|status" >&2; exit 2 ;;
+esac
