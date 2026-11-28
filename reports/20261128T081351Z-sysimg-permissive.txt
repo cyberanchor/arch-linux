@@ -1,0 +1,411 @@
+sysimg login: =====SELFTEST-BEGIN=====
+
+##### kernel
+7.3.6-hardened1-1-hardened-custom
+none [integrity] confidentiality
+lockdown,capability,landlock,yama,selinux,bpf
+kernel.modules_disabled = 1
+lkrg.profile_validate = 3
+lkrg.profile_enforce = 2
+
+##### selinux
+Permissive
+SELinux status:                 enabled
+SELinuxfs mount:                /sys/fs/selinux
+SELinux root directory:         /etc/selinux
+Loaded policy name:             hardarch
+Current mode:                   permissive
+Mode from config file:          permissive
+Policy MLS status:              enabled
+Policy deny_unknown status:     denied
+Memory protection checking:     actual (secure)
+Max kernel policy version:      35
+system_u:system_r:initrc_t:s0
+
+##### failed-units
+
+##### desktop
+1 1000 tester seat0 558 user    - no -
+2 1000 tester -     567 manager - no -
+root     system_u:system_r:xdm_t:s0      lightdm
+root     system_u:system_r:xserver_t:s0  Xorg
+root     system_u:system_r:xdm_t:s0      lightdm
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfce4-session
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfwm4
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 Thunar
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfdesktop
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 hardarch-notify
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 nm-applet
+
+##### services
+NetworkManager             active
+nftables                   inactive
+chronyd                    active
+dnscrypt-proxy             active
+sing-box                   inactive
+auditd                     active
+tetragon                   activating
+hardarch-alertd            active
+lkrg                       active
+hardarch-late-lockdown     active
+lightdm                    active
+virtqemud.socket           active
+virtnetworkd.socket        active
+systemd-oomd               active
+
+##### nftables
+table inet hardarch
+table inet hardarch {
+	set vpn_servers {
+		type ipv4_addr
+		flags interval
+		elements = { 192.0.2.255 }
+
+##### audit
+enabled 2
+backlog_limit 8192
+backlog 0
+backlog_wait_time 60000
+backlog_wait_time_actual 0
+54
+
+##### tetragon
+Error: failed to list tracing policies: max retries exhausted: failed after 2 attempts: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial unix /run/tetragon/tetragon.sock: connect: no such file or directory"
+tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+tetragon.service: Failed with result 'exit-code'.
+Failed to start Tetragon eBPF security observability and enforcement.
+tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+tetragon.service: Failed with result 'exit-code'.
+Failed to start Tetragon eBPF security observability and enforcement.
+tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+tetragon.service: Failed with result 'exit-code'.
+Failed to start Tetragon eBPF security observability and enforcement.
+tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+tetragon.service: Failed with result 'exit-code'.
+Failed to start Tetragon eBPF security observability and enforcement.
+tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+tetragon.service: Failed with result 'exit-code'.
+Failed to start Tetragon eBPF security observability and enforcement.
+grep: write error: Broken pipe
+
+##### alerts
+{"time": "2026-11-28T08:14:01+0000", "severity": "info", "source": "hardarch", "message": "alertd started"}
+{"time": "2026-11-28T08:14:04+0000", "severity": "medium", "source": "selinux", "message": "selinux: avc:  denied  { status } for auid=1000 uid=1000 gid=1000 cmdline=\"/usr/bin/dbus-broker-launch --scope user\" function=\"method_subscribe\" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tclass=system permissive=1"}
+{"time": "2026-11-28T08:14:04+0000", "severity": "medium", "source": "selinux", "message": "selinux: avc:  denied  { reload } for auid=1000 uid=1000 gid=1000 cmdline=\"/usr/bin/dbus-broker-launch --scope user\" function=\"method_set_environment\" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tclass=system permissive=1"}
+{"time": "2026-11-28T08:14:04+0000", "severity": "medium", "source": "selinux", "message": "selinux: avc:  denied  { status } for auid=1000 uid=1000 gid=1000 path=\"/usr/lib/systemd/user/gvfs-daemon.service\" cmdline=\"/usr/bin/dbus-broker-launch --scope user\" function=\"reply_unit_path\" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_user_unit_t:s0 tclass=service permissive=1"}
+{"time": "2026-11-28T08:14:04+0000", "severity": "medium", "source": "selinux", "message": "selinux: avc:  denied  { start } for auid=1000 uid=1000 gid=1000 path=\"/usr/lib/systemd/user/gvfs-daemon.service\" cmdline=\"/usr/bin/dbus-broker-launch --scope user\" function=\"bus_unit_method_start_generic\" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_user_unit_t:s0 tclass=service permissive=1"}
+
+##### hardarch-status
+== kernel
+  kernel                     7.3.6-hardened1-1-hardened-custom
+  lockdown                   [integrity]
+  LSM                        lockdown,capability,landlock,yama,selinux,bpf
+  modules_disabled           1
+  taint                      4096
+  LKRG                       loaded, validate=3 enforce=2 block_modules=1
+== MAC / audit / sensors
+  SELinux                    Permissive (hardarch)
+  auditd                     active enabled=2 (2 = immutable)
+  tetragon                   activating policies=0
+  alertd                     active
+  AIDE last check            success 
+== network
+  nftables                   hardarch table loaded
+  kill switch                kill switch ON
+  sing-box                   inactive
+  dnscrypt-proxy             active
+  listening sockets          0 non-local
+== system
+  failed units               0
+  CPU vulnerabilities        gather_data_sampling,retbleed,srbds
+== last alerts
+  08:14:01 info     hardarch               alertd started
+  08:14:04 medium   selinux                selinux: avc:  denied  { status } for auid=1000 uid=1000 gid=1000 cmdline="/usr/bin/dbus-b
+  08:14:04 medium   selinux                selinux: avc:  denied  { reload } for auid=1000 uid=1000 gid=1000 cmdline="/usr/bin/dbus-b
+  08:14:04 medium   selinux                selinux: avc:  denied  { status } for auid=1000 uid=1000 gid=1000 path="/usr/lib/systemd/u
+  08:14:04 medium   selinux                selinux: avc:  denied  { start } for auid=1000 uid=1000 gid=1000 path="/usr/lib/systemd/us
+
+##### avc-denials
+     39 avc:  denied  { search } for  comm="systemd-journal" name="units" scontext=system_u:system_r:syslogd_t:s0 tcontext=system_u:object_r:systemd_unit_t:s0 tclass=dir
+      6 avc:  denied  { write } for  comm="systemd" name="gnupg" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:gpg_runtime_t:s0 tclass=dir
+      4 avc:  denied  { search } for  comm="systemd-tmpfile" name="audit" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:auditd_etc_t:s0 tclass=dir
+      4 avc:  denied  { read } for  comm="systemd-journal" name="invocation:tetragon.service" scontext=system_u:system_r:syslogd_t:s0 tcontext=system_u:object_r:systemd_unit_t:s0 tclass=lnk_file
+      4 avc:  denied  { read } for  comm="auditd" name="io.systemd.Multiplexer" scontext=system_u:system_r:auditd_t:s0 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+      3 avc:  denied  { write } for  comm="systemd-tmpfile" name="registry" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:tmpfs_t:s0 tclass=dir
+      3 avc:  denied  { signal } for  comm="bwrap" scontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tclass=process
+      3 avc:  denied  { search } for  comm="systemd-tmpfile" name="profile.d" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:bin_t:s0 tclass=dir
+      2 avc:  denied  { search } for  comm="systemd-tmpfile" name="containers" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:container_var_lib_t:s0 tclass=dir
+      2 avc:  denied  { search } for  comm="systemd-journal" name="/" scontext=system_u:system_r:syslogd_t:s0 tcontext=system_u:object_r:tmpfs_t:s0 tclass=dir
+      2 avc:  denied  { search } for  comm="systemd-journal" name="credentials" scontext=system_u:system_r:syslogd_t:s0 tcontext=system_u:object_r:tmpfs_t:s0 tclass=dir
+      2 avc:  denied  { search } for  comm="podman-user-gen" name="containers" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:container_config_t:s0 tclass=dir
+      2 avc:  denied  { read } for  comm="systemd-tmpfile" name="io.systemd.Multiplexer" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+      2 avc:  denied  { read } for  comm="polkitd" name="io.systemd.Multiplexer" scontext=system_u:system_r:policykit_t:s0 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+      2 avc:  denied  { read } for  comm="journalctl" name="machine-id" scontext=system_u:system_r:systemd_journal_init_t:s0 tcontext=system_u:object_r:etc_runtime_t:s0 tclass=file
+      2 avc:  denied  { read } for  comm="gpg-agent" name=".gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      2 avc:  denied  { read } for  comm="chronyd" name="resolv.conf" scontext=system_u:system_r:chronyd_t:s0 tcontext=system_u:object_r:unlabeled_t:s0 tclass=file
+      2 avc:  denied  { open } for  comm="journalctl" path="/etc/machine-id" scontext=system_u:system_r:systemd_journal_init_t:s0 tcontext=system_u:object_r:etc_runtime_t:s0 tclass=file
+      2 avc:  denied  { open } for  comm="chronyd" path="/etc/resolv.conf" scontext=system_u:system_r:chronyd_t:s0 tcontext=system_u:object_r:unlabeled_t:s0 tclass=file
+      2 avc:  denied  { map } for  comm="journalctl" path="/var/log/journal/13b4bd415dad4f16b7816339e9655e29/user-1000.journal" scontext=system_u:system_r:systemd_journal_init_t:s0 tcontext=system_u:object_r:systemd_journal_t:s0 tclass=file
+      2 avc:  denied  { map } for  comm="journalctl" path="/var/log/journal/13b4bd415dad4f16b7816339e9655e29/system.journal" scontext=system_u:system_r:systemd_journal_init_t:s0 tcontext=system_u:object_r:systemd_journal_t:s0 tclass=file
+      2 avc:  denied  { getattr } for  comm="chronyd" path="/etc/resolv.conf" scontext=system_u:system_r:chronyd_t:s0 tcontext=system_u:object_r:unlabeled_t:s0 tclass=file
+      1 avc:  denied  { write } for  comm="systemd-tmpfile" name="storage" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:container_var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="systemd-tmpfile" name="containers" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:container_var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="systemd" name="S.keyboxd" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:gpg_runtime_t:s0 tclass=sock_file
+      1 avc:  denied  { write } for  comm="systemd-logind" name="memory.pressure" scontext=system_u:system_r:systemd_logind_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { write } for  comm="ssh-agent" name="tester" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="ssh-agent" name=".ssh" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="ssh-agent" name="agent" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="nft" path="/dev/ttyS0" scontext=system_u:system_r:iptables_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      1 avc:  denied  { write } for  comm="gvfsd-metadata" path="/home/tester/.local/share/gvfs-metadata/root.85OEZ3" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:xdg_data_t:s0 tclass=file
+      1 avc:  denied  { write } for  comm="gpg-agent" path="/home/tester/.xsession-errors" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xsession_log_t:s0 tclass=file
+      1 avc:  denied  { write } for  comm="gpg-agent" name="tester" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="gpg-agent" name=".gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="dconf-service" path="/home/tester/.config/dconf/user.THNGZ3" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:xdg_config_t:s0 tclass=file
+      1 avc:  denied  { write } for  comm="dconf-service" path="/home/tester/.config/dconf/user.SNWLZ3" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:xdg_config_t:s0 tclass=file
+      1 avc:  denied  { write } for  comm="dbus-daemon" name="at-spi" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:systemd_user_runtime_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="at-spi-bus-laun" name="X0" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xdm_tmp_t:s0 tclass=sock_file
+      1 avc:  denied  { write } for  comm="at-spi2-registr" name="X0" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xdm_tmp_t:s0 tclass=sock_file
+      1 avc:  denied  { write } for  comm="at-spi2-registr" name="bus_0" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:systemd_user_runtime_t:s0 tclass=sock_file
+      1 avc:  denied  { watch } for  comm="journalctl" path="/run/log/journal" scontext=system_u:system_r:systemd_journal_init_t:s0 tcontext=system_u:object_r:systemd_journal_t:s0 tclass=dir
+      1 avc:  denied  { watch } for  comm="gpg-agent" path="/home/tester/.gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { watch } for  comm=547261736820576F726B6572205468 path="/home/tester/.local/share" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:xdg_data_t:s0 tclass=dir
+      1 avc:  denied  { unlink } for  comm="dconf-service" name="user" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:xdg_config_t:s0 tclass=file
+      1 avc:  denied  { status } for auid=n/a uid=102 gid=102 path="/run/systemd/transient/session-1.scope" cmdline="/usr/lib/polkit-1/polkitd --no-debug --log-level=notice" function="method_get_unit_by_pidfd" scontext=system_u:system_r:policykit_t:s0 tcontext=system_u:system_r:init_t:s0 tclass=system
+      1 avc:  denied  { status } for auid=n/a uid=0 gid=81 path="/usr/lib/systemd/system/upower.service" cmdline="/usr/bin/dbus-broker-launch --scope system --audit" function="reply_unit_path" scontext=system_u:system_r:system_dbusd_t:s0 tcontext=system_u:object_r:power_unit_t:s0 tclass=service
+      1 avc:  denied  { status } for auid=n/a uid=0 gid=81 path="/usr/lib/systemd/system/polkit.service" cmdline="/usr/bin/dbus-broker-launch --scope system --audit" function="reply_unit_path" scontext=system_u:system_r:system_dbusd_t:s0 tcontext=system_u:object_r:policykit_unit_t:s0 tclass=service
+      1 avc:  denied  { status } for auid=n/a uid=0 gid=81 path="/usr/lib/systemd/system/NetworkManager-dispatcher.service" cmdline="/usr/bin/dbus-broker-launch --scope system --audit" function="reply_unit_path" scontext=system_u:system_r:system_dbusd_t:s0 tcontext=system_u:object_r:NetworkManager_unit_t:s0 tclass=service
+      1 avc:  denied  { status } for auid=n/a uid=0 gid=81 cmdline="/usr/bin/dbus-broker-launch --scope system --audit" function="method_subscribe" scontext=system_u:system_r:system_dbusd_t:s0 tcontext=system_u:system_r:init_t:s0 tclass=system
+      1 avc:  denied  { setopt } for  comm="systemd" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:gpg_t:s0-s0:c0.c1023 tclass=unix_stream_socket
+      1 avc:  denied  { setattr } for  comm="systemd-tmpfile" name="utempter" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:utempter_exec_t:s0 tclass=file
+      1 avc:  denied  { setattr } for  comm="systemd" name="UNIX-STREAM" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tclass=unix_stream_socket
+      1 avc:  denied  { setattr } for  comm="gvfsd-metadata" name="root-4124ad52.log" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:xdg_data_t:s0 tclass=file
+      1 avc:  denied  { setattr } for  comm="gpg-agent" name="private-keys-v1.d" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { setattr } for  comm="dconf-service" name="user.THNGZ3" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:xdg_config_t:s0 tclass=file
+      1 avc:  denied  { setattr } for  comm="dbus-daemon" name="bus_0" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:systemd_user_runtime_t:s0 tclass=sock_file
+      1 avc:  denied  { send_msg } for  scontext=system_u:system_r:devicekit_disk_t:s0 tcontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tclass=dbus
+      1 avc:  denied  { send_msg } for  scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:system_r:devicekit_disk_t:s0 tclass=dbus
+      1 avc:  denied  { search } for  comm="systemd-tmpfile" name="libvirt" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:virt_var_lib_t:s0 tclass=dir
+      1 avc:  denied  { search } for  comm="at-spi-bus-laun" name=".X11-unix" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xdm_tmp_t:s0 tclass=dir
+      1 avc:  denied  { search } for  comm="at-spi2-registr" name=".X11-unix" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xdm_tmp_t:s0 tclass=dir
+      1 avc:  denied  { search } for  comm="agetty" name="credentials" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:object_r:tmpfs_t:s0 tclass=dir
+      1 avc:  denied  { rename } for  comm="gvfsd-metadata" name="root-4124ad52.log.WC9FZ3" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:xdg_data_t:s0 tclass=file
+      1 avc:  denied  { rename } for  comm="dconf-service" name="user.THNGZ3" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:xdg_config_t:s0 tclass=file
+      1 avc:  denied  { rename } for  comm="dconf-service" name="user.SNWLZ3" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:xdg_config_t:s0 tclass=file
+      1 avc:  denied  { read write } for  comm="xfce4-session" name="udmabuf" scontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tcontext=system_u:object_r:dma_device_t:s0 tclass=chr_file
+      1 avc:  denied  { read write } for  comm="systemd-userdbd" name="memory.pressure" scontext=system_u:system_r:systemd_userdbd_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { read write } for  comm="systemd-journal" name="memory.pressure" scontext=system_u:system_r:syslogd_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { read write } for  comm="systemd-hostnam" name="memory.pressure" scontext=system_u:system_r:systemd_hostnamed_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { read write } for  comm="iceauth" path="/dev/udmabuf" scontext=staff_u:staff_r:iceauth_t:s0-s0:c0.c1023 tcontext=system_u:object_r:dma_device_t:s0 tclass=chr_file
+      1 avc:  denied  { read write } for  comm="iceauth" path=2F6D656D66643A6C705F646D615F627566202864656C6574656429 scontext=staff_u:staff_r:iceauth_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmpfs_t:s0 tclass=file
+      1 avc:  denied  { read open } for  comm="gvfsd" path="/usr/share/gvfs/remote-volume-monitors/udisks2.monitor" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:usr_t:s0 tclass=file
+      1 avc:  denied  { read open } for  comm="agetty" path="/run/credentials/serial-getty@ttyS0.service" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:object_r:tmpfs_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="xfce4-session" name="io.systemd.Multiplexer" scontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+      1 avc:  denied  { read } for  comm="systemd-tmpfile" name="io.systemd.Unit" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:tmpfs_t:s0 tclass=lnk_file
+      1 avc:  denied  { read } for  comm="systemd-tmpfile" name="80-systemd-osc-context.sh" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:bin_t:s0 tclass=lnk_file
+      1 avc:  denied  { read } for  comm="systemd" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tclass=unix_stream_socket
+      1 avc:  denied  { read } for  comm="systemd-journal" name="invocation:systemd-vconsole-setup.service" scontext=system_u:system_r:syslogd_t:s0 tcontext=system_u:object_r:systemd_unit_t:s0 tclass=lnk_file
+      1 avc:  denied  { read } for  comm="systemd-journal" name="invocation:systemd-journald.service" scontext=system_u:system_r:syslogd_t:s0 tcontext=system_u:object_r:systemd_unit_t:s0 tclass=lnk_file
+      1 avc:  denied  { read } for  comm="systemd-journal" name="invocation:polkit.service" scontext=system_u:system_r:syslogd_t:s0 tcontext=system_u:object_r:systemd_unit_t:s0 tclass=lnk_file
+      1 avc:  denied  { read } for  comm="systemd-journal" name="invocation:lkrg.service" scontext=system_u:system_r:syslogd_t:s0 tcontext=system_u:object_r:systemd_unit_t:s0 tclass=lnk_file
+      1 avc:  denied  { read } for  comm="ssh-agent" path="/home/tester" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="ssh-agent" name="tester" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="ssh-agent" name=".ssh" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="ssh-agent" name="agent" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="mount" name="io.systemd.Multiplexer" scontext=system_u:system_r:mount_t:s0 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+      1 avc:  denied  { read } for  comm="light-locker" name="2" scontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_sessions_runtime_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="light-locker" name="1000" scontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_logind_runtime_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="journalctl" name="nsswitch.conf" scontext=system_u:system_r:systemd_journal_init_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="gvfsd" name="udisks2.monitor" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:usr_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="gvfsd" name="ftpis.mount" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:usr_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="bwrap" path="/usr/share/themes/Arc-Dark/xfwm4/left-active.png" scontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tcontext=system_u:object_r:usr_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="at-spi-bus-laun" name=".Xauthority" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xauth_home_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="at-spi2-registr" name=".Xauthority" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xauth_home_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="agetty" name="/" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:object_r:tmpfs_t:s0 tclass=dir
+      1 avc:  denied  { open } for  comm="xfce4-session" path="/dev/udmabuf" scontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tcontext=system_u:object_r:dma_device_t:s0 tclass=chr_file
+      1 avc:  denied  { open } for  comm="systemd-userdbd" path="/sys/fs/cgroup/system.slice/systemd-userdbd.service/memory.pressure" scontext=system_u:system_r:systemd_userdbd_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="systemd-journal" path="/sys/fs/cgroup/system.slice/systemd-journald.service/memory.pressure" scontext=system_u:system_r:syslogd_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="systemd-hostnam" path="/sys/fs/cgroup/system.slice/systemd-hostnamed.service/memory.pressure" scontext=system_u:system_r:systemd_hostnamed_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="light-locker" path="/run/systemd/users/1000" scontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_logind_runtime_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="light-locker" path="/run/systemd/sessions/2" scontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_sessions_runtime_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="journalctl" path="/etc/nsswitch.conf" scontext=system_u:system_r:systemd_journal_init_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="gvfsd" path="/usr/share/gvfs/mounts/ftpis.mount" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:usr_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="at-spi-bus-laun" path="/home/tester/.Xauthority" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xauth_home_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="at-spi2-registr" path="/home/tester/.Xauthority" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xauth_home_t:s0 tclass=file
+      1 avc:  denied  { map } for  comm="xfsettingsd" path="/run/user/1000/dconf/user" scontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:systemd_user_runtime_t:s0 tclass=file
+      1 avc:  denied  { map } for  comm="light-locker" path="/run/user/1000/dconf/user" scontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:systemd_user_runtime_t:s0 tclass=file
+      1 avc:  denied  { map } for  comm="gvfs-udisks2-vo" path="/usr/share/glib-2.0/schemas/gschemas.compiled" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:usr_t:s0 tclass=file
+      1 avc:  denied  { map } for  comm="gvfs-udisks2-vo" path="/run/user/1000/dconf/user" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:systemd_user_runtime_t:s0 tclass=file
+      1 avc:  denied  { map } for  comm="at-spi-bus-laun" path="/usr/share/glib-2.0/schemas/gschemas.compiled" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:usr_t:s0 tclass=file
+      1 avc:  denied  { map } for  comm="at-spi-bus-laun" path="/run/user/1000/dconf/user" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:systemd_user_runtime_t:s0 tclass=file
+      1 avc:  denied  { listen } for  comm="systemd" path="/run/user/1000/gnupg/S.keyboxd" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:gpg_t:s0-s0:c0.c1023 tclass=unix_stream_socket
+      1 avc:  denied  { ioctl } for  comm="xfce4-session" path="/dev/udmabuf" ioctlcmd=0x7542 scontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tcontext=system_u:object_r:dma_device_t:s0 tclass=chr_file
+      1 avc:  denied  { ioctl } for  comm="nft" path="/dev/ttyS0" ioctlcmd=0x542a scontext=system_u:system_r:iptables_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      1 avc:  denied  { getattr } for  comm="systemd-userdbd" path="/sys/fs/cgroup/system.slice/systemd-userdbd.service/memory.pressure" scontext=system_u:system_r:systemd_userdbd_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="systemd-tmpfile" path="/usr/lib/utempter/utempter" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:utempter_exec_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="systemd-tmpfile" path="/run/varlink/registry/io.systemd.Unit" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:tmpfs_t:s0 tclass=lnk_file
+      1 avc:  denied  { getattr } for  comm="systemd-tmpfile" path="/etc/profile.d/locale.sh" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:bin_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="systemd-tmpfile" path="/etc/profile.d/80-systemd-osc-context.sh" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:bin_t:s0 tclass=lnk_file
+      1 avc:  denied  { getattr } for  comm="systemd-tmpfile" path="/etc/gshadow" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:shadow_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="systemd-tmpfile" path="/etc/audit/audit-stop.rules" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:auditd_etc_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="systemd" path="/run/user/1000/gnupg/S.keyboxd" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:gpg_runtime_t:s0 tclass=sock_file
+      1 avc:  denied  { getattr } for  comm="systemd-journal" path="/sys/fs/cgroup/system.slice/systemd-journald.service/memory.pressure" scontext=system_u:system_r:syslogd_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="systemd-hostnam" path="/sys/fs/cgroup/system.slice/systemd-hostnamed.service/memory.pressure" scontext=system_u:system_r:systemd_hostnamed_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="systemctl" path="pid:[4026531836]" scontext=staff_u:staff_r:staff_t:s0-s0:c0.c1023 tcontext=system_u:object_r:nsfs_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="podman-user-gen" path="/etc/containers" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:container_config_t:s0 tclass=dir
+      1 avc:  denied  { getattr } for  comm="nft" path="/dev/ttyS0" scontext=system_u:system_r:iptables_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      1 avc:  denied  { getattr } for  comm="journalctl" path="/etc/nsswitch.conf" scontext=system_u:system_r:systemd_journal_init_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="gvfsd" path="/usr/share/gvfs/remote-volume-monitors/udisks2.monitor" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:usr_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="gvfsd" path="/usr/share/gvfs/mounts/ftpis.mount" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:usr_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="gpg-agent" path="/home/tester/.xsession-errors" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xsession_log_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="auditctl" path="/etc/resolv.conf" scontext=system_u:system_r:auditctl_t:s0 tcontext=system_u:object_r:unlabeled_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="at-spi-bus-laun" path="/home/tester/.Xauthority" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xauth_home_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="at-spi2-registr" path="/home/tester/.Xauthority" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xauth_home_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="agetty" path="/run/credentials/serial-getty@ttyS0.service" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:object_r:tmpfs_t:s0 tclass=dir
+      1 avc:  denied  { execute_no_trans } for  comm="(gvfsd)" path="/usr/lib/gvfsd" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:lib_t:s0 tclass=file
+      1 avc:  denied  { execute_no_trans } for  comm="(exec-inner)" path="/usr/lib/podman/quadlet" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:lib_t:s0 tclass=file
+      1 avc:  denied  { execute_no_trans } for  comm="(dconf-service)" path="/usr/lib/dconf-service" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:lib_t:s0 tclass=file
+      1 avc:  denied  { execute_no_trans } for  comm="dbus-daemon" path="/usr/lib/at-spi2-registryd" scontext=staff_u:staff_r:staff_dbusd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:lib_t:s0 tclass=file
+      1 avc:  denied  { execmem } for  comm="Xorg" scontext=system_u:system_r:xserver_t:s0 tcontext=system_u:system_r:xserver_t:s0 tclass=process
+      1 avc:  denied  { create } for  comm="systemd-tmpfile" name="storage" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:container_var_lib_t:s0 tclass=dir
+      1 avc:  denied  { create } for  comm="systemd-tmpfile" name="io.systemd.Unit" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:tmpfs_t:s0 tclass=lnk_file
+      1 avc:  denied  { create } for  comm="systemd-sysuser" name=".pwd.lock" scontext=system_u:system_r:systemd_sysusers_t:s0 tcontext=system_u:object_r:shadow_lock_t:s0 tclass=file
+      1 avc:  denied  { create } for  comm="systemd" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:gpg_t:s0-s0:c0.c1023 tclass=unix_stream_socket
+      1 avc:  denied  { create } for  comm="systemd" name="S.keyboxd" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:gpg_runtime_t:s0 tclass=sock_file
+      1 avc:  denied  { create } for  comm="systemd" name="gnupg" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:gpg_runtime_t:s0 tclass=dir
+      1 avc:  denied  { create } for  comm="ssh-agent" name=".ssh" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { create } for  comm="ssh-agent" name="s.0qJerHiqSP.local.643.p1RsRPiNVb" scontext=staff_u:staff_r:staff_ssh_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=sock_file
+      1 avc:  denied  { create } for  comm="gvfsd-metadata" name="root.85OEZ3" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:xdg_data_t:s0 tclass=file
+      1 avc:  denied  { create } for  comm="gpg-agent" name=".gnupg" scontext=staff_u:staff_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_home_dir_t:s0 tclass=dir
+
+##### avc-raw-count
+235
+
+##### systemd-security
+UNIT                                 EXPOSURE PREDICATE HAPPY
+NetworkManager.service                    6.8 MEDIUM    :-|
+auditd.service                            9.4 UNSAFE    :-{
+chronyd.service                           3.8 OK        :-)
+dbus-broker.service                       8.7 EXPOSED   :-(
+dirmngr@etc-pacman.d-gnupg.service        9.6 UNSAFE    :-{
+dm-event.service                          9.5 UNSAFE    :-{
+dnscrypt-proxy.service                    1.4 OK        :-)
+emergency.service                         9.5 UNSAFE    :-{
+getty@tty1.service                        9.6 UNSAFE    :-{
+gpg-agent@etc-pacman.d-gnupg.service      9.6 UNSAFE    :-{
+hardarch-alertd.service                   4.7 OK        :-)
+keyboxd@etc-pacman.d-gnupg.service        9.6 UNSAFE    :-{
+libvirtd.service                          9.6 UNSAFE    :-{
+lightdm.service                           9.6 UNSAFE    :-{
+podman.service                            9.6 UNSAFE    :-{
+polkit.service                            1.2 OK        :-)
+rescue.service                            9.5 UNSAFE    :-{
+serial-getty@ttyS0.service                9.6 UNSAFE    :-{
+shadow.service                            1.2 OK        :-)
+sing-box.service                          2.3 OK        :-)
+systemd-ask-password-console.service      9.4 UNSAFE    :-{
+systemd-ask-password-wall.service         9.4 UNSAFE    :-{
+systemd-bsod.service                      9.5 UNSAFE    :-{
+systemd-hostnamed.service                 1.7 OK        :-)
+systemd-importd.service                   5.0 MEDIUM    :-|
+systemd-journald.service                  4.9 OK        :-)
+systemd-logind.service                    2.8 OK        :-)
+systemd-machined.service                  6.2 MEDIUM    :-|
+systemd-oomd.service                      1.8 OK        :-)
+systemd-udevd.service                     7.0 MEDIUM    :-|
+systemd-userdbd.service                   2.3 OK        :-)
+tetragon.service                          9.0 UNSAFE    :-{
+udisks2.service                           9.6 UNSAFE    :-{
+upower.service                            2.4 OK        :-)
+user@1000.service                         9.4 UNSAFE    :-{
+virtlockd.service                         9.6 UNSAFE    :-{
+virtlogd.service                          2.2 OK        :-)
+virtnetworkd.service                      9.6 UNSAFE    :-{
+virtnodedevd.service                      9.6 UNSAFE    :-{
+virtqemud.service                         9.6 UNSAFE    :-{
+virtsecretd.service                       9.6 UNSAFE    :-{
+virtstoraged.service                      9.6 UNSAFE    :-{
+
+##### suid
+/usr/bin/unix_chkpwd
+/usr/bin/passwd
+/usr/bin/su
+/usr/bin/sudo
+/usr/lib/utempter/utempter
+
+##### toolchains
+/usr/bin/gcc
+/usr/bin/cc
+/usr/bin/clang
+/usr/bin/as
+/usr/bin/ld
+(none above = ok)
+
+##### listening
+
+##### journal-errors
+[   20.495878] sysimg (install)[1359]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   20.495930] sysimg (install)[1359]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   20.515766] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   22.571416] sysimg (install)[1564]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   22.571489] sysimg (install)[1564]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   22.592934] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   24.646302] sysimg (install)[1917]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   24.646353] sysimg (install)[1917]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   24.668955] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   26.711845] sysimg (install)[2184]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   26.711904] sysimg (install)[2184]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   26.736128] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   28.796549] sysimg (install)[2211]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   28.796608] sysimg (install)[2211]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   28.815228] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   31.040917] sysimg (install)[2214]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   31.040967] sysimg (install)[2214]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   31.059643] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   33.297143] sysimg (install)[2217]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   33.297192] sysimg (install)[2217]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   33.315630] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   35.547271] sysimg (install)[2220]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   35.547320] sysimg (install)[2220]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   35.565880] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   37.793405] sysimg (install)[2223]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   37.793460] sysimg (install)[2223]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   37.812128] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   40.042259] sysimg (install)[2230]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   40.042310] sysimg (install)[2230]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   40.061099] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   42.293249] sysimg (install)[2235]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   42.293299] sysimg (install)[2235]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   42.311879] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   44.543400] sysimg (install)[2238]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   44.543454] sysimg (install)[2238]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   44.562025] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   46.793222] sysimg (install)[2241]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   46.793275] sysimg (install)[2241]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   46.811850] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   49.046117] sysimg (install)[2244]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   49.046172] sysimg (install)[2244]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   49.064680] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   51.293122] sysimg (install)[2247]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   51.293172] sysimg (install)[2247]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   51.311823] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   53.543179] sysimg (install)[2250]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   53.543231] sysimg (install)[2250]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   53.561832] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   55.791149] sysimg (install)[2253]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   55.791198] sysimg (install)[2253]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   55.809826] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   58.045253] sysimg (install)[2305]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   58.045303] sysimg (install)[2305]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   58.063994] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   60.113064] sysimg (install)[2394]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   60.113114] sysimg (install)[2394]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   60.127968] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+[   62.293522] sysimg (install)[2398]: tetragon.service: Failed to set up mount namespacing: /var/log/tetragon: No such file or directory
+[   62.293592] sysimg (install)[2398]: tetragon.service: Failed at step NAMESPACE spawning /usr/bin/install: No such file or directory
+[   62.313102] sysimg systemd[1]: Failed to start Tetragon eBPF security observability and enforcement.
+=====SELFTEST-END=====

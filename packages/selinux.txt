@@ -24,3 +24,4 @@ util-linux-selinux
 systemd-selinux
 dbus-selinux
 dbus-broker-selinux
+selinux-hardarch-local

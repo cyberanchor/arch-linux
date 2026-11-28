@@ -94,7 +94,7 @@ sysimg: sync ## test disk from work/rootfs.sfs (MODE=permissive|enforcing), test
 systest: ## boot the test system to the desktop, save report + screenshot under reports/
 	$(WORK)/test/run-sysimg.sh
 	sed -n /=====SELFTEST-BEGIN=====/,/=====SELFTEST-END=====/p $(LOG)/sysimg-serial.log > reports/$(NOW)-sysimg-$(or $(MODE),permissive).txt
-	-cp $(LOG)/sysimg-screen.ppm reports/$(NOW)-sysimg-screen.ppm
+	-for f in $(LOG)/sysimg-screen-*.ppm; do cp $$f reports/$(NOW)-$$(basename $$f); done
 	@wc -l reports/$(NOW)-sysimg-$(or $(MODE),permissive).txt
 
 status: ## overview: git, containers, jobs, packages, reports

@@ -1,0 +1,38 @@
+policy_module(hardarch_desktop, 1.0)
+# The XFCE session of a staff_u user: user services started by "systemd --user"
+# (staff_systemd_t: dconf, gvfs) and the session bus need the same access to the
+# user's own XDG files and to the X server that the session itself has.
+gen_require(`
+	type staff_t, staff_systemd_t, staff_dbusd_t, staff_bubblewrap_t, systemd_user_runtime_t, iceauth_t, devicekit_disk_t;
+	class file map;
+	class process signal;
+')
+
+# dconf, gvfs-metadata: the user's settings and data
+xdg_manage_config(staff_systemd_t)
+xdg_manage_data(staff_systemd_t)
+xdg_watch_data_dirs(staff_systemd_t)
+allow { staff_t staff_systemd_t } systemd_user_runtime_t:file map;
+
+# user services are GTK programs on the user's X display
+xserver_stream_connect(staff_systemd_t)
+xserver_list_xdm_tmp(staff_systemd_t)
+xserver_read_user_xauth(staff_systemd_t)
+files_exec_usr_files(staff_systemd_t)
+libs_exec_lib_files(staff_systemd_t)
+
+# gvfs talks to udisks2 (mount/eject of USB sticks; polkit still decides)
+devicekit_dbus_chat_disk(staff_systemd_t)
+
+# light-locker reads the logind session state
+systemd_read_logind_runtime_files(staff_t)
+systemd_read_logind_sessions_files(staff_t)
+fs_getattr_nsfs_files(staff_t)
+
+# glycin image loaders run sandboxed in bubblewrap and read theme/icon images
+files_read_usr_files(staff_bubblewrap_t)
+allow staff_bubblewrap_t self:process signal;
+
+# /dev/udmabuf (kernel DMA buffers) stays forbidden for the session; only silence the probe
+gen_require(`type dma_device_t;')
+dontaudit { staff_t iceauth_t } dma_device_t:chr_file { read write open ioctl };

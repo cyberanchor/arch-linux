@@ -1,0 +1,52 @@
+policy_module(hardarch_systemd, 1.0)
+# Gaps between refpolicy 20260922 and systemd 262: PSI memory.pressure watches,
+# userdb varlink multiplexer, /run/credentials and the varlink registry on tmpfs,
+# unit invocation symlinks read by journald, sysusers shadow lock.
+gen_require(`
+	type cgroup_t, syslogd_t, systemd_hostnamed_t, systemd_machined_t, systemd_userdbd_t, systemd_logind_t;
+	type systemd_userdbd_runtime_t, auditd_t, mount_t, policykit_t, staff_t, systemd_tmpfiles_t;
+	type getty_t, systemd_journal_init_t, systemd_sysusers_t, shadow_lock_t, system_dbusd_t, podman_t;
+	class file { getattr open read write create };
+	class sock_file { getattr read write };
+	class unix_stream_socket connectto;
+')
+
+# PSI: services watch their own cgroup memory.pressure
+allow { syslogd_t systemd_hostnamed_t systemd_machined_t systemd_userdbd_t systemd_logind_t } cgroup_t:file { getattr open read write };
+
+# userdb lookups over varlink (NSS for users/groups)
+allow { auditd_t mount_t policykit_t staff_t systemd_tmpfiles_t } systemd_userdbd_runtime_t:sock_file { getattr read write };
+allow { auditd_t mount_t policykit_t staff_t systemd_tmpfiles_t } systemd_userdbd_t:unix_stream_socket connectto;
+
+# journald: unit invocation links, credentials on tmpfs
+init_search_units(syslogd_t)
+init_read_generic_units_symlinks(syslogd_t)
+fs_search_tmpfs(syslogd_t)
+fs_list_tmpfs(getty_t)
+
+# journal flush service
+files_read_etc_runtime_files(systemd_journal_init_t)
+systemd_read_journal_files(systemd_journal_init_t)
+systemd_watch_journal_dirs(systemd_journal_init_t)
+
+# tmpfiles: credentials/varlink registry on tmpfs, container/libvirt state dirs,
+# checks of /etc/profile.d, audit config, shadow
+fs_manage_tmpfs_dirs(systemd_tmpfiles_t)
+fs_manage_tmpfs_symlinks(systemd_tmpfiles_t)
+container_manage_var_lib_dirs(systemd_tmpfiles_t)
+virt_search_lib(systemd_tmpfiles_t)
+logging_read_audit_config(systemd_tmpfiles_t)
+corecmd_search_bin(systemd_tmpfiles_t)
+corecmd_check_exec_bin_files(systemd_tmpfiles_t)
+auth_getattr_shadow(systemd_tmpfiles_t)
+
+allow systemd_sysusers_t shadow_lock_t:file create;
+
+# dbus-broker / polkit asking systemd for unit and system status
+init_get_system_status(system_dbusd_t)
+init_get_system_status(policykit_t)
+networkmanager_status(system_dbusd_t)
+policykit_get_unit_status(system_dbusd_t)
+systemd_status_power_units(system_dbusd_t)
+
+dev_read_urand(podman_t)

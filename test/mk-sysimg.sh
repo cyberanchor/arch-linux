@@ -42,7 +42,7 @@ Description=hardarch test-image selftest
 After=graphical.target
 [Service]
 Type=oneshot
-ExecStartPre=/bin/sleep 45
+ExecStartPre=/bin/sleep 70
 ExecStart=/usr/local/bin/sysimg-selftest
 [Install]
 WantedBy=graphical.target
@@ -51,6 +51,11 @@ arch-chroot $MNT systemctl enable sysimg-selftest.service >/dev/null 2>&1
 # label the whole tree (policy store was built by the package install hook)
 if [ -f $MNT/etc/selinux/hardarch/contexts/files/file_contexts ]; then
   arch-chroot $MNT setfiles -F /etc/selinux/hardarch/contexts/files/file_contexts / > /build/logs/sysimg-setfiles.log 2>&1 || echo "setfiles reported problems (see log)"
+  # arch-chroot bind-mounts the builder's resolv.conf, so label the real one from outside
+  setfattr -n security.selinux -v system_u:object_r:net_conf_t:s0 $MNT/etc/resolv.conf
 fi
+# TEST ONLY: no GPU in QEMU; glamor would need execmem in Xorg (llvmpipe)
+mkdir -p $MNT/etc/X11/xorg.conf.d
+printf 'Section "Device"\n  Identifier "qemu"\n  Driver "modesetting"\n  Option "AccelMethod" "none"\nEndSection\n' > $MNT/etc/X11/xorg.conf.d/99-test-noaccel.conf
 cleanup; trap - EXIT
 echo "sysimg ready ($MODE)"

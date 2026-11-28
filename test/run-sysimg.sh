@@ -11,5 +11,5 @@ timeout ${TIMEOUT:-600} qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -s
   -vga std -display none -monitor unix:/tmp/sysimg-mon.sock,server,nowait \
   -serial file:$L/sysimg-serial.log < /dev/null &
 QPID=$!
-( sleep 120; echo "screendump $L/sysimg-screen.ppm" | socat - UNIX-CONNECT:/tmp/sysimg-mon.sock >/dev/null 2>&1 ) &
+( sleep 55; echo "screendump $L/sysimg-screen-55.ppm" | socat - UNIX-CONNECT:/tmp/sysimg-mon.sock >/dev/null 2>&1; sleep 30; echo "screendump $L/sysimg-screen-85.ppm" | socat - UNIX-CONNECT:/tmp/sysimg-mon.sock >/dev/null 2>&1 ) &
 wait $QPID; echo "qemu exit $?"

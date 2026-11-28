@@ -1,0 +1,22 @@
+# hardarch SELinux modules (selinux/modules/*.te), built against the hardarch
+# MCS policy headers and installed into the "hardarch" store.
+pkgname=selinux-hardarch-local
+pkgver=1.0
+pkgrel=1
+pkgdesc='hardarch SELinux policy modules (systemd 262 gaps, XFCE staff session, hardarch services)'
+arch=(any)
+license=(GPL-2.0-only)
+depends=(selinux-refpolicy-hardarch policycoreutils)
+makedepends=(selinux-refpolicy-hardarch checkpolicy semodule-utils)
+install=selinux-hardarch-local.install
+
+build() {
+  install -d "$srcdir/m"
+  cp /build/selinux/modules/*.te "$srcdir/m/"
+  cd "$srcdir/m"
+  make -B -f /usr/share/selinux/hardarch/include/Makefile $(ls ./*.te | sed 's/\.te$/.pp/; s#^\./##')
+}
+
+package() {
+  install -Dm644 -t "$pkgdir/usr/share/selinux/hardarch/hardarch-local" "$srcdir"/m/*.pp
+}

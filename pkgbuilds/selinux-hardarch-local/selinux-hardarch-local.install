@@ -1,0 +1,3 @@
+post_install() { semodule -s hardarch -X 300 -i /usr/share/selinux/hardarch/hardarch-local/*.pp; }
+post_upgrade() { post_install; }
+pre_remove() { for m in /usr/share/selinux/hardarch/hardarch-local/*.pp; do semodule -s hardarch -X 300 -r "$(basename "$m" .pp)" || true; done; }
