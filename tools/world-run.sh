@@ -9,6 +9,7 @@ HEAVY_MEM=${HEAVY_MEM:-11g}; HEAVY_SWAP=${HEAVY_SWAP:-16g}
 LIGHT_MEM=${LIGHT_MEM:-3g};  LIGHT_SWAP=${LIGHT_SWAP:-6g}
 LIGHT_LANES=${LIGHT_LANES:-2}
 PATCHES=/opt/arch-linux/world/patches
+Q=${Q:-$W/q}   # queue dir; use a separate one (Q=$W/q-extra) for a second, concurrent run of a few packages
 
 # big pkgbases, biggest first
 HEAVY="llvm clang gcc glibc lld compiler-rt qemu python-scipy libvirt edk2 gtk4 gtk3 python-numpy gstreamer mesa spirv-llvm-translator icu bcc bpftrace binutils grub openssl perl python podman nss xorg-server librsvg glycin
@@ -16,7 +17,7 @@ HEAVY="llvm clang gcc glibc lld compiler-rt qemu python-scipy libvirt edk2 gtk4 
 # deferred to the very end of the heavy queue, only built if a shadow-stack patch exists
 DEFER="zstd gnutls b3sum glycin librsvg nss xorg-server mesa gstreamer lapack"
 
-mkdir -p "$W"/{q,status,logs,reasons,out,srcdest,shstk} ; chmod 1777 "$W"/{out,srcdest,logs,status,shstk} 2>/dev/null
+mkdir -p "$Q" "$W"/{status,logs,reasons,out,srcdest,shstk} ; chmod 1777 "$W"/{out,srcdest,logs,status,shstk} 2>/dev/null
 [ -f "$W/run.start" ] || date +%s > "$W/run.start"
 LOG=$W/run.log
 say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
@@ -25,7 +26,7 @@ inlist() { case " $2 " in *" $1 "*) return 0;; esac; return 1; }
 HEAVY=$(echo $HEAVY)
 
 # ---- build queues
-: > "$W/q/heavy.q"; : > "$W/q/defer.q"; : > "$W/q/light.q"
+: > "$Q/heavy.q"; : > "$Q/defer.q"; : > "$Q/light.q"
 sel=$(mktemp); if [ $# -gt 0 ]; then for b in "$@"; do grep "^$b " "$W/bases.txt"; done; else cat "$W/bases.txt"; fi > "$sel"
 declare -A VER
 while read -r b v a; do VER[$b]=$v; done < "$sel"
@@ -36,15 +37,15 @@ todo() { # base ver -> true if still to build
 }
 for h in $HEAVY; do
   [ -n "${VER[$h]:-}" ] || continue; inlist "$h" "$DEFER" && continue
-  todo "$h" "${VER[$h]}" && echo "$h ${VER[$h]}" >> "$W/q/heavy.q"
+  todo "$h" "${VER[$h]}" && echo "$h ${VER[$h]}" >> "$Q/heavy.q"
 done
-for d in $DEFER; do [ -n "${VER[$d]:-}" ] && todo "$d" "${VER[$d]}" && echo "$d ${VER[$d]}" >> "$W/q/defer.q"; done
+for d in $DEFER; do [ -n "${VER[$d]:-}" ] && todo "$d" "${VER[$d]}" && echo "$d ${VER[$d]}" >> "$Q/defer.q"; done
 while read -r b v a; do
   inlist "$b" "$HEAVY" && continue; inlist "$b" "$DEFER" && continue
-  todo "$b" "$v" && echo "$b $v" >> "$W/q/light.q"
+  todo "$b" "$v" && echo "$b $v" >> "$Q/light.q"
 done < "$sel"
 rm -f "$sel"
-say "queues: heavy=$(wc -l < $W/q/heavy.q) defer=$(wc -l < $W/q/defer.q) light=$(wc -l < $W/q/light.q) image=$IMG"
+say "queues: heavy=$(wc -l < $Q/heavy.q) defer=$(wc -l < $Q/defer.q) light=$(wc -l < $Q/light.q) image=$IMG"
 
 pop() { local q=$1 line; exec 9>"$q.lock"; flock 9; line=$(head -n1 "$q"); [ -n "$line" ] && sed -i 1d "$q"; flock -u 9; exec 9>&-; echo "$line"; }
 push() { ( flock 9; echo "$2" >> "$1" ) 9>"$1.lock"; }
@@ -52,10 +53,11 @@ setst() { echo "$2" > "$W/status/$1.tmp" && mv -f "$W/status/$1.tmp" "$W/status/
 
 run_c() { # base mode mem swap  -> exit code of container
   local b=$1 mode=$2 mem=$3 swap=$4 extra=()
+  [ -d "$WT/world/patches" ] && extra+=(-v "$WT/world/patches:/world/patches:ro")
   [ -d /opt/arch-linux/world ] && extra+=(-v /opt/arch-linux/world:/opt/arch-linux/world:ro)
   [ "$mode" = fallback ] && extra+=(-v "$WT/world/makepkg-fallback.conf:/etc/makepkg.conf.d/zz-hardarch.conf:ro")
   mkdir -p "$W/out/$b"; chmod 777 "$W/out/$b"
-  podman run --rm --name "world-$b-$mode" --security-opt label=disable --memory "$mem" --memory-swap "$swap" \
+  podman run --rm --name "world-$b-$mode" --label "worldrun=$$" --security-opt label=disable --memory "$mem" --memory-swap "$swap" \
     -v "$W/snap:/snap:ro" -v "$W/pkg/$b:/pkgsrc:ro" -v "$W/out/$b:/out" -v "$W/srcdest:/srcdest" -v "$W/shstk:/shstk" \
     -v "$WT/world/build-one.sh:/world/build-one.sh:ro" "${extra[@]}" \
     "$IMG" /world/build-one.sh "$b" "$mode" >> "$W/logs/$b.log" 2>&1 < /dev/null
@@ -65,14 +67,14 @@ is_oom() { [ "$1" = 137 ] || tail -n 300 "$W/logs/$2.log" | grep -qiE 'Killed|ou
 build_pkg() { # base ver lane mem swap
   local b=$1 v=$2 lane=$3 mem=$4 swap=$5 t0 rc rc2 secs n
   if [ ! -f "$W/pkg/$b/PKGBUILD" ]; then setst "$b" "nofetch 0 0 $v"; return; fi
-  if inlist "$b" "$DEFER" && [ ! -f "$PATCHES/$b.sh" ]; then setst "$b" "waiting-patch 0 0 $v"; say "$b waiting-patch"; return; fi
+  if inlist "$b" "$DEFER" && [ ! -f "$PATCHES/$b.sh" ] && [ ! -f "$WT/world/patches/$b.sh" ]; then setst "$b" "waiting-patch 0 0 $v"; say "$b waiting-patch"; return; fi
   t0=$(date +%s); setst "$b" "building 0 0 $v $lane $t0"
   : > "$W/logs/$b.log"; rm -f "$W/shstk/$b.unmarked"
   say "[$lane] start $b $v"
   run_c "$b" main "$mem" "$swap"; rc=$?
   if [ $rc -ne 0 ]; then
     if is_oom $rc "$b"; then
-      if [ "$lane" = light ]; then say "[$lane] $b OOM -> heavy"; push "$W/q/heavy.q" "$b $v"; setst "$b" "requeued-heavy 0 0 $v"; return; fi
+      if [ "$lane" = light ]; then say "[$lane] $b OOM -> heavy"; push "$Q/heavy.q" "$b $v"; setst "$b" "requeued-heavy 0 0 $v"; return; fi
       secs=$(( $(date +%s)-t0 )); tail -n 30 "$W/logs/$b.log" > "$W/reasons/$b.txt"; setst "$b" "fail $secs 0 $v oom"; say "[$lane] FAIL $b (oom) ${secs}s"; return
     fi
     tail -n 40 "$W/logs/$b.log" > "$W/reasons/$b.txt"
@@ -81,7 +83,7 @@ build_pkg() { # base ver lane mem swap
     secs=$(( $(date +%s)-t0 ))
     if [ $rc2 -eq 0 ]; then n=$(wc -l < "$W/shstk/$b.unmarked" 2>/dev/null || echo 0); setst "$b" "fallback $secs $n $v"; say "[$lane] FALLBACK-ok $b ${secs}s unmarked=$n"
     else
-      if is_oom $rc2 "$b" && [ "$lane" = light ]; then say "[$lane] $b OOM (fallback) -> heavy"; push "$W/q/heavy.q" "$b $v"; setst "$b" "requeued-heavy 0 0 $v"; return; fi
+      if is_oom $rc2 "$b" && [ "$lane" = light ]; then say "[$lane] $b OOM (fallback) -> heavy"; push "$Q/heavy.q" "$b $v"; setst "$b" "requeued-heavy 0 0 $v"; return; fi
       setst "$b" "fail $secs 0 $v rc=$rc2"; say "[$lane] FAIL $b ${secs}s"; fi
   else
     secs=$(( $(date +%s)-t0 )); n=$(wc -l < "$W/shstk/$b.unmarked" 2>/dev/null || echo 0)
@@ -92,21 +94,21 @@ build_pkg() { # base ver lane mem swap
 heavy_worker() {
   local line b v
   while :; do
-    line=$(pop "$W/q/heavy.q"); [ -z "$line" ] && line=$(pop "$W/q/defer.q")
-    [ -z "$line" ] && { [ -n "$(cat $W/q/light.q)" ] && { sleep 20; continue; }; break; }  # wait: light lane may still requeue
+    line=$(pop "$Q/heavy.q"); [ -z "$line" ] && line=$(pop "$Q/defer.q")
+    [ -z "$line" ] && { [ -n "$(cat $Q/light.q)" ] && { sleep 20; continue; }; break; }  # wait: light lane may still requeue
     read -r b v <<< "$line"; build_pkg "$b" "$v" heavy "$HEAVY_MEM" "$HEAVY_SWAP"
   done
 }
 light_worker() {
   local line b v
-  while :; do line=$(pop "$W/q/light.q"); [ -z "$line" ] && break; read -r b v <<< "$line"; build_pkg "$b" "$v" light "$LIGHT_MEM" "$LIGHT_SWAP"; done
+  while :; do line=$(pop "$Q/light.q"); [ -z "$line" ] && break; read -r b v <<< "$line"; build_pkg "$b" "$v" light "$LIGHT_MEM" "$LIGHT_SWAP"; done
 }
-trap 'say "stopping, killing world-* containers"; podman ps -q --filter name=^world- | xargs -r podman kill >/dev/null; exit 1' INT TERM
+trap 'say "stopping, killing world-* containers"; podman ps -q --filter label=worldrun=$$ | xargs -r podman kill >/dev/null; exit 1' INT TERM
 
 pids=()
 [ -z "${NO_HEAVY:-}" ] && { heavy_worker & pids+=($!); }
 for i in $(seq 1 "$LIGHT_LANES"); do light_worker & pids+=($!); sleep 2; done
 wait "${pids[@]}"
 # last chance: anything requeued after the heavy worker saw empty queues
-if [ -n "$(cat $W/q/heavy.q $W/q/defer.q 2>/dev/null)" ]; then heavy_worker; fi
+if [ -n "$(cat $Q/heavy.q $Q/defer.q 2>/dev/null)" ]; then heavy_worker; fi
 say "run finished"

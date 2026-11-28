@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs INSIDE a fresh container as user builder. usage: build-one.sh <pkgbase> <main|fallback>
-# Mounts: /pkgsrc (ro, PKGBUILD repo), /out (PKGDEST), /srcdest (SRCDEST), /shstk, optional /opt/arch-linux/world (ro, patches)
+# Mounts: /pkgsrc (ro, PKGBUILD repo), /out (PKGDEST), /srcdest (SRCDEST), /shstk, optional /world/patches (ro, worktree) and /opt/arch-linux/world (ro, patches)
 base=$1; mode=${2:-main}
 set -u
 export PKGDEST=/out SRCDEST=/srcdest LANG=C.UTF-8
@@ -10,15 +10,37 @@ rm -rf .git
 rm -f /out/*.pkg.tar.* 2>/dev/null
 
 echo "== build-one $base mode=$mode $(date -u +%FT%TZ) flags: $(grep -c strict-flex /etc/makepkg.conf.d/zz-hardarch.conf) =="
-# --- PGP keys
+# --- PGP keys: 1) import keys/pgp/*.asc shipped by the Arch package repo (no network)
+#     2) a validpgpkey that is still missing is fetched by its exact fingerprint
+#     3) the key files are sometimes stale (signing subkey newer than the file): if source verification fails with
+#        "unknown public key", every validpgpkey is refreshed from a keyserver (adds new subkeys) and verified again.
+#     Only keys listed in validpgpkeys are ever fetched; the fetched primary fingerprint must equal the listed one.
+#     Packages that needed the keyserver are appended to /srcdest/_keys-fetched.txt.
 compgen -G "keys/pgp/*.asc" >/dev/null && gpg --batch -q --import keys/pgp/*.asc 2>&1 | tail -3
-keys=$(bash -c 'source ./PKGBUILD >/dev/null 2>&1; printf "%s\n" "${validpgpkeys[@]}"' 2>/dev/null)
+keys=$(bash -c 'source ./PKGBUILD >/dev/null 2>&1; printf "%s\n" "${validpgpkeys[@]}"' 2>/dev/null | tr -d ' ')
+fetch_key() { # fpr -> 0 if the exact primary fingerprint is in the keyring afterwards
+  local k=$1 ks
+  for ks in hkps://keys.openpgp.org hkps://keyserver.ubuntu.com; do
+    timeout 90 gpg --batch --keyserver "$ks" --recv-keys "$k" 2>&1 | tail -2
+    gpg --batch --with-colons --list-keys "$k" 2>/dev/null | awk -F: '$1=="fpr"{print $10; exit}' | grep -qix "$k" && return 0
+  done
+  return 1
+}
 for k in $keys; do
-  gpg --batch --list-keys "$k" >/dev/null 2>&1 || { echo "recv key $k"; timeout 90 gpg --batch --keyserver hkps://keyserver.ubuntu.com --recv-keys "$k" 2>&1 | tail -2; }
+  gpg --batch --list-keys "$k" >/dev/null 2>&1 || { echo "== key $k not in keys/pgp: fetching by fingerprint"; fetch_key "$k" && echo "$base $k fetched-missing" >> /srcdest/_keys-fetched.txt || echo "== WARNING key $k could not be fetched"; }
 done
 # --- patch + pkgrel
-P=/opt/arch-linux/world/patches/$base.sh
+for D in /world/patches /opt/arch-linux/world/patches; do [ -f "$D/$base.sh" ] && { P=$D/$base.sh; break; }; done
+P=${P:-/nonexistent}
 if [ -f "$P" ]; then echo "== applying patch $P"; bash "$P" || { echo "PATCH FAILED"; exit 91; }; fi
+if [ -n "$keys" ]; then
+  if ! makepkg --verifysource -f --noconfirm --noprogressbar >/tmp/vs.log 2>&1; then
+    if grep -q 'unknown public key' /tmp/vs.log; then
+      echo "== source verification: unknown public key -> refreshing validpgpkeys from keyserver"
+      for k in $keys; do fetch_key "$k" && echo "$base $k refreshed-subkeys" >> /srcdest/_keys-fetched.txt; done
+    else tail -5 /tmp/vs.log; fi
+  fi
+fi
 sed -i -E "0,/^pkgrel=/ s/^pkgrel=['\"]?([0-9][0-9.]*)['\"]?/pkgrel=\1.1/" PKGBUILD
 grep -E '^(epoch|pkgver|pkgrel)=' PKGBUILD | head -3
 # --- build
@@ -28,7 +50,7 @@ rc=$?
 
 # --- SHSTK check
 mkdir -p /shstk; X=$(mktemp -d); U=/shstk/$base.unmarked; : > "$U.tmp"
-ALLOW=/opt/arch-linux/world/patches/$base.shstk-allow
+ALLOW=/nonexistent; for D in /world/patches /opt/arch-linux/world/patches; do [ -f "$D/$base.shstk-allow" ] && { ALLOW=$D/$base.shstk-allow; break; }; done
 shopt -s extglob
 globs=(); [ -f "$ALLOW" ] && mapfile -t globs < <(grep -v '^[[:space:]]*\(#\|$\)' "$ALLOW")
 for pkg in /out/*.pkg.tar.zst; do
