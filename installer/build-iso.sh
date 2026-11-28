@@ -62,13 +62,31 @@ sed -e '/^NoExtract/d' -e '/^\[core\]/i [hardarch]\nSigLevel = Optional TrustAll
 
 # kernel name: linux -> linux-hardened-custom everywhere in the boot configs
 A="$P/airootfs"
-rm -f "$A/etc/mkinitcpio.d/linux.preset"
+mkdir -p "$A/etc/mkinitcpio.d"; rm -f "$A/etc/mkinitcpio.d/linux.preset"
 cat > "$A/etc/mkinitcpio.d/linux-hardened-custom.preset" <<'EOF'
 PRESETS=('archiso')
 ALL_kver='/boot/vmlinuz-linux-hardened-custom'
 archiso_config='/etc/mkinitcpio.conf.d/archiso.conf'
 archiso_image="/boot/initramfs-linux-hardened-custom.img"
 EOF
+# boot menu entry "copy to RAM": the live system runs from RAM, the ISO stick is released and
+# can then be chosen as the boot USB stick of the installation (2 devices instead of 3)
+python3 - "$P" <<'PY'
+import sys, re
+P = sys.argv[1]
+g = open(P + "/grub/grub.cfg").read()
+m = re.search(r'^menuentry "Arch Linux install medium \(.*?^}\n', g, re.S | re.M)
+e = m.group(0).replace('install medium (', 'install medium, copy to RAM (').replace("--id 'archlinux'", "--hotkey r --id 'archlinux-copytoram'").replace('%KERNEL_PARAMS%', 'copytoram %KERNEL_PARAMS%')
+g = g[:m.end()] + "\n" + e + g[m.end():]
+open(P + "/grub/grub.cfg", "w").write(g)
+sl = open(P + "/syslinux/archiso_sys-linux.cfg").read()
+m = re.search(r'^LABEL arch\n.*?(?=^\n|\Z)', sl, re.S | re.M)
+e = m.group(0).replace('LABEL arch', 'LABEL archram').replace('(%ARCH%, BIOS)', '(%ARCH%, BIOS), copy to ^RAM').replace('%KERNEL_PARAMS%', 'copytoram %KERNEL_PARAMS%')
+sl = sl[:m.end()] + "\n" + e + sl[m.end():]
+open(P + "/syslinux/archiso_sys-linux.cfg", "w").write(sl)
+PY
+grep -q copytoram "$P/grub/grub.cfg" && grep -q copytoram "$P/syslinux/archiso_sys-linux.cfg" || { echo "copytoram menu entries not generated" >&2; exit 1; }
+
 LIVE="lockdown=integrity module.sig_enforce=1 ipv6.disable=1 selinux=0 slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1 randomize_kstack_offset=on"
 for f in $(grep -rl 'vmlinuz-linux\|initramfs-linux' "$P/syslinux" "$P/grub" "$P/efiboot" 2>/dev/null); do
   sed -i 's/vmlinuz-linux\b/vmlinuz-linux-hardened-custom/g; s/initramfs-linux\.img/initramfs-linux-hardened-custom.img/g' "$f"

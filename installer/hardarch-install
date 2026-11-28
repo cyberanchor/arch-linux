@@ -12,9 +12,22 @@ LOG=/tmp/hardarch-install.log
 T=/mnt/target
 DLG=(dialog --backtitle "hardarch installer" --stdout)
 exec 3>>"$LOG"
-log() { echo "[$(date +%T)] $*" >&3; }
-die() { "${DLG[@]}" --title "$(t err)" --msgbox "$1\n\n$(t seelog) $LOG" 12 70; log "FATAL: $1"; exit 1; }
+AUTO=0
+log() { echo "[$(date +%T)] $*" >&3; [ "$AUTO" = 1 ] && echo "hardarch-install: $*" >/dev/console 2>/dev/null; return 0; }
+die() {
+  log "FATAL: $1"
+  if [ "$AUTO" = 1 ]; then echo "hardarch-install: FATAL: $1" >/dev/console 2>/dev/null; tail -n 60 "$LOG" >/dev/console 2>/dev/null; cleanup; exit 1; fi
+  "${DLG[@]}" --title "$(t err)" --msgbox "$1\n\n$(t seelog) $LOG" 12 70; cleanup; exit 1
+}
 run() { log "+ $*"; "$@" >&3 2>&1 || die "$(t failed): $*"; }
+# like run, but the passphrase $LUKSPW goes to the command stdin (no newline, never on the cmdline)
+runpw() { log "+ $* (passphrase on stdin)"; printf '%s' "$LUKSPW" | "$@" >&3 2>&1 || die "$(t failed): $*"; }
+# undo whatever the installer has mounted/opened; safe to call at any time
+cleanup() {
+  umount -R "$T" 2>/dev/null; umount /tmp/hb 2>/dev/null
+  cryptsetup close cryptroot 2>/dev/null; cryptsetup close hardarch-fill 2>/dev/null
+  return 0
+}
 
 L=en
 t() {
@@ -40,6 +53,13 @@ t() {
     ru:sum) echo "Проверьте перед установкой";; en:sum) echo "Review before installing";;
     ru:type) echo "Все данные на этих дисках будут уничтожены. Введите YES для продолжения:";; en:type) echo "All data on these disks will be destroyed. Type YES to continue:";;
     ru:done) echo "Установка завершена.";; en:done) echo "Installation finished.";;
+    ru:cpu) echo "Этот процессор не поддерживает x86-64-v3 (нужны AVX, AVX2, BMI1, BMI2, F16C, FMA, LZCNT, MOVBE, XSAVE). Система собрана для x86-64-v3 и на нём не запустится. Установка отменена.\n\nНе хватает:";; en:cpu) echo "This CPU does not support x86-64-v3 (AVX, AVX2, BMI1, BMI2, F16C, FMA, LZCNT, MOVBE, XSAVE are required). The system is built for x86-64-v3 and will not run on it. Installation cancelled.\n\nMissing:";;
+    ru:isousb) echo "ВНИМАНИЕ: это тот же носитель, с которого загружен установщик. Он будет СТЁРТ вместе с образом ISO. Это возможно, потому что установщик целиком скопирован в ОЗУ. Продолжить?";; en:isousb) echo "WARNING: this is the same medium the installer was booted from. It will be ERASED together with the ISO image. This works because the installer was copied to RAM. Continue?";;
+    ru:needram) echo "Установщик загружен без копирования в ОЗУ, носитель с ISO ещё нужен системе и его нельзя выбрать как загрузочную флешку. Перезагрузитесь и выберите пункт \"copy to RAM\" в меню загрузки, либо используйте отдельную флешку.";; en:needram) echo "The installer was not copied to RAM: the ISO medium is still in use and cannot be chosen as the boot USB stick. Reboot and pick the \"copy to RAM\" entry in the boot menu, or use a separate stick.";;
+    ru:needtwo) echo "Нужны два диска: диск системы и загрузочная флешка.";; en:needtwo) echo "Two disks are needed: the system disk and the boot USB stick.";;
+    ru:baduser) echo "Имя пользователя: латиница, строчные буквы, цифры, _ и -; не более 31 символа.";; en:baduser) echo "User name: lowercase latin letters, digits, _ and -; at most 31 characters.";;
+    ru:badhost) echo "Имя компьютера: латиница, строчные буквы, цифры и -; не более 63 символов.";; en:badhost) echo "Hostname: lowercase latin letters, digits and -; at most 63 characters.";;
+    ru:shortpw) echo "Пароль пользователя короче 4 символов.";; en:shortpw) echo "The user password is shorter than 4 characters.";;
     ru:fss) echo "Ключ проверки запечатанного журнала (journalctl --verify --verify-key=...). Запишите его отдельно от ноутбука:";; en:fss) echo "Journal sealing verification key (journalctl --verify --verify-key=...). Write it down away from the laptop:";;
   esac
 }
@@ -50,22 +70,72 @@ t() {
 # ---------------- questions ----------------
 # Unattended mode for automated tests only: kernel parameter hardarch.answers=LABEL
 # points to a small filesystem with answers.env. A normal boot never has it.
-AUTO=0
 if lbl=$(grep -oE 'hardarch\.answers=[A-Za-z0-9_-]+' /proc/cmdline | cut -d= -f2); then
-  mkdir -p /run/hardarch-answers && mount -o ro "/dev/disk/by-label/$lbl" /run/hardarch-answers && . /run/hardarch-answers/answers.env && AUTO=1
+  mkdir -p /run/hardarch-answers
+  for _ in $(seq 30); do [ -e "/dev/disk/by-label/$lbl" ] && break; sleep 1; done
+  mount -o ro "/dev/disk/by-label/$lbl" /run/hardarch-answers || { echo "cannot mount the answers disk $lbl"; exit 1; }
+  . /run/hardarch-answers/answers.env || exit 1
+  AUTO=1
 fi
+
+# x86-64-v3 check (the system is built with -march=x86-64-v3). ANS_SKIP_CPUCHECK=1 in the
+# answers file (tests on emulated CPUs) skips it.
+cpu_missing() {
+  local have f m=""; have=" $(grep -m1 '^flags' /proc/cpuinfo | cut -d: -f2) "
+  for f in avx avx2 bmi1 bmi2 f16c fma abm movbe xsave; do [[ "$have" == *" $f "* ]] || m+="$f "; done
+  echo "${m% }"
+}
+if [ "${ANS_SKIP_CPUCHECK:-0}" != 1 ] && m=$(cpu_missing) && [ -n "$m" ]; then
+  log "CPU lacks x86-64-v3 flags: $m"
+  L=en; M="$(t cpu) $m\n\n"; L=ru; M="$M$(t cpu) $m"
+  if [ $AUTO = 1 ]; then echo "hardarch-install: $(printf '%b' "$M")" >/dev/console 2>/dev/null
+  else "${DLG[@]}" --title "x86-64-v3" --msgbox "$M" 20 76; fi
+  exit 1
+fi
+L=en
+
+# the disk the live system was booted from (its parent disk, also after copytoram when
+# /run/archiso/bootmnt is already unmounted); empty if unknown
+live_disk() {
+  local dev lbl u
+  dev=$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null | head -1)
+  if [ -z "$dev" ]; then
+    lbl=$(grep -oE 'archisolabel=[^ ]+' /proc/cmdline | cut -d= -f2)
+    u=$(grep -oE 'archisosearchuuid=[^ ]+' /proc/cmdline | cut -d= -f2)
+    [ -n "$lbl" ] && dev=$(blkid -L "$lbl" 2>/dev/null | head -1)
+    [ -z "$dev" ] && [ -n "$u" ] && dev=$(blkid -U "$u" 2>/dev/null | head -1)
+  fi
+  [ -n "$dev" ] || return 0
+  local pk; pk=$(lsblk -no PKNAME "$dev" 2>/dev/null | head -1)
+  if [ -n "$pk" ]; then echo "/dev/$pk"; else echo "$dev"; fi
+}
+# true if the live system still runs from the medium (no copytoram)
+live_uses_medium() { mountpoint -q /run/archiso/bootmnt 2>/dev/null; }
+
 if [ $AUTO = 1 ]; then
-  L=${L:-en}; LUKSPW=$ANS_LUKS; UPW=$ANS_UPW
+  LUKSPW=$ANS_LUKS; UPW=$ANS_UPW
 else
 L=$("${DLG[@]}" --title "Language / Язык" --menu "" 10 40 2 ru "Русский" en "English") || exit 1
 
-disks() { lsblk -dnpo NAME,SIZE,TRAN,MODEL,TYPE | awk '$5=="disk"||$NF=="disk"' | grep -v "$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null | sed 's/[0-9]*$//')" ; }
-mapfile -t D < <(disks)
-[ ${#D[@]} -ge 2 ] || die "need two disks: the system disk and the boot USB stick"
-items=(); for l in "${D[@]}"; do n=$(awk '{print $1}' <<<"$l"); items+=("$n" "$(cut -d' ' -f2- <<<"$l")"); done
+LIVE=$(live_disk)
+mapfile -t D < <(lsblk -dnpo NAME,TYPE | awk '$2=="disk"{print $1}')
+dinfo() { lsblk -dno SIZE,TRAN,MODEL "$1" | tr -s ' '; }
+# the system disk must not be the installer medium; the medium itself is offered as the boot stick only
+SD=(); for n in "${D[@]}"; do [ "$n" = "$LIVE" ] || SD+=("$n"); done
+[ ${#SD[@]} -ge 1 ] && [ ${#D[@]} -ge 2 ] || die "$(t needtwo)"
+items=(); for n in "${SD[@]}"; do items+=("$n" "$(dinfo "$n")"); done
 SYS=$("${DLG[@]}" --title "$(t disk)" --menu "" 15 78 6 "${items[@]}") || exit 1
-items=(); for l in "${D[@]}"; do n=$(awk '{print $1}' <<<"$l"); [ "$n" = "$SYS" ] || items+=("$n" "$(cut -d' ' -f2- <<<"$l")"); done
-USB=$("${DLG[@]}" --title "$(t usb)" --menu "" 15 78 6 "${items[@]}") || exit 1
+while :; do
+  items=(); for n in "${D[@]}"; do [ "$n" = "$SYS" ] && continue
+    if [ "$n" = "$LIVE" ]; then items+=("$n" "$(dinfo "$n") [ISO]"); else items+=("$n" "$(dinfo "$n")"); fi; done
+  [ ${#items[@]} -gt 0 ] || die "$(t needtwo)"
+  USB=$("${DLG[@]}" --title "$(t usb)" --menu "" 15 78 6 "${items[@]}") || exit 1
+  if [ -n "$LIVE" ] && [ "$USB" = "$LIVE" ]; then
+    if live_uses_medium; then "${DLG[@]}" --title "$(t err)" --msgbox "$(t needram)" 12 70; continue; fi
+    "${DLG[@]}" --title "!" --defaultno --yesno "$(t isousb)" 11 70 || continue
+  fi
+  break
+done
 
 BOOT=$("${DLG[@]}" --title "$(t boot)" --menu "" 11 60 3 legacy "Legacy BIOS (GRUB i386-pc)" uefi "UEFI (GRUB x86_64-efi)" both "Legacy + UEFI") || exit 1
 CIPHER=$("${DLG[@]}" --title "$(t cipher)" --menu "" 11 70 2 \
@@ -83,15 +153,16 @@ while :; do
 done
 LUKSPW=$P1; unset P1 P2
 
-while :; do U=$("${DLG[@]}" --inputbox "$(t user)" 8 60 "user") || exit 1; [[ "$U" =~ ^[a-z_][a-z0-9_-]{0,30}$ ]] && break; done
+while :; do U=$("${DLG[@]}" --inputbox "$(t user)" 8 60 "user") || exit 1; [[ "$U" =~ ^[a-z_][a-z0-9_-]{0,30}$ ]] && break; "${DLG[@]}" --msgbox "$(t baduser)" 7 70; done
 while :; do
   A1=$("${DLG[@]}" --insecure --passwordbox "$(t upw)" 9 60) || exit 1
   A2=$("${DLG[@]}" --insecure --passwordbox "$(t upw) — $(t again)" 9 60) || exit 1
-  [ "$A1" = "$A2" ] && [ ${#A1} -ge 4 ] && break
-  "${DLG[@]}" --msgbox "$(t nomatch)" 6 40
+  if [ "$A1" != "$A2" ]; then "${DLG[@]}" --msgbox "$(t nomatch)" 6 40; continue; fi
+  [ ${#A1} -ge 4 ] && break
+  "${DLG[@]}" --msgbox "$(t shortpw)" 6 50
 done
 UPW=$A1; unset A1 A2
-while :; do H=$("${DLG[@]}" --inputbox "$(t host)" 8 60 "hardarch") || exit 1; [[ "$H" =~ ^[a-z0-9][a-z0-9-]{0,62}$ ]] && break; done
+while :; do H=$("${DLG[@]}" --inputbox "$(t host)" 8 60 "hardarch") || exit 1; [[ "$H" =~ ^[a-z0-9][a-z0-9-]{0,62}$ ]] && break; "${DLG[@]}" --msgbox "$(t badhost)" 7 70; done
 LANGSEL=$("${DLG[@]}" --title "$(t lang)" --menu "" 10 50 2 ru_RU.UTF-8 "Русский" en_US.UTF-8 "English") || exit 1
 regions=(); for r in $(cd /usr/share/zoneinfo && ls -d Africa America Antarctica Asia Atlantic Australia Europe Indian Pacific UTC 2>/dev/null); do regions+=("$r" ""); done
 REG=$("${DLG[@]}" --title "$(t tz)" --default-item Europe --menu "" 20 50 12 "${regions[@]}") || exit 1
@@ -113,18 +184,23 @@ log "summary: $(printf '%b' "$SUM" | tr '\n' ' ')"
 # inside the progress gauge stdout is the gauge pipe: failures are recorded, not shown
 step() { echo "$1"; echo "XXX"; echo "$1"; echo "$2"; echo "XXX"; log "== $2"; }
 rm -f /tmp/hardarch-install.ok /tmp/hardarch-install.failed
+trap 'cleanup; exit 130' INT TERM
 {
-die() { log "FATAL: $1"; echo "$1" > /tmp/hardarch-install.failed; exit 1; }
+set -o pipefail
+die() { log "FATAL: $1"; echo "$1" > /tmp/hardarch-install.failed; [ "$AUTO" = 1 ] && tail -n 60 "$LOG" >/dev/console 2>/dev/null; cleanup; exit 1; }
 step 2 "wipe signatures"
-umount -R $T 2>/dev/null; cryptsetup close cryptroot 2>/dev/null
+cleanup
 run wipefs -a "$USB"; run wipefs -a "$SYS"
 
 step 5 "boot USB: GPT, BIOS boot + ESP + /boot"
 run sgdisk --zap-all "$USB"
 run sgdisk -n1:0:+1M -t1:ef02 -c1:biosboot -n2:0:+300M -t2:ef00 -c2:EFI -n3:0:0 -t3:8300 -c3:hardboot "$USB"
 run partprobe "$USB"; sleep 2
-UP() { lsblk -lnpo NAME "$USB" | sed -n "$((1 + $1))p"; }
+UP() { if [[ $USB =~ [0-9]$ ]]; then echo "${USB}p$1"; else echo "$USB$1"; fi; }
+run udevadm settle
 EFI=$(UP 2); BP=$(UP 3)
+for _ in $(seq 20); do [ -b "$EFI" ] && [ -b "$BP" ] && break; sleep 1; done
+[ -b "$EFI" ] && [ -b "$BP" ] || die "partitions $EFI / $BP did not appear"
 run mkfs.vfat -F 32 -n HARDEFI "$EFI"
 run mkfs.ext4 -q -F -L hardboot -O ^has_journal "$BP"
 BUUID=$(blkid -s UUID -o value "$BP")
@@ -141,10 +217,10 @@ fi
 
 step 30 "LUKS2 with detached header"
 INT=(); [ $INTEG = yes ] && INT=(--integrity hmac-sha256)
-printf '%s' "$LUKSPW" | run cryptsetup luksFormat --batch-mode --type luks2 --header "$HDR" \
+runpw cryptsetup luksFormat --batch-mode --type luks2 --header "$HDR" \
   --cipher "$CIPHER" --key-size 512 --hash sha512 --pbkdf argon2id --pbkdf-memory 1048576 --pbkdf-parallel 4 \
   --iter-time 4000 --use-random --sector-size 4096 "${INT[@]}" --key-file - "$SYS"
-printf '%s' "$LUKSPW" | run cryptsetup open --header "$HDR" --key-file - \
+runpw cryptsetup open --header "$HDR" --key-file - \
   --perf-no_read_workqueue --perf-no_write_workqueue --persistent "$SYS" cryptroot
 unset LUKSPW
 run mkfs.ext4 -q -L hardroot /dev/mapper/cryptroot
@@ -207,10 +283,15 @@ arch-chroot $T journalctl --setup-keys --interval=15min 2>/tmp/fss.txt >/tmp/fss
 cp "$LOG" $T/var/log/hardarch-install.log; chmod 600 $T/var/log/hardarch-install.log
 
 step 100 "done"
-sync; umount -R $T; cryptsetup close cryptroot
+sync; umount -R $T || die "umount failed"; cryptsetup close cryptroot || die "cryptsetup close failed"
+umount /tmp/hb 2>/dev/null
 touch /tmp/hardarch-install.ok
 } | "${DLG[@]}" --title "hardarch" --gauge "installing..." 8 70 0
-die() { "${DLG[@]}" --title "$(t err)" --msgbox "$1\n\n$(t seelog) $LOG" 12 70; exit 1; }
+trap - INT TERM
 [ -f /tmp/hardarch-install.ok ] || die "$(cat /tmp/hardarch-install.failed 2>/dev/null || echo 'installation aborted')"
 
+if [ $AUTO = 1 ]; then
+  log "installation finished OK"; echo "hardarch-install finished" >/dev/console 2>/dev/null
+  sync; systemctl poweroff; exit 0
+fi
 "${DLG[@]}" --title "$(t done)" --msgbox "$(t fss)\n\n$(cat /tmp/fss.key 2>/dev/null)\n\nUSB: $USB" 14 78
