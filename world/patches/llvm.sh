@@ -6,11 +6,15 @@
 set -euo pipefail
 JOBS=8
 f=PKGBUILD
-grep -q 'LLVM_PARALLEL_LINK_JOBS' "$f" && exit 0
+grep -q 'LLVM_DISABLE_ASSEMBLY_FILES' "$f" && exit 0
 # 1) every ninja call inside build() (up to check())
 sed -i "/^build() *{/,/^check() *{/ s/\bninja -C /ninja -j$JOBS -C /" "$f"
 # 2) limit the link jobs of the main llvm/clang/lldb build
 sed -i '/^  local cmake_args=(/a\    -DLLVM_PARALLEL_LINK_JOBS=2' "$f"
+# 3) SHSTK: lib/Support/BLAKE3/*.S (hand-written SIMD asm) carries no GNU property note, so libLLVM.so came out unmarked
+#    and every process linking it (bpftrace, bcc, clang) would run without shadow stack. Build BLAKE3 from C instead.
+sed -i '/^  local cmake_args=(/a\    -DLLVM_DISABLE_ASSEMBLY_FILES=ON' "$f"
+grep -q 'LLVM_DISABLE_ASSEMBLY_FILES=ON' "$f" || { echo "llvm.sh: asm edit failed" >&2; exit 1; }
 # checks
 grep -q 'LLVM_PARALLEL_LINK_JOBS=2' "$f" || { echo "llvm.sh: cmake edit failed" >&2; exit 1; }
 n=$(sed -n '/^build() *{/,/^check() *{/p' "$f" | grep -c "ninja -j$JOBS -C ")
