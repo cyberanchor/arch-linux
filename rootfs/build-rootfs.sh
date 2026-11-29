@@ -53,6 +53,11 @@ if mountpoint -q $ROOT; then umount -R $ROOT; fi
 rm -rf "${ROOT:?}"; mkdir -p $ROOT
 cleanup() { gpgconf --homedir $ROOT/etc/pacman.d/gnupg --kill all 2>/dev/null || true; for m in $(grep " $ROOT" /proc/mounts | awk '{print $2}' | sort -r); do umount -l "$m" || true; done; }
 trap cleanup EXIT
+# The relabel hook of selinux-alpm-hook exits at once when SELinux is disabled (the build host kernel) without reading the list of
+# target files from its stdin; with a big transaction pacman then gets EPIPE and pacstrap fails ("unable to write to pipe"). The
+# image is labelled by setfiles below anyway: the hook is not extracted by pacstrap and put into the image afterwards.
+RELABEL_HOOK=usr/share/libalpm/hooks/zzz-relabel-selinux.hook
+sed -i "/^\[options\]/a NoExtract = $RELABEL_HOOK" $W/pacman-rootfs.conf
 echo "pacstrap ${#P[@]} packages (selinux=$SEL)"
 # -G: no host keyring copy (own repo: the conf GPGDir verifies, the target gets its own keyring below)
 PSFLAG="-K -c"; [ -n "$REPO" ] && PSFLAG=-G   # own repo: never the host package cache (stale/foreign-signed copies)
@@ -69,6 +74,8 @@ if [ -n "$REPO" ]; then
   [ "$(cat $HR/$REPO/MODE 2>/dev/null)" = testfill ] && \
     printf 'TEST-FILL IMAGE: packages not rebuilt by hardarch come unmodified from the Arch snapshot. Not for real use.\n' > $ROOT/usr/share/hardarch/TESTFILL
 fi
+hookpkg=$(ls ${RD:-$HR}/selinux-alpm-hook-*.pkg.tar.zst 2>/dev/null | tail -1)
+[ -z "$hookpkg" ] || bsdtar -xpf "$hookpkg" -C $ROOT $RELABEL_HOOK
 cp $HB/rootfs/customize.sh $ROOT/root/customize.sh
 arch-chroot $ROOT /bin/bash /root/customize.sh $SEL > $HL/rootfs-customize${REPO:+-$REPO}.log 2>&1 \
   || { tail -40 $HL/rootfs-customize${REPO:+-$REPO}.log; exit 1; }
