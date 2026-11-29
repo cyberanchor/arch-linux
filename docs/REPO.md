@@ -3,7 +3,7 @@
 Цель: система и ISO собираются из пакетов одного подписанного репозитория `[hardarch]`, без `core`/`extra`.
 Пакеты берутся из трёх мест (приоритет сверху вниз при одинаковом имени):
 
-1. **own**: наши pkgbuilds (`/srv/hardarch/pkgbuilds/*/`, `/srv/hardarch/src/selinux/*/`): `*-selinux`, `hardarch-config` и т. д. Ядро и LKRG (`linux-hardened-custom`, `-headers`, `lkrg-linux-hardened-custom`) берутся не оттуда, а из `/srv/hardarch/pkgs/<вариант>/` (`--kernel gcc|clang`, по умолчанию gcc: у вариантов одно имя пакета, в каталоге pkgbuilds лежит то, что собрано последним). Вариант Clang экспериментальный, см. `docs/CLANG-LKRG.md`.
+1. **own**: наши pkgbuilds (x86_64-пакеты пересобраны с флагами hardening: `tools/own-build.sh`, `/srv/hardarch/own/out/<имя>/`, pkgrel `+.1`, см. раздел "Own packages" в `docs/WORLD-BUILD.md`; старые сборки со стандартными флагами остаются в каталогах pkgbuilds и проигрывают по версии) (`/srv/hardarch/pkgbuilds/*/`, `/srv/hardarch/src/selinux/*/`): `*-selinux`, `hardarch-config` и т. д. Ядро и LKRG (`linux-hardened-custom`, `-headers`, `lkrg-linux-hardened-custom`) берутся не оттуда, а из `/srv/hardarch/pkgs/<вариант>/` (`--kernel gcc|clang`, по умолчанию gcc: у вариантов одно имя пакета, в каталоге pkgbuilds лежит то, что собрано последним). Вариант Clang экспериментальный, см. `docs/CLANG-LKRG.md`.
 2. **world**: пересборка Arch с флагами hardening (`/srv/hardarch/world/out/<pkgbase>/`, статус `ok` или `fallback`), новейшая версия каждого имени.
 3. **any-snapshot**: пакеты `arch=any` из замороженного снимка (их пока не пересобираем, в INVENTORY они помечены).
 
