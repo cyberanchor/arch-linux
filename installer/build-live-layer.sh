@@ -35,7 +35,8 @@ for p in $(grep -vE '^\s*(#|$)' $HB/installer/live-packages.txt | awk '{print $1
 done
 
 echo "== layer files"
-cp -a $HB/installer/live/layer/. $M/
+# owner root, files 644/755, new directories 755; directories that exist in the image keep their own metadata
+tar -C $HB/installer/live/layer --owner=0 --group=0 --numeric-owner --mode='u=rwX,go=rX' -cf - . | tar -C $M -xf - --no-overwrite-dir --no-same-owner
 install -Dm755 $HB/installer/hardarch-install $M/usr/local/bin/hardarch-install
 if [ "${ISO_TEST:-0}" = 1 ]; then   # test build only: QEMU has no GPU, glamor would need execmem in Xorg (as test/mk-sysimg.sh)
   mkdir -p $M/etc/X11/xorg.conf.d
