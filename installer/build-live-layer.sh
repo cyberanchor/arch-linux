@@ -73,6 +73,8 @@ echo "layer files: $(find $U -mindepth 1 | wc -l), size $(du -sh $U | cut -f1)"
 ( cd $U && find . -maxdepth 3 -mindepth 1 -type d | sort | head -60 ) > $WK/layer-dirs.txt
 find $U -type c | head -20 > $WK/layer-whiteouts.txt
 
+# the root directory of the layer becomes the mode of "/" of the live root (overlay: the top layer wins): world-searchable
+chmod 0755 $U; chown 0:0 $U
 echo "== SELinux labels of the layer (path based, as for the image)"
 mkdir -p $ROOT/mnt/live
 mount --bind $U $ROOT/mnt/live
