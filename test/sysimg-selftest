@@ -113,7 +113,7 @@ for b in gcc cc clang cpp as ld make cmake go rustc lli llc g++ c++ clang++ ld.l
 done
 # extra binaries not in the list above (versioned / triplet-prefixed gcc, clang-NN, llvm-*, rustc-*, ...)
 for p in /usr/bin/*-gcc* /usr/bin/gcc-* /usr/bin/g++-* /usr/bin/clang-* /usr/bin/llvm-* /usr/bin/*-pc-linux-gnu-* /usr/bin/rustc* /usr/local/bin/*; do
-  [ -e "$p" ] || continue; r=$(readlink -f "$p"); case "$tc_seen" in *" $r "*) continue;; esac; tc_seen="$tc_seen$r "
+  [ -e "$p" ] || continue; case "$p" in /usr/local/bin/sysimg-selftest|/usr/local/bin/smoke-binaries.sh) continue;; esac; r=$(readlink -f "$p"); case "$tc_seen" in *" $r "*) continue;; esac; tc_seen="$tc_seen$r "
   if su -s /bin/sh tester -c "test -x '$r' || test -r '$r'"; then echo "FAIL-RAN    (extra) $p $(stat -c %a "$r")"; tc_fail=1; else echo "DENIED      (extra) $p"; fi
 done
 su -s /bin/sh tester -c 'ls /usr/lib/gcc' 2>&1 | head -1

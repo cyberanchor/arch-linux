@@ -1,0 +1,37 @@
+crash-class results (SIGSEGV/SIGABRT/SIGILL/SIGBUS/SIGFPE/MSG) rc1 vs baseline /opt/arch-linux/reports/20261129T083327Z-smoke-testfill-qa-after-fixes
+--- rc1 unique binary+flag:
+/usr/bin/gi-decompile-typelib SIGABRT
+/usr/bin/imlib2_bumpmap SIGSEGV
+/usr/bin/imlib2_colorspace SIGSEGV
+/usr/bin/imlib2_grab SIGSEGV
+/usr/bin/imlib2_poly SIGSEGV
+/usr/bin/imlib2_show SIGSEGV
+/usr/bin/imlib2_test SIGSEGV
+/usr/bin/imlib2_view SIGSEGV
+/usr/bin/llvm-gpu-loader SIGABRT
+/usr/bin/llvm-ifs SIGSEGV
+/usr/bin/pp-trace SIGABRT+MSG
+/usr/bin/pzstd SIGABRT+MSG
+/usr/bin/spirv-link SIGSEGV
+/usr/bin/unixcmd SIGSEGV
+/usr/bin/v4l2-sysfs-path SIGSEGV
+/usr/bin/xfce4-find-cursor SIGABRT
+/usr/lib/at-spi2-registryd SIGABRT
+/usr/lib/at-spi-bus-launcher SIGABRT
+/usr/lib/gstreamer-1.0/gst-hotdoc-plugins-scanner SIGABRT
+--- in rc1, not in baseline:
+/usr/bin/spirv-link SIGSEGV
+--- in baseline, not in rc1 (gone):
+/usr/bin/journalctl MSG
+/usr/bin/lsof TIMEOUT
+/usr/bin/orc-bugreport SIGABRT+MSG
+/usr/bin/showjournal SIGFPE
+/usr/bin/spirv-as SIGABRT+MSG
+/usr/lib/systemd/systemd-hostnamed TIMEOUT
+/usr/lib/systemd/systemd-importd TIMEOUT
+/usr/lib/systemd/systemd-journal-gatewayd LOADFAIL
+/usr/lib/systemd/systemd-localed TIMEOUT
+/usr/lib/systemd/systemd-logind TIMEOUT
+/usr/lib/systemd/systemd-machined TIMEOUT
+/usr/lib/systemd/systemd-mountfsd TIMEOUT
+/usr/lib/systemd/systemd-networkd TIMEOUT

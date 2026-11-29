@@ -1,0 +1,1 @@
+# /usr/bin/unixcmd --version rc=139 SIGSEGV

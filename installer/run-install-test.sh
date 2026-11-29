@@ -5,8 +5,8 @@
 # Usage: [ISO=/path/to.iso] run-install-test.sh [legacy|uefi]   (default ISO: newest iso/hardarch-*.iso)
 set -euo pipefail
 MODE=${1:-legacy}
-D=/srv/hardarch/vm/inst; L=/srv/hardarch/logs; ISO=${ISO:-$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)}
-mkdir -p $D
+D=/srv/hardarch/vm/inst-rc; L=/srv/hardarch/logs/rc; ISO=${ISO:-$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)}
+mkdir -p $D $L
 LUKS='correct horse battery staple 2026'
 UPW='Hq7-Rw2x!m'
 qemu-img create -q -f raw $D/nvme.img 40G
@@ -81,13 +81,16 @@ cmds = ["echo ==MARK==; getenforce; id -Z", "systemctl --failed --no-legend",
         "echo '%s' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'" % upw,
         "echo '%s' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE \"denied +\\{[^}]*\\} for .*tclass=[a-z_]+\" | sed -E \"s/pid=[0-9]+ //;s/ino=[0-9]+ //\" | sort | uniq -c | sort -rn | head -80'" % upw,
         "lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS", "findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot",
-        "echo ==END=="]
+        "echo lockdown: $(cat /sys/kernel/security/lockdown); echo lkrg-module: $(grep -c '^lkrg ' /proc/modules); echo failed-units: $(systemctl --failed --no-legend | wc -l); echo mmap-min: $(cat /proc/sys/vm/mmap_min_addr)",
+        "echo '%s' | sudo -S -p '' sh -c 'echo ==PACMAN-CONF==; grep -vE \"^(#|$)\" /etc/pacman.conf; echo ==QKK==; pacman -Qkk 2>&1 | grep -vE \" 0 altered files$\" | head -60; echo ==QKK-RC==${PIPESTATUS[0]}; echo ==QKK-END=='" % upw,
+        "echo ==EN\"\"D=="]   # the typed line must not contain the marker itself (tty echo arrives before the output of slow commands)
 for c in cmds:
     send(c); time.sleep(4)
-expect(r"==END==", 60); time.sleep(3)
+expect(r"==END==\r?\n", 420); time.sleep(3)
 send("echo '%s' | sudo -S -p '' systemctl poweroff" % upw)
 time.sleep(5)
 PY
 echo "screendump $L/install-stage2.ppm" | socat - UNIX-CONNECT:/tmp/hardarch-s2mon.sock >/dev/null 2>&1 || true
 wait $QP || true
+cp $L/install-stage2.log $L/install-stage2-$MODE.log 2>/dev/null || true
 sed -n '/==MARK==/,/==END==/p' $L/install-stage2.log | tr -d '\r' | tail -200

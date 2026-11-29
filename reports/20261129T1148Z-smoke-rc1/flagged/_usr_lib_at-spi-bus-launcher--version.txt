@@ -1,0 +1,3 @@
+# /usr/lib/at-spi-bus-launcher --version rc=134 SIGABRT
+
+** (process:65227): ERROR **: 11:38:19.806: usage: /usr/lib/at-spi-bus-launcher [--launch-immediately] [--a11y=0|1] [--screen-reader=0|1]

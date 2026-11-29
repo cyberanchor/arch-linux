@@ -1,0 +1,23 @@
+hardarch release candidate rc1, 2026-11-29T11:48:37Z
+ISO: /srv/hardarch/iso/hardarch-2026.11.29-x86_64.iso 2454470656 bytes sha256 7e2d5fb13f9282ab1428640cb28181b336caead456198ef9550a8fa646554593
+base commit: bc1044a (main) + rc1 branch changes; repo MODE=release
+TUI test (installer/run-tui-test.sh ru): 20 screens captured, screenshots kept on the server only (/srv/hardarch/logs/tui-ru/*.png), not committed
+path: language (ru) -> system disk -> USB -> boot mode -> cipher -> integrity -> random fill -> passphrase x2 -> username -> user password x2 -> hostname -> locale -> tz region -> tz city -> SUMMARY (title 'Проверьте перед установкой': NVMe /dev/nvme0n1 40G, USB /dev/sda 4G, boot both, aes-xts-plain64 512 argon2id, integrity=no, random fill=no, user staff_u wheel, lang ru_RU.UTF-8, keyboard us,ru, tz Europe/Moscow) -> type-YES prompt -> cancel (Esc)
+result: PASS (reached summary and confirmation screen in Russian, cancelled without writing)
+
+-- tail of serial.log
+         Starting [0;1;39mUser Login Management[0m...
+[[0;32m  OK  [0m] Started [0;1;39mHome Area Manager[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mHome Area Activation[0m.
+         Starting [0;1;39mPermit User Sessions[0m...
+[[0;32m  OK  [0m] Started [0;1;39mUser Login Management[0m.
+[[0;32m  OK  [0m] Finished [0;1;39mPermit User Sessions[0m.
+[[0;32m  OK  [0m] Started [0;1;39mGetty on tty1[0m.
+[[0;32m  OK  [0m] Started [0;1;39mSerial Getty on ttyS0[0m.
+[[0;32m  OK  [0m] Reached target [0;1;39mLogin Prompts[0m.
+[[0;32m  OK  [0m] Reached target [0;1;39mMulti-User System[0m.
+[[0;32m  OK  [0m] Reached target [0;1;39mGraphical Interface[0m.
+[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;start=a4434511bbfa496f8bfea40ab1dda9b9;user=root;host
+Arch Linux 7.3.6-hardened1-1-hardened-custom (ttyS0)
+
+archiso login: 

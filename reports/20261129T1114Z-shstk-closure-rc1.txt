@@ -1,0 +1,55 @@
+ELF files (EXEC/DYN) scanned: 3974
+== SHSTK closure report for /srv/hardarch/work/rootfs-hardarch
+ELF objects scanned: 3974; unmarked (no SHSTK property): 12 in 5 package(s)
+executables scanned: 1955; with an unmarked object in their DT_NEEDED closure (or themselves unmarked): 8
+
+== unmarked objects by package (source = INVENTORY source of the package)
+podman  [world]  4 object(s)
+    usr/bin/podman
+    usr/bin/podman-remote
+    usr/lib/podman/quadlet
+    usr/lib/podman/rootlessport
+compiler-rt  [world]  4 object(s)
+    usr/lib/clang/23/lib/x86_64-pc-linux-gnu/libclang_rt.asan.so
+    usr/lib/clang/23/lib/x86_64-pc-linux-gnu/libclang_rt.hwasan.so
+    usr/lib/clang/23/lib/x86_64-pc-linux-gnu/libclang_rt.hwasan_aliases.so
+    usr/lib/clang/23/lib/x86_64-pc-linux-gnu/libclang_rt.tsan.so
+tetragon-bin  [own]  2 object(s)
+    usr/bin/tetra
+    usr/bin/tetragon
+libcap  [world]  1 object(s)
+    usr/bin/captree
+checksec  [world]  1 object(s)
+    usr/bin/checksec
+
+== executables with SHSTK silently off, grouped by the package of the executable
+podman  [world]  4 executable(s)
+    usr/bin/podman  <- podman:podman
+    usr/bin/podman-remote  <- podman:podman-remote
+    usr/lib/podman/quadlet  <- podman:quadlet
+    usr/lib/podman/rootlessport  <- podman:rootlessport
+tetragon-bin  [own]  2 executable(s)
+    usr/bin/tetra  <- tetragon-bin:tetra
+    usr/bin/tetragon  <- tetragon-bin:tetragon
+libcap  [world]  1 executable(s)
+    usr/bin/captree  <- libcap:captree
+checksec  [world]  1 executable(s)
+    usr/bin/checksec  <- checksec:checksec
+
+== DT_NEEDED not found inside the image (resolved by ld.so at run time or really missing)
+  libQt6Gui.so.6  (3 executables)
+  libQt6Core.so.6  (3 executables)
+  libQt6Widgets.so.6  (3 executables)
+  libQt6OpenGL.so.6  (2 executables)
+  libQt6OpenGLWidgets.so.6  (2 executables)
+  libKF6WindowSystem.so.6  (1 executables)
+  libKF6GuiAddons.so.6  (1 executables)
+  libdb-6.2.so  (1 executables)
+  libQt6Core5Compat.so.6  (1 executables)
+  libgtk-4.so.1  (1 executables)
+  libgcr-base-3.so.1  (1 executables)
+  librrd.so.8  (1 executables)
+  libXaw.so.7  (1 executables)
+  libgd.so.3  (1 executables)
+  libheif.so.1  (1 executables)
+  libfido2.so.1  (1 executables)

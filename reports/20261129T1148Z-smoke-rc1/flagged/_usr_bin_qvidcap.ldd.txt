@@ -1,0 +1,5 @@
+	libQt6Core.so.6 => not found
+	libQt6Gui.so.6 => not found
+	libQt6Widgets.so.6 => not found
+	libQt6OpenGL.so.6 => not found
+	libQt6OpenGLWidgets.so.6 => not found
