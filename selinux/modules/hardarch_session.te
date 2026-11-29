@@ -1,0 +1,11 @@
+policy_module(hardarch_session, 1.0)
+# User session of an ENFORCING live boot (docs/LIVE.md): the per-user D-Bus broker (dbus-broker-launch --scope user) asks the user systemd
+# manager about activatable units (xfconfd, gvfs) and starts them; without these rules the XFCE session cannot start its settings daemon.
+gen_require(`
+	type staff_dbusd_t, user_dbusd_t, systemd_user_unit_t, staff_systemd_t, user_systemd_t;
+	class service { status start stop reload };
+	class system { status reload };
+')
+allow { staff_dbusd_t user_dbusd_t } systemd_user_unit_t:service { status start stop reload };
+allow staff_dbusd_t staff_systemd_t:system { status reload };
+allow user_dbusd_t user_systemd_t:system { status reload };

@@ -1,0 +1,37 @@
+policy_module(hardarch_podman, 1.0)
+# Gaps found in an ENFORCING boot of the live system (docs/LIVE.md, KNOWN-ISSUES KI-LIVE-001): the quadlet containers (podman/crun/conmon),
+# kmod, journal flush and ip. Every rule below was loaded into a running enforcing system and the containers started with it.
+gen_require(`
+	type podman_t, podman_conmon_t, container_t, systemd_unit_t, security_t, syslogd_tmp_t, systemd_journal_init_t, kmod_t, kmsg_device_t;
+	type systemd_userdbd_runtime_t, systemd_userdbd_t, tracefs_t, iso9660_t, pstore_t, hugetlbfs_t, configfs_t, initrc_var_log_t, etc_runtime_t, var_lib_t;
+	type tetragon_t, ifconfig_t, selinux_config_t, kernel_t;
+	class dir { getattr search read open };
+	class file { getattr read open lock };
+	class filesystem getattr;
+	class process { siginh rlimitinh noatsecure signal getsched };
+	class chr_file read;
+	class sock_file { getattr read write };
+	class unix_stream_socket connectto;
+	class system module_request;
+')
+
+# crun/conmon: /run/systemd/system (sd_booted), securityfs, the mounts it checks, user/group lookup (userdb varlink), exec transitions
+allow podman_t systemd_unit_t:dir getattr;
+allow podman_t security_t:dir search;
+allow podman_t { tracefs_t iso9660_t pstore_t hugetlbfs_t configfs_t }:filesystem getattr;
+allow podman_t { initrc_var_log_t }:dir getattr;
+allow podman_t { var_lib_t etc_runtime_t }:file getattr;
+allow podman_t syslogd_tmp_t:dir { read open search getattr };
+allow podman_t systemd_userdbd_runtime_t:sock_file { getattr read write };
+allow podman_t systemd_userdbd_t:unix_stream_socket connectto;
+allow { podman_t podman_conmon_t } { podman_conmon_t podman_t container_t }:process { siginh rlimitinh noatsecure };
+dontaudit container_t kernel_t:system module_request;
+
+# kmod (kmod-static-nodes, modprobe) reads /dev/kmsg; journal flush reads /run/log/journal
+allow kmod_t kmsg_device_t:chr_file read;
+allow systemd_journal_init_t syslogd_tmp_t:dir { read open search };
+
+# tetragon: signals itself, scheduler info, cgroup stats; ip: selinuxfs and the policy config
+allow tetragon_t self:process { signal getsched };
+allow ifconfig_t security_t:filesystem getattr;
+allow ifconfig_t selinux_config_t:dir search;
