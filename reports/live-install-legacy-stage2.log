@@ -1,0 +1,172 @@
+P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=fb1ab0e808e94a66bc37d394be705d4d;user=root;hostname=archlinux;machineid=66aff6caa8df4a3ea39658a371887b02;bootid=cbd980a1dfd7491aa265fd33108a3377;pid=1;pidfdid=1;comm=systemd;type=boot\[0;1;39mPlease enter passphrase for disk QEMU NVMe Ctrl (cryptroot): (press TAB for no echo) [0m                        •••••••••••••••••••••••••••••••••
+P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=8290ae4995fd495cad6d123b74df5994;user=root;hostname=hardtest;machineid=0729dba44f3241a4a7bc59b1054647d0;bootid=cbd980a1dfd7491aa265fd33108a3377;pid=1;pidfdid=1;comm=systemd;type=boot\[[0;1;31m SKIP [0m] Ordering cycle found, skipping [0;1;39msing-box VPN client (container)[0m
+[[0;1;31mFAILED[0m] Failed to start [0;1;39mdnscrypt-proxy (container)[0m.
+[[0;1;31mFAILED[0m] Failed to start [0;1;39mhardarch monitoring: Alloy log collector (container)[0m.
+[[0;1;31mFAILED[0m] Failed to start [0;1;39mhardarch monitoring: Grafana (container)[0m.
+[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;start=ec2a33840e6247c08c81a6101b80265b;user=root;hostname=hardtest;machineid=0729dba44f3241a4a7bc59b1054647d0;bootid=cbd980a1dfd7491aa265fd33108a3377;pid=668;pidfdid=4311;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=efa2ed64eb3e4794b47d38cde25f4143;type=service\P+q6E616D65\
+Arch Linux 7.3.6-hardened1-1-hardened-custom (ttyS0)
+
+hardtest login: tester
+Пароль: 
+]3008;start=7f3ce48181734f66bb9c8ebb9966edd4;user=root;hostname=hardtest;machineid=0729dba44f3241a4a7bc59b1054647d0;bootid=cbd980a1dfd7491aa265fd33108a3377;pid=668;pidfdid=4311;comm=login;targetuser=tester;sessionid=2;type=session\]3008;start=b1607e69-d4ad-42ba-b900-ec21b0a80907;type=shell;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo ==MARK==; getenforce; id -Z
+[?2004l]3008;start=29fe770d-c8e9-4107-97a3-c551bdba0c05;type=command;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\==MARK==
+Enforcing
+staff_u:staff_r:staff_t:s0-s0:c0.c1023
+]3008;end=29fe770d-c8e9-4107-97a3-c551bdba0c05;exit=success\]3008;start=b1607e69-d4ad-42ba-b900-ec21b0a80907;type=shell;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\[?2004h[tester@hardtest ~]$ systemctl --failed --no-legend
+[?2004l]3008;start=b25357b9-f618-4f33-8716-a350f854b94d;type=command;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\]3008;end=b25357b9-f618-4f33-8716-a350f854b94d;exit=success\]3008;start=b1607e69-d4ad-42ba-b900-ec21b0a80907;type=shell;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' hardarch-status 2>&1 | head -60
+[?2004l]3008;start=e24c6bad-e123-4967-bedc-f74e3be8f173;type=command;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;boottid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\
+Мы полагаем, что ваш системный администратор изложил вам основы
+безопасности. Как правило, всё сводится к трём следующим правилам:
+
+    №1) Уважайте частную жизнь других.
+    №2) Думайте, прежде чем что-то вводить.
+    №3) С большой властью приходит большая ответственность.
+
+По соображениям безопасности пароль, который вы введёте, не будет виден.
+
+sudo: unable to open log file /var/log/sudo.log: Permission denied
+== kernel
+  kernel                     7.3.6-hardened1-1-hardened-custom
+  lockdown                   [integrity]
+  LSM                        lockdown,capability,landlock,yama,selinux,bpf
+  modules_disabled           1
+  taint                      4096
+  LKRG                       loaded, validate=- enforce=- block_modules=-
+== MAC / audit / sensors
+  SELinux                    Enforcing (hardarch)
+Failed to retrieve unit state: Access denied
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE "denied +\{[^}]*\} for .*tclass=[a-z_]+" | sed -E "s/pid=[0-9]+ //;s/ino=[0-9]+ //" | sort | uniq -c | sort -rn | head -80'
+  auditd                      enabled= (2 = immutable)
+Failed to retrieve unit state: Access denied
+  tetragon                    policies=0
+Failed to retrieve unit state: Access denied
+  alertd                     
+  AIDE last check            
+== network
+  nftables                   MISSING
+  kill switch                kill switch ON
+  sing-box                   
+  dnscrypt-proxy             
+  listening sockets          1 non-local
+== system
+  failed units               0
+  CPU vulnerabilities        gather_data_sampling,retbleed,srbds
+== last alerts
+]3008;end=e24c6bad-e123-4967-bedc-f74e3be8f173;exit=success\]3008;start=b1607e69-d4ad-42ba-b900-ec21b0a80907;type=shell;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot
+echo lockdown: $(cat /sys/kernel/security/lockdown); echo lkrg-module: $(grep -c '^lkrg ' /proc/modules); echo failed-units: $(systemctl --failed --no-legend | wc -l); echo mmap-min: $(cat /proc/sys/vm/mmap_min_addr)
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'echo ==PACMAN-CONF==; grep -vE "^(#|$)" /etc/pacman.conf; echo ==QKK==; pacman -Qkk 2>&1 | grep -vE " 0 altered files$" | head -60; echo ==QKK-RC==${PIPESTATUS[0]}; echo ==QKK-END=='
+echo ==EN""D==
+[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'
+[?2004l]3008;start=6fb5f1f1-5a15-4e0d-8561-5f82d5782d31;type=command;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\sudo: unable to open log file /var/log/sudo.log: Permission denied
+]3008;start=7bb0f11c24d7415ab114f1191bae1a4e;user=tester;hostname=hardtest;machineid=0729dba44f3241a4a7bc59b1054647d0;bootid=cbd980a1dfd7491aa265fd33108a3377;pid=6317;pidfdid=1586;comm=sudo;targetuser=root;type=session\0
+]3008;end=7bb0f11c24d7415ab114f1191bae1a4e\]3008;end=6fb5f1f1-5a15-4e0d-8561-5f82d5782d31;exit=failure;status=1\]3008;start=b1607e69-d4ad-42ba-b900-ec21b0a80907;type=shell;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE "denied +\{[^}]*\} for .*tclass=[a-z_]+" | sed -E "s/pid=[0-9]+ //;s/ino=[0-9]+ //" | sort | uniq -c | sort -rn | head -80'
+[?2004l]3008;start=5147f20d-6957-4688-8e44-d7abeadd3a43;type=command;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\sudo: unable to open log file /var/log/sudo.log: Permission denied
+]3008;start=b76065cddc9b47b1a9cefa47237f6a1d;user=tester;hostname=hardtest;machineid=0729dba44f3241a4a7bc59b1054647d0;bootid=cbd980a1dfd7491aa265fd33108a3377;pid=6327;pidfdid=1592;comm=sudo;targetuser=root;type=session\]3008;end=b76065cddc9b47b1a9cefa47237f6a1d\]3008;end=5147f20d-6957-4688-8e44-d7abeadd3a43;exit=success\]3008;start=b1607e69-d4ad-42ba-b900-ec21b0a80907;type=shell;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\[?2004h[tester@hardtest ~]$ lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+[?2004l]3008;start=67185d2b-4a97-45ab-a787-fd5e91e8021f;type=command;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\NAME          SIZE TYPE  FSTYPE   MOUNTPOINTS
+loop0       768,2M loop  squashfs /var/lib/hardarch/imagestore
+sda             4G disk           
+├─sda1          1M part           
+├─sda2        300M part  vfat     
+└─sda3        3,7G part  ext4     /boot
+sr0          1024M rom            
+zram0         2,9G disk  swap     [SWAP]
+nvme0n1        40G disk           
+└─cryptroot    40G crypt ext4     /var/lib/containers/storage/overlay
+                                  /usr
+                                  /home
+                                  /
+]3008;end=67185d2b-4a97-45ab-a787-fd5e91e8021f;exit=success\]3008;start=b1607e69-d4ad-42ba-b900-ec21b0a80907;type=shell;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\[?2004h[tester@hardtest ~]$ findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot
+[?2004l]3008;start=e40a05fc-a0ec-4ac7-a6c4-f388920a1066;type=command;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\ro,nodev,noatime,seclabel,errors=remount-ro
+ro,nosuid,nodev,noexec,noatime,seclabel
+]3008;end=e40a05fc-a0ec-4ac7-a6c4-f388920a1066;exit=success\]3008;start=b1607e69-d4ad-42ba-b900-ec21b0a80907;type=shell;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo lockdown: $(cat /sys/kernel/security/lockdown); echo lkrg-module: $(grep -c '^lkrg ' /proc/modules); echo failed-units: $(systemctl --failed --no-legend | wc -l); echo mmap-min: $(cat /proc/sys/vm/mmap_min_addr)
+[?2004l]3008;start=e2585a74-0b21-414f-8cb9-62dbc40fc993;type=command;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\lockdown: none [integrity] confidentiality
+lkrg-module: 1
+failed-units: 0
+cat: /proc/sys/vm/mmap_min_addr: Отказано в доступе
+mmap-min:
+]3008;end=e2585a74-0b21-414f-8cb9-62dbc40fc993;exit=success\]3008;start=b1607e69-d4ad-42ba-b900-ec21b0a80907;type=shell;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'echo ==PACMAN-CONF==; grep -vE "^(#|$)" /etc/pacman.conf; echo ==QKK==; pacman -Qkk 2>&1 | grep -vE " 0 altered files$" | head -60; echo ==QKK-RC==${PIPESTATUS[0]}; echo ==QKK-END=='
+[?2004l]3008;start=baeffb25-55e2-4819-99e6-fa95804b3032;type=command;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\sudo: unable to open log file /var/log/sudo.log: Permission denied
+]3008;start=8c143596b6df4713a24860433e73066d;user=tester;hostname=hardtest;machineid=0729dba44f3241a4a7bc59b1054647d0;bootid=cbd980a1dfd7491aa265fd33108a3377;pid=6360;pidfdid=5638;comm=sudo;targetuser=root;type=session\==PACMAN-CONF==
+[options]
+HoldPkg = pacman glibc
+Architecture = x86_64
+CheckSpace
+SigLevel = Required DatabaseRequired
+LocalFileSigLevel = Required
+[hardarch]
+Server = file:///var/lib/hardarch-repo/$arch
+==QKK==
+предупреждение: database file for 'hardarch' does not exist (use '-Sy' to download)
+предупреждение: aide: /var/lib/aide (Отказано в доступе)
+предупреждение: aide: /var/log/aide (Отказано в доступе)
+предупреждение: amd-ucode: /boot/amd-ucode.img (Отказано в доступе)
+предупреждение: arch-audit: /usr/lib/systemd/system (Отказано в доступе)
+предупреждение: arch-audit: /usr/lib/systemd/system/arch-audit.service (Отказано в доступе)
+предупреждение: arch-audit: /usr/lib/systemd/system/arch-audit.timer (Отказано в доступе)
+предупреждение: archlinux-keyring: /usr/lib/systemd/system (Отказано в доступе)
+предупреждение: archlinux-keyring: /usr/lib/systemd/system/archlinux-keyring-wkd-sync.service (Отказано в доступе)
+предупреждение: archlinux-keyring: /usr/lib/systemd/system/archlinux-keyring-wkd-sync.timer (Отказано в доступе)
+предупреждение: archlinux-keyring: /usr/lib/systemd/system/timers.target.wants (Отказано в доступе)
+предупреждение: archlinux-keyring: /usr/lib/systemd/system/timers.target.wants/archlinux-keyring-wkd-sync.timer (Отказано в доступе)
+предупреждение: audit: /etc/audit (Отказано в доступе)
+предупреждение: audit: /etc/audit/audit-stop.rules (Отказано в доступе)
+предупреждение: audit: /etc/audit/auditd.conf (Отказано в доступе)
+предупреждение: audit: /usr/bin/auditd (Отказано в доступе)
+предупреждение: audit: /usr/lib/systemd/system (Отказано в доступе)
+предупреждение: audit: /usr/lib/systemd/system/audit-rules.service (Отказано в доступе)
+предупреждение: audit: /usr/lib/systemd/system/auditd.service (Отказано в доступе)
+предупреждение: audit: /usr/share/factory (Отказано в доступе)
+предупреждение: audit: /usr/share/factory/etc (Отказано в доступе)
+предупреждение: audit: /usr/share/factory/etc/libaudit.conf (Отказано в доступе)
+предупреждение: audit: /usr/share/factory/etc/audit (Отказано в доступе)
+предупреждение: audit: /usr/share/factory/etc/audit/audit-stop.rules (Отказано в доступе)
+предупреждение: audit: /usr/share/factory/etc/audit/auditd.conf (Отказано в доступе)
+предупреждение: avahi: /usr/bin/avahi-autoipd (Отказано в доступе)
+предупреждение: avahi: /usr/bin/avahi-daemon (Отказано в доступе)
+предупреждение: avahi: /usr/bin/avahi-dnsconfd (Отказано в доступе)
+предупреждение: avahi: /usr/lib/systemd/system (Отказано в доступе)
+предупреждение: avahi: /usr/lib/systemd/system/avahi-daemon.service (Отказано в доступе)
+предупреждение: avahi: /usr/lib/systemd/system/avahi-daemon.socket (Отказано в доступе)
+предупреждение: avahi: /usr/lib/systemd/system/avahi-dnsconfd.service (Отказано в доступе)
+предупреждение: binutils: /usr/bin/as (Не совпадают разрешения)
+предупреждение: binutils: /usr/bin/ld (Не совпадают разрешения)
+предупреждение: binutils: /usr/bin/ld.bfd (Не совпадают разрешения)
+предупреждение: binutils: /usr/bin/ld.gold (Не совпадают разрешения)
+предупреждение: binutils: /usr/lib/bfd-plugins (Не совпадают разрешения)
+предупреждение: chrony: /etc/chrony.conf (Отказано в доступе)
+предупреждение: chrony: /usr/bin/chronyd (Отказано в доступе)
+предупреждение: chrony: /usr/lib/systemd/ntp-units.d (Отказано в доступе)
+предупреждение: chrony: /usr/lib/systemd/ntp-units.d/50-chrony.list (Отказано в доступе)
+предупреждение: chrony: /usr/lib/systemd/system (Отказано в доступе)
+предупреждение: chrony: /usr/lib/systemd/system/chrony-wait.service (Отказано в доступе)
+предупреждение: chrony: /usr/lib/systemd/system/chronyd.service (Отказано в доступе)
+предупреждение: clang: /usr/bin/analyze-build (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/c-index-test (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-23 (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-apply-replacements (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-change-namespace (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-check (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-doc (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-extdef-mapping (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-format (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-include-cleaner (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-include-fixer (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-installapi (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-linker-wrapper (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-move (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-nvlink-wrapper (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-offload-bundler (Не совпадают разрешения)
+==QKK-RC==141
+==QKK-END==
+]3008;end=8c143596b6df4713a24860433e73066d\]3008;end=baeffb25-55e2-4819-99e6-fa95804b3032;exit=success\]3008;start=b1607e69-d4ad-42ba-b900-ec21b0a80907;type=shell;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo ==EN""D==
+[?2004l]3008;start=9fea4b48-19b3-4e8d-bebd-1d616f4e6d24;type=command;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\==END==
+]3008;end=9fea4b48-19b3-4e8d-bebd-1d616f4e6d24;exit=success\]3008;start=b1607e69-d4ad-42ba-b900-ec21b0a80907;type=shell;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' systemctl poweroff
+[?2004l]3008;start=66a920c4-8fe2-4895-8be2-48b54fefeb45;type=command;machineid=0729dba44f3241a4a7bc59b1054647d0;user=tester;hostname=hardtest;bootid=cbd980a1-dfd7-491a-a265-fd33108a3377;pid=4197;cwd=/home/tester\sudo: unable to open log file /var/log/sudo.log: Permission denied
+]3008;start=57a3163b022e4b3faff1655d94d4d178;user=tester;hostname=hardtest;machineid=0729dba44f3241a4a7bc59b1054647d0;bootid=cbd980a1dfd7491aa265fd33108a3377;pid=6675;pidfdid=9857;comm=sudo;targetuser=root;type=session\
+Broadcast message from root@hardtest on pts/0 (Sun 2026-11-29 16:16:26 MSK):
+
+The system will power off now!
+
+]3008;end=57a3163b022e4b3faff1655d94d4d178\]3008;end=7f3ce48181734f66bb9c8ebb9966edd4\[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;end=ec2a33840e6247c08c81a6101b80265b\]3008;end=8290ae4995fd495cad6d123b74df5994\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J[  127.077366] reboot: Power down

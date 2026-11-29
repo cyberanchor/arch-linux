@@ -23,6 +23,8 @@ mk "$h/.local/share/Electrum/wallets/default_wallet" 600 "$u" "$g" < <(head -c 2
 mk "$h/.config/keepassxc/backup.kdbx" 600 "$u" "$g" < <(printf '\x03\xd9\xa2\x9a\x67\xfb\x4b\xb5'; head -c 4096 /dev/urandom)
 mk /root/.ssh/id_rsa 600 root root < <(printf -- '-----BEGIN RSA PRIVATE KEY-----\n%s\n-----END RSA PRIVATE KEY-----\n' "$(head -c 900 /dev/urandom | base64 -w 64)")
 mk /root/.vault-token 600 root root < <(echo "hvs.$(head -c 18 /dev/urandom | base64 | tr -d '/+=')")
+# install -D creates the missing parent directories (~/.ssh, ~/.config, ~/Documents, ...) owned by root: give the whole home to the user
+chown -R "$u:$g" "$h"
 sed "s|@HOME@|$h|g" /usr/share/hardarch/tetragon-templates/85-honeyfiles.yaml.in > /etc/tetragon/tetragon.tp.d/85-honeyfiles.yaml
 sed "s|@HOME@|$h|g" /usr/share/hardarch/tetragon-templates/80-user-persistence.yaml.in > /etc/tetragon/tetragon.tp.d/80-user-persistence.yaml
 echo "honeyfiles for $u created; policies rendered"

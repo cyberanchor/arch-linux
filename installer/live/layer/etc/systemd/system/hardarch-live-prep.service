@@ -1,0 +1,14 @@
+[Unit]
+Description=hardarch live: bait files and per-user Tetragon policies of the live user
+DefaultDependencies=no
+ConditionKernelCommandLine=!hardarch.mode=install
+After=local-fs.target systemd-tmpfiles-setup.service
+Before=sysinit.target tetragon.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/hardarch/live/prep
+
+[Install]
+WantedBy=sysinit.target

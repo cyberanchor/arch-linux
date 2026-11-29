@@ -1,0 +1,18 @@
+[Unit]
+Description=hardarch TUI installer
+ConditionKernelCommandLine=hardarch.mode=install
+After=basic.target systemd-user-sessions.service
+Conflicts=getty@tty1.service
+Before=getty@tty1.service
+
+[Service]
+Type=simple
+Environment=TERM=linux
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+ExecStart=/usr/lib/hardarch/live/install-session

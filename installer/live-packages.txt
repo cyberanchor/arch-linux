@@ -1,0 +1,5 @@
+# Installer tools that exist only in the live layer (live.sfs), not in the installed system. Signature-checked against the repo
+# key and extracted by installer/build-live-layer.sh. Read by tools/repo-assemble.py (inventory) too.
+dialog
+gptfdisk
+arch-install-scripts

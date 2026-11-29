@@ -1,0 +1,9 @@
+#!/bin/bash
+# install mode: run the TUI installer on tty1; afterwards offer to restart it / reboot / power off.
+export LC_ALL=C.UTF-8 TERM=linux
+while :; do
+  /usr/local/bin/hardarch-install; rc=$?
+  printf '\nhardarch-install finished (exit code %s).\n[Enter] run the installer again   [r] reboot   [p] power off   (tty2: root shell)\n' "$rc"
+  IFS= read -rsn1 k || { sleep 5; continue; }
+  case "$k" in r|R) systemctl reboot ;; p|P) systemctl poweroff ;; esac
+done
