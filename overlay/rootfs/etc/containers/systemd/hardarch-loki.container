@@ -1,4 +1,4 @@
-# Loki (log store) of the local monitoring stack. Host network + host uid 970 so that
+# Loki (log store) of the local monitoring stack. Host network + host uid 900 so that
 # the kill switch (hardarch-mon.nft) can pin it to loopback; listens on 127.0.0.1:3100.
 [Unit]
 Description=hardarch monitoring: Loki (container)
@@ -11,8 +11,10 @@ ContainerName=hardarch-loki
 Pull=never
 Network=host
 UserNS=host
-User=970
-Group=970
+# fixed MCS level (not random): state files keep their level across restarts, see selinux/modules/hardarch_containers.fc
+SecurityLabelLevel=s0:c900
+User=900
+Group=900
 DropCapability=all
 NoNewPrivileges=true
 ReadOnly=true
@@ -24,7 +26,7 @@ PodmanArgs=--pids-limit=256 --memory=768m
 LogDriver=journald
 
 [Service]
-ExecStartPre=+/usr/bin/install -d -m 0750 -o 970 -g 970 /var/lib/hardarch-mon/loki
+ExecStartPre=+/usr/bin/install -d -m 0750 -o 900 -g 900 /var/lib/hardarch-mon/loki
 MemoryMax=900M
 Restart=always
 RestartSec=5

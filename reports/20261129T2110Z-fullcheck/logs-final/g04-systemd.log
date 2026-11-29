@@ -1,0 +1,119 @@
+== g04 systemd
+PASS daemon-reload
+PASS unit-start
+PASS unit-active
+PASS unit-stop
+PASS unit-inactive
+PASS timer-start
+FAIL timer-fired: rc=1 |
+
+FAIL systemd-run-transient: no match /fc-ok/ in [Failed to start transient service unit: Connection reset by peer|]
+
+PASS systemd-run-prop
+FAIL systemd-run-hardening: no match /Operation not permitted|Read-only|denied|ro/ in [Failed to start transient service unit: Connection reset by peer|]
+
+PASS systemctl-list
+PASS failed-units
+PASS systemctl-show
+-- analyze
+PASS analyze-time
+PASS analyze-verify
+PASS analyze-security-listing
+security scores for our units:
+  hardarch-grafana: → Overall exposure level for hardarch-grafana.service: 9.8 UNSAFE :-{
+  hardarch-loki: → Overall exposure level for hardarch-loki.service: 9.8 UNSAFE :-{
+  hardarch-prometheus: → Overall exposure level for hardarch-prometheus.service: 9.8 UNSAFE :-{
+  hardarch-alloy: → Overall exposure level for hardarch-alloy.service: 9.8 UNSAFE :-{
+  hardarch-node-exporter: → Overall exposure level for hardarch-node-exporter.service: 9.8 UNSAFE :-{
+  hardarch-suricata: → Overall exposure level for hardarch-suricata.service: 9.8 UNSAFE :-{
+  hardarch-alertd: → Overall exposure level for hardarch-alertd.service: 4.7 OK :-)
+  tetragon: → Overall exposure level for tetragon.service: 9.0 UNSAFE :-{
+  dnscrypt-proxy: → Overall exposure level for dnscrypt-proxy.service: 9.8 UNSAFE :-{
+  sing-box: → Overall exposure level for sing-box.service: 9.8 UNSAFE :-{
+  chronyd: → Overall exposure level for chronyd.service: 3.8 OK :-)
+  auditd: → Overall exposure level for auditd.service: 9.4 UNSAFE :-{
+  NetworkManager: → Overall exposure level for NetworkManager.service: 6.8 MEDIUM :-|
+-- journal
+PASS journalctl-tag
+PASS journalctl-priority
+PASS journalctl-since
+PASS journalctl-unit
+PASS journalctl-json
+PASS journal-verify
+INFO failed units: 
+PASS journal-fss-key
+PASS journal-disk-usage
+PASS coredumpctl
+-- ctl tools
+PASS hostnamectl
+PASS timedatectl
+PASS localectl
+PASS loginctl-sessions
+PASS loginctl-user
+PASS machinectl-or-skip
+FAIL tmpfiles-create: rc=126 timeout: failed to run command ‘systemd-tmpfiles’: Permission denied|
+
+FAIL tmpfiles-mode: expected [750] got [stat: cannot statx '/run/fc-tmpf': No such file or directory|]
+
+PASS sysusers
+PASS udevadm-info
+PASS udevadm-trigger
+PASS udevadm-settle
+PASS udevadm-test
+-- modules/sysctl/dmesg
+PASS modules_disabled
+PASS modprobe-blocked
+PASS insmod-blocked
+PASS sysctl-kernel.kptr_restrict=2
+PASS sysctl-kernel.dmesg_restrict=1
+INFO sysctl kernel.yama.ptrace_scope=2
+PASS sysctl-read-kernel.yama.ptrace_scope
+INFO sysctl kernel.unprivileged_bpf_disabled=1
+PASS sysctl-read-kernel.unprivileged_bpf_disabled
+INFO sysctl net.core.bpf_jit_harden=2
+PASS sysctl-read-net.core.bpf_jit_harden
+PASS sysctl-fs.protected_symlinks=1
+PASS sysctl-fs.protected_hardlinks=1
+PASS sysctl-fs.suid_dumpable=0
+PASS sysctl-kernel.randomize_va_space=2
+INFO sysctl vm.mmap_min_addr=65536
+PASS sysctl-read-vm.mmap_min_addr
+PASS dmesg-nonroot-denied
+PASS dmesg-root
+PASS kexec-absent
+PASS cmdline-hardening
+PASS uptime
+PASS kernel-taint
+PASS lsm
+SUMMARY g04-systemd PASS=53 FAIL=6 SKIP=0
+==AVC-SINCE-16:53:17==
+      9 avc:  denied  { getattr } for   path="/etc/systemd/network" scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:net_conf_t:s0 tclass=dir
+      8 avc:  denied  { siginh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:systemd_passwd_agent_t:s0-s0:c0.c1023 tclass=process
+      8 avc:  denied  { rlimitinh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:systemd_passwd_agent_t:s0-s0:c0.c1023 tclass=process
+      8 avc:  denied  { noatsecure } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:systemd_passwd_agent_t:s0-s0:c0.c1023 tclass=process
+      8 avc:  denied  { getattr } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:security_t:s0 tclass=filesystem
+      6 avc:  denied  { getattr } for   path="/boot" scontext=system_u:system_r:systemd_generator_t:s0 tcontext=system_u:object_r:unlabeled_t:s0 tclass=dir
+      4 avc:  denied  { status } for auid=n/a uid=0 gid=0 path="/etc/systemd/system/fc-shell.service" cmdline="" function="list_units_filtered" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unlabeled_t:s0 tclass=service
+      4 avc:  denied  { siginh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tclass=process
+      4 avc:  denied  { rlimitinh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tclass=process
+      4 avc:  denied  { noatsecure } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tclass=process
+      3 avc:  denied  { search } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:modules_object_t:s0 tclass=dir
+      2 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      2 avc:  denied  { siginh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:kmod_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { rlimitinh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:kmod_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { read write } for   path="/dev/ttyS1" scontext=system_u:system_r:system_dbusd_t:s0 tcontext=root:object_r:user_tty_device_t:s0 tclass=chr_file
+      2 avc:  denied  { noatsecure } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:kmod_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { map } for   path="/usr/share/xkeyboard-config-2/rules/evdev" scontext=system_u:system_r:systemd_locale_t:s0 tcontext=system_u:object_r:usr_t:s0 tclass=file
+      2 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { status } for auid=0 uid=0 gid=0 path="/etc/systemd/system/fc-shell.service" cmdline="coredumpctl list" function="list_units_filtered" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unlabeled_t:s0 tclass=service
+      1 avc:  denied  { read } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:bin_t:s0 tclass=file
+      1 avc:  denied  { read } for    scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unlabeled_t:s0 tclass=lnk_file
+      1 avc:  denied  { getattr } for   path="/usr/lib/udev/rules.d" scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:udev_rules_t:s0 tclass=dir
+      1 avc:  denied  { getattr } for   path="pid:[4026531836]" scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:nsfs_t:s0 tclass=file
+      1 avc:  denied  { getattr } for   path="/etc/udev/rules.d" scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:udev_rules_t:s0 tclass=dir
+      1 avc:  denied  { getattr } for   path="/etc/modprobe.d" scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:modules_conf_t:s0 tclass=dir
+      1 avc:  denied  { execute } for    scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_tmpfiles_exec_t:s0 tclass=file
+      1 avc:  denied  { create } for   scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tclass=unix_dgram_socket
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=system_u:system_r:auditd_t:s0 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+[rc=0]

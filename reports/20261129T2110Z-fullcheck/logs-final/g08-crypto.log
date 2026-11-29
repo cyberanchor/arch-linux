@@ -1,0 +1,89 @@
+== g08 crypto
+-- gpg
+PASS gpg-version
+FAIL gpg-keygen: rc=2 gpg: can't connect to the gpg-agent: Permission denied|gpg: agent_genkey failed: No agent running|gpg: key generation failed: No agent running|
+
+FAIL gpg-fpr: none
+
+FAIL gpg-addkey: rc=2 gpg: failed to create temporary file '/root/fc-gnupg/a/.#lk0x00000f22a3218f20.hardtest.174123': Permission denied|gpg: keyblock resource '/root/fc-gnupg/a/pubring.kbx': Permission denied|gpg: "cv25519" is not a fingerprint|
+
+FAIL gpg-sign: rc=2 gpg: can't connect to the gpg-agent: Permission denied|gpg: no default secret key: No secret key|gpg: signing failed: No secret key|
+
+FAIL gpg-verify: no match /Good signature/ in [gpg: failed to create temporary file '/root/fc-gnupg/a/.#lk0x00000c4f0a50ec40.hardtest.174141': Permission denied|gpg: keyblock resource '/root/fc-gnupg/a/pubring.kbx': Permission denied|gpg: can't op]
+
+PASS gpg-verify-tampered
+FAIL gpg-encrypt: rc=2 gpg: keyblock resource '/root/fc-gnupg/a/pubring.kbx': Permission denied|gpg: WARNING: no command supplied.  Trying to guess what you mean ...|usage: gpg [options] [filename]|
+
+FAIL gpg-decrypt: rc=2 gpg: keyblock resource '/root/fc-gnupg/a/pubring.kbx': Permission denied|gpg: can't open 'pl.gpg': No such file or directory|gpg: decrypt_message failed: No such file or directory|
+
+cmp: pl.dec: No such file or directory
+FAIL gpg-roundtrip: 
+
+FAIL gpg-sym: rc=2 gpg: can't create 'pl.sym': Permission denied|gpg: symmetric encryption of 'pl' failed: Permission denied|gpg: can't create `/root/fc-gnupg/a/random_seed': Permission denied|
+
+FAIL gpg-sym-dec: rc=2 gpg: keyblock resource '/root/fc-gnupg/a/pubring.kbx': Permission denied|gpg: can't open 'pl.sym': No such file or directory|gpg: decrypt_message failed: No such file or directory|
+
+FAIL gpg-export: rc=2 gpg: keyblock resource '/root/fc-gnupg/a/pubring.kbx': Permission denied|gpg: can't create 'pub.asc': Permission denied|gpg: key export failed: Permission denied|
+
+FAIL gpg-export-armor: no match /BEGIN PGP PUBLIC/ in [cat: pub.asc: No such file or directory|]
+
+FAIL gpg-import: rc=2 gpg: keyblock resource '/root/fc-gnupg/b/pubring.kbx': Permission denied|gpg: can't open '/root/fc-gnupg/pub.asc': No such file or directory|gpg: Total number processed: 0|
+
+PASS gpg-import-list
+FAIL gpg-agent: rc=1 gpgconf: error running '/usr/bin/gpg-connect-agent': exit status 1|gpgconf: error running '/usr/bin/gpg-connect-agent NOP': General error|
+
+PASS gpgconf
+-- pacman-key / repo
+PASS pacman-key-list
+PASS pacman-conf-sig
+PASS pacman-no-optional-sig
+SKIP pacman-db-sig: no sync db
+SKIP pacman-pkg-sig: no cached pkg sig
+archlinux.gpg
+archlinux-revoked
+archlinux-trusted
+-- hashes
+PASS sha3
+PASS b2sum-vs-openssl
+-- ssh-agent / age / cryptenroll
+SKIP age: not installed
+SKIP cryptenroll: no TPM in VM
+-- openssl enc/dgst/req/x509/verify
+PASS enc-aes
+PASS enc-dec
+PASS enc-chacha
+PASS dgst-sha256
+PASS genpkey-ed25519
+PASS genpkey-ec
+PASS pkeyutl-sign
+PASS pkeyutl-verify
+PASS rsa-gen
+PASS ca-key
+PASS ca-cert
+PASS leaf-csr
+PASS leaf-sign
+PASS verify-chain
+PASS verify-wrong-ca
+PASS x509-text
+PASS openssl-providers
+PASS openssl-speed-fast
+PASS openssl-rand
+SUMMARY g08-crypto PASS=28 FAIL=14 SKIP=4
+==AVC-SINCE-16:54:05==
+     21 avc:  denied  { write } for    scontext=root:sysadm_r:gpg_t:s0-s0:c0.c1023 tcontext=root:object_r:user_home_t:s0 tclass=dir
+     20 avc:  denied  { connectto } for   path="/run/user/0/gnupg/d.aezjkxok31odbjberxz5wsdq/S.gpg-agent" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:gpg_agent_t:s0-s0:c0.c1023 tclass=unix_stream_socket
+     15 avc:  denied  { siginh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:gpg_t:s0-s0:c0.c1023 tclass=process
+     15 avc:  denied  { rlimitinh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:gpg_t:s0-s0:c0.c1023 tclass=process
+     15 avc:  denied  { noatsecure } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:gpg_t:s0-s0:c0.c1023 tclass=process
+      9 avc:  denied  { search } for    scontext=root:sysadm_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=root:object_r:user_home_t:s0 tclass=dir
+      2 avc:  denied  { siginh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:gpg_agent_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { rlimitinh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:gpg_agent_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { noatsecure } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:gpg_agent_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { getattr } for    scontext=system_u:system_r:ifconfig_t:s0 tcontext=system_u:object_r:security_t:s0 tclass=filesystem
+      1 avc:  denied  { write } for    scontext=root:sysadm_r:gpg_t:s0-s0:c0.c1023 tcontext=system_u:object_r:etc_t:s0 tclass=file
+      1 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { search } for    scontext=system_u:system_r:ifconfig_t:s0 tcontext=system_u:object_r:selinux_config_t:s0 tclass=dir
+      1 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+[rc=0]

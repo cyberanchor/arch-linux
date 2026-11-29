@@ -1,0 +1,102 @@
+== g03 users
+PASS groupadd
+PASS useradd
+PASS getent-user
+PASS id-groups
+PASS usermod-shell
+PASS usermod-res
+PASS usermod-comment
+
+You can now choose the new password or passphrase.
+
+A good password should be a mix of upper and lower case letters, digits, and
+other characters.  You can use a password containing at least 4 characters.
+
+A passphrase should be of at least 3 words, 4 to 72 characters long, and
+contain enough different characters.
+
+Alternatively, if no one else can see your terminal now, you can pick this as
+your password: "Trick4Wreck4uphill".
+
+PASS chpasswd
+PASS shadow-hash
+PASS passwd-status
+PASS chage
+-- passwdqc
+PASS passwdqc-weak-seen
+PASS pwqcheck-weak-rejected
+PASS pwqcheck-strong-ok
+-- su / PAM
+PASS su-id
+FAIL su-root-to-user-no-pw: expected [fcu59963] got [A valid context for fcu59963 could not be obtained.|fcu59963|]
+
+-- sudo
+PASS visudo-check
+PASS sudo-id-as-root
+PASS sudo-not-allowed
+PASS sudo-l
+PASS sudo-selinux-role-info
+-- faillock
+fcu59963:
+When                Type  Source                                           Valid
+SKIP faillock-lock: no pamtester; su(root) path skips auth; counters shown above
+PASS faillock-conf
+-- newgrp / groups
+FAIL newgrp: rc=1 newgrp: setgid() failed: Operation not permitted|
+
+-- ACL / xattr / chattr / caps
+PASS setfacl
+PASS getfacl
+PASS setfacl-default
+PASS setfacl-remove
+PASS setfattr
+PASS getfattr
+PASS chattr-i
+PASS immutable-write
+PASS lsattr
+PASS setcap
+PASS getcap
+PASS capsh-print
+PASS capsh-drop
+-- userdel
+PASS userdel
+PASS user-gone
+PASS groupdel
+PASS pwck
+FAIL grpck: rc=2 no matching group file entry in /etc/gshadow|add group 'autologin' in /etc/gshadow? No|grpck: no changes|
+
+PASS login-defs
+PASS umask-default
+SUMMARY g03-users PASS=40 FAIL=3 SKIP=1
+==AVC-SINCE-13:08:00==
+   1057 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+     20 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=dir
+      3 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      3 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      3 avc:  denied  { add_name } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=dir
+      2 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c124,c190 tcontext=system_u:object_r:initrc_var_log_t:s0 tclass=dir
+      2 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      2 avc:  denied  { rename } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=file
+      2 avc:  denied  { remove_name } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=dir
+      2 avc:  denied  { read } for    scontext=root:sysadm_r:useradd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+      2 avc:  denied  { read } for    scontext=root:sysadm_r:groupadd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+      2 avc:  denied  { dac_read_search } for   capability=2  scontext=root:sysadm_r:useradd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:useradd_t:s0-s0:c0.c1023 tclass=capability
+      2 avc:  denied  { create } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=file
+      2 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:useradd_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      2 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      2 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:groupadd_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      2 avc:  denied  { connectto } for   path="/run/dbus/system_bus_socket" scontext=root:sysadm_r:passwd_t:s0-s0:c0.c1023 tcontext=system_u:system_r:system_dbusd_t:s0 tclass=unix_stream_socket
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_run_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0:c685,c795 tclass=dir
+      1 avc:  denied  { write } for    scontext=root:sysadm_r:passwd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:system_dbusd_runtime_t:s0 tclass=sock_file
+      1 avc:  denied  { watch } for   path="/etc/grafana/dashboards" scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:usr_t:s0 tclass=dir
+      1 avc:  denied  { unlink } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0:c685,c795 tclass=file
+      1 avc:  denied  { unlink } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=file
+      1 avc:  denied  { setattr } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_run_t:s0:c685,c795 tclass=sock_file
+      1 avc:  denied  { send_msg } for  scontext=root:sysadm_r:passwd_t:s0-s0:c0.c1023 tcontext=system_u:system_r:system_dbusd_t:s0 tclass=dbus
+      1 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_sudo_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tclass=dir
+      1 avc:  denied  { search } for    scontext=root:sysadm_r:passwd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:system_dbusd_runtime_t:s0 tclass=dir
+      1 avc:  denied  { remove_name } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { read write open } for   path="/var/lib/grafana/grafana.db-journal" scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0:c685,c795 tclass=file
+      1 avc:  denied  { read write open } for   path="/var/lib/alloy/data/loki.source.file.files/.positions.yml1702200508" scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=file
+[rc=0]

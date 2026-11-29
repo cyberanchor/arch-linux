@@ -1,11 +1,13 @@
-policy_module(hardarch_desktop, 1.0)
+policy_module(hardarch_desktop, 1.1)
 # The XFCE session of a staff_u user: user services started by "systemd --user"
 # (staff_systemd_t: dconf, gvfs) and the session bus need the same access to the
 # user's own XDG files and to the X server that the session itself has.
 gen_require(`
-	type staff_t, staff_systemd_t, staff_dbusd_t, staff_bubblewrap_t, systemd_user_runtime_t, iceauth_t, devicekit_disk_t;
-	class file map;
+	type staff_t, staff_systemd_t, staff_dbusd_t, staff_bubblewrap_t, systemd_user_runtime_t, iceauth_t, devicekit_disk_t, lib_t, user_tmpfs_t, systemd_user_unit_t, user_dbusd_t, user_systemd_t;
+	class file { map read write execute execute_no_trans };
 	class process signal;
+	class service { start status };
+	class system status;
 ')
 
 # dconf, gvfs-metadata: the user's settings and data
@@ -31,7 +33,18 @@ fs_getattr_nsfs_files(staff_t)
 
 # glycin image loaders run sandboxed in bubblewrap and read theme/icon images
 files_read_usr_files(staff_bubblewrap_t)
-allow staff_bubblewrap_t self:process signal;
+# session bus activation: dbus-broker-launch (staff_dbusd_t) asks the user manager about the unit of the
+# activated service (xfconfd.service ...) and starts it; denied, xfconfd never runs and xfce4-session
+# aborts with "Unable to load a failsafe session"
+allow staff_dbusd_t systemd_user_unit_t:service { start status };
+allow staff_dbusd_t staff_systemd_t:system status;
+allow user_dbusd_t user_systemd_t:system status;
+allow staff_bubblewrap_t self:process { signal getsched };
+# glycin hands decoded frames back through memfds (user_tmpfs_t)
+allow staff_bubblewrap_t user_tmpfs_t:file { map read write };
+# the loaders themselves (/usr/lib/glycin-loaders/*/glycin-*, lib_t) are exec'ed inside the sandbox; without
+# this every icon/SVG load fails and xfce4-session aborts at once (Gtk assertion in ensure_surface_for_gicon)
+allow staff_bubblewrap_t lib_t:file { execute execute_no_trans map };
 
 # /dev/udmabuf (kernel DMA buffers) stays forbidden for the session; only silence the probe
 gen_require(`type dma_device_t;')

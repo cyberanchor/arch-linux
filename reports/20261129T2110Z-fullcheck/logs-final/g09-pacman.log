@@ -1,0 +1,91 @@
+== g09 pacman
+PASS pacman-V
+PASS pacman-conf
+PASS pacman-sigcfg
+PASS pacman-Q-count
+PASS pacman-Qi
+PASS pacman-Ql
+PASS pacman-Qo
+PASS pacman-Qs
+PASS pacman-Qe
+PASS pacman-Qm-foreign-none
+INFO: pacman -Qkk summary
+error: hardarch: missing required signature
+warning: amd-ucode: /boot/amd-ucode.img (failed to calculate SHA256 checksum)
+warning: binutils: /usr/bin/as (Permissions mismatch)
+warning: binutils: /usr/bin/ld (Permissions mismatch)
+warning: binutils: /usr/bin/ld.bfd (Permissions mismatch)
+warning: binutils: /usr/bin/ld.gold (Permissions mismatch)
+warning: binutils: /usr/lib/bfd-plugins (Permissions mismatch)
+warning: clang: /usr/bin/analyze-build (Permissions mismatch)
+warning: clang: /usr/bin/c-index-test (Permissions mismatch)
+warning: clang: /usr/bin/clang-23 (Permissions mismatch)
+warning: clang: /usr/bin/clang-apply-replacements (Permissions mismatch)
+warning: clang: /usr/bin/clang-change-namespace (Permissions mismatch)
+PASS pacman-Dk
+-- repo mirror
+[options]
+HoldPkg = pacman glibc
+Architecture = x86_64
+CheckSpace
+SigLevel = Required DatabaseRequired
+LocalFileSigLevel = Required
+[hardarch]
+Server = file:///var/lib/hardarch-repo/$arch
+INFO repo source /mnt/fcrepo
+FAIL hardarch-update: rc=1 database signature is NOT valid for the repo key 62A016723CDBE150278B7E1BD3F268C54320B4EB|
+
+FAIL pacman-Syu-nothing: no match /nothing to do|up to date/ in [error: hardarch: missing required signature|:: Synchronizing package databases...| hardarch downloading...|error: failed retrieving file 'hardarch.db.sig' from disk : Could not open file /var/lib/hard]
+
+FAIL pacman-Ss-local: no match /hardarch// in [error: hardarch: missing required signature|error: database 'hardarch' is not valid (invalid or corrupted database (PGP signature))|]
+
+FAIL pacman-Si: no match /Repository +: hardarch/ in [error: hardarch: missing required signature|error: database 'hardarch' is not valid (invalid or corrupted database (PGP signature))|]
+
+FAIL pacman-Sl: no match /^hardarch / in [error: hardarch: missing required signature|error: database 'hardarch' is not valid (invalid or corrupted database (PGP signature))|]
+
+FAIL pacman-Qu: rc=1 error: hardarch: missing required signature|error: database 'hardarch' is not valid (invalid or corrupted database (PGP signature))|
+
+error: hardarch: missing required signature
+error: database 'hardarch' is not valid (invalid or corrupted database (PGP signature))
+INFO test package: none
+SKIP pacman-install: no single-target uninstalled package found
+-- negative: tampered db
+FAIL pacman-tampered-db-rejected: unexpectedly succeeded
+
+-- hardarch-update (dry)
+PASS hardarch-update-noarg
+-- hooks
+/usr/share/libalpm/hooks:
+00-hardarch-no-toolchains.hook
+00-hardarch-sys-rw.hook
+10-glibc-locale-gen.hook
+10-glibc-remove-locale-archive.hook
+10-openssh-mark-sshd-for-restart.hook
+11-glibc-ldconfig.hook
+11-glibc-remove-ldconfig-cache.hook
+12-glibc-iconvconfig.hook
+12-glibc-remove-iconvconfig-cache.hook
+20-systemd-sysusers.hook
+21-systemd-tmpfiles.hook
+25-systemd-binfmt.hook
+25-systemd-catalog.hook
+25-systemd-hwdb.hook
+25-systemd-sysctl.hook
+30-systemd-daemon-reload-system.hook
+30-systemd-daemon-reload-user.hook
+30-update-mime-database.hook
+35-systemd-enqueue-marked.hook
+35-systemd-udev-reload.hook
+35-systemd-update.hook
+36-systemd-modules-load.hook
+40-fontconfig-config.hook
+40-update-ca-trust.hook
+60-depmod.hook
+60-mkinitcpio-remove.hook
+70-openssh-restart-sshd.hook
+90-hardarch-permission-hardener.hook
+90-mkinitcpio-install.hook
+PASS hook-selinux-relabel
+SUMMARY g09-pacman PASS=13 FAIL=7 SKIP=1
+==AVC-SINCE-21:00:33==
+[rc=0]

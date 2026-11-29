@@ -1,0 +1,67 @@
+== g14 lang
+-- python
+PASS py-version
+PASS py-stdlib
+PASS py-sqlite
+PASS py-ctypes
+PASS py-mp
+PASS py-asyncio
+PASS py-threads
+PASS py-ssl
+PASS py-venv
+PASS venv-python
+PASS py-venv-pip
+PASS pip-version
+PASS py-flags
+-- perl
+PASS perl-version
+PASS perl-modules
+PASS perl-sha256
+PASS perl-sum
+-- bash
+PASS bash-array
+PASS bash-assoc
+PASS bash-procsub
+PASS bash-param
+PASS bash-arith
+PASS bash-trap
+PASS bash-coproc
+PASS bash-heredoc
+PASS bash-version
+-- other runtimes
+PASS lua-math
+SKIP ruby: not installed
+SKIP node: not installed
+SKIP php: not installed
+-- toolchain (root-only by design)
+PASS gcc-version
+PASS gcc-compile
+PASS run-binary-root
+PASS trivial-auto-var-init
+PASS fortify-abort
+PASS shstk-note
+PASS pie-relro
+PASS clang-compile
+PASS clang-run
+INFO make not in image
+PASS ld-version
+PASS as-version
+-- non-root denied
+PASS toolchain-denied-nonroot
+PASS toolchain-denied-clang
+SUMMARY g14-lang PASS=40 FAIL=0 SKIP=3
+==AVC-SINCE-16:55:55==
+     15 avc:  denied  { execute } for   path=2F6D656D66643A6C6962666669202864656C6574656429 scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmpfs_t:s0 tclass=file
+      2 avc:  denied  { siginh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { siginh } for   scontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { siginh } for   scontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:chkpwd_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { rlimitinh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { rlimitinh } for   scontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { rlimitinh } for   scontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:chkpwd_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { noatsecure } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { noatsecure } for   scontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { noatsecure } for   scontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:chkpwd_t:s0-s0:c0.c1023 tclass=process
+      1 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { module_request } for   kmod="net-pf-10" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:kernel_t:s0 tclass=system
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+[rc=0]

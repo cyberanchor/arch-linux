@@ -13,6 +13,8 @@ ContainerName=dnscrypt-proxy
 Pull=never
 Network=host
 UserNS=host
+# fixed MCS level (not random): state files keep their level across restarts, see selinux/modules/hardarch_containers.fc
+SecurityLabelLevel=s0:c904
 User=961
 Group=961
 DropCapability=all
