@@ -1,0 +1,19 @@
+[Unit]
+Description=hardarch installer environment: root shell on tty2 (install mode only)
+ConditionKernelCommandLine=hardarch.mode=install
+After=basic.target systemd-user-sessions.service
+Conflicts=getty@tty2.service
+Before=getty@tty2.service
+
+[Service]
+Type=idle
+Environment=TERM=linux
+ExecStart=-/usr/bin/agetty -o '-p -f -- \\u' --noclear --autologin root tty2 linux
+StandardInput=tty
+TTYPath=/dev/tty2
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+UtmpIdentifier=tty2
+Restart=always
+RestartSec=0

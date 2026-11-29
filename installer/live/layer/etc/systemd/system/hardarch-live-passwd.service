@@ -1,0 +1,20 @@
+[Unit]
+Description=hardarch live: ask for the password of the live session
+After=hardarch-live-prep.service systemd-vconsole-setup.service
+Conflicts=getty@tty1.service
+Before=getty@tty1.service
+
+[Service]
+Type=oneshot
+# on the kernel console (/dev/console: the screen, or the serial line when console=ttyS0 is last)
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/console
+TTYReset=yes
+TTYVHangup=yes
+Environment=TERM=linux
+ExecStart=/usr/lib/hardarch/live/set-password
+
+[Install]
+WantedBy=graphical.target
