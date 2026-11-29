@@ -50,7 +50,7 @@ else
 fi
 rm -rf "$P/airootfs" "$P/bootstrap_packages"*; mkdir -p "$P/airootfs/boot" "$P/airootfs/etc"
 install -m644 $LIVEW/vmlinuz-linux-hardened-custom $LIVEW/initramfs-linux-hardened-custom.img "$P/airootfs/boot/"
-echo hardarch > "$P/airootfs/etc/hostname"
+mkdir -p "$P/airootfs/usr/lib/modules/stub"; : > "$P/airootfs/usr/lib/modules/stub/modules.alias"; echo hardarch > "$P/airootfs/etc/hostname"; cp "$P/pacman.conf" "$P/airootfs/etc/pacman.conf"
 
 # ---- boot menus ---------------------------------------------------------------------------------------------------------
 # Kernel command line = the hardened line of the installed system (usr/lib/hardarch/cmdline) + the live parameters.
