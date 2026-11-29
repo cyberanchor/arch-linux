@@ -1,7 +1,7 @@
 #!/bin/bash
 # Network / stream tests, loopback only, inside the VM. As the unprivileged user (staff_t); liveness checks via sysadm.
 # usage: net.sh OUTDIR
-O=${1:-/mnt/s/res/net}; mkdir -p $O; N=/mnt/s/scripts/netfuzz.py; export LC_ALL=C
+O=${1:-/mnt/s/res/net}; mkdir -p $O; N=${H:-/mnt/s/scripts}/netfuzz.py; export LC_ALL=C
 L=$O/net.log; : > $L; say() { echo "$*" | tee -a $L; }
 say "== listeners (ss -tulnH)"; ss -tulnH 2>&1 | tee $O/listeners.txt | tee -a $L
 say "== unix sockets of interest"; ls -l /run/dbus/system_bus_socket /run/systemd/private /run/user/$(id -u)/bus 2>&1 | tee -a $L

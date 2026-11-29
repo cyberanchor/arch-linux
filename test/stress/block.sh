@@ -12,8 +12,8 @@ $ST/vmctl.sh start $kind
 for i in $(seq 60); do [ -S $D/$kind.sock ] && break; sleep 5; done
 V="python3 -I $ST/vmsh.py $D/$kind.sock --login $kind --boot-wait 900"
 case $blk in
- fuzz)   CMD="export GNUPGHOME=\$HOME/gnupg-fz; sd mkdir -p /mnt/s/res/fuzz; mkdir -p \$HOME/fzwork; H=/mnt/s/scripts bash /mnt/s/scripts/run-fuzz.sh ${1:-120} ${2:-} 2>&1 | tail -80; cp -r \$HOME/fuzzout/. /mnt/s/res/fuzz/; echo copied";;
- net)    CMD="bash /mnt/s/scripts/net.sh /mnt/s/res/net 2>&1 | tail -80";;
+ fuzz)   CMD="export GNUPGHOME=\$HOME/gnupg-fz; sd rm -rf \$HOME/st; sd cp -r /mnt/s/scripts \$HOME/st; sd chown -R \$(id -u):\$(id -g) \$HOME/st; sd restorecon -RF \$HOME/st; mkdir -p \$HOME/fzwork; bash \$HOME/st/run-fuzz.sh ${1:-120} ${2:-} 2>&1 | tail -80; sd mkdir -p /mnt/s/res/fuzz; sd cp -r \$HOME/fuzzout/. /mnt/s/res/fuzz/; echo copied";;
+ net)    CMD="sd rm -rf \$HOME/st; sd cp -r /mnt/s/scripts \$HOME/st; sd chown -R \$(id -u):\$(id -g) \$HOME/st; sd restorecon -RF \$HOME/st; H=\$HOME/st bash \$HOME/st/net.sh \$HOME/netout 2>&1 | tail -80; sd mkdir -p /mnt/s/res/net; sd cp -r \$HOME/netout/. /mnt/s/res/net/; echo copied";;
  stress) CMD="sd bash /mnt/s/scripts/stress.sh /mnt/s/res/stress ${1:-30} ${2:-single,classes,forkbomb,oom} 2>&1 | tail -80";;
  soak)   CMD="sd env SOAK_MIN=${1:-60} bash /mnt/s/scripts/stress.sh /mnt/s/res/soak 30 soak 2>&1 | tail -30";;
  perf)   CMD="sd bash /mnt/s/scripts/perf.sh /mnt/s/res/perf-$kind.tsv ${1:-2} ${2:-all} 2>&1 | tail -30";;
