@@ -1,0 +1,30 @@
+
+getenforce: Enforcing | staff_u:staff_r:staff_t:s0-s0:c0.c1023
+cmdline: hardarch.mode=live copytoram=y 
+
+We trust you have received the usual lecture from the local System
+Administrator. It usually boils down to these three things:
+
+    #1) Respect the privacy of others.
+    #2) Think before you type.
+    #3) With great power comes great responsibility.
+
+For security reasons, the password you type will not be visible.
+
+sudo: unable to open log file /var/log/sudo.log: Permission denied
+state: degraded
+dnscrypt-proxy Up 4 minutes
+hardarch-node-exporter Up 4 minutes
+hardarch-prometheus Up 4 minutes
+hardarch-loki Up 4 minutes
+0
+Filesystem      Size  Used Avail Use% Mounted on
+airootfs        3.9G  960K  3.9G   1% /
+copytoram       5.9G  1.9G  4.1G  32% /run/archiso/copytoram
+cowspace        3.9G  960K  3.9G   1% /run/archiso/cowspace
+               total        used        free      shared  buff/cache   available
+Mem:            7941        3456        3596        1884        3259        4485
+airootfs  copytoram  cowspace  live
+0
+==DONE==
+
