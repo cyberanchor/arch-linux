@@ -1,0 +1,7 @@
+# The *-selinux PKGBUILDs are not vendored: they come from the archlinuxhardened/selinux repository,
+# checked out on the build server in /srv/hardarch/src/selinux at exactly this commit (tracked files unmodified).
+url=https://github.com/archlinuxhardened/selinux.git
+commit=0603c9581a8678c210d251e179381ecf1912a0ec
+# build_hardarch.sh (next to this file) is our local driver script that lived untracked in that checkout.
+# Restore: git clone $url /srv/hardarch/src/selinux && git -C /srv/hardarch/src/selinux checkout $commit
+#          && cp build_hardarch.sh /srv/hardarch/src/selinux/
