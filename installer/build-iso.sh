@@ -107,7 +107,7 @@ for i, (eid, title, extra) in enumerate(entries):
           "INITRD /%%INSTALL_DIR%%/boot/%%ARCH%%/initramfs-linux-hardened-custom.img\nAPPEND %s\n\n") % (eid, title, params(extra))
 open(P + "/syslinux/archiso_sys-linux.cfg", "w").write(s)
 import glob
-for f in glob.glob(P + "/syslinux/*.cfg"):
+for f in [P + "/syslinux/archiso_sys.cfg"]:
     t = open(f).read()
     t2 = re.sub(r"(?m)^DEFAULT .*$", "DEFAULT live", t); t2 = re.sub(r"(?m)^TIMEOUT .*$", "TIMEOUT 100", t2)
     if t2 != t: open(f, "w").write(t2)
