@@ -1,0 +1,110 @@
+# fx branch verification in a QEMU test image (sysimg built from rootfs-hardarch-testfill.sfs + fx files; own iproute2-selinux 7.3.0-1.1, world grub 2.16-1.1 and python-protobuf 36.1-1.1 extracted over it)
+##### monitoring
+hardarch-loki                  active
+hardarch-prometheus            active
+hardarch-alloy                 active
+hardarch-grafana               active
+hardarch-node-exporter         active
+hardarch-suricata              inactive
+hardarch-bpf-inventory.timer   active
+-- listening sockets of the stack (every address must be 127.0.0.1 or a unix socket):
+##### images-and-tetragon-enforcement
+-- hardarch-images (expect active, exit 0, ONE run, no 'killed'):
+ActiveState=active
+SubState=exited
+Result=success
+NRestarts=0
+ExecMainStatus=0
+Finished hardarch: load the shipped container images into podman storage (first boot / after updates).
+loaded container image hardarch-alloy.tar
+loaded container image hardarch-dnscrypt-proxy.tar
+loaded container image hardarch-grafana.tar
+loaded container image hardarch-loki.tar
+loaded container image hardarch-node-exporter.tar
+loaded container image hardarch-prometheus.tar
+loaded container image hardarch-sing-box.tar
+loaded container image hardarch-suricata.tar
+-- images in the store:
+localhost/hardarch-suricata:8.0.8
+localhost/hardarch-dnscrypt-proxy:2.1.21
+localhost/hardarch-sing-box:1.14.6
+localhost/hardarch-loki:3.7.11
+localhost/hardarch-node-exporter:1.13.1
+localhost/hardarch-alloy:1.22.0
+localhost/hardarch-prometheus:3.16.0
+localhost/hardarch-grafana:13.0.2
+-- hardarch-credential-files loaded (expect 1):
+1
+-- kills of podman/storage-untar (expect none):
+66
+-- host-ns write to /etc/passwd by a non-whitelisted binary (expect KILLED, rc=137):
+/usr/bin/bash: line 1:  2273 Killed                     /usr/bin/bash -c "echo hardarch-selftest >> /etc/passwd"
+rc=137
+passwd untouched (PASS)
+-- same write in a NON-host mount namespace (bind-mounted copy; expect NOT killed, alert posted):
+rc=0
+{"time": "2026-11-29T10:55:26+0000", "severity": "high", "source": "tetragon:hardarch-credential-files", "message": "/proc/self/exe / /proc/self/fd/4 (pid 1784, uid 0) KPROBE_ACTION_POST", "function": "security_file_permission"}
+{"time": "2026-11-29T10:55:28+0000", "severity": "high", "source": "tetragon:hardarch-credential-files", "message": "/proc/self/exe / /proc/self/fd/4 (pid 1839, uid 0) KPROBE_ACTION_POST", "function": "security_file_permission"}
+{"time": "2026-11-29T10:56:56+0000", "severity": "critical", "source": "tetragon:hardarch-credential-files", "message": "/usr/bin/bash -c \"echo hardarch-selftest >> /etc/passwd\" (pid 2273, uid 0) KPROBE_ACTION_SIGKILL", "function": "security_file_permission"}
+{"time": "2026-11-29T10:56:56+0000", "severity": "high", "source": "tetragon:hardarch-credential-files", "message": "/usr/bin/bash -c \"echo hardarch-selftest >> /etc/passwd; echo rc=$?\" (pid 2275, uid 0) KPROBE_ACTION_POST", "function": "security_file_permission"}
+-- host write to /usr/bin (hardarch-system-writes must post an alert):
+1
+-- system-writes alerts caused by the image load (expect 0 'proc/self/exe'):
+0
+-- suricata without tun0 (expect inactive, NOT activating/failed, no restart loop):
+Device "tun0" does not exist.
+ActiveState=inactive
+SubState=dead
+Result=success
+NRestarts=0
+-- create a dummy tun0: suricata must be pulled in:
+ActiveState=active
+SubState=running
+NRestarts=0
+hardarch-suricata Up 4 seconds
+-- delete tun0: suricata must stop with it (BindsTo):
+ActiveState=failed
+SubState=failed
+NRestarts=0
+
+##### iproute2-selinux
+-- ss -tulpn (expect a listing, no abort):
+Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+udp   UNCONN 0      0          127.0.0.1:53         0.0.0.0:*    users:(("dnscrypt-proxy",pid=1936,fd=7))
+tcp   LISTEN 0      0          127.0.0.1:9090       0.0.0.0:*    users:(("prometheus",pid=1945,fd=7))
+tcp   LISTEN 0      0          127.0.0.1:9095       0.0.0.0:*    users:(("loki",pid=1944,fd=7))
+tcp   LISTEN 0      0          127.0.0.1:9100       0.0.0.0:*    users:(("node_exporter",pid=1939,fd=4))
+rc=0
+-- ip netns add/list/del:
+add rc=0
+fxns
+del rc=0
+
+##### grub-and-protobuf
+-- grub host utilities carry IBT+SHSTK:
+UNMARKED /usr/bin/grub-kbdcomp
+UNMARKED /usr/bin/grub-mkconfig
+UNMARKED /usr/bin/grub-reboot
+UNMARKED /usr/bin/grub-set-default
+(end of unmarked list)
+-- grub-install on a loop device (BIOS + UEFI):
+mkfs.fat 4.2 (2021-01-31)
+Installing for i386-pc platform.
+Installation finished. No error reported.
+bios rc=0
+-rw-r--r--. 1 root root 30965 Nov 29 10:57 /mnt/g/boot/grub/i386-pc/core.img
+Installing for x86_64-efi platform.
+Installation finished. No error reported.
+uefi rc=0
+total 172
+drwxr-xr-x. 2 root root   4096 Nov 29 10:57 .
+drwxr-xr-x. 3 root root   4096 Nov 29 10:57 ..
+-rwxr-xr-x. 1 root root 167936 Nov 29 10:57 BOOTX64.EFI
+-- python-protobuf (upb) loads and works:
+upb b'\n\x01x'
+/usr/lib/python3.14/site-packages/google/_upb/_message.cpython-314-x86_64-linux-gnu.so IBT, SHSTK
+
+##### audit
+##### failed-units
+
+##### desktop
