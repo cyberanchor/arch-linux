@@ -15,7 +15,7 @@ REPO=; [ "${1:-}" = --repo ] && REPO=$2
 SFS=$HW/rootfs${REPO:+-$REPO}.sfs; ROOT=$HW/rootfs${REPO:+-$REPO}; ISO_NAME=${REPO:-hardarch}${ISO_SUFFIX:-}
 LIVEW=$HW/live${REPO:+-$REPO}/out; P=$HW/iso-profile${REPO:+-$REPO}-live; W=$HW/iso-work${REPO:+-$REPO}-live; STUB=$HW/iso-stub${REPO:+-$REPO}
 [ -f $SFS ] || { echo "make rootfs first ($SFS)" >&2; exit 1; }
-ISO_TEST=${ISO_TEST:-0} HB=$HB HW=$HW HR=$HR HL=$HL bash $HB/installer/build-live-layer.sh ${REPO:+--repo $REPO}
+LIVE_DEBUG_DONTAUDIT=${LIVE_DEBUG_DONTAUDIT:-0} ISO_TEST=${ISO_TEST:-0} HB=$HB HW=$HW HR=$HR HL=$HL bash $HB/installer/build-live-layer.sh ${REPO:+--repo $REPO}
 for f in live.sfs initramfs-linux-hardened-custom.img vmlinuz-linux-hardened-custom; do [ -s $LIVEW/$f ] || { echo "missing $LIVEW/$f" >&2; exit 1; }; done
 pacman -S --noconfirm --needed archiso >/dev/null 2>&1
 rm -rf "${P:?}" "${W:?}" "${STUB:?}"; cp -r /usr/share/archiso/configs/releng "$P"; mkdir -p $STUB
@@ -59,9 +59,9 @@ MED='archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID%'
 TESTX=; [ "${ISO_TEST:-0}" = 1 ] && TESTX='console=ttyS0,115200 console=tty0 vga=0x318'
 # id|title|extra parameters
 ENTRIES=(
-  "live|hardarch Live|hardarch.mode=live enforcing=0 copytoram=n"
-  "liveram|hardarch Live, copy to RAM (the stick can be removed)|hardarch.mode=live enforcing=0 copytoram=y"
-  "liveshstk|hardarch Live, without shadow stack (clearcpuid=user_shstk)|hardarch.mode=live enforcing=0 copytoram=n clearcpuid=user_shstk"
+  "live|hardarch Live|hardarch.mode=live copytoram=n"
+  "liveram|hardarch Live, copy to RAM (the stick can be removed)|hardarch.mode=live copytoram=y"
+  "liveshstk|hardarch Live, without shadow stack (clearcpuid=user_shstk)|hardarch.mode=live copytoram=n clearcpuid=user_shstk"
   "install|hardarch Install (installer, SELinux off)|hardarch.mode=install systemd.unit=hardarch-install.target selinux=0 copytoram=n"
   "installram|hardarch Install, copy to RAM (the stick can be the boot stick)|hardarch.mode=install systemd.unit=hardarch-install.target selinux=0 copytoram=y"
 )

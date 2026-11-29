@@ -4,10 +4,6 @@
 tmpfs  /tmp      tmpfs  rw,nosuid,nodev,noexec,size=25%,mode=1777  0 0
 tmpfs  /dev/shm  tmpfs  rw,nosuid,nodev,noexec  0 0
 proc   /proc     proc   rw,nosuid,nodev,noexec,hidepid=invisible,gid=proc  0 0
-# containers/storage must not sit on the overlay root (overlay on overlay does not work): its own tmpfs; the shipped
-# images come from the read-only additional store (var-lib-hardarch-imagestore.mount)
-tmpfs  /var/lib/containers/storage  tmpfs  rw,nosuid,nodev,size=3G,mode=0700,x-systemd.mkdir,rootcontext=system_u:object_r:container_var_lib_t:s0  0 0
-# size-capped logs and monitoring data (the upper layer of the root is a RAM disk of limited size)
-tmpfs  /var/log/audit     tmpfs  rw,nosuid,nodev,noexec,size=64M,mode=0750,x-systemd.mkdir,rootcontext=system_u:object_r:auditd_log_t:s0  0 0
-tmpfs  /var/log/tetragon  tmpfs  rw,nosuid,nodev,noexec,size=128M,mode=0750,x-systemd.mkdir,rootcontext=system_u:object_r:tetragon_log_t:s0  0 0
-tmpfs  /var/lib/hardarch-mon  tmpfs  rw,nosuid,nodev,size=768M,mode=0755,x-systemd.mkdir,rootcontext=system_u:object_r:var_lib_t:s0  0 0
+# /var/lib/containers/storage (overlay on overlay does not work), /var/log/audit, /var/log/tetragon and /var/lib/hardarch-mon are
+# size-capped tmpfs mounted by the initramfs hook (installer/live/initcpio/hooks/hardarch_live); the shipped container images come
+# from the read-only additional store (var-lib-hardarch-imagestore.mount)
