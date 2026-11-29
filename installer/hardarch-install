@@ -122,7 +122,7 @@ L=$("${DLG[@]}" --title "Language / Язык" --menu "" 10 40 2 ru "Русски
 # the VGA console has no Cyrillic glyphs by default
 [ "$L" = ru ] && { setfont cyr-sun16 2>/dev/null || setfont ter-v16n 2>/dev/null || true; }
 LIVE=$(live_disk)
-mapfile -t D < <(lsblk -dnpo NAME,TYPE | awk '$2=="disk"{print $1}')
+mapfile -t D < <(lsblk -dnpo NAME,TYPE | awk '$2=="disk" && $1 !~ /^\/dev\/zram/{print $1}')
 dinfo() { lsblk -dno SIZE,TRAN,MODEL "$1" | tr -s ' '; }
 # the system disk must not be the installer medium; the medium itself is offered as the boot stick only
 SD=(); for n in "${D[@]}"; do [ "$n" = "$LIVE" ] || SD+=("$n"); done
