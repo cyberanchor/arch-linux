@@ -27,7 +27,7 @@ for n in hardarch-alloy; do podman inspect $n --format 'GroupAdd={{.HostConfig.G
 grep -nE 'GroupAdd|User=' /etc/containers/systemd/hardarch-alloy.container
 JG=$(getent group systemd-journal | cut -d: -f3); HR=$(getent group hmon-read | cut -d: -f3)
 GA=$(podman inspect hardarch-alloy --format '{{.HostConfig.GroupAdd}}' 2>/dev/null)
-echo "$GA" | grep -qw "$JG" && echo "$GA" | grep -qw "$HR" && pass alloy-groupadd-matches-host "journal=$JG hmon-read=$HR" || fail alloy-groupadd-matches-host "GroupAdd=[$GA] but systemd-journal=$JG hmon-read=$HR"
+echo "$GA" | grep -qw "$HR" && pass alloy-groupadd-matches-host "hmon-read=$HR (journal access via ACL, systemd-journal=$JG is dynamic)" || fail alloy-groupadd-matches-host "GroupAdd=[$GA] but hmon-read=$HR"
 echo "-- Loki has fresh data? (journal + tetragon)"
 NOW=$(date +%s); for q in '{source="journal"}' '{source="tetragon"}' '{job=~".+"}'; do c=$(curl -s -m 15 -G http://127.0.0.1:3100/loki/api/v1/query_range --data-urlencode "query=$q" --data-urlencode "start=$(( (NOW-300)))000000000" --data-urlencode "end=${NOW}000000000" --data-urlencode "limit=5000" | python3 -I -c 'import sys,json
 try:

@@ -17,7 +17,7 @@ t pacman-Dk pacman -Dk
 echo "-- repo mirror"
 grep -vE '^(#|$)' /etc/pacman.conf | head -20
 REPOSRC=${FC_REPO_DIR:-}
-if [ -z "$REPOSRC" ] && [ -b /dev/disk/by-label/fcrepo ]; then mkdir -p /mnt/fcrepo; mount -o ro /dev/disk/by-label/fcrepo /mnt/fcrepo 2>/dev/null && REPOSRC=/mnt/fcrepo; fi
+if [ -z "$REPOSRC" ] && [ -b /dev/disk/by-label/fcrepo ]; then mkdir -p /mnt/fcrepo; umount -l /mnt/fcrepo 2>/dev/null; mount -o ro,defcontext=system_u:object_r:mnt_t:s0 /dev/disk/by-label/fcrepo /mnt/fcrepo 2>/dev/null && REPOSRC=/mnt/fcrepo; fi
 if [ -n "$REPOSRC" ] && [ -f $REPOSRC/x86_64/hardarch.db ]; then
   echo "INFO repo source $REPOSRC"
   TMO=600 t hardarch-update sh -c "hardarch-update $REPOSRC"
