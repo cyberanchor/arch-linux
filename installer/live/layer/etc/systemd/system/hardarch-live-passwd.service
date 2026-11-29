@@ -1,4 +1,6 @@
 [Unit]
+# asked once per boot (lightdm may restart: the oneshot would run again)
+ConditionPathExists=!/run/hardarch-live-passwd.done
 Description=hardarch live: ask for the password of the live session
 After=hardarch-live-prep.service systemd-vconsole-setup.service
 Conflicts=getty@tty1.service
