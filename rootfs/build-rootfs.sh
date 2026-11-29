@@ -83,7 +83,7 @@ rm -f $ROOT/root/customize.sh
 cleanup; trap - EXIT
 
 # files of overlay/rootfs that the hardarch-config package of the repo does not carry yet
-grep -vE '^\s*(#|$)' $HB/rootfs/overlay-patch.list | while read -r mode path; do
+{ grep -vE '^\s*(#|$)' $HB/rootfs/overlay-patch.list || true; } | while read -r mode path; do
   install -D -m "$mode" -o root -g root "$HB/overlay/rootfs/$path" "$ROOT/$path"
 done
 mkdir -p -m 0755 $ROOT/var/lib/hardarch/imagestore $ROOT/usr/share/hardarch/images
