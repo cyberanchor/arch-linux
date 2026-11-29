@@ -1,6 +1,7 @@
 # Alloy: ships journal + audit/Tetragon/alert/BPF/Suricata/sudo logs to Loki (127.0.0.1).
 # Read-only bind mounts of exactly those logs; access via the supplementary groups
-# 190 (systemd-journal) and 977 (hmon-read, ACLs from tmpfiles.d/hardarch-mon.conf).
+# 907 (hmon-read; ACLs on the journal and the other logs from tmpfiles.d/hardarch-mon.conf).
+# NOT the systemd-journal gid: it is allocated dynamically (981 on RC1, never 190).
 [Unit]
 Description=hardarch monitoring: Alloy log collector (container)
 Requires=nftables.service hardarch-images.service
@@ -13,10 +14,11 @@ ContainerName=hardarch-alloy
 Pull=never
 Network=host
 UserNS=host
-User=972
-Group=972
-GroupAdd=190
-GroupAdd=977
+# fixed MCS level (not random): state files keep their level across restarts, see selinux/modules/hardarch_containers.fc
+SecurityLabelLevel=s0:c902
+User=902
+Group=902
+GroupAdd=907
 DropCapability=all
 NoNewPrivileges=true
 ReadOnly=true
@@ -35,7 +37,7 @@ PodmanArgs=--pids-limit=256 --memory=384m
 LogDriver=journald
 
 [Service]
-ExecStartPre=+/usr/bin/install -d -m 0750 -o 972 -g 972 /var/lib/hardarch-mon/alloy
+ExecStartPre=+/usr/bin/install -d -m 0750 -o 902 -g 902 /var/lib/hardarch-mon/alloy
 ExecStartPre=+/usr/bin/mkdir -p /run/log/journal
 MemoryMax=450M
 Restart=always

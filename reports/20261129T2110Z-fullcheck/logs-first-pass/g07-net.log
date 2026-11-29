@@ -1,0 +1,124 @@
+== g07 net
+PASS ip-addr
+PASS ip-route
+PASS ip-link
+PASS netns-add
+PASS netns-add2
+PASS veth
+"mount --make-rslave /" failed: Permission denied
+"mount --make-rslave /" failed: Permission denied
+"mount --make-rslave /" failed: Permission denied
+"mount --make-rslave /" failed: Permission denied
+"mount --make-rslave /" failed: Permission denied
+"mount --make-rslave /" failed: Permission denied
+FAIL ping-across: no match /1 received|1 packets received/ in ["mount --make-rslave /" failed: Permission denied|]
+
+"mount --make-rslave /" failed: Permission denied
+"mount --make-rslave /" failed: Permission denied
+cmp: rx: No such file or directory
+FAIL tcp-transfer-netns: differs
+
+SKIP nc-socat: neither netcat nor socat in image (python/bash /dev/tcp used instead)
+PASS ss-listen
+PASS ss-summary
+PASS ip-netns-list
+PASS netns-cleanup
+-- nft
+PASS nft-ruleset
+PASS nft-add-table
+PASS nft-add-chain
+PASS nft-add-rule
+PASS nft-list-test
+PASS nft-del
+PASS nft-hardarch-tables
+-- kill switch (no VPN): non-loopback egress must be blocked
+PASS egress-slirp-gw-tcp
+PASS egress-ext-ip
+PASS egress-ping-blocked
+FAIL loopback-curl: expected [lo-ok] got [|]
+
+PASS kill-switch-counter
+-- curl/wget/openssl TLS (self-signed, loopback)
+PASS openssl-selfsigned
+FAIL curl-https-cacert: no match /Ciphers|s_server|HTTP/ in [|]
+
+PASS curl-https-untrusted
+FAIL s_client: no match /Verify return code: 0|verify return:1/ in [|]
+
+FAIL s_client-tls13: no match /TLSv1.3/ in [|]
+
+FAIL gnutls-cli: no match /Handshake was completed|Session ID|Status/ in [Could not connect to 127.0.0.1:8443: Connection refused|Processed 1 CA certificate(s).|Resolving 'localhost:8443'...|Connecting to '127.0.0.1:8443'...|]
+
+SKIP wget: absent
+-- NetworkManager / resolved / chrony
+PASS nmcli-general
+PASS nmcli-dev
+PASS nmcli-add
+PASS nmcli-show
+FAIL resolvectl: no match /Link|DNS|Global/ in [Failed to connect to service /run/systemd/resolve/io.systemd.Resolve: No such file or directory|]
+
+PASS dns-resolv-conf
+FAIL chronyc-tracking: no match /Reference ID|Leap/ in [506 Cannot talk to daemon|]
+
+PASS chronyd-active
+-- OpenSSH
+FAIL sshd-t: rc=126 timeout: failed to run command ‘/usr/bin/sshd’: Permission denied|
+
+FAIL sshd-config: no match /passwordauthentication|permitrootlogin/ in [sh: line 1: /usr/bin/sshd: Permission denied|]
+
+PASS ssh-version
+PASS ssh-keygen-ed25519
+PASS ssh-keygen-rsa
+PASS ssh-keygen-ecdsa
+FAIL ssh-localhost: no match /^sshok/ in [ssh: connect to host 127.0.0.1 port 2222: Permission denied|]
+
+FAIL scp: rc=255 scp: Connection closed|
+
+cmp: sc2: No such file or directory
+FAIL scp-content: 
+
+PASS sftp
+agent_cleanup_stale: opendir "/root/.ssh/agent": Permission denied
+mkdir_path: open("/root"): Permission denied
+agent_listener_user: failed to create agent socket parent directory
+main: Couldn't prepare agent socket
+FAIL ssh-add: rc=2 Could not open a connection to your authentication agent.|
+
+FAIL ssh-add-l: no match /ED25519/ in [Could not open a connection to your authentication agent.|]
+
+kill: usage: kill [-s sigspec | -n signum | -sigspec] pid | jobspec ... or kill -l [sigspec]
+SKIP ssh-agent: absent
+cat: sshd.pid: No such file or directory
+PASS ssh-keygen-fingerprint
+-- hardarch net services
+INFO dnscrypt-proxy: activating
+INFO sing-box: inactive
+INFO nftables: active
+INFO NetworkManager: active
+FAIL podman-dnscrypt-listen: no match /127.0.0.1:(53|5353)/ in [|]
+
+SUMMARY g07-net PASS=35 FAIL=17 SKIP=3
+==AVC-SINCE-13:07:25==
+    196 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:object_r:user_home_t:s0 tclass=dir
+     19 avc:  denied  { read } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:sysctl_vm_t:s0 tclass=file
+      9 avc:  denied  { mounton } for   path="/" scontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tcontext=system_u:object_r:root_t:s0 tclass=dir
+      8 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:tracefs_t:s0 tclass=filesystem
+      8 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:pstore_t:s0 tclass=filesystem
+      8 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:hugetlbfs_t:s0 tclass=filesystem
+      8 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:configfs_t:s0 tclass=filesystem
+      3 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      3 avc:  denied  { read } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+      3 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      2 avc:  denied  { name_connect } for   dest=2222 scontext=root:sysadm_r:ssh_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unreserved_port_t:s0 tclass=tcp_socket
+      2 avc:  denied  { name_bind } for   src=8801 scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unreserved_port_t:s0 tclass=tcp_socket
+      2 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c418,c985 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c129,c635 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { sendto } for   path="/run/chrony/chronyd.sock" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:chronyd_t:s0 tclass=unix_dgram_socket
+      1 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_ssh_agent_t:s0-s0:c0.c1023 tcontext=root:object_r:ssh_home_t:s0 tclass=dir
+      1 avc:  denied  { read } for    scontext=root:sysadm_r:sysadm_ssh_agent_t:s0-s0:c0.c1023 tcontext=root:object_r:user_home_dir_t:s0 tclass=dir
+      1 avc:  denied  { module_request } for   kmod="net-pf-10" scontext=root:sysadm_r:ping_t:s0-s0:c0.c1023 tcontext=system_u:system_r:kernel_t:s0 tclass=system
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=system_u:system_r:auditd_t:s0 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+[rc=0]

@@ -1,0 +1,81 @@
+== g06 process
+PASS ps-own
+PASS ps-aux
+PASS ps-forest
+PASS top-b
+SKIP htop: absent
+PASS pgrep
+PASS pgrep-f
+PASS nice-val
+PASS nice-cmd
+PASS ionice
+PASS ionice-get
+PASS taskset
+PASS taskset-get
+PASS kill-stop
+PASS state-T
+PASS kill-cont
+PASS kill-term
+PASS kill-term-effect
+PASS pkill-x
+PASS pkill-effect
+PASS free
+PASS vmstat
+PASS uptime
+PASS w
+PASS who
+PASS last
+PASS loadavg
+PASS lsof-self
+PASS pstree
+PASS fuser
+-- yama / ptrace
+INFO ptrace_scope=2
+FAIL strace-f: no match /execve|write/ in [hello|]
+
+PASS strace-out
+PASS strace-sh
+SKIP ltrace: absent
+SKIP perf: absent
+-- bpf tooling
+FAIL bpftrace-begin: no match /^ok/ in [ERROR: Failed to open kernel function info: Error reading events from /sys/kernel/tracing/available_events (Permission denied)|]
+
+FAIL bpftrace-tp: no match /hit/ in [ERROR: Failed to open kernel function info: Error reading events from /sys/kernel/tracing/available_events (Permission denied)|]
+
+SKIP bcc-execsnoop: bcc tools not installed
+-- gdb
+SKIP gdb: absent
+-- core: ulimit/coredump
+PASS ulimit-core
+SUMMARY g06-process PASS=33 FAIL=3 SKIP=5
+==AVC-SINCE-16:53:34==
+      7 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=system_u:system_r:auditd_t:s0 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      2 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tracefs_t:s0 tclass=dir
+      2 avc:  denied  { getattr } for   path="pipe:[6991]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:initrc_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[6604]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:initrc_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1148446]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1148110]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:xserver_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1148109]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:xserver_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1085007]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:podman_conmon_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1085006]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:podman_conmon_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1055810]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:container_t:s0:c903 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1055809]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:container_t:s0:c903 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1055771]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:podman_conmon_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1055770]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:podman_conmon_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1055763]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:podman_conmon_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1055762]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:podman_conmon_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1054897]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:container_t:s0:c903 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1054896]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:container_t:s0:c903 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1053990]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:podman_conmon_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1053989]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:podman_conmon_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1053250]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:podman_conmon_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1053249]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:podman_conmon_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1051554]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:podman_conmon_t:s0 tclass=fifo_file
+      2 avc:  denied  { getattr } for   path="pipe:[1051553]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:podman_conmon_t:s0 tclass=fifo_file
+      1 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { getattr } for   path="pipe:[16333]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:init_t:s0 tclass=fifo_file
+      1 avc:  denied  { getattr } for   path="pipe:[1148411]" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:init_t:s0 tclass=fifo_file
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+[rc=0]

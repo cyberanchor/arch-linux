@@ -1,5 +1,5 @@
 // hardarch log collector. Read-only access to the host logs, sends only to Loki on
-// 127.0.0.1 (nftables hardarch-mon.nft keeps uids 970-979 on loopback).
+// 127.0.0.1 (nftables hardarch-mon.nft keeps uids 900-909 on loopback).
 // Host metrics come from node-exporter (scraped by Prometheus), not from here.
 logging { level = "warn" }
 

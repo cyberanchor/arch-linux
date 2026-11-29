@@ -6,11 +6,11 @@
 
 | Юнит (quadlet) | Образ | Слушает | Пользователь | MemoryMax |
 |---|---|---|---|---|
-| `hardarch-loki` | grafana/loki 3.7.11 | 127.0.0.1:3100, gRPC 127.0.0.1:9095 | uid 970 | 900M |
-| `hardarch-prometheus` | prometheus 3.16.0 | 127.0.0.1:9090 | uid 971 | 600M |
-| `hardarch-alloy` | grafana/alloy 1.22.0 | 127.0.0.1:12345 | uid 972 (+группы 190, 977) | 450M |
-| `hardarch-grafana` | grafana-oss 13.0.2 | только `/run/hardarch-mon/grafana.sock` | uid 973 | 600M |
-| `hardarch-node-exporter` | node-exporter 1.13.1 | 127.0.0.1:9100 | uid 976 | 128M |
+| `hardarch-loki` | grafana/loki 3.7.11 | 127.0.0.1:3100, gRPC 127.0.0.1:9095 | uid 900 | 900M |
+| `hardarch-prometheus` | prometheus 3.16.0 | 127.0.0.1:9090 | uid 901 | 600M |
+| `hardarch-alloy` | grafana/alloy 1.22.0 | 127.0.0.1:12345 | uid 902 (+группа 907 hmon-read) | 450M |
+| `hardarch-grafana` | grafana-oss 13.0.2 | только `/run/hardarch-mon/grafana.sock` | uid 903 | 600M |
+| `hardarch-node-exporter` | node-exporter 1.13.1 | 127.0.0.1:9100 | uid 906 | 128M |
 | `hardarch-suricata` | suricata 8.0.8 + правила ET Open | нет (af-packet) | root, только NET_RAW/NET_ADMIN/SYS_NICE | 1800M |
 
 Все контейнеры в `Network=host`, `UserNS=host`: так uid процесса виден в nftables. Отдельная podman-сеть с `internal=true` не используется — трафик из моста не помечен uid, и правило «только loopback» не сработало бы; зато `127.0.0.1` в конфигах работает как есть. Итого около 4 ГБ образов в ISO (Grafana 1.1 ГБ, Alloy 0.7 ГБ) и до ~3,5 ГБ ОЗУ при полной нагрузке.
@@ -19,7 +19,7 @@
 
 ## Сеть
 
-`/etc/nftables.d/hardarch-mon.nft` (подключён из `hardarch.nft`): пакеты uid 970–979 вне `lo` отбрасываются с префиксом журнала `MON-OUT DROP:`. Те же правила закрывают TCP-порты стека на loopback (3100, 9090, 9095, 9100, 12345): подключаться к ним могут только root и uid 970–979 (иначе любой локальный процесс читал бы логи без аутентификации); префикс журнала `MON-PORT DROP:`. Единственный вход для пользователя — сокет Grafana. Ошибка в файле = ошибка загрузки всего набора правил = fail-closed (drop-all). Suricata работает от root и под это правило не попадает; сетью она не пользуется, а всё, что уходит не через tun, режет kill switch.
+`/etc/nftables.d/hardarch-mon.nft` (подключён из `hardarch.nft`): пакеты uid 900–909 вне `lo` отбрасываются с префиксом журнала `MON-OUT DROP:`. Те же правила закрывают TCP-порты стека на loopback (3100, 9090, 9095, 9100, 12345): подключаться к ним могут только root и uid 900–909 (иначе любой локальный процесс читал бы логи без аутентификации); префикс журнала `MON-PORT DROP:`. Единственный вход для пользователя — сокет Grafana. Ошибка в файле = ошибка загрузки всего набора правил = fail-closed (drop-all). Suricata работает от root и под это правило не попадает; сетью она не пользуется, а всё, что уходит не через tun, режет kill switch.
 
 ## Настройка
 
@@ -41,7 +41,7 @@ hardarch-dashboard --print-password
 
 ## Права на логи
 
-Alloy читает только смонтированные read-only файлы: журнал (группа 190 `systemd-journal`) и `audit`, `tetragon`, `hardarch`, `suricata`, `sudo.log` через ACL группы `hmon-read` (977) из `tmpfiles.d/hardarch-mon.conf` (default-ACL переживают ротацию).
+Alloy читает только смонтированные read-only файлы: журнал (группа 907 `hmon-read`, ACL на `/var/log/journal`) и `audit`, `tetragon`, `hardarch`, `suricata`, `sudo.log` через ACL группы `hmon-read` (977) из `tmpfiles.d/hardarch-mon.conf` (default-ACL переживают ротацию).
 
 ## SELinux: что потребует политики
 
@@ -49,7 +49,7 @@ Alloy читает только смонтированные read-only файл�
 1. Чтение хостовых логов контейнером Alloy: `var_log_t`, `auditd_log_t`, `tetragon` (нестандартный тип), `journal` — типы для `/var/log/{audit,tetragon,hardarch,suricata}`, права `container_t` (или отдельный `hmon_alloy_t`) на `read`/`getattr`/`search` и ACL.
 2. node-exporter: чтение `/proc`, `/sys`, `statfs` всех ФС через bind `/` (`container_t` → `proc_t`, `sysfs_t`, `fs_t`), `hwmon`.
 3. Suricata: `container_t` + `net_raw`, `net_admin`, `sys_nice`, `packet_socket create/bind/setopt`, запись в `/var/log/suricata` (отдельный тип `suricata_log_t`).
-4. Bind-mount `/run/hardarch-mon` и сокет Grafana: `unix_stream_socket` `bind/listen/setattr` для uid 973; доступ клиента `staff_t` к `connectto` для `hardarch-dashboard`.
+4. Bind-mount `/run/hardarch-mon` и сокет Grafana: `unix_stream_socket` `bind/listen/setattr` для uid 903; доступ клиента `staff_t` к `connectto` для `hardarch-dashboard`.
 5. `/var/lib/hardarch-mon/*` — свой тип данных с `container_file_t` или переход (сейчас `var_lib_t`, нужна метка `:Z`/`container_file_t` через `semanage fcontext`).
 6. `hardarch-bpf-inventory` (`bpftool`, `bpf` syscall, `cap_bpf`) — домен `init_t` скрипта с запретом всего прочего; сам вызов `bpftool` уже разрешён в Tetragon-политике `70-bpf-load`.
 7. Генерация учётной записи/пароля `mon-grafana-password` и `mon-suricata-conf` (запись в `/run/hardarch-mon`).

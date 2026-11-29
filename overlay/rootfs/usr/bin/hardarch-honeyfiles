@@ -2,7 +2,21 @@
 # hardarch-honeyfiles USER : create the bait files and render the Tetragon policy.
 set -euo pipefail
 u=${1:?user}; h=$(getent passwd "$u" | cut -d: -f6); g=$(id -gn "$u")
-mk() { install -D -m "$2" -o "$3" -g "$4" /dev/null "$1"; cat > "$1"; }
+# install -D would create the missing parent directories as root:root (~/.config, ~/.ssh, ~/.local, ...),
+# which breaks the user's desktop (xfconfd cannot write ~/.config): create them with the user's ownership first
+mk() {
+  local f=$1 d cur rel part
+  d=$(dirname "$f")
+  if [ "$d" != "$h" ] && [ "${d#"$h"/}" != "$d" ]; then
+    rel=${d#"$h"/}; cur=$h
+    IFS=/ read -ra parts <<< "$rel"
+    for part in "${parts[@]}"; do
+      cur=$cur/$part
+      [ -d "$cur" ] || install -d -m 0700 -o "$3" -g "$4" "$cur"
+    done
+  fi
+  install -D -m "$2" -o "$3" -g "$4" /dev/null "$f"; cat > "$f"
+}
 mk "$h/.ssh/id_ed25519" 600 "$u" "$g" <<K
 -----BEGIN OPENSSH PRIVATE KEY-----
 b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW

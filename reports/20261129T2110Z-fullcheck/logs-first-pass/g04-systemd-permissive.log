@@ -1,0 +1,116 @@
+== g04 systemd
+PASS daemon-reload
+PASS unit-start
+PASS unit-active
+PASS unit-stop
+PASS unit-inactive
+PASS timer-start
+PASS timer-fired
+PASS systemd-run-transient
+PASS systemd-run-prop
+PASS systemd-run-hardening
+PASS systemctl-list
+FAIL failed-units: expected [0] got [1|]
+
+PASS systemctl-show
+-- analyze
+PASS analyze-time
+PASS analyze-verify
+PASS analyze-security-listing
+security scores for our units:
+  hardarch-grafana: → Overall exposure level for hardarch-grafana.service: 9.8 UNSAFE :-{
+  hardarch-loki: → Overall exposure level for hardarch-loki.service: 9.8 UNSAFE :-{
+  hardarch-prometheus: → Overall exposure level for hardarch-prometheus.service: 9.8 UNSAFE :-{
+  hardarch-alloy: → Overall exposure level for hardarch-alloy.service: 9.8 UNSAFE :-{
+  hardarch-node-exporter: → Overall exposure level for hardarch-node-exporter.service: 9.8 UNSAFE :-{
+  hardarch-suricata: → Overall exposure level for hardarch-suricata.service: 9.8 UNSAFE :-{
+  hardarch-alertd: → Overall exposure level for hardarch-alertd.service: 4.7 OK :-)
+  tetragon: → Overall exposure level for tetragon.service: 9.0 UNSAFE :-{
+  dnscrypt-proxy: → Overall exposure level for dnscrypt-proxy.service: 9.8 UNSAFE :-{
+  sing-box: → Overall exposure level for sing-box.service: 9.8 UNSAFE :-{
+  chronyd: → Overall exposure level for chronyd.service: 3.8 OK :-)
+  auditd: → Overall exposure level for auditd.service: 9.4 UNSAFE :-{
+  NetworkManager: → Overall exposure level for NetworkManager.service: 6.8 MEDIUM :-|
+-- journal
+PASS journalctl-tag
+PASS journalctl-priority
+PASS journalctl-since
+PASS journalctl-unit
+PASS journalctl-json
+FAIL journal-verify: FAIL: /var/log/journal/118fd5eaabcd421d9e636c02908cc1a8/system.journal: Required key not available|FAIL: /var/log/journal/118fd5eaabcd421d9e636c02908cc1a8/user-1001.journal: Required key not available|FAIL: /var/log/journal/118fd5eaabcd421d9e636c02908cc1a8/user-1000.journal: Required key not available|
+
+PASS journal-fss-key
+PASS journal-disk-usage
+PASS coredumpctl
+-- ctl tools
+PASS hostnamectl
+PASS timedatectl
+PASS localectl
+PASS loginctl-sessions
+PASS loginctl-user
+PASS machinectl-or-skip
+PASS tmpfiles-create
+PASS tmpfiles-mode
+PASS sysusers
+PASS udevadm-info
+PASS udevadm-trigger
+PASS udevadm-settle
+PASS udevadm-test
+-- modules/sysctl/dmesg
+PASS modules_disabled
+PASS modprobe-blocked
+PASS insmod-blocked
+PASS sysctl-kernel.kptr_restrict=2
+PASS sysctl-kernel.dmesg_restrict=1
+INFO sysctl kernel.yama.ptrace_scope=2
+PASS sysctl-read-kernel.yama.ptrace_scope
+INFO sysctl kernel.unprivileged_bpf_disabled=1
+PASS sysctl-read-kernel.unprivileged_bpf_disabled
+INFO sysctl net.core.bpf_jit_harden=2
+PASS sysctl-read-net.core.bpf_jit_harden
+PASS sysctl-fs.protected_symlinks=1
+PASS sysctl-fs.protected_hardlinks=1
+PASS sysctl-fs.suid_dumpable=0
+PASS sysctl-kernel.randomize_va_space=2
+INFO sysctl vm.mmap_min_addr=65536
+PASS sysctl-read-vm.mmap_min_addr
+PASS dmesg-nonroot-denied
+PASS dmesg-root
+PASS kexec-absent
+PASS cmdline-hardening
+PASS uptime
+PASS kernel-taint
+PASS lsm
+SUMMARY g04-systemd PASS=56 FAIL=3 SKIP=0
+==AVC-SINCE-13:08:33==
+     14 avc:  denied  { search } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:modules_object_t:s0 tclass=dir
+     10 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=dir
+      4 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      2 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      2 avc:  denied  { search } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:modules_conf_t:s0 tclass=dir
+      2 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { write } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+      1 avc:  denied  { write } for   scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tclass=unix_dgram_socket
+      1 avc:  denied  { write } for   path="pipe:[349380]" scontext=system_u:system_r:system_dbusd_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=fifo_file
+      1 avc:  denied  { use } for   path="pipe:[349380]" scontext=system_u:system_r:system_dbusd_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=fd
+      1 avc:  denied  { unlink } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0:c685,c795 tclass=file
+      1 avc:  denied  { unlink } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=file
+      1 avc:  denied  { status } for auid=n/a uid=0 gid=0 path="/etc/systemd/system/fc-shell.service" cmdline="" function="list_units_filtered" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unlabeled_t:s0 tclass=service
+      1 avc:  denied  { setattr } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tclass=unix_dgram_socket
+      1 avc:  denied  { search } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:udev_rules_t:s0 tclass=dir
+      1 avc:  denied  { search } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=dir
+      1 avc:  denied  { search } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:net_conf_t:s0 tclass=dir
+      1 avc:  denied  { search } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:locale_t:s0 tclass=dir
+      1 avc:  denied  { rename } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=file
+      1 avc:  denied  { remove_name } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { remove_name } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=dir
+      1 avc:  denied  { read write open } for   path="/var/lib/alloy/data/loki.source.journal.journal/.positions.yml3180173802" scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0:c685,c795 tclass=file
+      1 avc:  denied  { read open } for   path="/etc/udev/rules.d" scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:udev_rules_t:s0 tclass=dir
+      1 avc:  denied  { read open } for   path="/etc/systemd/network" scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:net_conf_t:s0 tclass=dir
+      1 avc:  denied  { read } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:udev_rules_t:s0 tclass=file
+      1 avc:  denied  { read } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:udev_rules_t:s0 tclass=dir
+      1 avc:  denied  { read } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:net_conf_t:s0 tclass=dir
+      1 avc:  denied  { read } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:modules_dep_t:s0 tclass=file
+      1 avc:  denied  { read } for    scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:modules_conf_t:s0 tclass=file
+[rc=0]

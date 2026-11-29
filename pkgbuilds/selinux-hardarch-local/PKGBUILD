@@ -2,7 +2,7 @@
 # MCS policy headers and installed into the "hardarch" store.
 pkgname=selinux-hardarch-local
 pkgver=1.0
-pkgrel=3
+pkgrel=4
 pkgdesc='hardarch SELinux policy modules (systemd 262 gaps, XFCE staff session, hardarch services)'
 arch=(any)
 license=(GPL-2.0-only)

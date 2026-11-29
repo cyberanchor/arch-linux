@@ -6,7 +6,7 @@
 set -eu
 list=/etc/hardarch/mon/suricata-interfaces
 out=/run/hardarch-mon/suricata.yaml
-install -d -m 0750 -o 973 -g 975 /run/hardarch-mon
+install -d -m 0750 -o 903 -g 905 /run/hardarch-mon
 ifs=()
 while read -r l; do
   l=${l%%#*}; l=${l//[[:space:]]/}; [ -n "$l" ] || continue

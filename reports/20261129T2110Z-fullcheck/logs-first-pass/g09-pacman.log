@@ -1,0 +1,89 @@
+== g09 pacman
+PASS pacman-V
+PASS pacman-conf
+PASS pacman-sigcfg
+PASS pacman-Q-count
+PASS pacman-Qi
+PASS pacman-Ql
+PASS pacman-Qo
+PASS pacman-Qs
+PASS pacman-Qe
+PASS pacman-Qm-foreign-none
+INFO: pacman -Qkk summary
+warning: database file for 'hardarch' does not exist (use '-Sy' to download)
+warning: amd-ucode: /boot/amd-ucode.img (failed to calculate SHA256 checksum)
+warning: binutils: /usr/bin/as (Permissions mismatch)
+warning: binutils: /usr/bin/ld (Permissions mismatch)
+warning: binutils: /usr/bin/ld.bfd (Permissions mismatch)
+warning: binutils: /usr/bin/ld.gold (Permissions mismatch)
+warning: binutils: /usr/lib/bfd-plugins (Permissions mismatch)
+warning: clang: /usr/bin/analyze-build (Permissions mismatch)
+warning: clang: /usr/bin/c-index-test (Permissions mismatch)
+warning: clang: /usr/bin/clang-23 (Permissions mismatch)
+warning: clang: /usr/bin/clang-apply-replacements (Permissions mismatch)
+warning: clang: /usr/bin/clang-change-namespace (Permissions mismatch)
+PASS pacman-Dk
+-- repo mirror
+[options]
+HoldPkg = pacman glibc
+Architecture = x86_64
+CheckSpace
+SigLevel = Required DatabaseRequired
+LocalFileSigLevel = Required
+[hardarch]
+Server = file:///var/lib/hardarch-repo/$arch
+SKIP pacman-sync: no repo disk with label fcrepo (attach it: see run notes) - /var/lib/hardarch-repo is empty on a fresh install
+-- hardarch-update (dry)
+PASS hardarch-update-noarg
+-- hooks
+/usr/share/libalpm/hooks:
+00-hardarch-no-toolchains.hook
+00-hardarch-sys-rw.hook
+10-glibc-locale-gen.hook
+10-glibc-remove-locale-archive.hook
+10-openssh-mark-sshd-for-restart.hook
+11-glibc-ldconfig.hook
+11-glibc-remove-ldconfig-cache.hook
+12-glibc-iconvconfig.hook
+12-glibc-remove-iconvconfig-cache.hook
+20-systemd-sysusers.hook
+21-systemd-tmpfiles.hook
+25-systemd-binfmt.hook
+25-systemd-catalog.hook
+25-systemd-hwdb.hook
+25-systemd-sysctl.hook
+30-systemd-daemon-reload-system.hook
+30-systemd-daemon-reload-user.hook
+30-update-mime-database.hook
+35-systemd-enqueue-marked.hook
+35-systemd-udev-reload.hook
+35-systemd-update.hook
+36-systemd-modules-load.hook
+40-fontconfig-config.hook
+40-update-ca-trust.hook
+60-depmod.hook
+60-mkinitcpio-remove.hook
+70-openssh-restart-sshd.hook
+90-hardarch-permission-hardener.hook
+90-mkinitcpio-install.hook
+PASS hook-selinux-relabel
+SKIP usr-ro: /usr is read-only (hardarch-usr-ro): pacman needs the rw window
+SUMMARY g09-pacman PASS=13 FAIL=0 SKIP=2
+==AVC-SINCE-15:52:49==
+     70 avc:  denied  { lock } for   path="/var/lib/grafana/grafana.db" scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0:c685,c795 tclass=file
+     40 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:object_r:user_home_t:s0 tclass=dir
+      5 avc:  denied  { read } for    scontext=root:sysadm_r:mount_t:s0-s0:c0.c1023 tcontext=system_u:object_r:udev_runtime_t:s0 tclass=file
+      3 avc:  denied  { read } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:sysctl_vm_t:s0 tclass=file
+      1 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { search } for    scontext=root:sysadm_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=dir
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c187,c738 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read } for    scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unlabeled_t:s0 tclass=lnk_file
+      1 avc:  denied  { read } for    scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unlabeled_t:s0 tclass=file
+      1 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:tracefs_t:s0 tclass=filesystem
+      1 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:pstore_t:s0 tclass=filesystem
+      1 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:hugetlbfs_t:s0 tclass=filesystem
+      1 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:configfs_t:s0 tclass=filesystem
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+[rc=0]

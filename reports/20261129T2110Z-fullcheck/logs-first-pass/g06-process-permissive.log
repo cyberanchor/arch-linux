@@ -1,0 +1,69 @@
+== g06 process
+PASS ps-own
+PASS ps-aux
+PASS ps-forest
+PASS top-b
+SKIP htop: absent
+PASS pgrep
+PASS pgrep-f
+FAILnice-val:expected[5]got[5|]
+
+PASS nice-cmd
+PASS ionice
+PASS ionice-get
+PASS taskset
+PASS taskset-get
+PASS kill-stop
+PASS state-T
+PASS kill-cont
+PASS kill-term
+PASS kill-term-effect
+PASS pkill-x
+PASS pkill-effect
+PASS free
+PASS vmstat
+PASS uptime
+PASS w
+PASS who
+PASS last
+PASS loadavg
+PASS lsof-self
+PASS pstree
+PASS fuser
+-- yama / ptrace
+INFO ptrace_scope=2
+FAIL strace-f: no match /execve|write/ in [strace: exec: Operation not permitted|]
+
+PASS strace-out
+PASS strace-sh
+SKIP ltrace: absent
+SKIP perf: absent
+-- bpf tooling
+PASS bpftrace-begin
+PASS bpftrace-tp
+SKIP bcc-execsnoop: bcc tools not installed
+-- gdb
+SKIP gdb: absent
+-- core: ulimit/coredump
+PASS ulimit-core
+SUMMARY g06-process PASS=34 FAIL=1 SKIP=5
+==AVC-SINCE-13:08:50==
+      2 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tracefs_t:s0 tclass=dir
+      1 avc:  denied  { write } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=perf_event
+      1 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { read } for    scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tracefs_t:s0 tclass=file
+      1 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { prog_run } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=bpf
+      1 avc:  denied  { prog_load } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=bpf
+      1 avc:  denied  { perfmon } for   capability=38  scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=capability2
+      1 avc:  denied  { open } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=perf_event
+      1 avc:  denied  { open } for   path="/sys/kernel/tracing/available_events" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tracefs_t:s0 tclass=file
+      1 avc:  denied  { map_read map_write } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=bpf
+      1 avc:  denied  { map_create } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=bpf
+      1 avc:  denied  { kernel } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=perf_event
+      1 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { getattr } for   path="/sys/kernel/tracing/events/syscalls/sys_enter_getpid/id" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tracefs_t:s0 tclass=file
+      1 avc:  denied  { cpu } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=perf_event
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      1 avc:  denied  { associate } for    scontext=root:object_r:sysadm_t:s0 tcontext=system_u:object_r:proc_t:s0 tclass=filesystem
+[rc=0]

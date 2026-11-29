@@ -1,0 +1,126 @@
+== g11 containers
+PASS podman-version
+localhost/hardarch-suricata:8.0.8
+localhost/hardarch-dnscrypt-proxy:2.1.21
+localhost/hardarch-sing-box:1.14.6
+localhost/hardarch-loki:3.7.11
+localhost/hardarch-node-exporter:1.13.1
+localhost/hardarch-alloy:1.22.0
+localhost/hardarch-prometheus:3.16.0
+localhost/hardarch-grafana:13.0.2
+PASS podman-images-count
+PASS image-sing-box
+PASS image-dnscrypt-proxy
+PASS image-alloy
+PASS image-grafana
+PASS image-loki
+PASS image-prometheus
+PASS image-node-exporter
+PASS image-suricata
+PASS podman-ps
+-- quadlet units
+INFO dnscrypt-proxy               active / generated
+INFO sing-box                     inactive / generated
+INFO hardarch-loki                active / generated
+INFO hardarch-prometheus          activating / generated
+INFO hardarch-alloy               active / generated
+INFO hardarch-grafana             active / generated
+INFO hardarch-node-exporter       active / generated
+INFO hardarch-suricata            inactive / generated
+INFO hardarch-images              active / enabled
+PASS unit-dnscrypt-proxy-active
+PASS unit-hardarch-loki-active
+FAIL unit-hardarch-prometheus-active: activating
+
+PASS unit-hardarch-alloy-active
+PASS unit-hardarch-grafana-active
+PASS unit-hardarch-node-exporter-active
+PASS quadlet-generator
+-- dnscrypt-proxy
+PASS dnscrypt-listen
+-- monitoring stack health
+PASS loki-ready
+FAIL prometheus-ready: no match /Ready|Healthy/ in [|]
+
+FAIL grafana-socket-health: no match /"database": *"ok"/ in [|]
+
+FAIL prom-targets-up: no match /up/ in [Traceback (most recent call last):|  File "<string>", line 1, in <module>|    import sys,json;[print(t["labels"]["job"],t["health"]) for t in json.load(sys.stdin)["data"]["activeTargets"]]|           ]
+
+PASS prom-no-down
+PASS node-exporter-metrics
+PASS non-loopback-listeners
+-- Alloy gids vs group database (KI-DET-001)
+systemd-journal:x:981:
+hmon-read:x:969:
+hmon-view:x:970:tester
+16:User=972
+18:GroupAdd=190
+19:GroupAdd=977
+FAIL alloy-groupadd-matches-host: GroupAdd=[[190 977]] but systemd-journal=981 hmon-read=969
+
+-- Loki has fresh data? (journal + tetragon)
+INFO loki {source="journal"} last5min lines: ERR Expecting value: line 1 column 1 (char 0)
+FAIL loki-has-sourcejournal: count=ERR Expecting value: line 1 column 1 (char 0)
+
+INFO loki {source="tetragon"} last5min lines: ERR Expecting value: line 1 column 1 (char 0)
+FAIL loki-has-sourcetetragon: count=ERR Expecting value: line 1 column 1 (char 0)
+
+INFO loki {job=~".+"} last5min lines: ERR Expecting value: line 1 column 1 (char 0)
+FAIL loki-has-job: count=ERR Expecting value: line 1 column 1 (char 0)
+
+FAIL loki-labels: no match /source/ in [|]
+
+-- process labels / hardening of containers
+INFO hardarch-node-exporter: priv=false ro=true secopt=[no-new-privileges] caps_drop=[CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_FSETID CAP_KILL CAP_NET_BIND_SERVICE CAP_SETFCAP CAP_SETGID CAP_SETPCAP CAP_SETUID]
+INFO dnscrypt-proxy: priv=false ro=true secopt=[no-new-privileges] caps_drop=[CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_FSETID CAP_KILL CAP_SETFCAP CAP_SETGID CAP_SETPCAP CAP_SETUID]
+INFO hardarch-loki: priv=false ro=true secopt=[no-new-privileges] caps_drop=[CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_FSETID CAP_KILL CAP_NET_BIND_SERVICE CAP_SETFCAP CAP_SETGID CAP_SETPCAP CAP_SETUID]
+INFO hardarch-alloy: priv=false ro=true secopt=[no-new-privileges] caps_drop=[CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_FSETID CAP_KILL CAP_NET_BIND_SERVICE CAP_SETFCAP CAP_SETGID CAP_SETPCAP CAP_SETUID]
+INFO hardarch-grafana: priv=false ro=true secopt=[no-new-privileges] caps_drop=[CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_FSETID CAP_KILL CAP_NET_BIND_SERVICE CAP_SETFCAP CAP_SETGID CAP_SETPCAP CAP_SETUID]
+-- run sing-box image with a local socks inbound only
+FAIL sing-box-check: rc=125 time="2026-11-29T15:54:30Z" level=error msg="Cannot find mappings for user \"containers\": no subuid ranges found for user \"containers\" in /etc/subuid"|Error: creating container storage: not enough unused IDs in user namespace|
+
+FAIL sing-box-run-bg: rc=125 time="2026-11-29T15:54:30Z" level=error msg="Cannot find mappings for user \"containers\": no subuid ranges found for user \"containers\" in /etc/subuid"|Error: creating container storage: not enough unused IDs in user namespace|
+
+FAIL socks-curl: expected [via-socks] got [|]
+
+Error: no container with name or ID "fcsb" found: no such container
+-- rootless podman for the desktop user
+error opening namespace handles: Permission denied
+-- LibreWolf container wrapper
+ls: cannot access '/usr/bin/librewolf*': No such file or directory
+-rwxr-xr-x. 1 root root  842 Nov 29 11:23 /usr/bin/hardarch-browser
+-rwxr-xr-x. 1 root root 1049 Nov 29 11:23 /usr/lib/hardarch/browser-run
+INFO librewolf image: none in store (8 stack images only)
+SUMMARY g11-containers PASS=22 FAIL=12 SKIP=0
+==AVC-SINCE-15:53:37==
+    792 avc:  denied  { lock } for   path="/var/lib/grafana/grafana.db" scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0:c685,c795 tclass=file
+    334 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:object_r:user_home_t:s0 tclass=dir
+     48 avc:  denied  { read } for    scontext=root:sysadm_r:podman_t:s0-s0:c0.c1023 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+     33 avc:  denied  { read } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:sysctl_vm_t:s0 tclass=file
+     20 avc:  denied  { search } for    scontext=root:sysadm_r:podman_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=dir
+     19 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c908,c991 tcontext=system_u:object_r:var_lib_t:s0:c908,c991 tclass=dir
+     16 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:podman_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+     14 avc:  denied  { search } for    scontext=root:sysadm_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=dir
+     11 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:tracefs_t:s0 tclass=filesystem
+     11 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:pstore_t:s0 tclass=filesystem
+     11 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:hugetlbfs_t:s0 tclass=filesystem
+     11 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:configfs_t:s0 tclass=filesystem
+      6 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      5 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      4 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      4 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      2 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=system_u:system_r:auditd_t:s0 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      1 avc:  denied  { search } for    scontext=root:sysadm_r:podman_t:s0-s0:c0.c1023 tcontext=system_u:object_r:user_runtime_root_t:s0 tclass=dir
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c83,c894 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c58,c594 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c571,c635 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c544,c696 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c38,c774 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c367,c471 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c308,c695 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c282,c749 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c18,c988 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c179,c724 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c148,c430 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read } for    scontext=system_u:system_r:container_t:s0:c343,c355 tcontext=system_u:object_r:proc_psi_t:s0 tclass=file
+[rc=0]

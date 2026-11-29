@@ -1,0 +1,68 @@
+== g05 storage
+INFO losetup on regular files needs an image-type label (mount_loopback_t); unlabeled files are denied by fsadm_t
+PASS losetup
+PASS losetup-list
+-- partitioning
+PASS sfdisk-partition
+PASS partitions-appear
+PASS parted-print
+PASS sfdisk-dump
+FAIL parted-mklabel: rc=1 Error: Could not stat device /var/tmp/fc-stor/p2.img - Permission denied.|
+
+-- mkfs
+PASS mkfs-ext4
+/var/tmp/fc/lib.sh: line 4: /dev/loop0p2: arithmetic syntax error: operand expected (error token is "/dev/loop0p2")
+PASS mkfs-vfat
+/var/tmp/fc/lib.sh: line 4: /dev/loop0p2: arithmetic syntax error: operand expected (error token is "/dev/loop0p2")
+SKIP mkfs-xfs: absent
+SKIP mkfs-btrfs: absent
+PASS lsblk-loop
+/var/tmp/fc/lib.sh: line 4: /dev/loop0p2: arithmetic syntax error: operand expected (error token is "/dev/loop0p2")
+-- LUKS2
+FAIL luks-format: rc=1 Failed to open key file.|
+
+FAIL luks-dump: no match /argon2id/ in [Device /dev/loop1 is not a valid LUKS device.|]
+
+FAIL luks-open: rc=1 Device /dev/loop1 is not a valid LUKS device.|
+
+FAIL luks-mkfs: rc=1 The file /dev/mapper/fcx does not exist and no size was specified.|
+
+mount: m: fsconfig() failed: /dev/mapper/fcx: Can't lookup blockdev.
+       dmesg(1) may have more information after failed mount system call.
+FAIL luks-close: rc=4 Device fcx is not active.|
+
+Device /dev/loop1 is not a valid LUKS device.
+umount: m: No such file or directory
+Device fcx is not active.
+PASS luks-wrong-pass
+/var/tmp/fc/lib.sh: line 4: /dev/loop0p2: arithmetic syntax error: operand expected (error token is "/dev/loop0p2")
+-- swap
+PASS mkswap
+/var/tmp/fc/lib.sh: line 4: /dev/loop0p2: arithmetic syntax error: operand expected (error token is "/dev/loop0p2")
+-- device-mapper
+PASS dmsetup-ls
+/var/tmp/fc/lib.sh: line 4: /dev/loop0p2: arithmetic syntax error: operand expected (error token is "/dev/loop0p2")
+SUMMARY g05-storage PASS=/dev/loop0p2 FAIL=6 SKIP=2
+==AVC-SINCE-13:03:14==
+     27 avc:  denied  { getattr } for   path="/var/tmp/fc-stor/d.img" scontext=system_u:system_r:udev_t:s0 tcontext=root:object_r:mount_loopback_t:s0 tclass=file
+     12 avc:  denied  { read } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:sysctl_vm_t:s0 tclass=file
+      5 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:tracefs_t:s0 tclass=filesystem
+      5 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:pstore_t:s0 tclass=filesystem
+      5 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:hugetlbfs_t:s0 tclass=filesystem
+      5 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:configfs_t:s0 tclass=filesystem
+      4 avc:  denied  { getattr } for   path="/var/tmp/fc-stor/lk.img" scontext=system_u:system_r:udev_t:s0 tcontext=root:object_r:mount_loopback_t:s0 tclass=file
+      3 avc:  denied  { read } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+      3 avc:  denied  { read } for    scontext=root:sysadm_r:fsadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:udev_runtime_t:s0 tclass=lnk_file
+      2 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      2 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c703,c707 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c266,c913 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { search } for    scontext=root:sysadm_r:lvm_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=dir
+      1 avc:  denied  { read write } for    scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:fixed_disk_device_t:s0 tclass=blk_file
+      1 avc:  denied  { getattr } for   path="/var/tmp/fc-stor/p2.img" scontext=root:sysadm_r:fsadm_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=file
+      1 avc:  denied  { getattr } for   path="/run/systemd/systemd-units-load" scontext=root:sysadm_r:mount_t:s0-s0:c0.c1023 tcontext=system_u:object_r:init_runtime_t:s0 tclass=file
+      1 avc:  denied  { create } for   scontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:udevadm_t:s0-s0:c0.c1023 tclass=unix_dgram_socket
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=system_u:system_r:auditd_t:s0 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+[rc=0]

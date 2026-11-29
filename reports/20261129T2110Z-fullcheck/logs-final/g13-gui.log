@@ -1,0 +1,62 @@
+]3008;start=8fa4f121-2b02-4c5f-8455-ed0916191f1d;type=command;machineid=118fd5eaabcd421d9e636c02908cc1a8;user=root;hostname=hardtest;bootid=ae32e4e9-45da-4c74-9dac-48b9443618c9;pid=1883;cwd=/root\== g13 gui
+PASS agent-running
+PASS xorg-running
+PASS xfce-session-procs
+PASS xrandr-display
+@@SHOT desktop-initial@@
+INFO desktop files: 40
+@@SHOT app-hardarch-browser@@
+FAIL app-hardarch-browser: process 'hardarch-browser' not running after 5s (exec: hardarch-browser)
+
+@@SHOT app-lstopo@@
+PASS app-lstopo
+@@SHOT app-nm-applet@@
+PASS app-nm-applet
+@@SHOT app-nm-connection-editor@@
+PASS app-nm-connection-editor
+@@SHOT app-org.gnupg.pinentry-qt@@
+FAIL app-org.gnupg.pinentry-qt: process 'pinentry-qt' not running after 5s (exec: /usr/bin/pinentry-qt)
+
+@@SHOT app-org.xfce.mousepad-settings@@
+PASS app-org.xfce.mousepad-settings
+@@SHOT app-org.xfce.mousepad@@
+PASS app-org.xfce.mousepad
+@@SHOT app-panel-desktop-handler@@
+PASS app-panel-desktop-handler
+@@SHOT app-panel-preferences@@
+PASS app-panel-preferences
+@@SHOT app-polkit-gnome-authentication-agent-1@@
+FAIL app-polkit-gnome-authentication-agent-1: process 'polkit-gnome-authentication-agent-1' not running after 5s (exec: /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1)
+
+@@SHOT app-qv4l2@@
+FAIL app-qv4l2: process 'qv4l2' not running after 5s (exec: qv4l2)
+
+@@SHOT app-qvidcap@@
+FAIL app-qvidcap: process 'qvidcap' not running after 5s (exec: qvidcap)
+
+@@SHOT app-thunar-bulk-rename@@
+FAIL app-thunar-bulk-rename: process 'thunar' not running after 5s (exec: thunar --bulk-rename)
+
+@@SHOT app-thunar-settings@@
+FAIL app-thunar-settings: process 'thunar-settings' not running after 5s (exec: thunar-settings)
+
+@@SHOT app-thunar@@
+PASS app-thunar
+@@SHOT app-virt-manager@@
+PASS app-virt-manager
+@@SHOT app-xfce-backdrop-settings@@
+PASS app-xfce-backdrop-settings
+@@SHOT app-xfce-display-settings@@
+PASS app-xfce-display-settings
+@@SHOT app-xfce-keyboard-settings@@
+PASS app-xfce-keyboard-settings
+@@SHOT app-xfce-mouse-settings@@
+PASS app-xfce-mouse-settings
+@@SHOT app-xfce-session-settings@@
+PASS app-xfce-session-settings
+@@SHOT app-xfce-settings-manager@@
+PASS app-xfce-settings-manager
+@@SHOT app-xfce-ui-settings@@
+PASS app-xfce-ui-settings
+
+[TIMEOUT]
