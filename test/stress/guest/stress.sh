@@ -11,7 +11,7 @@ snap() { echo "== $1: $(date -u +%T) load=$(cut -d' ' -f1-3 /proc/loadavg) mem_a
 runst() { # name args...
   n=$1; shift; snap "start $n"
   timeout $((D+120)) stress-ng "$@" --timeout ${D}s --metrics-brief --times > $O/st-$n.log 2>&1; rc=$?
-  bogo=$(awk '/metrc:.*(cpu|matrix|vm|malloc|fork|clone|exec|spawn|pthread|switch|futex|sem|mq|pipe|sock|udp|epoll|mmap|madvise|pagefault|cache|hdd|io|fsync|inode|dentry|signal|timer)/ && NF>8 && $5 !~ /stressor/{print $(NF-4); exit}' $O/st-$n.log)
+  bogo=$(awk '$2=="metrc:" && $5 ~ /^[0-9]+$/ {print $9; exit}' $O/st-$n.log)
   why=$(grep -E 'not implemented|Operation not permitted|Permission denied|skipped|failed|Cannot allocate|No space|Function not implemented' $O/st-$n.log | head -2 | sed 's/^stress-ng: [a-z]*: \[[0-9]*\] //' | tr '\n' '|' | cut -c1-200)
   printf '%s\t%s\t%s\t%s\n' "$n" "$rc" "${bogo:--}" "$why" >> $O/summary.tsv; snap "end $n rc=$rc"
 }

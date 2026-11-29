@@ -16,10 +16,13 @@ case $blk in
  net)    CMD="sd rm -rf \$HOME/st; sd cp -r /mnt/s/scripts \$HOME/st; sd chown -R \$(id -u):\$(id -g) \$HOME/st; sd restorecon -RF \$HOME/st; H=\$HOME/st bash \$HOME/st/net.sh \$HOME/netout 2>&1 | tail -80; sd mkdir -p /mnt/s/res/net; sd cp -r \$HOME/netout/. /mnt/s/res/net/; echo copied";;
  stress) CMD="sd bash /mnt/s/scripts/stress.sh /mnt/s/res/stress ${1:-30} ${2:-single,classes,forkbomb,oom} 2>&1 | tail -80";;
  soak)   CMD="sd env SOAK_MIN=${1:-60} bash /mnt/s/scripts/stress.sh /mnt/s/res/soak 30 soak 2>&1 | tail -30";;
+ perf-quiet) CMD="sd bash /mnt/s/scripts/quiet.sh 2>&1 | tail -8; sd bash /mnt/s/scripts/perf.sh /mnt/s/res/perf-$kind-quiet.tsv ${1:-2} ${2:-all} 2>&1 | tail -30";;
  perf)   CMD="sd bash /mnt/s/scripts/perf.sh /mnt/s/res/perf-$kind.tsv ${1:-2} ${2:-all} 2>&1 | tail -30";;
 esac
 TO=$(( ${TIMEOUT_S:-7200} ))
-if [ $kind = hard ]; then PRE="sd mkdir -p /mnt/s; sd mount -o noatime /dev/nvme0n1 /mnt/s"; else PRE="mkdir -p /mnt/s; mount -o noatime /dev/disk/by-label/STRESS /mnt/s"; fi
+# NVMe enumeration order is not stable between boots: find the data disk by its serial ("data")
+FIND='for c in /sys/class/nvme/nvme*; do [ "$(tr -d " \\n" < $c/serial)" = data ] && echo /dev/$(basename $c)n1; done'
+if [ $kind = hard ]; then PRE="DD=\$($FIND); echo data-disk=\$DD; sd mkdir -p /mnt/s; sd mount -o noatime \$DD /mnt/s; ls /mnt/s | tr '\\n' ' '"; else PRE="mkdir -p /mnt/s; mount -o noatime /dev/disk/by-label/STRESS /mnt/s"; fi
 $V --timeout $TO "$SD" "$PRE" "sd bash /mnt/s/scripts/collect.sh /mnt/s/res/$blk-pre | tail -8" "$CMD" "sd bash /mnt/s/scripts/collect.sh /mnt/s/res/$blk-post | tail -12; sync; echo FINISHED" 2>&1 | tee $OUT/console.txt | tail -120
 $V --timeout 60 "$SD" "sd systemctl poweroff" >/dev/null 2>&1
 for i in $(seq 40); do pgrep -f "qemu-system.*st-$kind" >/dev/null || break; sleep 3; done

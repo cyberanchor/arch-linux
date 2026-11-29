@@ -21,23 +21,25 @@ if want sysbench; then
  done
 fi
 # ---- fio on LUKS ext4 (dedicated NVMe disk) and tmpfs
+nvdev() { for c in /sys/class/nvme/nvme*; do [ "$(tr -d ' \n' < $c/serial 2>/dev/null)" = "$1" ] && { echo /dev/$(basename $c)n1; return; }; done; }
 setup_luks() {
-  B=$(ls /dev/disk/by-id/nvme-*_bench 2>/dev/null | head -1); [ -n "$B" ] || B=/dev/nvme1n1
-  echo -n benchpw > $T/key; { cryptsetup -q luksFormat --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 --key-file $T/key $B && cryptsetup open --key-file $T/key $B benchluks; } 2>&1 | tee -a $OUT.log; [ -e /dev/mapper/benchluks ] || return 1
-  mkfs.ext4 -q -F /dev/mapper/benchluks; mkdir -p /mnt/lbench; mount -o noatime /dev/mapper/benchluks /mnt/lbench
+  B=$(nvdev bench); [ -b "$B" ] || { echo "bench disk not found" | tee -a $OUT.log; return 1; }
+  { printf benchpw | cryptsetup -q luksFormat --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 --key-file=- $B && printf benchpw | cryptsetup open --key-file=- $B benchluks; } 2>&1 | tee -a $OUT.log
+  [ -e /dev/mapper/benchluks ] || return 1
+  mkfs.ext4 -q -F /dev/mapper/benchluks; mkdir -p /mnt/lbench; mount -o noatime /dev/mapper/benchluks /mnt/lbench; chcon system_u:object_r:user_home_t:s0 /mnt/lbench 2>&1 | tee -a $OUT.log
 }
 if want fio || want fileio; then
  setup_luks || echo "LUKS bench setup failed" | tee -a $OUT.log
- mkdir -p /mnt/tbench; mountpoint -q /mnt/tbench || mount -t tmpfs -o size=2g tmpfs /mnt/tbench
+ mkdir -p /mnt/tbench; mountpoint -q /mnt/tbench || mount -t tmpfs -o size=2g tmpfs /mnt/tbench; chcon system_u:object_r:user_home_t:s0 /mnt/tbench 2>&1 | tee -a $OUT.log
 fi
 if want fio; then
  for r in $(seq $REPS); do
  for fs in luks tmpfs; do
   d=/mnt/lbench; [ $fs = tmpfs ] && d=/mnt/tbench; mountpoint -q $d || continue
-  sz=1G; DIO=1; [ $fs = tmpfs ] && { sz=256M; DIO=0; }
+  sz=256M; DIO=1; ENG=psync; [ $fs = tmpfs ] && { sz=64M; DIO=0; ENG=psync; }
   run_fio() { # name args...
-    n=$1; shift
-    fio --name=$n --directory=$d --size=$sz --runtime=10 --time_based --ioengine=libaio --group_reporting --output-format=json "$@" > $T/fio.json 2>$T/fio.err || { rec fio-$fs $n $r FAIL "$(head -c 100 $T/fio.err)"; return; }
+    n=$1; shift; rm -f $d/$n.* $d/fio.*
+    fio --name=$n --directory=$d --size=$sz --runtime=10 --time_based --ioengine=$ENG --group_reporting --output-format=json "$@" > $T/fio.json 2>$T/fio.err || { rec fio-$fs $n $r FAIL "$(head -c 120 $T/fio.err | tr '\n\t' '  ') $(head -c 200 $T/fio.json | tr '\n\t' '  ')"; return; }
     python3 -I - $T/fio.json $fs $n $r >> $OUT <<'PY'
 import json,sys
 j=json.load(open(sys.argv[1])); jb=j["jobs"][0]
@@ -49,15 +51,15 @@ for k in ("read","write"):
         print("fio-%s\t%s-%s-lat_p99\t%s\t%.1f\tus"%(sys.argv[2],sys.argv[3],k,sys.argv[4],s["clat_ns"]["percentile"]["99.000000"]/1000))
 PY
   }
-  run_fio seqread --rw=read --bs=1M --iodepth=32 --direct=$DIO
-  run_fio seqwrite --rw=write --bs=1M --iodepth=32 --direct=$DIO
+  run_fio seqread --rw=read --bs=1M --numjobs=4 --direct=$DIO
+  run_fio seqwrite --rw=write --bs=1M --numjobs=4 --direct=$DIO
   run_fio rr4k-qd1 --rw=randread --bs=4k --iodepth=1 --direct=$DIO
-  run_fio rr4k-qd32 --rw=randread --bs=4k --iodepth=32 --direct=$DIO
+  run_fio rr4k-qd32 --rw=randread --bs=4k --numjobs=8 --direct=$DIO
   run_fio rw4k-qd1 --rw=randwrite --bs=4k --iodepth=1 --direct=$DIO
-  run_fio rw4k-qd32 --rw=randwrite --bs=4k --iodepth=32 --direct=$DIO
+  run_fio rw4k-qd32 --rw=randwrite --bs=4k --numjobs=8 --direct=$DIO
   run_fio fsync4k --rw=randwrite --bs=4k --iodepth=1 --fsync=1 --ioengine=psync
-  run_fio mixed70 --rw=randrw --rwmixread=70 --bs=8k --iodepth=16 --direct=$DIO --numjobs=2
-  rm -f $d/fio.*
+  run_fio mixed70 --rw=randrw --rwmixread=70 --bs=8k --direct=$DIO --numjobs=4
+  rm -f $d/*.0.* 2>/dev/null
  done; done
 fi
 # ---- sysbench fileio (LUKS)
@@ -116,14 +118,14 @@ if want python; then
  for r in $(seq $REPS); do
   v=$(python3 -I /mnt/s/scripts/pybench.py 2>&1); echo "$v" | while read -r k val; do [ -n "$k" ] && rec python $k $r "$val" s; done
   v=$(python3 -I /mnt/s/scripts/sqlbench.py 2>&1); echo "$v" | while read -r k val; do [ -n "$k" ] && rec sqlite $k $r "$val" s; done
-  v=$(hyperfine -N --warmup 20 --runs 200 --export-json $T/h.json 'python3 -I -c pass' >/dev/null 2>&1; python3 -I -c "import json;h=json.load(open('$T/h.json'))['results'][0];sm=h['summary'];m=sm.get('time',next(iter(sm.values())))['mean'];print(round(m*1000,2))"); rec python startup-I $r "$v" ms
+  v=$(python3 -I /mnt/s/scripts/spawnbench.py python3 -I -c pass 300); rec python startup-I $r "$v" ms
  done
 fi
 # ---- process spawn
 if want spawn; then
  for r in $(seq $REPS); do
-  hyperfine -N --warmup 200 --runs 3000 --export-json $T/h.json /usr/bin/true >/dev/null 2>&1; rec spawn true $r "$(python3 -I -c "import json;h=json.load(open('$T/h.json'))['results'][0];sm=h['summary'];m=sm.get('time',next(iter(sm.values())))['mean'];print(round(m*1e6,1))")" us
-  hyperfine --warmup 50 --runs 1000 --export-json $T/h.json 'true' >/dev/null 2>&1; rec spawn sh-c-true $r "$(python3 -I -c "import json;h=json.load(open('$T/h.json'))['results'][0];sm=h['summary'];m=sm.get('time',next(iter(sm.values())))['mean'];print(round(m*1e6,1))")" us
+  rec spawn true $r "$(python3 -I /mnt/s/scripts/spawnbench.py /usr/bin/true 3000 us)" us
+  rec spawn sh-c-true $r "$(python3 -I /mnt/s/scripts/spawnbench.py sh -c true 1500 us)" us
  done
 fi
 # ---- gcc compile (zstd lib + cli), -j4
@@ -141,8 +143,7 @@ fi
 if want stressng; then
  for r in $(seq $REPS); do
   for st in cpu matrix vm malloc pthread switch pipe fork exec memcpy qsort hash str mmap futex sem; do
-   o=$(stress-ng --$st $NCPU --timeout 10s --metrics-brief 2>&1 | awk -v s=$st '$0 ~ ("stress-ng: metrc: .* "s" ") || ($0 ~ /metrc/ && $5==s){print}' | tail -1)
-   v=$(echo "$o" | awk '{print $(NF-3)}'); [ -n "$o" ] && rec stressng $st $r "$(echo "$o" | awk '{print $(NF-4)}')" bogo-ops/s-real || rec stressng $st $r FAIL -
+   v=$(stress-ng --$st $NCPU --timeout 10s --metrics-brief 2>&1 | awk -v s=$st '$2=="metrc:" && $4==s {print $9}' | tail -1); rec stressng $st $r "${v:-FAIL}" bogo-ops/s-real
   done
  done
 fi
@@ -154,7 +155,7 @@ if want malloc; then
    for mode in glibc hardened; do
     if [ $mode = hardened ]; then export LD_PRELOAD=$HM; else unset LD_PRELOAD; fi
     v=$(python3 -I /mnt/s/scripts/pybench.py 2>&1 | awk '$1=="alloc-dicts"{print $2}'); rec malloc-$mode py-alloc $r "$v" s
-    o=$(stress-ng --malloc $NCPU --malloc-bytes 64k --timeout 10s --metrics-brief 2>&1 | awk '/metrc/ && $5=="malloc"{print $(NF-4)}' | tail -1); rec malloc-$mode stressng-malloc $r "$o" bogo-ops/s
+    o=$(stress-ng --malloc $NCPU --malloc-bytes 64k --timeout 10s --metrics-brief 2>&1 | awk '$2=="metrc:" && $4=="malloc"{print $9}' | tail -1); rec malloc-$mode stressng-malloc $r "$o" bogo-ops/s
     v=$(python3 -I /mnt/s/scripts/sqlbench.py 2>&1 | awk '$1=="insert"{print $2}'); rec malloc-$mode sqlite-insert $r "$v" s
     v=$( { /usr/bin/time -f %e xz -T1 -6 -c $T/corpus.tar > /dev/null; } 2>&1 | tail -1); rec malloc-$mode xz-6 $r "$v" s
     unset LD_PRELOAD
