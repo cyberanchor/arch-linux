@@ -17,6 +17,7 @@ DropCapability=all
 NoNewPrivileges=true
 ReadOnly=true
 Volume=/etc/hardarch/mon/loki.yaml:/etc/loki/loki.yaml:ro
+Volume=/etc/hardarch/mon/rules:/etc/loki/rules:ro
 Volume=/var/lib/hardarch-mon/loki:/loki:rw
 Exec=-config.file=/etc/loki/loki.yaml
 PodmanArgs=--pids-limit=256 --memory=768m

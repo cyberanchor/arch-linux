@@ -1,0 +1,77 @@
+hardarch includes alert rules derived from the SigmaHQ rule repository
+(https://github.com/SigmaHQ/sigma, release r2026-07-01, commit 552f3fee420ef232a8e5790c4fae591847e32347),
+licensed under the Detection Rule License (DRL) 1.1 - see LICENSE-DRL-1.1. Each derived rule keeps the
+rule id, title and author of the original (labels/annotations in sigma-*.yaml). The rules were converted
+to Loki ruler alerts by tools/sigma-to-loki.py (pySigma, pySigma-backend-loki) and mapped to Tetragon
+process_exec fields; the detection logic is the original's.
+
+rule id | title | author | original path
+bed26dea-4525-47f4-b24a-76e30e44ffb0 | Audit Rules Deleted Via Auditctl | Mohamed LAKRI | rules/linux/process_creation/proc_creation_lnx_auditctl_clear_rules.yml
+8c1a5675-cb85-452f-a298-b01b22a51856 | Suspicious Invocation of Shell via AWK - Linux | Li Ling, Andy Parkidomo, Robert Rakowski, Blake Hartstein (Bloomberg L.P.) | rules/linux/process_creation/proc_creation_lnx_awk_shell_spawn.yml
+ba592c6d-6888-43c3-b8c6-689b8fe47337 | Linux Base64 Encoded Pipe to Shell | pH-T (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_base64_execution.yml
+fe2f9663-41cb-47e2-b954-8a228f3b9dff | Linux Base64 Encoded Shebang In CLI | Nasreddine Bencherchali (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_base64_shebang_cli.yml
+7692f583-bd30-4008-8615-75dab3f08a99 | Enable BPF Kprobes Tracing | Nasreddine Bencherchali (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_bpf_kprob_tracing_enabled.yml
+f8341cb2-ee25-43fa-a975-d8a5a9714b39 | BPFtrace Unsafe Option Usage | Andreas Hunkeler (@Karneades) | rules/linux/process_creation/proc_creation_lnx_bpftrace_unsafe_option_usage.yml
+3a716279-c18c-4488-83be-f9ececbfb9fc | Linux Setgid Capability Set on a Binary via Setcap Utility | Luc Génaux | rules/linux/process_creation/proc_creation_lnx_cap_setgid.yml
+ed447910-bc30-4575-a598-3a2e49516a7a | Linux Setuid Capability Set on a Binary via Setcap Utility | Luc Génaux | rules/linux/process_creation/proc_creation_lnx_cap_setuid.yml
+db1ac3be-f606-4e3a-89e0-9607cbe6b98a | Capsh Shell Invocation - Linux | Li Ling, Andy Parkidomo, Robert Rakowski, Blake Hartstein (Bloomberg L.P.) | rules/linux/process_creation/proc_creation_lnx_capsh_shell_invocation.yml
+34979410-e4b5-4e5d-8cfb-389fdff05c12 | Remove Immutable File Attribute | Nasreddine Bencherchali (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_chattr_immutable_removal.yml
+6419afd1-3742-47a5-a7e6-b50386cd15f8 | Chmod Targeting Sensitive Directories | Christopher Peacock @SecurePeacock, SCYTHE @scythe_io | rules/linux/process_creation/proc_creation_lnx_chmod_targeting_sensitive_directories.yml
+80915f59-9b56-4616-9de0-fd0dea6c12fe | Linux Logs Clearing Attempts | Ömer Günal, oscd.community | rules/linux/process_creation/proc_creation_lnx_clear_logs.yml
+3fcc9b35-39e4-44c0-a2ad-9e82b6902b31 | Syslog Clearing or Removal Via System Utilities | Max Altgelt (Nextron Systems), Roberto Rodriguez (Cyb3rWard0g), OTR (Open Threat Research), MSTIC | rules/linux/process_creation/proc_creation_lnx_clear_syslog.yml
+fa4aaed5-4fe0-498d-bbc0-08e3346387ba | Copy Passwd Or Shadow From TMP Path | Joseliyo Sanchez, @Joseliyo_Jstnk | rules/linux/process_creation/proc_creation_lnx_cp_passwd_or_shadow_tmp.yml
+9069ea3c-b213-4c52-be13-86506a227ab1 | Linux Crypto Mining Indicators | Florian Roth (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_crypto_mining.yml
+a2d9e2f3-0f43-4c7a-bcd9-9acfc0d723aa | Suspicious Download and Execute Pattern via Curl/Wget | Aayush Gupta | rules/linux/process_creation/proc_creation_lnx_curl_wget_exec_tmp.yml
+4cad6c64-d6df-42d6-8dae-eb78defdc415 | Potential Linux Process Code Injection Via DD Utility | Joseph Kamau | rules/linux/process_creation/proc_creation_lnx_dd_process_injection.yml
+bed978f8-7f3a-432b-82c5-9286a9b3031a | Shell Invocation via Env Command - Linux | Li Ling, Andy Parkidomo, Robert Rakowski, Blake Hartstein (Bloomberg L.P.) | rules/linux/process_creation/proc_creation_lnx_env_shell_invocation.yml
+6adfbf8f-52be-4444-9bac-81b539624146 | Shell Execution via Find - Linux | Li Ling, Andy Parkidomo, Robert Rakowski, Blake Hartstein (Bloomberg L.P.) | rules/linux/process_creation/proc_creation_lnx_find_shell_execution.yml
+4b09c71e-4269-4111-9cdd-107d8867f0cc | Shell Execution via Flock - Linux | Li Ling, Andy Parkidomo, Robert Rakowski, Blake Hartstein (Bloomberg L.P.) | rules/linux/process_creation/proc_creation_lnx_flock_shell_execution.yml
+9b5de532-a757-4d70-946c-1f3e44f48b4d | Shell Execution GCC  - Linux | Li Ling, Andy Parkidomo, Robert Rakowski, Blake Hartstein (Bloomberg L.P.) | rules/linux/process_creation/proc_creation_lnx_gcc_shell_execution.yml
+47b3bbd4-1bf7-48cc-84ab-995362aaa75a | Shell Execution via Git - Linux | Li Ling, Andy Parkidomo, Robert Rakowski, Blake Hartstein (Bloomberg L.P.) | rules/linux/process_creation/proc_creation_lnx_git_shell_execution.yml
+8a46f16c-8c4c-82d1-b121-0fdd3ba70a84 | Group Has Been Deleted Via Groupdel | Tuan Le (NCSGroup) | rules/linux/process_creation/proc_creation_lnx_groupdel.yml
+999c3b12-0a8c-40b6-8e13-dd7d62b75c7a | Potentially Suspicious Named Pipe Created Via Mkfifo | Nasreddine Bencherchali (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_mkfifo_named_pipe_creation_susp_location.yml
+ec52985a-d024-41e3-8ff6-14169039a0b3 | Mount Execution With Hidepid Parameter | Joseliyo Sanchez, @Joseliyo_Jstnk | rules/linux/process_creation/proc_creation_lnx_mount_hidepid.yml
+7f734ed0-4f47-46c0-837f-6ee62505abd9 | Potential Netcat Reverse Shell Execution | @d4ns4n_, Nasreddine Bencherchali (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_netcat_reverse_shell.yml
+093d68c7-762a-42f4-9f46-95e79142571a | Shell Execution via Nice - Linux | Li Ling, Andy Parkidomo, Robert Rakowski, Blake Hartstein (Bloomberg L.P.) | rules/linux/process_creation/proc_creation_lnx_nice_shell_execution.yml
+457df417-8b9d-4912-85f3-9dbda39c3645 | Suspicious Nohup Execution | Joseliyo Sanchez, @Joseliyo_Jstnk | rules/linux/process_creation/proc_creation_lnx_nohup_susp_execution.yml
+259df6bc-003f-4306-9f54-4ff1a08fa38e | Potential Perl Reverse Shell Execution | @d4ns4n_, Nasreddine Bencherchali (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_perl_reverse_shell.yml
+c6714a24-d7d5-4283-a36b-3ffd091d5f7e | Potential PHP Reverse Shell | @d4ns4n_ | rules/linux/process_creation/proc_creation_lnx_php_reverse_shell.yml
+97de11cd-4b67-4abf-9a8b-1020e670aa9e | Pnscan Binary Data Transmission Activity | David Burkett (@signalblur) | rules/linux/process_creation/proc_creation_lnx_pnscan_binary_cli_pattern.yml
+d7a650c4-226c-451e-948f-cc490db506aa | PUA - TruffleHog Execution - Linux | Swachchhanda Shrawan Poudel (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_pua_trufflehog.yml
+55e862a8-dd9c-4651-807a-f21fcad56716 | Python One-Liners with Base64 Decoding - Linux | Hugh Ryan (HueCodes), Swachchhanda Shrawan Poudel (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_python_base64_encoded_execution.yml
+3f0f5957-04f8-4792-ad89-192b0303bde6 | Python WebServer Execution - Linux | Mohamed LAKRI | rules/linux/process_creation/proc_creation_lnx_python_http_server_execution.yml
+c4042d54-110d-45dd-a0e1-05c47822c937 | Python Spawning Pretty TTY Via PTY Module | Nextron Systems | rules/linux/process_creation/proc_creation_lnx_python_pty_spawn.yml
+32e62bc7-3de0-4bb1-90af-532978fe42c0 | Python Reverse Shell Execution Via PTY And Socket Modules | @d4ns4n_, Nasreddine Bencherchali (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_python_reverse_shell.yml
+2d2f44ff-4611-4778-a8fc-323a0e9850cc | Inline Python Execution - Spawn Shell Via OS System Library | Li Ling, Andy Parkidomo, Robert Rakowski, Blake Hartstein (Bloomberg L.P.) | rules/linux/process_creation/proc_creation_lnx_python_shell_os_system.yml
+e2326866-609f-4015-aea9-7ec634e8aa04 | Shell Execution via Rsync - Linux | Li Ling, Andy Parkidomo, Robert Rakowski, Blake Hartstein (Bloomberg L.P.), Florian Roth | rules/linux/process_creation/proc_creation_lnx_rsync_shell_execution.yml
+297241f3-8108-4b3a-8c15-2dda9f844594 | Suspicious Invocation of Shell via Rsync | Florian Roth | rules/linux/process_creation/proc_creation_lnx_rsync_shell_spawn.yml
+b8bdac18-c06e-4016-ac30-221553e74f59 | Potential Ruby Reverse Shell | @d4ns4n_ | rules/linux/process_creation/proc_creation_lnx_ruby_reverse_shell.yml
+6b14bac8-3e3a-4324-8109-42f0546a347f | Scheduled Cron Task/Job - Linux | Alejandro Ortuno, oscd.community | rules/linux/process_creation/proc_creation_lnx_schedule_task_job_cron.yml
+e3a8a052-111f-4606-9aee-f28ebeb76776 | Disabling Security Tools | Ömer Günal, Alejandro Ortuno, oscd.community | rules/linux/process_creation/proc_creation_lnx_security_tools_disabling.yml
+de25eeb8-3655-4643-ac3a-b662d3f26b6b | Disable Or Stop Services | Nasreddine Bencherchali (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_services_stop_and_disable.yml
+c21c4eaa-ba2e-419a-92b2-8371703cbe21 | Setuid and Setgid | Ömer Günal | rules/linux/process_creation/proc_creation_lnx_setgid_setuid.yml
+8737b7f6-8df3-4bb7-b1da-06019b99b687 | Shell Invocation Via Ssh - Linux | Li Ling, Andy Parkidomo, Robert Rakowski, Blake Hartstein (Bloomberg L.P.) | rules/linux/process_creation/proc_creation_lnx_ssh_shell_execution.yml
+00b90cc1-17ec-402c-96ad-3a8117d7a582 | Suspicious Curl File Upload - Linux | Nasreddine Bencherchali (Nextron Systems), Cedric MAURUGEON (Update) | rules/linux/process_creation/proc_creation_lnx_susp_curl_fileupload.yml
+1182f3b3-e716-4efa-99ab-d2685d04360f | History File Deletion | Florian Roth (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_susp_history_delete.yml
+a015e032-146d-4717-8944-7a1884122111 | Linux HackTool Execution | Nasreddine Bencherchali (Nextron Systems), Georg Lauenstein (sure[secure]) | rules/linux/process_creation/proc_creation_lnx_susp_hktl_execution.yml
+ea3ecad2-db86-4a89-ad0b-132a10d2db55 | Interactive Bash Suspicious Children | Florian Roth (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_susp_interactive_bash.yml
+3e102cd9-a70d-4a7a-9508-403963092f31 | Linux Network Service Scanning Tools Execution | Alejandro Ortuno, oscd.community, Georg Lauenstein (sure[secure]) | rules/linux/process_creation/proc_creation_lnx_susp_network_utilities_execution.yml
+880973f3-9708-491c-a77b-2a35a1921158 | Linux Shell Pipe to Shell | Florian Roth (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_susp_pipe_shell.yml
+0f79c4d2-4e1f-4683-9c36-b5469a665e06 | Access of Sudoers File Content | Florian Roth (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_susp_process_reading_sudoers.yml
+0cf7a157-8879-41a2-8f55-388dd23746b7 | Linux Recon Indicators | Florian Roth (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_susp_recon_indicators.yml
+f0025a69-e1b7-4dda-a53c-db21fa2d4071 | Script Interpreter Spawning Credential Scanner - Linux | Swachchhanda Shrawan Poudel (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_susp_script_interpretor_spawn_credential_scanner.yml
+86157017-c2b1-4d4a-8c33-93b8e67e4af4 | Potential Suspicious Change To Sensitive/Critical Files | @d4ns4n_ (Wuerth-Phoenix) | rules/linux/process_creation/proc_creation_lnx_susp_sensitive_file_access.yml
+2fade0b6-7423-4835-9d4f-335b39b83867 | Shell Execution Of Process Located In Tmp Directory | Joseliyo Sanchez, @Joseliyo_Jstnk | rules/linux/process_creation/proc_creation_lnx_susp_shell_child_process_from_parent_tmp_folder.yml
+30bcce26-51c5-49f2-99c8-7b59e3af36c7 | Execution Of Script Located In Potentially Suspicious Directory | Joseliyo Sanchez, @Joseliyo_Jstnk | rules/linux/process_creation/proc_creation_lnx_susp_shell_script_exec_from_susp_location.yml
+c172b7b5-f3a1-4af2-90b7-822c63df86cb | Mask System Power Settings Via Systemctl | Milad Cheraghi, Nasreddine Bencherchali | rules/linux/process_creation/proc_creation_lnx_systemctl_mask_power_settings.yml
+0326c3c8-7803-4a0f-8c5c-368f747f7c3e | Triple Cross eBPF Rootkit Execve Hijack | Nasreddine Bencherchali (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_triple_cross_rootkit_execve_hijack.yml
+22236d75-d5a0-4287-bf06-c93b1770860f | Triple Cross eBPF Rootkit Install Commands | Nasreddine Bencherchali (Nextron Systems) | rules/linux/process_creation/proc_creation_lnx_triple_cross_rootkit_install.yml
+08f26069-6f80-474b-8d1f-d971c6fedea0 | User Has Been Deleted Via Userdel | Tuan Le (NCSGroup) | rules/linux/process_creation/proc_creation_lnx_userdel.yml
+6a50f16c-3b7b-42d1-b081-0fdd3ba70a73 | User Added To Root/Sudoers Group Using Usermod | TuanLe (GTSC) | rules/linux/process_creation/proc_creation_lnx_usermod_susp_group.yml
+7ab8f73a-fcff-428b-84aa-6a5ff7877dea | Vim GTFOBin Abuse - Linux | Nasreddine Bencherchali (Nextron Systems), Luc Génaux | rules/linux/process_creation/proc_creation_lnx_vim_shell_execution.yml
+cf610c15-ed71-46e1-bdf8-2bd1a99de6c4 | Download File To Potentially Suspicious Directory Via Wget | Joseliyo Sanchez, @Joseliyo_Jstnk | rules/linux/process_creation/proc_creation_lnx_wget_download_suspicious_directory.yml
+4e25af4b-246d-44ea-8563-e42aacab006b | Potential Xterm Reverse Shell | @d4ns4n_ | rules/linux/process_creation/proc_creation_lnx_xterm_reverse_shell.yml
+18b042f0-2ecd-4b6e-9f8d-aa7a7e7de781 | Buffer Overflow Attempts | Florian Roth (Nextron Systems) | rules/linux/builtin/lnx_buffer_overflows.yml
+7e3c4651-c347-40c4-b1d4-d48590fdf684 | Code Injection by ld.so Preload | Christian Burkard (Nextron Systems) | rules/linux/builtin/lnx_ldso_preload_injection.yml
+0fadd880-6af3-4610-b1e5-008dc3a11b8a | Potential Suspicious BPF Activity - Linux | Red Canary (idea), Nasreddine Bencherchali | rules/linux/builtin/lnx_potential_susp_ebpf_activity.yml
+0ac15ec3-d24f-4246-aa2a-3077bb1cf90e | Privileged User Has Been Created | Pawel Mazur | rules/linux/builtin/lnx_privileged_user_creation.yml

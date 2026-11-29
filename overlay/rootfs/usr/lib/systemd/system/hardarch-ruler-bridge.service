@@ -1,0 +1,26 @@
+[Unit]
+Description=hardarch: Loki ruler (Sigma) alerts into the local alert feed
+After=hardarch-loki.service hardarch-alertd.service
+Wants=hardarch-loki.service
+
+[Service]
+ExecStart=/usr/bin/hardarch-ruler-bridge
+Restart=always
+RestartSec=5
+ProtectSystem=strict
+ReadWritePaths=/var/log/hardarch
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1
+SystemCallArchitectures=native
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_FOWNER
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target

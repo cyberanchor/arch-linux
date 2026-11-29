@@ -1,0 +1,38 @@
+name: hardarch Tetragon process_exec
+priority: 20
+transformations:
+  - id: select_stream
+    type: set_custom_attribute
+    attribute: logsource_loki_selection
+    value: '{source="tetragon", kind="process_exec"}'
+    rule_conditions:
+      - type: logsource
+        category: process_creation
+        product: linux
+  - id: parser
+    type: set_custom_attribute
+    attribute: loki_parser
+    value: json
+    rule_conditions:
+      - type: logsource
+        category: process_creation
+        product: linux
+  - id: fields
+    type: field_name_mapping
+    mapping:
+      Image: process_exec_process_binary
+      ParentImage: process_exec_parent_binary
+      CommandLine: hd_cmdline
+      ParentCommandLine: hd_pcmdline
+      CurrentDirectory: process_exec_process_cwd
+    rule_conditions:
+      - type: logsource
+        category: process_creation
+        product: linux
+  - id: drop_unknown_fields
+    type: field_name_mapping
+    mapping: {}
+    rule_conditions:
+      - type: logsource
+        category: process_creation
+        product: linux

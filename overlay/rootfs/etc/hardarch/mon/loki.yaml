@@ -30,6 +30,20 @@ limits_config:
   retention_period: 720h
   ingestion_rate_mb: 8
   ingestion_burst_size_mb: 16
+ruler:
+  # Sigma rules (rules/fake/*.yaml, tenant "fake" = auth disabled). No Alertmanager: the active alerts are
+  # read from the ruler API by hardarch-ruler-bridge and appended to /var/log/hardarch/alerts.jsonl.
+  storage:
+    type: local
+    local:
+      directory: /etc/loki/rules
+  rule_path: /loki/ruler
+  enable_api: true
+  evaluation_interval: 30s
+  poll_interval: 1m
+  ring:
+    kvstore:
+      store: inmemory
 compactor:
   working_directory: /loki/compactor
   retention_enabled: true

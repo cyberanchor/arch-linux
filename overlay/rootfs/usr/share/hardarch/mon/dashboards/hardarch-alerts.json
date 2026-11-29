@@ -365,6 +365,160 @@
    ],
    "title": "kill switch / LKRG / SELinux in the journal",
    "type": "logs"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 40,
+      "stacking": {
+       "mode": "normal"
+      }
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 31
+   },
+   "id": 9,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (alert_source) (count_over_time({source=\"alerts\", alert_source=~\"(sigma|loki):.+\"}[$__auto]))",
+     "legendFormat": "{{alert_source}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Sigma alerts by rule",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 40,
+      "stacking": {
+       "mode": "normal"
+      }
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 31
+   },
+   "id": 10,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (policy) (count_over_time({source=\"tetragon\", kind=\"process_kprobe\", policy=~\"hardarch-lib-.+\"}[$__auto]))",
+     "legendFormat": "{{policy}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Tetragon library policy hits (hardarch-lib-*)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 39
+   },
+   "id": 11,
+   "options": {
+    "enableLogDetails": true,
+    "showTime": true,
+    "sortOrder": "Descending",
+    "wrapLogMessage": true
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{source=\"alerts\", alert_source=~\"(sigma|loki):.+\"} | json | line_format \"{{.severity}} [{{.sigma_rule}}] {{.message}}\"",
+     "legendFormat": "",
+     "refId": "A"
+    }
+   ],
+   "title": "Sigma alerts (process creation and journal rules)",
+   "type": "logs"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 48
+   },
+   "id": 12,
+   "options": {
+    "enableLogDetails": true,
+    "showTime": true,
+    "sortOrder": "Descending",
+    "wrapLogMessage": true
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{source=\"tetragon\", kind=\"process_kprobe\", policy=~\"hardarch-lib-.+\"} | json | line_format \"{{.process_kprobe_policy_name}} {{.process_kprobe_function_name}} {{.process_kprobe_process_binary}} {{.process_kprobe_process_arguments}}\"",
+     "legendFormat": "",
+     "refId": "A"
+    }
+   ],
+   "title": "Tetragon library policy events",
+   "type": "logs"
   }
  ],
  "refresh": "30s",

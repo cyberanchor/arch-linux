@@ -1,0 +1,56 @@
+#!/usr/bin/python3 -I
+"""hardarch-ruler-bridge: Loki has no Alertmanager here, so the alert rules of the Loki ruler
+(Sigma rules, /etc/hardarch/mon/rules) end nowhere. This service polls the ruler's own alert list
+(http://127.0.0.1:3100/prometheus/api/v1/alerts, fetched with curl) and writes every NEW firing alert as one JSON line
+into /var/log/hardarch/alerts.jsonl - the same feed hardarch-alertd fills, which hardarch-notify
+shows on the desktop and Alloy ships back to Loki (dashboard 'hardarch: alerts')."""
+import json, subprocess, time
+
+OUT = "/var/log/hardarch/alerts.jsonl"
+URL = "http://127.0.0.1:3100/prometheus/api/v1/alerts"
+SEV = {"critical", "high", "medium", "info"}
+seen = {}                      # fingerprint -> activeAt
+
+def emit(a):
+    lab, ann = a.get("labels", {}), a.get("annotations", {})
+    sev = lab.get("severity", "medium")
+    rec = {"time": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "severity": sev if sev in SEV else "medium",
+           "source": ("sigma:" if lab.get("source") == "sigma" else "loki:") + lab.get("alertname", "?"),
+           "message": (ann.get("summary") or lab.get("alertname", "?"))[:380] + ((" [Sigma rule, author: %s, DRL 1.1]" % ann.get("sigma_author", "?")[:80]) if lab.get("source") == "sigma" else ""),
+           "sigma_id": lab.get("sigma_id", ""), "sigma_rule": ann.get("sigma_rule", ""), "sigma_author": ann.get("sigma_author", "")}  # DRL 1.1: matches keep the author
+    with open(OUT, "a") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+def fetch():
+    # curl does the TCP connect: 50-reverse-shell.yaml kills any python process that calls tcp_connect
+    out = subprocess.run(["/usr/bin/curl", "-s", "--max-time", "10", URL], capture_output=True, check=True).stdout
+    return json.loads(out).get("data", {}).get("alerts", [])
+
+def poll():
+    alerts = fetch()
+    now = set()
+    for a in alerts:
+        if a.get("state") != "firing":
+            continue
+        fp = json.dumps(a.get("labels", {}), sort_keys=True)
+        now.add(fp)
+        if seen.get(fp) != a.get("activeAt"):
+            seen[fp] = a.get("activeAt")
+            emit(a)
+    for fp in list(seen):                      # resolved: a later occurrence is a new alert
+        if fp not in now:
+            del seen[fp]
+
+if __name__ == "__main__":
+    first = True
+    while True:
+        try:
+            if first:                          # alerts already active at start were reported by the previous run
+                for a in fetch():
+                    seen[json.dumps(a.get("labels", {}), sort_keys=True)] = a.get("activeAt")
+                first = False
+            else:
+                poll()
+        except Exception:
+            pass                               # Loki not up yet / restarting
+        time.sleep(15)
