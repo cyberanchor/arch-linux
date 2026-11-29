@@ -28,7 +28,9 @@ for p in $(grep -vE '^\s*(#|$)' $HB/installer/live-packages.txt | awk '{print $1
   f=$(ls $RD/$p-[0-9]*.pkg.tar.zst 2>/dev/null | grep -E "/$p-[0-9][^/]*\.pkg\.tar\.zst$" | sort -V | tail -1)
   [ -n "$f" ] || { echo "package $p not in $RD" >&2; exit 1; }
   gpg --homedir $GNUPG --verify "$f.sig" "$f" 2>&1 | grep -E 'Good signature' || { echo "BAD or missing signature on $f" >&2; exit 1; }
-  bsdtar -xpf "$f" -C $M --exclude '.PKGINFO' --exclude '.MTREE' --exclude '.BUILDINFO' --exclude '.INSTALL' --exclude '.CHANGELOG'
+  # files only: the directory entries of a package carry the builder's owner/mode and must not change /usr, /usr/bin, ...
+  bsdtar -tf "$f" | grep -vE '/$|^\.[A-Z]' > $WK/pkg-files.txt
+  bsdtar -xpf "$f" -C $M -T $WK/pkg-files.txt
   echo "  $(basename $f)"
 done
 
