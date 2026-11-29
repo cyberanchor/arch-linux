@@ -1,0 +1,17 @@
+# hardarch's own Loki ruler alert rules (not Sigma). Delivered like the Sigma ones by hardarch-ruler-bridge.
+groups:
+- name: hardarch-local
+  interval: 30s
+  rules:
+  # 11-fileless-exec cannot match a memfd (empty path in the bprm hook); the exec event still shows
+  # binary /proc/self/fd/N, /dev/fd/N or /memfd:... The only legitimate user is systemd re-executing itself
+  # (daemon-reexec: /proc/self/fd/N --deserialize N); that form is excluded.
+  - alert: HardarchFilelessExec
+    expr: sum by (process_exec_process_binary, process_exec_process_arguments, process_exec_parent_binary) (count_over_time({source="tetragon", kind="process_exec"} | json | process_exec_process_binary=~`/proc/self/fd/.+|/proc/[0-9]+/fd/.+|/dev/fd/.+|/memfd:.+` | process_exec_process_arguments!~`--deserialize [0-9]+( .*)?` [2m])) > 0
+    for: 0s
+    labels:
+      severity: critical
+      source: hardarch
+    annotations:
+      summary: "Fileless execution (memfd / fd): {{ $labels.process_exec_process_binary }} {{ $labels.process_exec_process_arguments }} (parent {{ $labels.process_exec_parent_binary }})"
+      description: A program was executed from a file descriptor (memfd_create + fexecve/execveat), not from a path on disk.

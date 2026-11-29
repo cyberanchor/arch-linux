@@ -1,0 +1,4 @@
+# pins of the throwaway venv used by tools/sigma-to-loki.py (python -I, never installed into the system Python)
+pysigma==2.1.2
+pysigma-backend-loki==0.17.0
+sigma-cli==4.0.1

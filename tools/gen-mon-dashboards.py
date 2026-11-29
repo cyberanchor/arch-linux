@@ -59,6 +59,11 @@ alerts = dash("hardarch-alerts", "hardarch: alerts", [
     lts("alerts by source", f'sum by (alert_source) (count_over_time({{source="alerts"}}[{I}]))', 12, 4, legend="{{alert_source}}", stack=True),
     logs("alert feed (hardarch-alertd)", '{source="alerts"} | json | line_format "{{.severity}} [{{.source}}] {{.message}}"', 0, 12),
     logs("kill switch / LKRG / SELinux in the journal", '{source="journal"} |~ "KILL-|MON-OUT DROP|LKRG: (ALERT|FATAL|BLOCK)|avc:  denied|KILL SWITCH"', 0, 22, h=9),
+    # imported detection content: Sigma rules (Loki ruler -> hardarch-ruler-bridge) and Tetragon library policies
+    lts("Sigma alerts by rule", f'sum by (alert_source) (count_over_time({{source="alerts", alert_source=~"(sigma|loki):.+"}}[{I}]))', 0, 31, legend="{{alert_source}}", stack=True),
+    lts("Tetragon library policy hits (hardarch-lib-*)", f'sum by (policy) (count_over_time({{source="tetragon", kind="process_kprobe", policy=~"hardarch-lib-.+"}}[{I}]))', 12, 31, legend="{{policy}}", stack=True),
+    logs("Sigma alerts (process creation and journal rules)", '{source="alerts", alert_source=~"(sigma|loki):.+"} | json | line_format "{{.severity}} [{{.sigma_rule}}] {{.message}}"', 0, 39, h=9),
+    logs("Tetragon library policy events", '{source="tetragon", kind="process_kprobe", policy=~"hardarch-lib-.+"} | json | line_format "{{.process_kprobe_policy_name}} {{.process_kprobe_function_name}} {{.process_kprobe_process_binary}} {{.process_kprobe_process_arguments}}"', 0, 48, h=9),
 ], ("alerts",))
 
 # ---- tetragon

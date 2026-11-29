@@ -1,0 +1,10 @@
+name: hardarch journald keywords
+priority: 20
+transformations:
+  - id: select_stream
+    type: set_custom_attribute
+    attribute: logsource_loki_selection
+    value: '{source="journal"}'
+    rule_conditions:
+      - type: logsource
+        product: linux
