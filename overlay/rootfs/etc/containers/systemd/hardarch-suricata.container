@@ -2,11 +2,14 @@
 # no IPS. Root inside the container (raw sockets) but ONLY CAP_NET_RAW/NET_ADMIN/SYS_NICE,
 # read-only rootfs, no network of its own use. eve.json -> /var/log/suricata -> Alloy.
 # Interface list: /etc/hardarch/mon/suricata-interfaces (one file, see mon-suricata-conf).
+# The unit exists only while the VPN tunnel does: it is pulled in by the tun0 device
+# unit (WantedBy below) and stopped with it (BindsTo). Without tun0 (VPN down, no
+# profile yet) it stays inactive instead of flapping on "no capture interface".
 [Unit]
 Description=hardarch monitoring: Suricata IDS (container)
 Requires=nftables.service hardarch-images.service
-After=nftables.service hardarch-images.service sing-box.service network-online.target
-Wants=sing-box.service
+After=nftables.service hardarch-images.service sing-box.service network-online.target sys-subsystem-net-devices-tun0.device
+BindsTo=sys-subsystem-net-devices-tun0.device
 
 [Container]
 Image=localhost/hardarch-suricata:8.0.8
@@ -31,4 +34,4 @@ Restart=on-failure
 RestartSec=20
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=sys-subsystem-net-devices-tun0.device
