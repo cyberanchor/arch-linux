@@ -5,3 +5,4 @@
 0644 usr/lib/systemd/system/var-lib-hardarch-imagestore.mount
 0644 usr/lib/systemd/system/hardarch-images.service.d/10-imagestore.conf
 0755 usr/lib/hardarch/late-lockdown
+0755 usr/bin/hardarch-honeyfiles
