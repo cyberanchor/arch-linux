@@ -1,0 +1,3 @@
+# /usr/bin/xfce4-find-cursor -h rc=134 SIGABRT
+
+(process:62922): xfce4-accessibility-settings-ERROR **: 08:30:12.759: Failed to connect to xfconf daemon: Cannot autolaunch D-Bus without X11 $DISPLAY.

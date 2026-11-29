@@ -1,0 +1,149 @@
+== services / libraries 2026-11-29T08:31:43Z
+PASS   nmcli-general (rc=0)
+PASS   nmcli-dev (rc=0)
+PASS   nmcli-con (rc=0)
+PASS   wpa_cli-h (rc=0)
+PASS   wpa_supplicant-v (rc=0)
+PASS   wpa_supplicant-wired-iface (rc=124, ran until timeout)
+        | wpa_supplicant v2.12-hostap_2_12+
+        | Successfully initialized wpa_supplicant
+        | Initializing interface 'enp0s3u1' conf 'wpa.conf' driver 'wired' ctrl_interface 'N/A' bridge 'N/A'
+        | Configuration file 'wpa.conf' -> '/var/tmp/smoke-work/svc/wpa.conf'
+        | Reading configuration file '/var/tmp/smoke-work/svc/wpa.conf'
+        | ctrl_interface='/var/tmp/smoke-work/wpa-ctrl'
+        | Line: 2 - start of a new network block
+        | ssid - hexdump_ascii(len=5):
+        |      73 6d 6f 6b 65                                    smoke           
+        | key_mgmt: 0x4
+        | Priority group 0
+        |    id=0 ssid='smoke'
+        | driver_wired_init_common: Added multicast membership with packet socket
+        | Add interface enp0s3u1 to a new radio N/A
+        | PTKSA: Initializing
+        | enp0s3u1: Own MAC address: 40:54:00:12:34:56
+        | enp0s3u1: RSN: flushing PMKID list in the driver
+        | enp0s3u1: Setting scan request: 0.100000 sec
+        | TDLS: TDLS operation not supported by driver
+        | TDLS: Driver uses internal link setup
+        | TDLS: Driver does not support TDLS channel switching
+        | enp0s3u1: WPS: UUID based on MAC address: e7ea6d25-9853-5805-bea2-b265cb2214e9
+        | PKCS11 provider not present
+        | EAPOL: SUPP_PAE entering state DISCONNECTED
+        | EAPOL: Supplicant port status: Unauthorized
+        | EAPOL: KEY_RX entering state NO_KEY_RECEIVE
+        | EAPOL: SUPP_BE entering state INITIALIZE
+        | EAP: EAP entering state DISABLED
+        | PR: Driver does not support Proximity Ranging - PR disabled
+        | MBO: Update non-preferred channels, non_pref_chan=N/A
+        | enp0s3u1: Added interface enp0s3u1
+        | enp0s3u1: State: DISCONNECTED -> DISCONNECTED
+        | NAN: state change notif: n_active=0, p2p_i
+SKIP  lvm (lvm2 is not in the image)
+PASS   zip-unzip (rc=0)
+PASS   rt-xz (rc=0)
+PASS   rt-zstd (rc=0)
+PASS   rt-gzip (rc=0)
+PASS   rt-bzip2 (rc=0)
+PASS   rt-lz4 (rc=0)
+PASS   rt-brotli (rc=0)
+PASS   tar-xattr-acl (rc=0)
+PASS   bsdtar (rc=0)
+PASS   cpio (rc=0)
+PASS   sqlite3 (rc=0)
+PASS   gpg-genkey (rc=0)
+PASS   gpg-sign-verify (rc=0)
+PASS   gpg-enc-dec (rc=0)
+PASS   gpgsm-version (rc=0)
+PASS   pacman-Qkk-sample (rc=0)
+PASS   pacman-Qkk-all (rc=0)
+PASS   pacman-Dk (rc=0)
+PASS   openssl-speed (rc=0)
+PASS   openssl-speed-aes (rc=0)
+PASS   openssl-x509 (rc=0)
+PASS   openssl-ec (rc=0)
+PASS   ssh-keygen (rc=0)
+PASS   sshd-config (rc=0)
+PASS   curl-file (rc=0)
+PASS   python-modules (rc=0)
+PASS   perl-modules (rc=0)
+PASS   coreutils-mix (rc=0)
+PASS   bash-zsh (rc=0)
+PASS   ldconfig (rc=0)
+PASS   glibc-iconv-locale (rc=0)
+PASS   glib-fc (rc=0)
+PASS   xml-json (rc=0)
+PASS   selinux-tools (rc=0)
+PASS   systemd-tools (rc=0)
+PASS   kernel-modules-tools (rc=0)
+PASS   nano (rc=0)
+PASS   less (rc=0)
+SKIP  vim (no vim)
+SKIP  git (no git)
+SKIP  rsync (no rsync)
+SKIP  tmux (no tmux)
+PASS   ip (rc=0)
+PASS   ss (rc=0)
+PASS   lsblk (rc=0)
+PASS   strace (rc=0)
+PASS   man (rc=0)
+SKIP  bc (no bc)
+PASS   nft (rc=0)
+PASS   selinux2 (rc=0)
+PASS   loginctl (rc=0)
+PASS   podman (rc=0)
+PASS   virsh (rc=0)
+PASS   fc-cache (rc=0)
+PASS   mime (rc=0)
+PASS   pixbuf (rc=0)
+PASS   gtkim (rc=0)
+PASS   rsvg (rc=0)
+SKIP  magick (no magick)
+SKIP  pdf (no pdftotext)
+SKIP  ffmpeg (no ffmpeg)
+SKIP  sox (no sox)
+PASS   lua (rc=0)
+SKIP  ruby (no ruby)
+SKIP  node (no node)
+FAIL   gcc (rc=126)
+        | bash: line 1: ./xt/h: Operation not permitted
+
+PASS   python-extra (rc=0)
+PASS   ip-more (rc=0)
+PASS   ss-more (rc=0)
+FAIL   tc (rc=2)
+        | qdisc noqueue 0: dev lo root refcnt 2 
+        |  Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+        |  backlog 0b 0p requeues 0
+        | qdisc fq_codel 0: dev enp0s3u1 root refcnt 2 limit 10240p flows 1024 quantum 1514 target 5ms interval 100ms memory_limit 32Mb ecn drop_batch 64 
+        |  Sent 588 bytes 14 pkt (dropped 0, overlimits 0 requeues 0) 
+        |  backlog 0b 0p requeues 0
+        |   maxpacket 0 drop_overlimit 0 new_flow_count 0 ecn_mark 0
+        |   new_flows_len 0 old_flows_len 0
+        | Error: Specified qdisc kind is unknown.
+
+PASS   bridge (rc=0)
+PASS   nstat (rc=0)
+SKIP  ethtool (no ethtool)
+FAIL   ping (rc=2)
+        | ping: connect: Network is unreachable
+
+SKIP  tcpdump (no tcpdump)
+SKIP  dig (no dig)
+PASS   procps (rc=0)
+PASS   lsof (rc=0)
+PASS   util-linux (rc=0)
+PASS   systemd-more (rc=0)
+PASS   audit (rc=0)
+PASS   selinux3 (rc=0)
+PASS   shadow (rc=0)
+PASS   sudo (rc=0)
+PASS   pam (rc=0)
+PASS   logrotate (rc=0)
+SKIP  crontab (no crontab)
+PASS   aide (rc=0)
+SKIP  suricata (no suricata)
+PASS   chronyc (rc=0)
+PASS   dbus (rc=0)
+PASS   pzstd (rc=0)
+PASS   glib-gio (rc=0)
+INFO   coredump-synthetic: deliberate SIGSEGV of a throw-away bash sent (expect one bash entry in coredumpctl)

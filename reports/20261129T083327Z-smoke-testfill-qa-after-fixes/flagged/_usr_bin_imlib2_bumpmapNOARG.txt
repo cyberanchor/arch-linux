@@ -1,0 +1,2 @@
+# /usr/bin/imlib2_bumpmap NOARG rc=139 SIGSEGV
+Cannot open display

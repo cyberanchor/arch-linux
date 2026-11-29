@@ -1,0 +1,5 @@
+	libKF6WindowSystem.so.6 => not found
+	libQt6Gui.so.6 => not found
+	libQt6Core.so.6 => not found
+	libKF6GuiAddons.so.6 => not found
+	libQt6Widgets.so.6 => not found

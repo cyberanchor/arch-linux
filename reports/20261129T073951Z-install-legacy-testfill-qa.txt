@@ -1,0 +1,166 @@
+hardarch installer end-to-end test: legacy (2026-11-29T07:39:51Z) [testfill-qa]
+ISO: /srv/hardarch/iso/hardarch-testfill-2026.11.29-x86_64.iso 2444967936 bytes sha256 d4fe0fc4fff4347b2abba364c064534247fe9d6da3fbc343204a9bd10d72559e
+worktree commit: 4765465
+
+== runner output
+== stage 1: unattended install from /srv/hardarch/iso/hardarch-testfill-2026.11.29-x86_64.iso
+hardarch-install finished
+== stage 2: boot the installed system from the stick (legacy)
+usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
+usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
+usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
+luks prompt: True
+login prompt: True
+]3008;start=f7bc0fcb87fd44d687ac5c633e42b43a;user=root;hostname=hardtest;machineid=b24e650271f5472b920257ea8d41d261;bootid=baab0069ade248fe8207211e73285a3e;pid=573;pidfdid=159;comm=login;targetuser=tester;sessionid=2;type=session\]3008;start=33b820f0-7d09-452d-b00d-7c06b3526d17;type=shell;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo ==MARK==; getenforce; id -Z
+[?2004l]3008;start=0e45d81a-d1b8-484f-a5c4-82beb8376422;type=command;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\==MARK==
+Enforcing
+staff_u:staff_r:staff_t:s0-s0:c0.c1023
+]3008;end=0e45d81a-d1b8-484f-a5c4-82beb8376422;exit=success\]3008;start=33b820f0-7d09-452d-b00d-7c06b3526d17;type=shell;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\[?2004h[tester@hardtest ~]$ systemctl --failed --no-legend
+[?2004l]3008;start=2fc81239-4051-4a12-8d07-4fc91cb095d8;type=command;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\]3008;end=2fc81239-4051-4a12-8d07-4fc91cb095d8;exit=success\]3008;start=33b820f0-7d09-452d-b00d-7c06b3526d17;type=shell;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' hardarch-status 2>&1 | head -60
+[?2004l]3008;start=02382842-3a66-4406-a08b-c5adef50752a;type=command;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;boottid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\
+Мы полагаем, что ваш системный администратор изложил вам основы
+безопасности. Как правило, всё сводится к трём следующим правилам:
+
+    №1) Уважайте частную жизнь других.
+    №2) Думайте, прежде чем что-то вводить.
+    №3) С большой властью приходит большая ответственность.
+
+По соображениям безопасности пароль, который вы введёте, не будет виден.
+
+sudo: unable to open log file /var/log/sudo.log: Permission denied
+== kernel
+  kernel                     7.3.6-hardened1-1-hardened-custom
+  lockdown                   [integrity]
+  LSM                        lockdown,capability,landlock,yama,selinux,bpf
+  modules_disabled           1
+  taint                      4096
+  LKRG                       loaded, validate=- enforce=- block_modules=-
+== MAC / audit / sensors
+  SELinux                    Enforcing (hardarch)
+Failed to retrieve unit state: Access denied
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE "denied +\{[^}]*\} for .*tclass=[a-z_]+" | sed -E "s/pid=[0-9]+ //;s/ino=[0-9]+ //" | sort | uniq -c | sort -rn | head -80'
+  auditd                      enabled= (2 = immutable)
+Failed to retrieve unit state: Access denied
+lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+  tetragon                    policies=0
+Failed to retrieve unit state: Access denied
+  alertd                     
+  AIDE last check            
+== network
+  nftables                   MISSING
+  kill switch                kill switch ON
+  sing-box                   
+  dnscrypt-proxy             
+  listening sockets          0 non-local
+== system
+  failed units               0
+  CPU vulnerabilities        gather_data_sampling,retbleed,srbds
+== last alerts
+]3008;end=02382842-3a66-4406-a08b-c5adef50752a;exit=success\]3008;start=33b820f0-7d09-452d-b00d-7c06b3526d17;type=shell;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot
+echo ==END==
+
+== stage 1 (installer, unattended) log lines
+hardarch-install: == wipe signatures
+hardarch-install: + wipefs -a /dev/sdb
+hardarch-install: + wipefs -a /dev/nvme0n1
+hardarch-install: == boot USB: GPT, BIOS boot + ESP + /boot
+hardarch-install: + sgdisk --zap-all /dev/sdb
+hardarch-install: + partprobe /dev/sdb
+hardarch-install: + udevadm settle
+hardarch-install: + mkfs.vfat -F 32 -n HARDEFI /dev/sdb2
+hardarch-install: + mkfs.ext4 -q -F -L hardboot -O ^has_journal /dev/sdb3
+hardarch-install: + mount /dev/sdb3 /tmp/hb
+hardarch-install: == LUKS2 with detached header
+hardarch-install: + cryptsetup luksFormat --batch-mode --type luks2 --header /tmp/hb/hardarch/nvme.hdr --cipher aes-xts-plain64 --key-size 512 --hash sha512 --pbkdf argon2id --pbkdf-memory 1048576 --pbkdf-parallel 4 --iter-time 4000 --use-random --sector-size 4096 --key-file - /dev/nvme0n1 (passphrase on stdin)
+hardarch-install: + cryptsetup open --header /tmp/hb/hardarch/nvme.hdr --key-file - --perf-no_read_workqueue --perf-no_write_workqueue --persistent /dev/nvme0n1 cryptroot (passphrase on stdin)
+hardarch-install: + mkfs.ext4 -q -L hardroot /dev/mapper/cryptroot
+hardarch-install: == mount and unpack the system image
+hardarch-install: + mount -o noatime /dev/mapper/cryptroot /mnt/target
+hardarch-install: + unsquashfs
+hardarch-install: + cp -a --preserve=all /mnt/target/boot/. /tmp/hb/
+hardarch-install: + mount /dev/sdb3 /mnt/target/boot
+hardarch-install: + mount /dev/sdb2 /mnt/target/boot/efi
+hardarch-install: == configure
+hardarch-install: == boot loader
+hardarch-install: + arch-chroot /mnt/target grub-install --target=i386-pc --boot-directory=/boot /dev/sdb
+hardarch-install: + arch-chroot /mnt/target grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
+hardarch-install: + arch-chroot /mnt/target grub-mkconfig -o /boot/grub/grub.cfg
+hardarch-install: == SELinux labels, AIDE baseline, journal sealing key
+hardarch-install: + arch-chroot /mnt/target setfiles -F /etc/selinux/hardarch/contexts/files/file_contexts /
+hardarch-install: == done
+hardarch-install: FSS verification key generated
+hardarch-install: installation finished OK
+hardarch-install finished
+
+== stage 2 (installed system) serial log, tail
+
+    №1) Уважайте частную жизнь других.
+    №2) Думайте, прежде чем что-то вводить.
+    №3) С большой властью приходит большая ответственность.
+
+По соображениям безопасности пароль, который вы введёте, не будет виден.
+
+sudo: unable to open log file /var/log/sudo.log: Permission denied
+== kernel
+  kernel                     7.3.6-hardened1-1-hardened-custom
+  lockdown                   [integrity]
+  LSM                        lockdown,capability,landlock,yama,selinux,bpf
+  modules_disabled           1
+  taint                      4096
+  LKRG                       loaded, validate=- enforce=- block_modules=-
+== MAC / audit / sensors
+  SELinux                    Enforcing (hardarch)
+Failed to retrieve unit state: Access denied
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE "denied +\{[^}]*\} for .*tclass=[a-z_]+" | sed -E "s/pid=[0-9]+ //;s/ino=[0-9]+ //" | sort | uniq -c | sort -rn | head -80'
+  auditd                      enabled= (2 = immutable)
+Failed to retrieve unit state: Access denied
+lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+  tetragon                    policies=0
+Failed to retrieve unit state: Access denied
+  alertd                     
+  AIDE last check            
+== network
+  nftables                   MISSING
+  kill switch                kill switch ON
+  sing-box                   
+  dnscrypt-proxy             
+  listening sockets          0 non-local
+== system
+  failed units               0
+  CPU vulnerabilities        gather_data_sampling,retbleed,srbds
+== last alerts
+]3008;end=02382842-3a66-4406-a08b-c5adef50752a;exit=success\]3008;start=33b820f0-7d09-452d-b00d-7c06b3526d17;type=shell;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot
+echo ==END==
+[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'
+[?2004l]3008;start=bbfb3f31-2c10-4f6e-80ca-c2ccb9440b80;type=command;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\sudo: unable to open log file /var/log/sudo.log: Permission denied
+]3008;start=f9a99e7df9c64cc58b296457b0e0eabd;user=tester;hostname=hardtest;machineid=b24e650271f5472b920257ea8d41d261;bootid=baab0069ade248fe8207211e73285a3e;pid=2346;pidfdid=12881;comm=sudo;targetuser=root;type=session\0
+]3008;end=f9a99e7df9c64cc58b296457b0e0eabd\]3008;end=bbfb3f31-2c10-4f6e-80ca-c2ccb9440b80;exit=failure;status=1\]3008;start=33b820f0-7d09-452d-b00d-7c06b3526d17;type=shell;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE "denied +\{[^}]*\} for .*tclass=[a-z_]+" | sed -E "s/pid=[0-9]+ //;s/ino=[0-9]+ //" | sort | uniq -c | sort -rn | head -80'
+[?2004l]3008;start=6890436b-bf7e-46f3-8735-acb397797c2c;type=command;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;boottid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\sudo: unable to open log file /var/log/sudo.log: Permission denied
+]3008;start=81e7ce0d89204842934c70388edd1519;user=tester;hostname=hardtest;machineid=b24e650271f5472b920257ea8d41d261;bootid=baab0069ade248fe8207211e73285a3e;pid=2368;pidfdid=4728;comm=sudo;targetuser=root;type=session\]3008;end=81e7ce0d89204842934c70388edd1519\]3008;end=6890436b-bf7e-46f3-8735-acb397797c2c;exit=success\]3008;start=33b820f0-7d09-452d-b00d-7c06b3526d17;type=shell;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\echo 'Hq7-Rw2x!m' | sudo -S -p '' systemctl poweroff
+[?2004h[tester@hardtest ~]$ lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+[?2004l]3008;start=be6277b2-85f4-4de0-ad9a-e97f3a6ae82f;type=command;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\NAME         SIZE TYPE  FSTYPE MOUNTPOINTS
+sda            4G disk         
+├─sda1         1M part         
+├─sda2       300M part  vfat   
+└─sda3       3,7G part  ext4   /boot
+sr0         1024M rom          
+zram0        2,9G disk  swap   [SWAP]
+nvme0n1       40G disk         
+└─cryptroot   40G crypt ext4   /usr
+                               /home
+                               /
+]3008;end=be6277b2-85f4-4de0-ad9a-e97f3a6ae82f;exit=success\]3008;start=33b820f0-7d09-452d-b00d-7c06b3526d17;type=shell;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\[?2004h[tester@hardtest ~]$ findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot
+[?2004l]3008;start=40b83b71-29ab-48ed-b774-e781ff7f59f4;type=command;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\ro,nodev,noatime,seclabel,errors=remount-ro
+ro,nosuid,nodev,noexec,noatime,seclabel
+]3008;end=40b83b71-29ab-48ed-b774-e781ff7f59f4;exit=success\]3008;start=33b820f0-7d09-452d-b00d-7c06b3526d17;type=shell;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo ==END==
+[?2004l]3008;start=9e010e14-96b1-46d9-bebb-7412beca3eb5;type=command;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\==END==
+]3008;end=9e010e14-96b1-46d9-bebb-7412beca3eb5;exit=success\]3008;start=33b820f0-7d09-452d-b00d-7c06b3526d17;type=shell;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' systemctl poweroff
+[?2004l]3008;start=7291e20a-157d-4260-9730-1f877b75ca1b;type=command;machineid=b24e650271f5472b920257ea8d41d261;user=tester;hostname=hardtest;bootid=baab0069-ade2-48fe-8207-211e73285a3e;pid=1108;cwd=/home/tester\sudo: unable to open log file /var/log/sudo.log: Permission denied
+]3008;start=a7035e9cc7824f35983d716a8e2b52bd;user=tester;hostname=hardtest;machineid=b24e650271f5472b920257ea8d41d261;bootid=baab0069ade248fe8207211e73285a3e;pid=2616;pidfdid=12950;comm=sudo;targetuser=root;type=session\
+Broadcast message from root@hardtest on pts/0 (Sun 2026-11-29 10:47:19 MSK):
+
+The system will power off now!
+
+]3008;end=a7035e9cc7824f35983d716a8e2b52bd\]3008;end=f7bc0fcb87fd44d687ac5c633e42b43a\[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;end=e30932a9334f4625829b05f2ace0405f\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J[  143.399750] reboot: Power down

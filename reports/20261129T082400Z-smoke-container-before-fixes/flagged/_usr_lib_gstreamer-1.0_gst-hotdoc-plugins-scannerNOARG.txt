@@ -1,0 +1,4 @@
+# /usr/lib/gstreamer-1.0/gst-hotdoc-plugins-scanner NOARG rc=134 SIGABRT
+**
+ERROR:../gstreamer/subprojects/gstreamer/docs/gst-hotdoc-plugins-scanner.c:872:main: assertion failed: (argc >= 3)
+Bail out! ERROR:../gstreamer/subprojects/gstreamer/docs/gst-hotdoc-plugins-scanner.c:872:main: assertion failed: (argc >= 3)

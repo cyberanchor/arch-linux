@@ -1,0 +1,2 @@
+# /usr/bin/imlib2_colorspace -V rc=139 SIGSEGV
+Cannot open display

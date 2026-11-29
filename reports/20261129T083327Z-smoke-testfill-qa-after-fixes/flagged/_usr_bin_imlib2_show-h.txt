@@ -1,0 +1,2 @@
+# /usr/bin/imlib2_show -h rc=139 SIGSEGV
+Cannot open display

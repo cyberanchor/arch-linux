@@ -1,0 +1,3 @@
+# /usr/lib/upowerd NOARG rc=134 SIGABRT
+
+(upowerd:72592): UPower-ERROR **: 08:18:51.986: failed to get polkit authority: Error initializing authority: Could not connect: No such file or directory

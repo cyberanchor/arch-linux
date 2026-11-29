@@ -1,0 +1,102 @@
+== services / libraries 2026-11-29T08:10:32Z
+PASS   nmcli-general (rc=0)
+PASS   nmcli-dev (rc=0)
+PASS   nmcli-con (rc=0)
+PASS   wpa_cli-h (rc=0)
+PASS   wpa_supplicant-v (rc=0)
+FAIL   wpa_supplicant-wired-dummy0 (rc=255)
+        | wpa_supplicant v2.12-hostap_2_12+
+        | Successfully initialized wpa_supplicant
+        | Initializing interface 'dummy0' conf 'wpa.conf' driver 'wired' ctrl_interface 'N/A' bridge 'N/A'
+        | Configuration file 'wpa.conf' -> '/var/tmp/smoke-work/svc/wpa.conf'
+        | Reading configuration file '/var/tmp/smoke-work/svc/wpa.conf'
+        | ctrl_interface='/var/tmp/smoke-work/wpa-ctrl'
+        | Line: 2 - start of a new network block
+        | ssid - hexdump_ascii(len=5):
+        |      73 6d 6f 6b 65                                    smoke           
+        | key_mgmt: 0x4
+        | Priority group 0
+        |    id=0 ssid='smoke'
+        | ioctl[SIOCGIFFLAGS]: No such device
+        | setsockopt: No such device
+        | ioctl[SIOC{ADD/DEL}MULTI]: No such device
+        | ioctl[SIOCGIFFLAGS]: No such device
+        | driver_wired_init_common: Could not get interface flags
+        | dummy0: Failed to initialize driver interface
+        | Failed to add interface dummy0
+        | dummy0: Cancelling scan request
+        | dummy0: Cancelling authentication timeout
+        | Off-channel: Clear pending Action frame TX (pending_action_tx=(nil)
+        | QM: Clear all active DSCP policies
+        | dummy0: CTRL-EVENT-DSCP-POLICY clear_all
+PASS   zip-unzip (rc=0)
+PASS   rt-xz (rc=0)
+PASS   rt-zstd (rc=0)
+PASS   rt-gzip (rc=0)
+PASS   rt-bzip2 (rc=0)
+PASS   rt-lz4 (rc=0)
+PASS   rt-brotli (rc=0)
+PASS   tar-xattr-acl (rc=0)
+PASS   bsdtar (rc=0)
+PASS   cpio (rc=0)
+PASS   sqlite3 (rc=0)
+PASS   gpg-genkey (rc=0)
+PASS   gpg-sign-verify (rc=0)
+PASS   gpg-enc-dec (rc=0)
+PASS   gpgsm-version (rc=0)
+PASS   pacman-Qkk-sample (rc=0)
+FAIL   pacman-Qkk-all (rc=124)
+        | 
+PASS   pacman-Dk (rc=0)
+PASS   openssl-speed (rc=0)
+PASS   openssl-speed-aes (rc=0)
+PASS   openssl-x509 (rc=0)
+PASS   openssl-ec (rc=0)
+PASS   ssh-keygen (rc=0)
+PASS   sshd-config (rc=0)
+PASS   curl-file (rc=0)
+PASS   python-modules (rc=0)
+PASS   perl-modules (rc=0)
+PASS   coreutils-mix (rc=0)
+PASS   bash-zsh (rc=0)
+PASS   ldconfig (rc=0)
+PASS   glibc-iconv-locale (rc=0)
+PASS   glib-fc (rc=0)
+PASS   xml-json (rc=0)
+PASS   selinux-tools (rc=0)
+PASS   systemd-tools (rc=0)
+PASS   kernel-modules-tools (rc=0)
+PASS   nano (rc=0)
+PASS   less (rc=0)
+SKIP  vim (no vim)
+SKIP  git (no git)
+SKIP  rsync (no rsync)
+SKIP  tmux (no tmux)
+PASS   ip (rc=0)
+CRASH  ss (rc=0)
+        | *** buffer overflow detected ***: terminated
+PASS   lsblk (rc=0)
+PASS   strace (rc=0)
+PASS   man (rc=0)
+SKIP  bc (no bc)
+PASS   nft (rc=0)
+PASS   selinux2 (rc=0)
+PASS   loginctl (rc=0)
+PASS   podman (rc=0)
+PASS   virsh (rc=0)
+PASS   fc-cache (rc=0)
+PASS   mime (rc=0)
+PASS   pixbuf (rc=0)
+PASS   gtkim (rc=0)
+PASS   rsvg (rc=0)
+SKIP  magick (no magick)
+SKIP  pdf (no pdftotext)
+SKIP  ffmpeg (no ffmpeg)
+SKIP  sox (no sox)
+PASS   lua (rc=0)
+SKIP  ruby (no ruby)
+SKIP  node (no node)
+FAIL   gcc (rc=126)
+        | bash: line 1: ./h: Operation not permitted
+PASS   python-extra (rc=0)
+INFO   coredump-synthetic: deliberate SIGSEGV of a throw-away bash sent (expect one bash entry in coredumpctl)

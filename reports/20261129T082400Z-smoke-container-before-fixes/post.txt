@@ -1,0 +1,18 @@
+== core_pattern: core ulimit -c: 0 suid_dumpable: 0
+== coredumpctl list
+No coredumps found.
+== journal grep
+== kernel ring
+== failed units
+System has not been booted with systemd as init system (PID 1). Can't operate.
+Failed to connect to system scope bus via local transport: Host is down
+== hardarch-* units
+System has not been booted with systemd as init system (PID 1). Can't operate.
+Failed to connect to system scope bus via local transport: Host is down
+== journal errors of this boot (priority err and worse, last 60)
+-- No entries --
+System has not been booted with systemd as init system (PID 1). Can't operate.
+Failed to connect to system scope bus via local transport: Host is down
+== left-over processes of this run
+  11767 dirmngr         dirmngr --homedir /var/tmp/smoke-work/home/.gnupg --daemon
+  18922 gpg-agent       gpg-agent --homedir /var/tmp/smoke-work/home/.gnupg --use-standard-socket --daemon

@@ -1,0 +1,24 @@
+# /usr/bin/journalctl NOARG rc=0 MSG
+Nov 29 07:55:10 archlinux kernel: Linux version 7.3.6-hardened1-1-hardened-custom (linux-hardened-custom@hardarch) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 SMP PREEMPT_DYNAMIC Sat, 28 Nov 2026 22:06:01 +0000
+Nov 29 07:55:10 archlinux kernel: Command line: root=LABEL=sysroot rw vga=0x318 console=tty0 console=ttyS0,115200  ipv6.disable=1 slab_debug=FZ kfence.sample_interval=100 efi_pstore.pstore_disable=1 erst_disable vmscape=force spectre_v2=on spec_store_bypass_disable=on hash_pointers=always proc_mem.force_override=never bdev_allow_write_mounted=0 lockdown=integrity module.sig_enforce=1 slab_nomerge page_alloc.shuffle=1 init_on_alloc=1 init_on_free=1 randomize_kstack_offset=on oops=panic panic=10 amd_iommu=force_isolation iommu=force iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma random.trust_cpu=off random.trust_bootloader=off extra_latent_entropy kvm-amd.nested=0 mitigations=auto zswap.enabled=0 transparent_hugepage=madvise amd_pstate=active spec_rstack_overflow=safe-ret loglevel=3 rd.udev.log_level=3 audit=1 audit_backlog_limit=8192
+Nov 29 07:55:10 archlinux kernel: x86/CPU: Model not found in latest microcode list
+Nov 29 07:55:10 archlinux kernel: BIOS-provided physical RAM map:
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff]  System RAM
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [mem 0x000000000009fc00-0x000000000009ffff]  device reserved
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [gap 0x00000000000a0000-0x00000000000effff]
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [mem 0x00000000000f0000-0x00000000000fffff]  device reserved
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [mem 0x0000000000100000-0x000000007ffddfff]  System RAM
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [mem 0x000000007ffde000-0x000000007fffffff]  device reserved
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [gap 0x0000000080000000-0x00000000afffffff]
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [mem 0x00000000b0000000-0x00000000bfffffff]  device reserved
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [gap 0x00000000c0000000-0x00000000fed1bfff]
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [mem 0x00000000fed1c000-0x00000000fed1ffff]  device reserved
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [gap 0x00000000fed20000-0x00000000feffbfff]
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [mem 0x00000000feffc000-0x00000000feffffff]  device reserved
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [gap 0x00000000ff000000-0x00000000fffbffff]
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [mem 0x00000000fffc0000-0x00000000ffffffff]  device reserved
+Nov 29 07:55:10 archlinux kernel: BIOS-e820: [mem 0x0000000100000000-0x00000001ffffffff]  System RAM
+Nov 29 07:55:10 archlinux kernel: Hash pointers mode set to always.
+Nov 29 07:55:10 archlinux kernel: Kernel is locked down from command line; see man kernel_lockdown.7
+Nov 29 07:55:10 archlinux kernel: NX (Execute Disable) protection: active
+Nov 29 07:55:10 archlinux kernel

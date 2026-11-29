@@ -1,0 +1,1 @@
+# /usr/bin/v4l2-sysfs-path NOARG rc=139 SIGSEGV
