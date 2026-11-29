@@ -5,7 +5,7 @@
 
 1. **own**: наши pkgbuilds (`/srv/hardarch/pkgbuilds/*/`, `/srv/hardarch/src/selinux/*/`): `*-selinux`, `hardarch-config` и т. д. Ядро и LKRG (`linux-hardened-custom`, `-headers`, `lkrg-linux-hardened-custom`) берутся не оттуда, а из `/srv/hardarch/pkgs/<вариант>/` (`--kernel gcc|clang`, по умолчанию gcc: у вариантов одно имя пакета, в каталоге pkgbuilds лежит то, что собрано последним). Вариант Clang экспериментальный, см. `docs/CLANG-LKRG.md`.
 2. **world**: пересборка Arch с флагами hardening (`/srv/hardarch/world/out/<pkgbase>/`, статус `ok` или `fallback`), новейшая версия каждого имени.
-3. **any-snapshot**: пакеты `arch=any` из замороженного снимка (их пока не пересобираем, в INVENTORY они помечены).
+3. **any-snapshot**: пакеты `arch=any` из замороженного снимка. С 2026-11-29 все пересобраны в world (65 pkgbase, см. WORLD-BUILD.md), так что в INVENTORY строк `any-snapshot` быть не должно; источник остаётся запасным вариантом.
 
 Пакет `x86_64`, которого нет ни в одном из трёх мест, называется **MISSING**. Настоящий репозиторий без них не
 собирается в рабочий образ. Только с флагом `--test-fill` они добавляются как немодифицированные бинарники снимка
