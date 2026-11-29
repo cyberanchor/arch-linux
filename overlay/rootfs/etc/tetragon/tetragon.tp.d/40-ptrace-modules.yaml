@@ -1,4 +1,14 @@
-# Report every ptrace attach and every attempt to load kernel code.
+# Report ptrace ATTACH-type access and every attempt to load kernel code.
+#
+# security_ptrace_access_check is called for every read of /proc/<pid>/{stat,environ,fd,exe,...}
+# (mode PTRACE_MODE_READ = 0x01, plus FSCREDS 0x08 / NOAUDIT 0x04: 9 and 13) and systemd and
+# journald do that thousands of times per boot - these made hundreds of high alerts per boot.
+# Only the ATTACH bit (0x02) means a real attach: ptrace(2) PTRACE_ATTACH/SEIZE (18),
+# open of /proc/<pid>/mem (10), process_vm_readv/writev (18). Reads (mode 1/9/13) are ignored.
+#
+# security_kernel_module_request: Go runtimes inside the monitoring containers and podman ask
+# for IPv6 (net-pf-10, IPv6 is disabled on the kernel command line) and MPTCP
+# (net-pf-2-proto-262*) at every start, and systemd-ssh-generator asks for AF_VSOCK (net-pf-40) at boot; those are exempt, every other request_module() is reported.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -11,15 +21,30 @@ spec:
     - index: 1
       type: "int"
     selectors:
+    - matchArgs:
+      - index: 1
+        operator: "Mask"
+        values: ["2"]
+      matchActions:
+      - action: Post
+        rateLimit: "1m"
+  - call: "security_ptrace_traceme"
+    syscall: false
+    selectors:
     - matchActions:
       - action: Post
+        rateLimit: "1m"
   - call: "security_kernel_module_request"
     syscall: false
     args:
     - index: 0
       type: "string"
     selectors:
-    - matchActions:
+    - matchArgs:
+      - index: 0
+        operator: "NotPrefix"
+        values: ["net-pf-10", "net-pf-2-proto-262", "net-pf-40"]
+      matchActions:
       - action: Post
   - call: "__x64_sys_finit_module"
     syscall: true
