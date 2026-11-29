@@ -13,17 +13,17 @@ if want sysbench; then
  for r in $(seq $REPS); do
   for th in 1 $NCPU; do
    v=$(sysbench cpu --cpu-max-prime=20000 --threads=$th --time=15 run 2>&1 | awk '/events per second/{print $4}'); rec sysbench cpu-t$th $r "$v" events/s
-   v=$(sysbench memory --memory-block-size=1M --memory-total-size=20G --threads=$th --memory-oper=write run 2>&1 | awk '/MiB transferred/{gsub(/[()]/,"",$4);print $3}' | tr -d '('); rec sysbench memwrite-t$th $r "$v" MiB/s
-   v=$(sysbench memory --memory-block-size=4K --memory-total-size=8G --threads=$th --memory-access-mode=rnd run 2>&1 | awk '/MiB transferred/{gsub(/[()]/,"",$4);print $3}' | tr -d '('); rec sysbench memrnd4k-t$th $r "$v" MiB/s
+   v=$(sysbench memory --memory-block-size=1M --memory-total-size=20G --threads=$th --memory-oper=write run 2>&1 | sed -n 's/.*(\([0-9.]*\) MiB\/sec).*/\1/p'); rec sysbench memwrite-t$th $r "$v" MiB/s
+   v=$(sysbench memory --memory-block-size=4K --memory-total-size=8G --threads=$th --memory-access-mode=rnd run 2>&1 | sed -n 's/.*(\([0-9.]*\) MiB\/sec).*/\1/p'); rec sysbench memrnd4k-t$th $r "$v" MiB/s
   done
-  v=$(sysbench threads --threads=64 --thread-yields=100 --thread-locks=2 --time=15 run 2>&1 | awk '/events per second/{print $4}'); rec sysbench threads64 $r "$v" events/s
+  v=$(sysbench threads --threads=64 --thread-yields=100 --thread-locks=2 --time=15 run 2>&1 | awk '/total number of events/{printf "%.1f", $5/15}'); rec sysbench threads64 $r "$v" events/s
   v=$(sysbench mutex --threads=$NCPU --mutex-num=1024 --mutex-locks=50000 --mutex-loops=10000 run 2>&1 | awk '/total time:/{print $3}'); rec sysbench mutex $r "${v%s}" s
  done
 fi
 # ---- fio on LUKS ext4 (dedicated NVMe disk) and tmpfs
 setup_luks() {
   B=$(ls /dev/disk/by-id/nvme-*_bench 2>/dev/null | head -1); [ -n "$B" ] || B=/dev/nvme1n1
-  echo -n benchpw > $T/key; cryptsetup -q luksFormat --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 --key-file $T/key $B && cryptsetup open --key-file $T/key $B benchluks || return 1
+  echo -n benchpw > $T/key; { cryptsetup -q luksFormat --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 --key-file $T/key $B && cryptsetup open --key-file $T/key $B benchluks; } 2>&1 | tee -a $OUT.log; [ -e /dev/mapper/benchluks ] || return 1
   mkfs.ext4 -q -F /dev/mapper/benchluks; mkdir -p /mnt/lbench; mount -o noatime /dev/mapper/benchluks /mnt/lbench
 }
 if want fio || want fileio; then
@@ -34,7 +34,7 @@ if want fio; then
  for r in $(seq $REPS); do
  for fs in luks tmpfs; do
   d=/mnt/lbench; [ $fs = tmpfs ] && d=/mnt/tbench; mountpoint -q $d || continue
-  sz=1G; [ $fs = tmpfs ] && sz=512M
+  sz=1G; DIO=1; [ $fs = tmpfs ] && { sz=256M; DIO=0; }
   run_fio() { # name args...
     n=$1; shift
     fio --name=$n --directory=$d --size=$sz --runtime=10 --time_based --ioengine=libaio --group_reporting --output-format=json "$@" > $T/fio.json 2>$T/fio.err || { rec fio-$fs $n $r FAIL "$(head -c 100 $T/fio.err)"; return; }
@@ -49,14 +49,14 @@ for k in ("read","write"):
         print("fio-%s\t%s-%s-lat_p99\t%s\t%.1f\tus"%(sys.argv[2],sys.argv[3],k,sys.argv[4],s["clat_ns"]["percentile"]["99.000000"]/1000))
 PY
   }
-  run_fio seqread --rw=read --bs=1M --iodepth=32 --direct=1
-  run_fio seqwrite --rw=write --bs=1M --iodepth=32 --direct=1
-  run_fio rr4k-qd1 --rw=randread --bs=4k --iodepth=1 --direct=1
-  run_fio rr4k-qd32 --rw=randread --bs=4k --iodepth=32 --direct=1
-  run_fio rw4k-qd1 --rw=randwrite --bs=4k --iodepth=1 --direct=1
-  run_fio rw4k-qd32 --rw=randwrite --bs=4k --iodepth=32 --direct=1
+  run_fio seqread --rw=read --bs=1M --iodepth=32 --direct=$DIO
+  run_fio seqwrite --rw=write --bs=1M --iodepth=32 --direct=$DIO
+  run_fio rr4k-qd1 --rw=randread --bs=4k --iodepth=1 --direct=$DIO
+  run_fio rr4k-qd32 --rw=randread --bs=4k --iodepth=32 --direct=$DIO
+  run_fio rw4k-qd1 --rw=randwrite --bs=4k --iodepth=1 --direct=$DIO
+  run_fio rw4k-qd32 --rw=randwrite --bs=4k --iodepth=32 --direct=$DIO
   run_fio fsync4k --rw=randwrite --bs=4k --iodepth=1 --fsync=1 --ioengine=psync
-  run_fio mixed70 --rw=randrw --rwmixread=70 --bs=8k --iodepth=16 --direct=1 --numjobs=2
+  run_fio mixed70 --rw=randrw --rwmixread=70 --bs=8k --iodepth=16 --direct=$DIO --numjobs=2
   rm -f $d/fio.*
  done; done
 fi
@@ -73,10 +73,10 @@ if want openssl; then
   for alg in aes-256-gcm chacha20-poly1305 sha256 sha512 rsa2048 ed25519; do
    out=$(openssl speed -seconds 3 -bytes 8192 -evp $alg 2>&1 | tail -3); 
    case $alg in rsa2048|ed25519) out=$(openssl speed -seconds 3 $alg 2>&1 | tail -3);
-       v=$(echo "$out" | awk '/sign|rsa|ed25519/{for(i=1;i<=NF;i++) if($i ~ /^[0-9.]+$/ && i>=NF-3){print $(NF-1); exit}}'); rec openssl $alg-sign $r "$v" ops/s;;
-       *) v=$(echo "$out" | awk '/^(aes|chacha|sha)/{gsub(/k/,"",$NF);print $NF}'); rec openssl $alg-8k $r "$v" kB/s;; esac
+       v=$(openssl speed -seconds 3 $alg 2>&1 | awk '/sign\/s/{f=1;next} f{print $(NF-1); exit}'); rec openssl $alg-sign $r "$v" ops/s;;
+       *) v=$(echo "$out" | awk 'tolower($1) ~ /^(aes|chacha|sha)/ && $NF ~ /k$/ {v=$NF; gsub(/k/,"",v); r=v} END{print r}'); rec openssl $alg-8k $r "$v" kB/s;; esac
   done
-  for alg in aes-256-gcm sha256; do v=$(openssl speed -seconds 3 -multi $NCPU -bytes 8192 -evp $alg 2>&1 | tail -1 | awk '{gsub(/k/,"",$NF);print $NF}'); rec openssl $alg-8k-multi$NCPU $r "$v" kB/s; done
+  for alg in aes-256-gcm sha256; do v=$(openssl speed -seconds 3 -multi $NCPU -bytes 8192 -evp $alg 2>&1 | tail -1 | awk '{v=$NF; gsub(/k/,"",v); print v}'); rec openssl $alg-8k-multi$NCPU $r "$v" kB/s; done
  done
 fi
 # ---- compression on a fixed corpus
@@ -116,14 +116,14 @@ if want python; then
  for r in $(seq $REPS); do
   v=$(python3 -I /mnt/s/scripts/pybench.py 2>&1); echo "$v" | while read -r k val; do [ -n "$k" ] && rec python $k $r "$val" s; done
   v=$(python3 -I /mnt/s/scripts/sqlbench.py 2>&1); echo "$v" | while read -r k val; do [ -n "$k" ] && rec sqlite $k $r "$val" s; done
-  v=$(hyperfine -N --warmup 20 --runs 200 --export-json $T/h.json 'python3 -I -c pass' >/dev/null 2>&1; python3 -I -c "import json;print(round(json.load(open('$T/h.json'))['results'][0]['mean']*1000,2))"); rec python startup-I $r "$v" ms
+  v=$(hyperfine -N --warmup 20 --runs 200 --export-json $T/h.json 'python3 -I -c pass' >/dev/null 2>&1; python3 -I -c "import json;h=json.load(open('$T/h.json'))['results'][0];sm=h['summary'];m=sm.get('time',next(iter(sm.values())))['mean'];print(round(m*1000,2))"); rec python startup-I $r "$v" ms
  done
 fi
 # ---- process spawn
 if want spawn; then
  for r in $(seq $REPS); do
-  hyperfine -N --warmup 200 --runs 3000 --export-json $T/h.json /usr/bin/true >/dev/null 2>&1; rec spawn true $r "$(python3 -I -c "import json;print(round(json.load(open('$T/h.json'))['results'][0]['mean']*1e6,1))")" us
-  hyperfine --warmup 50 --runs 1000 --export-json $T/h.json 'true' >/dev/null 2>&1; rec spawn sh-c-true $r "$(python3 -I -c "import json;print(round(json.load(open('$T/h.json'))['results'][0]['mean']*1e6,1))")" us
+  hyperfine -N --warmup 200 --runs 3000 --export-json $T/h.json /usr/bin/true >/dev/null 2>&1; rec spawn true $r "$(python3 -I -c "import json;h=json.load(open('$T/h.json'))['results'][0];sm=h['summary'];m=sm.get('time',next(iter(sm.values())))['mean'];print(round(m*1e6,1))")" us
+  hyperfine --warmup 50 --runs 1000 --export-json $T/h.json 'true' >/dev/null 2>&1; rec spawn sh-c-true $r "$(python3 -I -c "import json;h=json.load(open('$T/h.json'))['results'][0];sm=h['summary'];m=sm.get('time',next(iter(sm.values())))['mean'];print(round(m*1e6,1))")" us
  done
 fi
 # ---- gcc compile (zstd lib + cli), -j4
