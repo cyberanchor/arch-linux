@@ -1,0 +1,45 @@
+hardarch release candidate rc1, 2026-11-29T11:48:37Z
+ISO: /srv/hardarch/iso/hardarch-2026.11.29-x86_64.iso 2454470656 bytes sha256 7e2d5fb13f9282ab1428640cb28181b336caead456198ef9550a8fa646554593
+base commit: bc1044a (main) + rc1 branch changes; repo MODE=release
+
+repo: /srv/hardarch/repo/hardarch/x86_64  packages: 1182  db: hardarch.db(.tar.zst)+.sig
+signing key fingerprint (public): 62A016723CDBE150278B7E1BD3F268C54320B4EB  (ed25519, created 2026-11-28, no expiry)
+
+hardarch repo inventory, 2026-11-29T11:24:22Z
+snapshot: 20261128-133935   world out dir: /srv/hardarch/world/out
+targets: system=111 names (SELinux variant), live ISO=36 names
+closure: 593 distinct packages (system 586, live 162)
+
+  own                38
+  world             555
+  world-fallback      0
+  any-snapshot        0
+  MISSING             0
+
+package                                   version                   source          set         detail
+
+MISSING.txt:
+# Packages the images need that are NOT in this repo (x86_64, not rebuilt yet). Images cannot be built until empty.
+
+== repo-build log tail (second run, after hardarch-config 0.6.0-2)
+repo key fingerprint: 62A016723CDBE150278B7E1BD3F268C54320B4EB
+  MISSING             0
+staged 1182 packages in /srv/hardarch/repo/hardarch/x86_64; MISSING 0 (NOT in repo)
+signed 1 new package(s)
+repo: /srv/hardarch/repo/hardarch/x86_64 (1182 packages), key 62A016723CDBE150278B7E1BD3F268C54320B4EB
+MISSING list: /srv/hardarch/repo/hardarch/MISSING.txt (0 entries)
+EXIT 0
+
+== first run: signed 1182 new package(s)
+
+== stale-signature check: every package .sig verified against the public key: 0 failures of 1182; hardarch.db.sig valid
+slang-2.3.3-4.1-x86_64.pkg.tar.zst
+gdbm-1.26-2.1-x86_64.pkg.tar.zst
+grub-2:2.16-1.1-x86_64.pkg.tar.zst
+protobuf-36.1-1.1-x86_64.pkg.tar.zst
+python-protobuf-36.1-1.1-x86_64.pkg.tar.zst
+iproute2-selinux-7.3.0-1.1-x86_64.pkg.tar.zst
+llvm-23.1.5-1.1-x86_64.pkg.tar.zst
+llvm-libs-23.1.5-1.1-x86_64.pkg.tar.zst
+hardarch-config-0.6.0-2-any.pkg.tar.zst
+(each equals the newest build in world/out or own/out by name; repo files are hard links, mtime = build time: slang 07:53, gdbm 08:22, iproute2-selinux 08:42, protobuf 10:33, grub 10:42, llvm 10:49 UTC on 2026-11-29)

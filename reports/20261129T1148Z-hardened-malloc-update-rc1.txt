@@ -1,0 +1,61 @@
+hardarch release candidate rc1, 2026-11-29T11:48:37Z
+ISO: /srv/hardarch/iso/hardarch-2026.11.29-x86_64.iso 2454470656 bytes sha256 7e2d5fb13f9282ab1428640cb28181b336caead456198ef9550a8fa646554593
+base commit: bc1044a (main) + rc1 branch changes; repo MODE=release
+sysimg login: ==MALLOC-BEGIN==
+MALLOC-OK   auditd.service (pid 328)
+MALLOC-OK   chronyd.service (pid 361)
+MALLOC-OK   NetworkManager.service (pid 360)
+MALLOC-OK   polkit.service (pid 811)
+MALLOC-OK   systemd-logind.service (pid 364)
+MALLOC-OK   udisks2.service (pid 1026)
+MALLOC-SKIP virtlogd.service state=inactive
+MALLOC-SKIP virtnetworkd.service state=inactive
+MALLOC-SKIP virtnodedevd.service state=inactive
+MALLOC-SKIP virtqemud.service state=inactive
+MALLOC-SKIP virtsecretd.service state=inactive
+MALLOC-SKIP virtstoraged.service state=inactive
+==MALLOC-END==
+==UPDATE-BEGIN==
+== pacman.conf (non-comment lines)
+[options]
+HoldPkg = pacman glibc
+Architecture = x86_64
+CheckSpace
+SigLevel = Required DatabaseRequired
+LocalFileSigLevel = Required
+[hardarch]
+Server = file:///var/lib/hardarch-repo/$arch
+== sync dbs configured:
+2
+[options]
+[hardarch]
+== keyring
+pub   rsa4096 2026-11-29 [SC]
+      AA90F80C845CD01085CE73B43CE554BB70835B2D
+uid           [ultimate] Pacman Keyring Master Key <pacman@localhost>
+pub   ed25519 2026-11-28 [SC]
+      62A016723CDBE150278B7E1BD3F268C54320B4EB
+uid           [  full  ] hardarch repo signing key <repo@hardarch.invalid>
+== repo disk
+nvme1n1 rcrepo     6G
+/mnt/rc:
+hardarch-repo.asc
+lost+found
+MISSING.txt
+MODE
+ls: write error: Broken pipe
+== NEGATIVE: tampered database must be refused
+gpg: directory '/root/.gnupg' created
+gpg: /root/.gnupg/trustdb.gpg: trustdb created
+database signature is NOT valid for the repo key 62A016723CDBE150278B7E1BD3F268C54320B4EB
+negative rc=1
+== hardarch-update against the repo copy (expect: db signature OK, nothing to do)
+database signature OK (key 62A016723CDBE150278B7E1BD3F268C54320B4EB)
+:: Synchronizing package databases...
+ hardarch downloading...
+:: Starting full system upgrade...
+ there is nothing to do
+update finished. Previous repository copy: /var/lib/hardarch-repo.old (delete it when the system works).
+update rc=0
+== pacman -Qu (expect empty)
+==UPDATE-END==

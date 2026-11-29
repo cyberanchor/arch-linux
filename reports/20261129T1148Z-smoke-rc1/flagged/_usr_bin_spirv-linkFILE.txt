@@ -1,0 +1,1 @@
+# /usr/bin/spirv-link FILE rc=139 SIGSEGV

@@ -1,0 +1,4 @@
+# /usr/lib/at-spi2-registryd --version rc=134 SIGABRT
+
+** (at-spi2-registryd:65295): ERROR **: 11:38:20.107: Option parsing failed: Unknown option --version
+

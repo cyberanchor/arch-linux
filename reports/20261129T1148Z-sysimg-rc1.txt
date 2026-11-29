@@ -1,0 +1,1003 @@
+hardarch release candidate rc1, 2026-11-29T11:48:37Z
+ISO: /srv/hardarch/iso/hardarch-2026.11.29-x86_64.iso 2454470656 bytes sha256 7e2d5fb13f9282ab1428640cb28181b336caead456198ef9550a8fa646554593
+base commit: bc1044a (main) + rc1 branch changes; repo MODE=release
+test image: work/rootfs-hardarch.sfs via test/mk-sysimg.sh permissive (TEST ONLY: tester user, autologin, SELinux permissive)
+NOTE: TOOLCHAIN-RESULT FAIL below is a test artefact: the 'extra' glob /usr/local/bin/* picked up the selftest script itself (fixed in test/sysimg-selftest on rc1, not re-run); every real toolchain binary is DENIED.
+
+sysimg login: =====SELFTEST-BEGIN=====
+
+##### kernel
+7.3.6-hardened1-1-hardened-custom
+none [integrity] confidentiality
+lockdown,capability,landlock,yama,selinux,bpf
+kernel.modules_disabled = 1
+lkrg.profile_validate = 3
+lkrg.profile_enforce = 2
+
+##### selinux
+Permissive
+SELinux status:                 enabled
+SELinuxfs mount:                /sys/fs/selinux
+SELinux root directory:         /etc/selinux
+Loaded policy name:             hardarch
+Current mode:                   permissive
+Mode from config file:          permissive
+Policy MLS status:              enabled
+Policy deny_unknown status:     denied
+Memory protection checking:     actual (secure)
+Max kernel policy version:      35
+system_u:system_r:initrc_t:s0
+
+##### failed-units
+
+##### desktop
+1 1000 tester seat0 498 user    - no -
+2 1000 tester -     508 manager - no -
+root     system_u:system_r:xdm_t:s0      lightdm
+root     system_u:system_r:xserver_t:s0  Xorg
+root     system_u:system_r:xdm_t:s0      lightdm
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfce4-session
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfwm4
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfce4-panel
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 Thunar
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 xfdesktop
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 nm-applet
+tester   staff_u:staff_r:staff_t:s0-s0:c0.c1023 hardarch-notify
+
+##### services
+NetworkManager             active
+nftables                   active
+chronyd                    active
+dnscrypt-proxy             active
+sing-box                   inactive
+auditd                     active
+tetragon                   active
+hardarch-alertd            active
+lkrg                       active
+hardarch-late-lockdown     active
+lightdm                    active
+virtqemud.socket           active
+virtnetworkd.socket        active
+systemd-oomd               active
+
+##### nftables
+table inet hardarch
+table inet hardarch_mon
+table inet hardarch {
+	set vpn_servers {
+		type ipv4_addr
+		flags interval
+		elements = { 192.0.2.255 }
+
+##### monitoring
+hardarch-loki                  active
+hardarch-prometheus            active
+hardarch-alloy                 active
+hardarch-grafana               active
+hardarch-node-exporter         active
+hardarch-suricata              inactive
+hardarch-bpf-inventory.timer   active
+-- listening sockets of the stack (every address must be 127.0.0.1 or a unix socket):
+LISTEN 0      0      127.0.0.1:3100  0.0.0.0:* users:(("loki",pid=1948,fd=4))
+LISTEN 0      0      127.0.0.1:9090  0.0.0.0:* users:(("prometheus",pid=1947,fd=7))
+LISTEN 0      0      127.0.0.1:9095  0.0.0.0:* users:(("loki",pid=1948,fd=7))
+LISTEN 0      0      127.0.0.1:9100  0.0.0.0:* users:(("node_exporter",pid=1943,fd=4))
+LISTEN 0      0      127.0.0.1:12345 0.0.0.0:* users:(("alloy",pid=2037,fd=7))
+u_str LISTEN 0      0                                          /tmp/plugin538069574 19420 * 0 users:(("gpx_grafana_ela",pid=2095,fd=4))
+u_str LISTEN 0      0                                /run/hardarch-mon/grafana.sock 20911 * 0 users:(("grafana",pid=2049,fd=20))
+-- NON-loopback listeners of monitoring processes (must be empty):
+-- grafana socket (expect srw-rw---- 973 975):
+srw-rw---- 973 975 /run/hardarch-mon/grafana.sock
+-r--r----- 973 975 /var/lib/hardarch-mon/grafana-admin-password
+-- loki ready:
+Ingester not ready: waiting for 15s after being ready
+-- grafana health via the socket:
+{
+  "database": "ok",
+  "version": "13.0.2",
+  "commit": "3fcdbc5a"
+}-- prometheus targets (expect all up):
+alloy up 
+loki up 
+node up 
+prometheus up 
+-- loki labels (sources shipped by alloy):
+{"status":"success"}
+-- suricata eve.json:
+total 12
+drwxr-x---+  2 root root 4096 Nov 29 11:26 .
+drwxr-xr-x. 14 root root 4096 Nov 29 11:31 ..
+-- nft hardarch_mon:
+table inet hardarch_mon {
+	chain output {
+		type filter hook output priority filter - 10; policy accept;
+		ip daddr 127.0.0.0/8 tcp dport { 3100, 9090, 9095, 9100, 12345 } meta skuid != { 0, 970-979 } limit rate 6/minute burst 10 packets log prefix "MON-PORT DROP: "
+		ip daddr 127.0.0.0/8 tcp dport { 3100, 9090, 9095, 9100, 12345 } meta skuid != { 0, 970-979 } counter packets 0 bytes 0 drop
+		meta skuid 970-979 oif != "lo" limit rate 6/minute burst 10 packets log prefix "MON-OUT DROP: "
+		meta skuid 970-979 oif != "lo" counter packets 0 bytes 0 drop
+	}
+}
+-- uid 970-979 may not leave lo (expect the curl to fail, counter rises):
+exit=7
+		ip daddr 127.0.0.0/8 tcp dport { 3100, 9090, 9095, 9100, 12345 } meta skuid != { 0, 970-979 } counter packets 0 bytes 0 drop
+		meta skuid 970-979 oif != "lo" counter packets 0 bytes 0 drop
+-- unprivileged user must NOT reach the stack's loopback ports (expect FAIL/000 for each):
+3100: 000 rc=28
+9090: 000 rc=28
+9095: 000 rc=28
+9100: 000 rc=28
+12345: 000 rc=28
+-- bpf inventory:
+{"time": "2026-11-29T11:32:08+0000", "kind": "map", "id": 1340, "type": "hash", "name": "tg_mb_path_0", "bytes_memlock": 2504, "pids": []}
+{"time": "2026-11-29T11:32:08+0000", "kind": "map", "id": 1341, "type": "lpm_trie", "name": "string_prefix_m", "bytes_memlock": 2810, "pids": []}
+
+##### images-and-tetragon-enforcement
+-- hardarch-images (expect active, exit 0, ONE run, no 'killed'):
+ActiveState=active
+SubState=exited
+Result=success
+NRestarts=0
+ExecMainStatus=0
+Loaded image: localhost/hardarch-dnscrypt-proxy:2.1.21
+image loadfromarchive 56aa4e2a1fde5bdd6d9bb9fc9561425b793c2ea635f41404058eded06f0ee5b5 /usr/share/hardarch/images/hardarch-dnscrypt-proxy.tar
+Loaded image: localhost/hardarch-grafana:13.0.2
+image loadfromarchive fe2e0fd1380db06fa6a12ca2f128eafbc3d1a3a22fc5e515d8267e9e0e6bf690 /usr/share/hardarch/images/hardarch-grafana.tar
+Loaded image: localhost/hardarch-loki:3.7.11
+image loadfromarchive 51361f2db4e6898b49721cd3ce3b025ff5eed3a0e0616b718688310756efd7b8 /usr/share/hardarch/images/hardarch-loki.tar
+Loaded image: localhost/hardarch-node-exporter:1.13.1
+image loadfromarchive 03c2e491248dc920f130c074c75c2aa7509ec36b82012b61fcf7636d664fafc8 /usr/share/hardarch/images/hardarch-node-exporter.tar
+Loaded image: localhost/hardarch-prometheus:3.16.0
+image loadfromarchive 9bd9cbec4bd4f33bb6ccedf8c25a5132f8e7b2fb158c9a223a54485e4332e962 /usr/share/hardarch/images/hardarch-prometheus.tar
+Loaded image: localhost/hardarch-sing-box:1.14.6
+image loadfromarchive 08afeefb98b1fe19f2107abf5099e78502362121a0500ace5f8e82eccb1781a8 /usr/share/hardarch/images/hardarch-sing-box.tar
+Loaded image: localhost/hardarch-suricata:8.0.8
+image loadfromarchive 122ff4fbc7d0786978b4e05358068a2707a6bde37e7c0012a318cd4b7726147e /usr/share/hardarch/images/hardarch-suricata.tar
+Finished hardarch: load the shipped container images into podman storage (first boot / after updates).
+loaded container image hardarch-alloy.tar
+loaded container image hardarch-dnscrypt-proxy.tar
+loaded container image hardarch-grafana.tar
+loaded container image hardarch-loki.tar
+loaded container image hardarch-node-exporter.tar
+loaded container image hardarch-prometheus.tar
+loaded container image hardarch-sing-box.tar
+loaded container image hardarch-suricata.tar
+-- images in the store:
+localhost/hardarch-suricata:8.0.8
+localhost/hardarch-dnscrypt-proxy:2.1.21
+localhost/hardarch-sing-box:1.14.6
+localhost/hardarch-loki:3.7.11
+localhost/hardarch-node-exporter:1.13.1
+localhost/hardarch-alloy:1.22.0
+localhost/hardarch-prometheus:3.16.0
+localhost/hardarch-grafana:13.0.2
+-- hardarch-credential-files loaded (expect 1):
+1
+-- kills of podman/storage-untar (expect none):
+68
+-- host-ns write to /etc/passwd by a non-whitelisted binary (expect KILLED, rc=137):
+/usr/bin/bash: line 1:  2285 Killed                     /usr/bin/bash -c "echo hardarch-selftest >> /etc/passwd"
+rc=137
+passwd untouched (PASS)
+-- same write in a NON-host mount namespace (bind-mounted copy; expect NOT killed, alert posted):
+rc=0
+{"time": "2026-11-29T11:31:23+0000", "severity": "high", "source": "tetragon:hardarch-credential-files", "message": "/proc/self/exe / /proc/self/fd/4 (pid 1787, uid 0) KPROBE_ACTION_POST", "function": "security_file_permission"}
+{"time": "2026-11-29T11:31:26+0000", "severity": "high", "source": "tetragon:hardarch-credential-files", "message": "/proc/self/exe / /proc/self/fd/4 (pid 1841, uid 0) KPROBE_ACTION_POST", "function": "security_file_permission"}
+{"time": "2026-11-29T11:32:53+0000", "severity": "critical", "source": "tetragon:hardarch-credential-files", "message": "/usr/bin/bash -c \"echo hardarch-selftest >> /etc/passwd\" (pid 2285, uid 0) KPROBE_ACTION_SIGKILL", "function": "security_file_permission"}
+{"time": "2026-11-29T11:32:53+0000", "severity": "high", "source": "tetragon:hardarch-credential-files", "message": "/usr/bin/bash -c \"echo hardarch-selftest >> /etc/passwd; echo rc=$?\" (pid 2287, uid 0) KPROBE_ACTION_POST", "function": "security_file_permission"}
+-- host write to /usr/bin (hardarch-system-writes must post an alert):
+1
+-- system-writes alerts caused by the image load (expect 0 'proc/self/exe'):
+0
+-- suricata without tun0 (expect inactive, NOT activating/failed, no restart loop):
+Device "tun0" does not exist.
+ActiveState=inactive
+SubState=dead
+Result=success
+NRestarts=0
+-- create a dummy tun0: suricata must be pulled in:
+ActiveState=active
+SubState=running
+NRestarts=0
+hardarch-suricata Up 4 seconds
+-- delete tun0: suricata must stop with it (BindsTo):
+ActiveState=deactivating
+SubState=stop
+NRestarts=0
+
+##### iproute2-selinux
+-- ss -tulpn (expect a listing, no abort):
+Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+udp   UNCONN 0      0          127.0.0.1:53         0.0.0.0:*    users:(("dnscrypt-proxy",pid=1941,fd=7))
+tcp   LISTEN 0      0          127.0.0.1:3100       0.0.0.0:*    users:(("loki",pid=1948,fd=4))
+tcp   LISTEN 0      0            0.0.0.0:6789       0.0.0.0:*    users:(("tetragon",pid=377,fd=20))
+tcp   LISTEN 0      0          127.0.0.1:9090       0.0.0.0:*    users:(("prometheus",pid=1947,fd=7))
+rc=0
+-- ip netns add/list/del:
+add rc=0
+fxns
+del rc=0
+
+##### grub-and-protobuf
+-- grub host utilities carry IBT+SHSTK:
+UNMARKED /usr/bin/grub-kbdcomp
+UNMARKED /usr/bin/grub-mkconfig
+UNMARKED /usr/bin/grub-reboot
+UNMARKED /usr/bin/grub-set-default
+(end of unmarked list)
+-- grub-install on a loop device (BIOS + UEFI):
+mkfs.fat 4.2 (2021-01-31)
+Installing for i386-pc platform.
+Installation finished. No error reported.
+bios rc=0
+-rw-r--r--. 1 root root 30965 Nov 29 11:33 /mnt/g/boot/grub/i386-pc/core.img
+Installing for x86_64-efi platform.
+Installation finished. No error reported.
+uefi rc=0
+total 172
+drwxr-xr-x. 2 root root   4096 Nov 29 11:33 .
+drwxr-xr-x. 3 root root   4096 Nov 29 11:33 ..
+-rwxr-xr-x. 1 root root 167936 Nov 29 11:33 BOOTX64.EFI
+-- python-protobuf (upb) loads and works:
+upb b'\n\x01x'
+/usr/lib/python3.14/site-packages/google/_upb/_message.cpython-314-x86_64-linux-gnu.so IBT, SHSTK
+
+##### audit
+enabled 2
+backlog_limit 8192
+backlog 0
+backlog_wait_time 60000
+backlog_wait_time_actual 0
+54
+
+##### tetragon
+ID   NAME                          DOMAIN   STATE     FILTERID   NAMESPACE   SENSORS          KERNELMEMORY   MODE           NPOST   NENFORCE   NMONITOR
+2    hardarch-exec-from-writable   static   enabled   0          (global)    generic_lsm      3.27 MB        enforce        0       0          0
+5    hardarch-qemu-no-exec         static   enabled   0          (global)    generic_lsm      3.27 MB        enforce        0       0          0
+6    hardarch-daemons-no-exec      static   enabled   0          (global)    generic_lsm      3.27 MB        enforce        0       0          0
+7    hardarch-ptrace-modules       static   enabled   0          (global)    generic_kprobe   355.90 kB      monitor_only   22185   0          0
+9    hardarch-userns               static   enabled   0          (global)    generic_kprobe   346.06 kB      monitor_only   0       0          0
+10   hardarch-bpf-load             static   enabled   0          (global)    generic_kprobe   346.06 kB      monitor_only   0       0          0
+11   hardarch-system-writes        static   enabled   0          (global)    generic_kprobe   346.06 kB      monitor_only   1       0          0
+3    hardarch-fileless-exec        static   enabled   0          (global)    generic_lsm      3.27 MB        enforce        0       0          0
+4    hardarch-credential-files     static   enabled   0          (global)    generic_kprobe   346.23 kB      enforce        34      1          0
+8    hardarch-reverse-shell        static   enabled   0          (global)    generic_kprobe   346.14 kB      enforce        0       0          0
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="failed to locate gops binary, on bugtool debugging ensure you have gops installed"
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+level=warn msg="function srso_alias_untrain_ret reported at address 0" kptr_restrict=2
+
+##### alerts
+{"time": "2026-11-29T11:32:53+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl show hardarch-images -p ActiveState,SubState,Result,NRestarts,ExecMainStatus (pid 2260, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-29T11:32:53+0000", "severity": "critical", "source": "tetragon:hardarch-credential-files", "message": "/usr/bin/bash -c \"echo hardarch-selftest >> /etc/passwd\" (pid 2285, uid 0) KPROBE_ACTION_SIGKILL", "function": "security_file_permission"}
+{"time": "2026-11-29T11:32:53+0000", "severity": "high", "source": "tetragon:hardarch-credential-files", "message": "/usr/bin/bash -c \"echo hardarch-selftest >> /etc/passwd; echo rc=$?\" (pid 2287, uid 0) KPROBE_ACTION_POST", "function": "security_file_permission"}
+{"time": "2026-11-29T11:32:55+0000", "severity": "critical", "source": "tetragon:hardarch-system-writes", "message": "/usr/local/bin/sysimg-selftest /usr/local/bin/sysimg-selftest (pid 2163, uid 0) KPROBE_ACTION_POST", "function": "security_file_permission"}
+{"time": "2026-11-29T11:32:57+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/ip link show tun0 (pid 2300, uid 0) KPROBE_ACTION_POST", "function": "security_kernel_module_request"}
+{"time": "2026-11-29T11:32:57+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl show hardarch-suricata -p ActiveState,SubState,NRestarts,Result (pid 2304, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-29T11:32:57+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active -q hardarch-suricata (pid 2308, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-29T11:32:58+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/proc/self/exe  (pid 2336, uid 0) KPROBE_ACTION_POST", "function": "security_kernel_module_request"}
+{"time": "2026-11-29T11:32:58+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/proc/self/exe  (pid 2335, uid 0) KPROBE_ACTION_POST", "function": "security_kernel_module_request"}
+{"time": "2026-11-29T11:32:58+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/proc/self/exe  (pid 2357, uid 0) KPROBE_ACTION_POST", "function": "security_kernel_module_request"}
+{"time": "2026-11-29T11:32:58+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/proc/self/exe  (pid 2356, uid 0) KPROBE_ACTION_POST", "function": "security_kernel_module_request"}
+{"time": "2026-11-29T11:32:58+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/dev/fd/3 --log-format=json --log /run/containers/storage/overlay-containers/06ae114705415ab2571df08ae2f13925f65951fb712d6e26914c2a7ff521cb1c/userdata/oci-log create --bundle /var/lib/containers/storage/overlay-containers/06ae114705415ab2571df08ae2f13925f65951fb712d6e26914c2a7ff521cb1c/userdata --pid-file /run/containers/storage/overlay-containers/06ae114705415ab2571df08ae2f13925f65951fb712d6e26914c2a7ff521cb1c/userdata/pidfile 06ae114705415ab2571df08ae2f13925f65951fb712d6e26914c2a7ff521cb1c (pi", "function": "security_ptrace_access_check"}
+{"time": "2026-11-29T11:32:58+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/conmon --api-version 1 -c 06ae114705415ab2571df08ae2f13925f65951fb712d6e26914c2a7ff521cb1c -u 06ae114705415ab2571df08ae2f13925f65951fb712d6e26914c2a7ff521cb1c -r /usr/bin/crun -b /var/lib/containers/storage/overlay-containers/06ae114705415ab2571df08ae2f13925f65951fb712d6e26914c2a7ff521cb1c/userdata -p /run/containers/storage/overlay-containers/06ae114705415ab2571df08ae2f13925f65951fb712d6e26914c2a7ff521cb1c/userdata/pidfile -n hardarch-suricata --exit-dir /run/libpod/exits --persist-dir", "function": "security_ptrace_access_check"}
+{"time": "2026-11-29T11:32:58+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/dev/fd/3 start 06ae114705415ab2571df08ae2f13925f65951fb712d6e26914c2a7ff521cb1c (pid 2378, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-29T11:33:02+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active -q hardarch-suricata (pid 2397, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-29T11:33:02+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl show hardarch-suricata -p ActiveState,SubState,NRestarts (pid 2398, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-29T11:33:02+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active -q hardarch-suricata (pid 2414, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-29T11:33:03+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl show hardarch-suricata -p ActiveState,SubState,NRestarts (pid 2416, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-29T11:33:03+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/ss -tulpn (pid 2417, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-29T11:33:03+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/dev/fd/3 kill 06ae114705415ab2571df08ae2f13925f65951fb712d6e26914c2a7ff521cb1c 15 (pid 2429, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+
+##### hardarch-status
+== kernel
+  kernel                     7.3.6-hardened1-1-hardened-custom
+  lockdown                   [integrity]
+  LSM                        lockdown,capability,landlock,yama,selinux,bpf
+  modules_disabled           1
+  taint                      4096
+  LKRG                       loaded, validate=3 enforce=2 block_modules=1
+== MAC / audit / sensors
+  SELinux                    Permissive (hardarch)
+  auditd                     active enabled=2 (2 = immutable)
+  tetragon                   active policies=10
+  alertd                     active
+  AIDE last check            success 
+== network
+  nftables                   hardarch table loaded
+  kill switch                kill switch ON
+  sing-box                   inactive
+  dnscrypt-proxy             active
+  listening sockets          1 non-local
+== system
+  failed units               0
+  CPU vulnerabilities        gather_data_sampling,retbleed,srbds
+== last alerts
+  11:33:03 high     tetragon:hardarch-ptrace-modules /usr/bin/ss -tulpn (pid 2417, uid 0) KPROBE_ACTION_POST
+  11:33:03 high     tetragon:hardarch-ptrace-modules /dev/fd/3 kill 06ae114705415ab2571df08ae2f13925f65951fb712d6e26914c2a7ff521cb1c 15 (pid 24
+  11:33:04 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl is-active auditd (pid 2567, uid 0) KPROBE_ACTION_POST
+  11:33:04 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl is-active tetragon (pid 2573, uid 0) KPROBE_ACTION_POST
+  11:33:05 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl is-active hardarch-alertd (pid 2585, uid 0) KPROBE_ACTION_POST
+  11:33:05 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl show -p Result,ExecMainExitTimestamp --value hardarch-aide-check.servic
+  11:33:05 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl is-active sing-box (pid 2596, uid 0) KPROBE_ACTION_POST
+  11:33:05 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl is-active dnscrypt-proxy (pid 2598, uid 0) KPROBE_ACTION_POST
+  11:33:05 high     tetragon:hardarch-ptrace-modules /usr/bin/ss -Htuln (pid 2600, uid 0) KPROBE_ACTION_POST
+  11:33:05 high     tetragon:hardarch-ptrace-modules /usr/bin/systemctl --failed --no-legend (pid 2607, uid 0) KPROBE_ACTION_POST
+
+##### avc-denials
+   1889 avc:  denied  { write } for  comm="grafana" name="grafana" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+     45 avc:  denied  { write } for  comm="alloy" name="loki.source.journal.journal" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0:c719,c985 tclass=dir
+     45 avc:  denied  { write } for  comm="alloy" name="loki.source.file.files" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0:c719,c985 tclass=dir
+     10 avc:  denied  { signal } for  comm="tetragon" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      9 avc:  denied  { getsched } for  comm="tetragon" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      8 avc:  denied  { search } for  comm="gvfsd-trash" name="mnt" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:mnt_t:s0 tclass=dir
+      6 avc:  denied  { write } for  comm="loki" name="loki" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      6 avc:  denied  { search } for  comm="tetragon" name="bin" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:bin_t:s0 tclass=dir
+      5 avc:  denied  { write } for  comm="loki" name="wal" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=dir
+      5 avc:  denied  { write } for  comm="loki" name="tsdb-shipper-active" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=dir
+      4 avc:  denied  { write } for  comm="prometheus" name="prometheus" scontext=system_u:system_r:container_t:s0:c381,c876 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      4 avc:  denied  { write } for  comm="alloy" name="data" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0:c719,c985 tclass=dir
+      4 avc:  denied  { map } for  comm="tetragon" path="/sys/kernel/btf/vmlinux" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysfs_t:s0 tclass=file
+      4 avc:  denied  { lock } for  comm="grafana" path="/var/lib/grafana/grafana.db" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_lib_t:s0:c215,c456 tclass=file
+      4 avc:  denied  { getattr } for  comm="tetragon" name="/" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:bpf_t:s0 tclass=filesystem
+      3 avc:  denied  { write } for  comm="dnscrypt-proxy" name="dnscrypt-proxy" scontext=system_u:system_r:container_t:s0:c219,c568 tcontext=system_u:object_r:initrc_var_log_t:s0 tclass=dir
+      3 avc:  denied  { unlink } for  comm="grafana" name="grafana.db-journal" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_lib_t:s0:c215,c456 tclass=file
+      3 avc:  denied  { search } for  comm="tetragon" name="kernel" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_kernel_t:s0 tclass=dir
+      3 avc:  denied  { read } for  comm="tetragon" name="kptr_restrict" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_kernel_t:s0 tclass=file
+      3 avc:  denied  { read } for  comm="tetragon" name="kallsyms" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:system_map_t:s0 tclass=file
+      3 avc:  denied  { read } for  comm="exe" name="io.systemd.Multiplexer" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+      3 avc:  denied  { read } for  comm="crun" name="nr_hugepages" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:sysctl_vm_t:s0 tclass=file
+      3 avc:  denied  { open } for  comm="tetragon" path="/proc/sys/kernel/kptr_restrict" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_kernel_t:s0 tclass=file
+      3 avc:  denied  { open } for  comm="tetragon" path="/proc/kallsyms" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:system_map_t:s0 tclass=file
+      3 avc:  denied  { open } for  comm="crun" path="/proc/sys/vm/nr_hugepages" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:sysctl_vm_t:s0 tclass=file
+      3 avc:  denied  { module_request } for  comm="exe" kmod="net-pf-10" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=system
+      3 avc:  denied  { getattr } for  comm="tetragon" path="/proc/sys/kernel/kptr_restrict" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_kernel_t:s0 tclass=file
+      3 avc:  denied  { getattr } for  comm="crun" path="/proc/sys/vm/nr_hugepages" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:sysctl_vm_t:s0 tclass=file
+      3 avc:  denied  { getattr } for  comm="crun" name="/" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:pstore_t:s0 tclass=filesystem
+      3 avc:  denied  { getattr } for  comm="crun" name="/" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:hugetlbfs_t:s0 tclass=filesystem
+      3 avc:  denied  { getattr } for  comm="crun" name="/" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:configfs_t:s0 tclass=filesystem
+      2 avc:  denied  { write } for  comm="loki" name="filesystem_2026-01-01" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=dir
+      2 avc:  denied  { write } for  comm="loki" name="deletion" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=dir
+      2 avc:  denied  { write } for  comm="loki" name="compactor" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=dir
+      2 avc:  denied  { write } for  comm="ip" path="/dev/ttyS0" scontext=system_u:system_r:ifconfig_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      2 avc:  denied  { search } for  comm="tetragon" name="sbin" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:bin_t:s0 tclass=dir
+      2 avc:  denied  { search } for  comm="gvfsd-trash" name="/" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unlabeled_t:s0 tclass=dir
+      2 avc:  denied  { search } for  comm="gvfsd-trash" name="/" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:dosfs_t:s0 tclass=dir
+      2 avc:  denied  { search } for  comm="gmain" name="/" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:dosfs_t:s0 tclass=dir
+      2 avc:  denied  { remove_name } for  comm="grafana" name="grafana.db-journal" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      2 avc:  denied  { read write } for  comm="grafana" name="grafana.db" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_lib_t:s0:c215,c456 tclass=file
+      2 avc:  denied  { read } for  comm="node_exporter" name="cpu" scontext=system_u:system_r:container_t:s0:c209,c682 tcontext=system_u:object_r:proc_psi_t:s0 tclass=file
+      2 avc:  denied  { read } for  comm="gvfsd-trash" name="/" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unlabeled_t:s0 tclass=dir
+      2 avc:  denied  { read } for  comm="gvfsd-trash" name="/" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:dosfs_t:s0 tclass=dir
+      2 avc:  denied  { open } for  comm="node_exporter" path="/proc/pressure/cpu" scontext=system_u:system_r:container_t:s0:c209,c682 tcontext=system_u:object_r:proc_psi_t:s0 tclass=file
+      2 avc:  denied  { open } for  comm="grafana" path="/var/lib/grafana/grafana.db" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_lib_t:s0:c215,c456 tclass=file
+      2 avc:  denied  { map } for  comm="blocking-1" path=2F6D656D66643A676C7963696E2D6672616D65202864656C6574656429 scontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmpfs_t:s0 tclass=file
+      2 avc:  denied  { ioctl } for  comm="ip" path="/dev/ttyS0" ioctlcmd=0x542a scontext=system_u:system_r:ifconfig_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      2 avc:  denied  { getsched } for  comm="async-io" scontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tclass=process
+      2 avc:  denied  { getattr } for  comm="mount" path="/run/systemd/systemd-units-load" scontext=system_u:system_r:mount_t:s0 tcontext=system_u:object_r:init_runtime_t:s0 tclass=file
+      2 avc:  denied  { getattr } for  comm="crun" name="/" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:tracefs_t:s0 tclass=filesystem
+      2 avc:  denied  { execute_no_trans } for  comm="bwrap" path="/usr/lib/glycin-loaders/2+/glycin-image-rs" scontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tcontext=system_u:object_r:lib_t:s0 tclass=file
+      2 avc:  denied  { create } for  comm="grafana" name="grafana.db-journal" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_lib_t:s0:c215,c456 tclass=file
+      1 avc:  denied  { write open } for  comm="tetragon" path="/run/tetragon/tetragon.pid" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:tetragon_runtime_t:s0 tclass=file
+      1 avc:  denied  { write open } for  comm="tetragon" path="/run/tetragon/tetragon-info.json" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:tetragon_runtime_t:s0 tclass=file
+      1 avc:  denied  { write open } for  comm="loki" path="/loki/tsdb-shipper-active/uploader/name" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=file
+      1 avc:  denied  { write open } for  comm="dnscrypt-proxy" path="/var/log/dnscrypt-proxy/dnscrypt-proxy.log" scontext=system_u:system_r:container_t:s0:c219,c568 tcontext=system_u:object_r:initrc_var_log_t:s0:c219,c568 tclass=file
+      1 avc:  denied  { write open } for  comm="alloy" path="/var/lib/alloy/data/alloy_seed.json" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0:c719,c985 tclass=file
+      1 avc:  denied  { write } for  comm="Suricata-Main" name="suricata" scontext=system_u:system_r:container_t:s0:c699,c913 tcontext=system_u:object_r:var_log_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="sfdisk" path="/dev/ttyS0" scontext=system_u:system_r:fsadm_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      1 avc:  denied  { write } for  comm="run.sh" name="grafana" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="prometheus" name="wal" scontext=system_u:system_r:container_t:s0:c381,c876 tcontext=system_u:object_r:var_lib_t:s0:c381,c876 tclass=dir
+      1 avc:  denied  { write } for  comm="nft" path="/dev/ttyS0" scontext=system_u:system_r:iptables_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      1 avc:  denied  { write } for  comm="loki" name="uploader" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=dir
+      1 avc:  denied  { write } for  comm="loki" name="tsdb-shipper-cache" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=dir
+      1 avc:  denied  { write } for  comm="loki" name="retention" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=dir
+      1 avc:  denied  { write } for  comm="loki" name="index_20786" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=dir
+      1 avc:  denied  { write } for  comm="loki" name="delete_requests" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=dir
+      1 avc:  denied  { write } for  comm="loki" name="1795951887" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=dir
+      1 avc:  denied  { write } for  comm="grafana" name="unified-search" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_lib_t:s0:c215,c456 tclass=dir
+      1 avc:  denied  { write } for  comm="grafana" name="hardarch-mon" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_run_t:s0 tclass=dir
+      1 avc:  denied  { write } for  comm="alloy" name="alloy" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { watch } for  comm="gvfsd-trash" path="/mnt/g" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unlabeled_t:s0 tclass=dir
+      1 avc:  denied  { watch } for  comm="gvfsd-trash" path="/mnt/e" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:dosfs_t:s0 tclass=dir
+      1 avc:  denied  { watch } for  comm="grafana" path="/etc/grafana/dashboards" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:usr_t:s0 tclass=dir
+      1 avc:  denied  { watch } for  comm="alloy" path="/var/log/journal" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:systemd_journal_t:s0 tclass=dir
+      1 avc:  denied  { unlink } for  comm="alloy" name=".positions.yml3126179456" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0:c719,c985 tclass=file
+      1 avc:  denied  { unlink } for  comm="alloy" name=".positions.yml1929801774" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0:c719,c985 tclass=file
+      1 avc:  denied  { setopt } for  comm="tetragon" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=tcp_socket
+      1 avc:  denied  { setattr } for  comm="systemd-tmpfile" name="tetragon" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:tetragon_log_t:s0 tclass=dir
+      1 avc:  denied  { setattr } for  comm="systemd-tmpfile" name="audit" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:auditd_log_t:s0 tclass=dir
+      1 avc:  denied  { setattr } for  comm="Suricata-Main" name="eve.json" scontext=system_u:system_r:container_t:s0:c699,c913 tcontext=system_u:object_r:var_log_t:s0:c699,c913 tclass=file
+      1 avc:  denied  { setattr } for  comm="grafana" name="grafana.sock" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_run_t:s0:c215,c456 tclass=sock_file
+      1 avc:  denied  { search } for  comm="tetragon" name="net" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_net_t:s0 tclass=dir
+      1 avc:  denied  { search } for  comm="tetragon" name="core" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_net_t:s0 tclass=dir
+      1 avc:  denied  { rmdir } for  comm="loki" name="filesystem_2026-01-01" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=dir
+      1 avc:  denied  { rename } for  comm="alloy" name=".positions.yml7845673434932456264" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0:c719,c985 tclass=file
+      1 avc:  denied  { rename } for  comm="alloy" name=".positions.yml4375060923406934420" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0:c719,c985 tclass=file
+      1 avc:  denied  { remove_name } for  comm="loki" name="filesystem_2026-01-01" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=dir
+      1 avc:  denied  { remove_name } for  comm="alloy" name=".positions.yml453974859" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0:c719,c985 tclass=dir
+      1 avc:  denied  { remove_name } for  comm="alloy" name=".positions.yml1929801774" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0:c719,c985 tclass=dir
+      1 avc:  denied  { remove_name } for  comm="alloy" name=".positions.yml1063457991" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0:c719,c985 tclass=dir
+      1 avc:  denied  { read write open } for  comm="prometheus" path="/prometheus/queries.active" scontext=system_u:system_r:container_t:s0:c381,c876 tcontext=system_u:object_r:var_lib_t:s0:c381,c876 tclass=file
+      1 avc:  denied  { read write open } for  comm="grafana" path="/var/lib/grafana/grafana.db" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_lib_t:s0:c215,c456 tclass=file
+      1 avc:  denied  { read write open } for  comm="alloy" path="/var/lib/alloy/data/loki.source.journal.journal/.positions.yml3126179456" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0:c719,c985 tclass=file
+      1 avc:  denied  { read write } for  comm="sfdisk" name="g.img" scontext=system_u:system_r:fsadm_t:s0 tcontext=system_u:object_r:initrc_tmp_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="tetragon" name="somaxconn" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_net_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="tetragon" name="/" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:security_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="tetragon" name="cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="systemd-tmpfile" name="tetragon" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:tetragon_log_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="systemd-tmpfile" name="audit" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:auditd_log_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="Suricata-Main" name="suricata.yaml" scontext=system_u:system_r:container_t:s0:c699,c913 tcontext=system_u:object_r:init_runtime_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="run.sh" name="grafana-admin-password" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_lib_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="mount" name="b259:1" scontext=system_u:system_r:mount_t:s0 tcontext=system_u:object_r:udev_runtime_t:s0 tclass=file
+      1 avc:  denied  { read } for  comm="loki" path="/loki/compactor/deletion/delete_requests/delete_requests" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=file
+      1 avc:  denied  { read } for  comm="dnscrypt-proxy" name="dnscrypt-proxy" scontext=system_u:system_r:container_t:s0:c219,c568 tcontext=system_u:object_r:initrc_var_log_t:s0 tclass=dir
+      1 avc:  denied  { read } for  comm="alloy" path="/var/lib/alloy/data/loki.source.journal.journal/.positions.yml1929801774" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:var_lib_t:s0:c719,c985 tclass=file
+      1 avc:  denied  { read } for  comm="alloy" name="journal" scontext=system_u:system_r:container_t:s0:c719,c985 tcontext=system_u:object_r:systemd_journal_t:s0 tclass=dir
+      1 avc:  denied  { open } for  comm="tetragon" path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="tetragon" path="/proc/sys/net/core/somaxconn" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:sysctl_net_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="systemd-tmpfile" path="/var/log/tetragon" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:tetragon_log_t:s0 tclass=dir
+      1 avc:  denied  { open } for  comm="systemd-tmpfile" path="/var/log/audit" scontext=system_u:system_r:systemd_tmpfiles_t:s0 tcontext=system_u:object_r:auditd_log_t:s0 tclass=dir
+      1 avc:  denied  { open } for  comm="Suricata-Main" path="/etc/hardarch-suricata.yaml" scontext=system_u:system_r:container_t:s0:c699,c913 tcontext=system_u:object_r:init_runtime_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="sfdisk" path="/tmp/g.img" scontext=system_u:system_r:fsadm_t:s0 tcontext=system_u:object_r:initrc_tmp_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="run.sh" path="/run/secrets/grafana-admin-password" scontext=system_u:system_r:container_t:s0:c215,c456 tcontext=system_u:object_r:var_lib_t:s0 tclass=file
+      1 avc:  denied  { open } for  comm="mount" path="/run/udev/data/b259:1" scontext=system_u:system_r:mount_t:s0 tcontext=system_u:object_r:udev_runtime_t:s0 tclass=file
+      1 avc:  denied  { node_bind } for  comm="tetragon" src=6789 scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:node_t:s0 tclass=tcp_socket
+      1 avc:  denied  { name_bind } for  comm="tetragon" src=6789 scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cyphesis_port_t:s0 tclass=tcp_socket
+      1 avc:  denied  { mounton } for  comm="tetragon" path="/run/tetragon/cgroup2" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:tetragon_runtime_t:s0 tclass=dir
+      1 avc:  denied  { mounton } for  comm="mount" path="/etc/passwd" scontext=system_u:system_r:mount_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file
+      1 avc:  denied  { mount } for  comm="tetragon" name="/" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=filesystem
+      1 avc:  denied  { module_request } for  comm="tetragon" kmod="net-pf-10" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=system
+      1 avc:  denied  { map } for  comm="prometheus" path="/prometheus/queries.active" scontext=system_u:system_r:container_t:s0:c381,c876 tcontext=system_u:object_r:var_lib_t:s0:c381,c876 tclass=file
+      1 avc:  denied  { map } for  comm="loki" path="/loki/compactor/deletion/delete_requests/delete_requests" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=file
+      1 avc:  denied  { map } for  comm="blocking-3" path=2F6D656D66643A676C7963696E2D6672616D65202864656C6574656429 scontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmpfs_t:s0 tclass=file
+      1 avc:  denied  { lock } for  comm="prometheus" path="/prometheus/lock" scontext=system_u:system_r:container_t:s0:c381,c876 tcontext=system_u:object_r:var_lib_t:s0:c381,c876 tclass=file
+      1 avc:  denied  { lock } for  comm="loki" path="/loki/compactor/deletion/delete_requests/delete_requests" scontext=system_u:system_r:container_t:s0:c67,c429 tcontext=system_u:object_r:var_lib_t:s0:c67,c429 tclass=file
+      1 avc:  denied  { listen } for  comm="tetragon" lport=6789 scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=tcp_socket
+      1 avc:  denied  { ioctl } for  comm="sfdisk" path="/dev/ttyS0" ioctlcmd=0x542a scontext=system_u:system_r:fsadm_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      1 avc:  denied  { ioctl } for  comm="nft" path="/dev/ttyS0" ioctlcmd=0x542a scontext=system_u:system_r:iptables_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      1 avc:  denied  { getsched } for  comm="blocking-4" scontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tcontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tclass=process
+      1 avc:  denied  { getopt } for  comm="tetragon" lport=6789 scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=tcp_socket
+      1 avc:  denied  { getattr } for  comm="(udev-worker)" path="/tmp/g.img" scontext=system_u:system_r:udev_t:s0 tcontext=system_u:object_r:initrc_tmp_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="tetragon" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { getattr } for  comm="tetragon" path="/usr/bin/bpftool" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:bin_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="tetragon" path="time:[4026531834]" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:nsfs_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="tetragon" path="/sys/fs/cgroup/cgroup.controllers" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="tetragon" name="/" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:proc_t:s0 tclass=filesystem
+      1 avc:  denied  { getattr } for  comm="tetragon" name="/" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=filesystem
+      1 avc:  denied  { getattr } for  comm="tetragon" lport=6789 scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=tcp_socket
+      1 avc:  denied  { getattr } for  comm="sfdisk" path="/tmp/g.img" scontext=system_u:system_r:fsadm_t:s0 tcontext=system_u:object_r:initrc_tmp_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="nft" path="/dev/ttyS0" scontext=system_u:system_r:iptables_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      1 avc:  denied  { getattr } for  comm="mount" path="/run/udev/data/b259:1" scontext=system_u:system_r:mount_t:s0 tcontext=system_u:object_r:udev_runtime_t:s0 tclass=file
+      1 avc:  denied  { getattr } for  comm="losetup" name="/" scontext=system_u:system_r:fsadm_t:s0 tcontext=system_u:object_r:tmpfs_t:s0 tclass=filesystem
+      1 avc:  denied  { getattr } for  comm="ip" path="/dev/ttyS0" scontext=system_u:system_r:ifconfig_t:s0 tcontext=system_u:object_r:tty_device_t:s0 tclass=chr_file
+      1 avc:  denied  { getattr } for  comm="gmain" path="/mnt/e/EFI" scontext=staff_u:staff_r:staff_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:dosfs_t:s0 tclass=dir
+      1 avc:  denied  { execute_no_trans } for  comm="bwrap" path="/usr/lib/glycin-loaders/2+/glycin-svg" scontext=staff_u:staff_r:staff_bubblewrap_t:s0-s0:c0.c1023 tcontext=system_u:object_r:lib_t:s0 tclass=file
+      1 avc:  denied  { execute } for  comm="tetragon" name="bpftool" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:bin_t:s0 tclass=file
+      1 avc:  denied  { create } for  comm="tetragon" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=tcp_socket
+      1 avc:  denied  { create } for  comm="tetragon" name="tetragon" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:bpf_t:s0 tclass=dir
+
+##### avc-raw-count
+2283
+
+##### systemd-security
+UNIT                                 EXPOSURE PREDICATE HAPPY
+NetworkManager.service                    6.8 MEDIUM    :-|
+auditd.service                            9.4 UNSAFE    :-{
+chronyd.service                           3.8 OK        :-)
+dbus-broker.service                       8.7 EXPOSED   :-(
+dirmngr@etc-pacman.d-gnupg.service        9.6 UNSAFE    :-{
+dm-event.service                          9.5 UNSAFE    :-{
+dnscrypt-proxy.service                    9.8 UNSAFE    :-{
+emergency.service                         9.5 UNSAFE    :-{
+getty@tty1.service                        9.6 UNSAFE    :-{
+gpg-agent@etc-pacman.d-gnupg.service      9.6 UNSAFE    :-{
+hardarch-alertd.service                   4.7 OK        :-)
+hardarch-alloy.service                    9.8 UNSAFE    :-{
+hardarch-grafana.service                  9.8 UNSAFE    :-{
+hardarch-loki.service                     9.8 UNSAFE    :-{
+hardarch-node-exporter.service            9.8 UNSAFE    :-{
+hardarch-prometheus.service               9.8 UNSAFE    :-{
+hardarch-suricata.service                 9.8 UNSAFE    :-{
+keyboxd@etc-pacman.d-gnupg.service        9.6 UNSAFE    :-{
+libvirtd.service                          9.6 UNSAFE    :-{
+lightdm.service                           9.6 UNSAFE    :-{
+podman.service                            9.6 UNSAFE    :-{
+polkit.service                            1.2 OK        :-)
+rescue.service                            9.5 UNSAFE    :-{
+serial-getty@ttyS0.service                9.6 UNSAFE    :-{
+shadow.service                            1.2 OK        :-)
+sing-box.service                          9.8 UNSAFE    :-{
+systemd-ask-password-console.service      9.4 UNSAFE    :-{
+systemd-ask-password-wall.service         9.4 UNSAFE    :-{
+systemd-bsod.service                      9.5 UNSAFE    :-{
+systemd-hostnamed.service                 1.7 OK        :-)
+systemd-importd.service                   5.0 MEDIUM    :-|
+systemd-journald.service                  4.9 OK        :-)
+systemd-logind.service                    2.8 OK        :-)
+systemd-machined.service                  6.2 MEDIUM    :-|
+systemd-oomd.service                      1.8 OK        :-)
+systemd-udevd.service                     7.0 MEDIUM    :-|
+systemd-userdbd.service                   2.3 OK        :-)
+tetragon.service                          9.0 UNSAFE    :-{
+udisks2.service                           9.6 UNSAFE    :-{
+upower.service                            2.4 OK        :-)
+user@1000.service                         9.4 UNSAFE    :-{
+virtlockd.service                         9.6 UNSAFE    :-{
+virtlogd.service                          2.2 OK        :-)
+virtnetworkd.service                      9.6 UNSAFE    :-{
+virtnodedevd.service                      9.6 UNSAFE    :-{
+virtqemud.service                         9.6 UNSAFE    :-{
+virtsecretd.service                       9.6 UNSAFE    :-{
+virtstoraged.service                      9.6 UNSAFE    :-{
+
+##### service-domains
+      6 podman_conmon_t conmon
+      3 systemd_userdbd_t systemd-userwor
+      3 kernel_t psimon
+      2 xdm_t lightdm
+      2 udev_t (udev-worker)
+      2 initrc_t sort
+      1 xserver_t Xorg
+      1 udev_t systemd-udevd
+      1 tetragon_t tetragon
+      1 systemd_userdbd_t systemd-userdbd
+      1 systemd_logind_t systemd-logind
+      1 systemd_journal_init_t journalctl
+      1 system_dbusd_t dbus-broker-lau
+      1 system_dbusd_t dbus-broker
+      1 syslogd_t systemd-journal
+      1 policykit_t polkitd
+      1 NetworkManager_t NetworkManager
+      1 kernel_t watchdogd
+      1 kernel_t scsi_eh_5
+      1 kernel_t scsi_eh_4
+      1 kernel_t scsi_eh_3
+      1 kernel_t scsi_eh_2
+      1 kernel_t scsi_eh_1
+      1 kernel_t scsi_eh_0
+      1 kernel_t rcu_tasks_rude_kthread
+      1 kernel_t rcu_tasks_kthread
+      1 kernel_t rcu_preempt
+      1 kernel_t rcu_exp_par_gp_kthread_worker/0
+      1 kernel_t rcu_exp_gp_kthread_worker
+      1 kernel_t rcub/0
+      1 kernel_t pr/ttyS0
+      1 kernel_t pool_workqueue_release
+      1 kernel_t oom_reaper
+      1 kernel_t migration/3
+      1 kernel_t migration/2
+      1 kernel_t migration/1
+      1 kernel_t migration/0
+      1 kernel_t kworker/u17:0
+      1 kernel_t kworker/u16:9-ext4-rsv-conversion
+      1 kernel_t kworker/u16:8-ext4-rsv-conversion
+      1 kernel_t kworker/u16:7-scsi_tmf_4
+      1 kernel_t kworker/u16:6-ext4-rsv-conversion
+      1 kernel_t kworker/u16:5-events_unbound
+      1 kernel_t kworker/u16:4-kvfree_rcu_reclaim
+      1 kernel_t kworker/u16:3-flush-259:0
+      1 kernel_t kworker/u16:2-flush-259:0
+      1 kernel_t kworker/u16:1-ext4-rsv-conversion
+      1 kernel_t kworker/u16:11
+      1 kernel_t kworker/u16:10
+      1 kernel_t kworker/u16:0-flush-259:0
+      1 kernel_t kworker/R-writeback
+      1 kernel_t kworker/R-uas
+      1 kernel_t kworker/R-sync_wq
+      1 kernel_t kworker/R-slub_flushwq
+      1 kernel_t kworker/R-scsi_tmf_5
+      1 kernel_t kworker/R-scsi_tmf_4
+      1 kernel_t kworker/R-scsi_tmf_3
+      1 kernel_t kworker/R-scsi_tmf_2
+      1 kernel_t kworker/R-scsi_tmf_1
+      1 kernel_t kworker/R-scsi_tmf_0
+
+##### initrc-and-unconfined
+system_u:system_r:kernel_t:s0   root     kthreadd
+system_u:system_r:kernel_t:s0   root     pool_workqueue_release
+system_u:system_r:kernel_t:s0   root     kworker/R-rcu_gp
+system_u:system_r:kernel_t:s0   root     kworker/R-sync_wq
+system_u:system_r:kernel_t:s0   root     kworker/R-kvfree_rcu_reclaim
+system_u:system_r:kernel_t:s0   root     kworker/R-slub_flushwq
+system_u:system_r:kernel_t:s0   root     kworker/R-netns
+system_u:system_r:kernel_t:s0   root     kworker/0:0-cgroup_release
+system_u:system_r:kernel_t:s0   root     kworker/0:0H-kblockd
+system_u:system_r:kernel_t:s0   root     kworker/0:1-events
+system_u:system_r:kernel_t:s0   root     kworker/u16:0-flush-259:0
+system_u:system_r:kernel_t:s0   root     kworker/R-mm_percpu_wq
+system_u:system_r:kernel_t:s0   root     kworker/u16:1-ext4-rsv-conversion
+system_u:system_r:kernel_t:s0   root     ksoftirqd/0
+system_u:system_r:kernel_t:s0   root     rcu_preempt
+system_u:system_r:kernel_t:s0   root     rcub/0
+system_u:system_r:kernel_t:s0   root     rcu_exp_par_gp_kthread_worker/0
+system_u:system_r:kernel_t:s0   root     rcu_exp_gp_kthread_worker
+system_u:system_r:kernel_t:s0   root     migration/0
+system_u:system_r:kernel_t:s0   root     kprobe-optimizer
+system_u:system_r:kernel_t:s0   root     idle_inject/0
+system_u:system_r:kernel_t:s0   root     cpuhp/0
+system_u:system_r:kernel_t:s0   root     cpuhp/1
+system_u:system_r:kernel_t:s0   root     idle_inject/1
+system_u:system_r:kernel_t:s0   root     migration/1
+system_u:system_r:kernel_t:s0   root     ksoftirqd/1
+system_u:system_r:kernel_t:s0   root     kworker/1:0-events
+system_u:system_r:kernel_t:s0   root     kworker/1:0H-events_highpri
+system_u:system_r:kernel_t:s0   root     cpuhp/2
+system_u:system_r:kernel_t:s0   root     idle_inject/2
+system_u:system_r:kernel_t:s0   root     migration/2
+system_u:system_r:kernel_t:s0   root     ksoftirqd/2
+system_u:system_r:kernel_t:s0   root     kworker/2:0-events
+system_u:system_r:kernel_t:s0   root     kworker/2:0H-kblockd
+system_u:system_r:kernel_t:s0   root     cpuhp/3
+system_u:system_r:kernel_t:s0   root     idle_inject/3
+system_u:system_r:kernel_t:s0   root     migration/3
+system_u:system_r:kernel_t:s0   root     ksoftirqd/3
+system_u:system_r:kernel_t:s0   root     kworker/3:0-events
+system_u:system_r:kernel_t:s0   root     kworker/3:0H-kblockd
+system_u:system_r:kernel_t:s0   root     kdevtmpfs
+system_u:system_r:kernel_t:s0   root     kworker/R-inet_frag_wq
+system_u:system_r:kernel_t:s0   root     rcu_tasks_kthread
+system_u:system_r:kernel_t:s0   root     rcu_tasks_rude_kthread
+system_u:system_r:kernel_t:s0   root     kworker/3:1-cgroup_free
+system_u:system_r:kernel_t:s0   root     kauditd
+system_u:system_r:kernel_t:s0   root     pr/ttyS0
+system_u:system_r:kernel_t:s0   root     khungtaskd
+system_u:system_r:kernel_t:s0   root     kworker/1:1-cgroup_free
+system_u:system_r:kernel_t:s0   root     oom_reaper
+system_u:system_r:kernel_t:s0   root     kworker/u16:2-flush-259:0
+system_u:system_r:kernel_t:s0   root     kworker/R-writeback
+system_u:system_r:kernel_t:s0   root     kcompactd0
+system_u:system_r:kernel_t:s0   root     khugepaged
+system_u:system_r:kernel_t:s0   root     kworker/R-bio_complete
+system_u:system_r:kernel_t:s0   root     kworker/R-kblockd
+system_u:system_r:kernel_t:s0   root     kworker/R-kintegrityd
+system_u:system_r:kernel_t:s0   root     irq/9-acpi
+system_u:system_r:kernel_t:s0   root     kworker/R-ata_sff
+system_u:system_r:kernel_t:s0   root     kworker/R-edac-poller
+system_u:system_r:kernel_t:s0   root     kworker/R-devfreq_wq
+system_u:system_r:kernel_t:s0   root     watchdogd
+system_u:system_r:kernel_t:s0   root     kworker/1:1H-kblockd
+system_u:system_r:kernel_t:s0   root     kworker/3:1H-events_highpri
+system_u:system_r:kernel_t:s0   root     kswapd0
+system_u:system_r:kernel_t:s0   root     kworker/R-kthrotld
+system_u:system_r:kernel_t:s0   root     kworker/R-acpi_thermal_pm
+system_u:system_r:kernel_t:s0   root     kworker/0:1H-events_highpri
+system_u:system_r:kernel_t:s0   root     scsi_eh_0
+system_u:system_r:kernel_t:s0   root     kworker/R-scsi_tmf_0
+system_u:system_r:kernel_t:s0   root     scsi_eh_1
+system_u:system_r:kernel_t:s0   root     kworker/R-scsi_tmf_1
+system_u:system_r:kernel_t:s0   root     scsi_eh_2
+system_u:system_r:kernel_t:s0   root     kworker/R-scsi_tmf_2
+system_u:system_r:kernel_t:s0   root     scsi_eh_3
+system_u:system_r:kernel_t:s0   root     kworker/R-scsi_tmf_3
+system_u:system_r:kernel_t:s0   root     scsi_eh_4
+system_u:system_r:kernel_t:s0   root     kworker/R-scsi_tmf_4
+system_u:system_r:kernel_t:s0   root     scsi_eh_5
+system_u:system_r:kernel_t:s0   root     kworker/R-scsi_tmf_5
+system_u:system_r:kernel_t:s0   root     kworker/u16:3-flush-259:0
+system_u:system_r:kernel_t:s0   root     kworker/u16:4-kvfree_rcu_reclaim
+system_u:system_r:kernel_t:s0   root     kworker/u16:5-events_unbound
+system_u:system_r:kernel_t:s0   root     kworker/u16:6-ext4-rsv-conversion
+system_u:system_r:kernel_t:s0   root     kworker/u16:7-scsi_tmf_4
+system_u:system_r:kernel_t:s0   root     kworker/u16:8-ext4-rsv-conversion
+system_u:system_r:kernel_t:s0   root     kworker/u16:9-ext4-rsv-conversion
+system_u:system_r:kernel_t:s0   root     kworker/u16:10
+system_u:system_r:kernel_t:s0   root     kworker/u16:11
+system_u:system_r:kernel_t:s0   root     kworker/3:2-cgroup_free
+system_u:system_r:kernel_t:s0   root     kworker/R-kstrp
+system_u:system_r:kernel_t:s0   root     kworker/2:1-inode_switch_wbs
+system_u:system_r:kernel_t:s0   root     kworker/u17:0
+system_u:system_r:kernel_t:s0   root     kworker/0:2-cgwb_release
+system_u:system_r:kernel_t:s0   root     kworker/2:1H
+system_u:system_r:kernel_t:s0   root     kworker/1:2-events
+system_u:system_r:kernel_t:s0   root     kworker/R-nvme-wq
+system_u:system_r:kernel_t:s0   root     kworker/R-nvme-reset-wq
+system_u:system_r:kernel_t:s0   root     kworker/R-nvme-delete-wq
+system_u:system_r:kernel_t:s0   root     kworker/R-nvme-auth-wq
+system_u:system_r:kernel_t:s0   root     kworker/1:3
+system_u:system_r:kernel_t:s0   root     kworker/1:4-cgroup_release
+system_u:system_r:kernel_t:s0   root     jbd2/nvme0n1-8
+system_u:system_r:kernel_t:s0   root     kworker/R-ext4-rsv-conversion
+system_u:system_r:kernel_t:s0   root     kworker/2:2-cgwb_release
+system_u:system_r:kernel_t:s0   root     psimon
+system_u:system_r:kernel_t:s0   root     kworker/3:3
+system_u:system_r:kernel_t:s0   root     psimon
+system_u:system_r:kernel_t:s0   root     kworker/2:3-cgroup_free
+system_u:system_r:kernel_t:s0   root     kworker/2:4-events
+system_u:system_r:kernel_t:s0   root     psimon
+system_u:system_r:kernel_t:s0   root     audit_prune_tree
+system_u:system_r:initrc_t:s0   root     hardarch-alertd
+system_u:system_r:kernel_t:s0   root     kworker/R-dm_bufio_cache
+system_u:system_r:kernel_t:s0   root     kworker/R-uas
+system_u:system_r:kernel_t:s0   root     kworker/2:2H
+system_u:system_r:initrc_t:s0   root     tail
+system_u:system_r:initrc_t:s0   root     sysimg-selftest
+system_u:system_r:kernel_t:s0   root     kworker/0:3-cgroup_free
+system_u:system_r:initrc_t:s0   root     ps
+
+##### unlabeled-files
+
+##### userns-diag
+kernel.unprivileged_userns_clone = 1
+user.max_user_namespaces = 23478
+bwrap-rc=0
+unshare-rc=0
+-rwxr-xr-x. 1 root root 84368 Nov 28 15:53 /usr/bin/bwrap
+bubblewrap 0.13.1
+
+##### glycin-diag
+[2m2026-11-29T11:33:16.643617Z[0m [34mDEBUG[0m [2mglycin_core::gobject[0m[2m:[0m Glycin 4.0.5
+[2m2026-11-29T11:33:16.643697Z[0m [34mDEBUG[0m [2mglycin_core::api::loader[0m[2m:[0m Loading image [3mimage[0m[2m=[0m"/usr/share/icons/Papirus-Dark/16x16/actions/action-unavailable.svg"
+[2m2026-11-29T11:33:16.643716Z[0m [34mDEBUG[0m [2mglycin_core::main_context[0m[2m:[0m Using global glycin MainContext.
+[2m2026-11-29T11:33:16.643733Z[0m [34mDEBUG[0m [2mglycin_core::main_context[0m[2m:[0m Creating glycin global MainContext.
+[2m2026-11-29T11:33:16.643993Z[0m [34mDEBUG[0m [2mglycin_core::config[0m[2m:[0m Looking for loaders in "/home/tester/.local/share/glycin-loaders/2+/conf.d"
+[2m2026-11-29T11:33:16.644161Z[0m [34mDEBUG[0m [2mglycin_core::config[0m[2m:[0m Looking for loaders in "/usr/local/share/glycin-loaders/2+/conf.d"
+[2m2026-11-29T11:33:16.644218Z[0m [34mDEBUG[0m [2mglycin_core::config[0m[2m:[0m Looking for loaders in "/usr/share/glycin-loaders/2+/conf.d"
+[2m2026-11-29T11:33:16.645806Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m Testing bwrap availability with: "bwrap" "--unshare-all" "--die-with-parent" "--chdir" "/" "--ro-bind" "/usr" "/usr" "--dev" "/dev" "--ro-bind-try" "/etc/ld.so.cache" "/etc/ld.so.cache" "--ro-bind-try" "/nix/store" "/nix/store" "--tmpfs" "/tmp-home" "--tmpfs" "/tmp-run" "--clearenv" "--setenv" "HOME" "/tmp-home" "--setenv" "XDG_RUNTIME_DIR" "/tmp-run" "--setenv" "RUST_BACKTRACE" "1" "--setenv" "RUST_LOG" "glycin=debug" "--symlink" "/usr/lib" "/lib" "--symlink" "/usr/lib" "/lib64" "--seccomp" "11" "/usr/bin/true"
+[2m2026-11-29T11:33:16.667016Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m bwrap availability test returned: Output { status: ExitStatus(unix_wait_status(0)), stdout: "", stderr: "Setting process memory limit\n" } (Signal: None, Code: Some(0))
+[2m2026-11-29T11:33:16.667087Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m bwrap sandboxing available: true
+[2m2026-11-29T11:33:16.667112Z[0m [34mDEBUG[0m [2mglycin_core::pool[0m[2m:[0m No existing loader/editor in pool. Spawning new one.
+[2m2026-11-29T11:33:16.678182Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m Couldn't canonicalize path "/home/tester/.cache/fontconfig": No such file or directory (os error 2)
+[2m2026-11-29T11:33:16.678223Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m Couldn't canonicalize path "/home/tester/.fontconfig": No such file or directory (os error 2)
+[2m2026-11-29T11:33:16.678242Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m Couldn't canonicalize path "/home/tester/.fonts": No such file or directory (os error 2)
+[2m2026-11-29T11:33:16.678274Z[0m [34mDEBUG[0m [2mglycin_core::sandbox[0m[2m:[0m Couldn't canonicalize path "/home/tester/.local/share/fonts": No such file or directory (os error 2)
+[2m2026-11-29T11:33:16.678557Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Spawning loader/editor:
+    "bwrap" "--unshare-all" "--die-with-parent" "--chdir" "/" "--ro-bind" "/usr" "/usr" "--dev" "/dev" "--ro-bind-try" "/etc/ld.so.cache" "/etc/ld.so.cache" "--ro-bind-try" "/nix/store" "/nix/store" "--tmpfs" "/tmp-home" "--tmpfs" "/tmp-run" "--clearenv" "--setenv" "HOME" "/tmp-home" "--setenv" "XDG_RUNTIME_DIR" "/tmp-run" "--setenv" "RUST_BACKTRACE" "1" "--setenv" "RUST_LOG" "glycin=debug" "--symlink" "/usr/lib" "/lib" "--symlink" "/usr/lib" "/lib64" "--ro-bind-try" "/etc/fonts/conf.d" "/etc/fonts/conf.d" "--ro-bind-try" "/etc/fonts/fonts.conf" "/etc/fonts/fonts.conf" "--ro-bind-try" "/var/cache/fontconfig" "/var/cache/fontconfig" "--bind-try" "/home/tester/.cache/glycin/usr/lib/glycin-loaders/2+/glycin-svg" "/home/tester/.cache/glycin/usr/lib/glycin-loaders/2+/glycin-svg" "--setenv" "XDG_CACHE_HOME" "/home/tester/.cache/glycin/usr/lib/glycin-loaders/2+/glycin-svg" "--seccomp" "12" "/usr/lib/glycin-loaders/2+/glycin-svg" "--dbus-fd" "11"
+[2m2026-11-29T11:33:16.682940Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: Setting process memory limit
+[2m2026-11-29T11:33:16.710556Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-29T11:33:16.710Z INFO  glycin_utils::instruction_handler] Loader glycin-svg v2.2.0 startup
+[2m2026-11-29T11:33:16.710580Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-29T11:33:16.710Z DEBUG glycin_utils::instruction_handler] Creating zbus connection to glycin
+[2m2026-11-29T11:33:16.711131Z[0m [34mDEBUG[0m [2mglycin_core::api::loader[0m[2m:[0m Using external loader
+[2m2026-11-29T11:33:16.711247Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-29T11:33:16.711Z DEBUG glycin_utils::instruction_handler] D-Bus connection to glycin created
+[2m2026-11-29T11:33:16.713198Z[0m [34mDEBUG[0m [2mglycin_utils::editing::change_memory_format[0m[2m:[0m Starting to transform image format from B8g8r8a8Premultiplied to R8g8b8a8
+[2m2026-11-29T11:33:16.713941Z[0m [34mDEBUG[0m [2mglycin_utils::editing::change_memory_format[0m[2m:[0m Transformation completed after 707.682µs
+[2m2026-11-29T11:33:16.714280Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-29T11:33:16.714Z DEBUG glycin_utils::external_api::loader] Disconnecting /org/gnome/glycin/image/1
+[2m2026-11-29T11:33:16.714298Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-29T11:33:16.714Z DEBUG glycin_utils::external_api::loader] Removed /org/gnome/glycin/image/1
+[2m2026-11-29T11:33:16.714351Z[0m [34mDEBUG[0m [2mglycin_core::api::loader[0m[2m:[0m Loading image [3mimage[0m[2m=[0m"/usr/share/themes/Arc-Dark/xfwm4/left-active.png"
+[2m2026-11-29T11:33:16.714361Z[0m [34mDEBUG[0m [2mglycin_core::main_context[0m[2m:[0m Using global glycin MainContext.
+[2m2026-11-29T11:33:16.714512Z[0m [34mDEBUG[0m [2mglycin_core::pool[0m[2m:[0m No existing loader/editor in pool. Spawning new one.
+[2m2026-11-29T11:33:16.714817Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Spawning loader/editor:
+    "bwrap" "--unshare-all" "--die-with-parent" "--chdir" "/" "--ro-bind" "/usr" "/usr" "--dev" "/dev" "--ro-bind-try" "/etc/ld.so.cache" "/etc/ld.so.cache" "--ro-bind-try" "/nix/store" "/nix/store" "--tmpfs" "/tmp-home" "--tmpfs" "/tmp-run" "--clearenv" "--setenv" "HOME" "/tmp-home" "--setenv" "XDG_RUNTIME_DIR" "/tmp-run" "--setenv" "RUST_BACKTRACE" "1" "--setenv" "RUST_LOG" "glycin=debug" "--symlink" "/usr/lib" "/lib" "--symlink" "/usr/lib" "/lib64" "--seccomp" "14" "/usr/lib/glycin-loaders/2+/glycin-image-rs" "--dbus-fd" "12"
+[2m2026-11-29T11:33:16.717536Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: Setting process memory limit
+[2m2026-11-29T11:33:16.735968Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-29T11:33:16.735Z INFO  glycin_utils::instruction_handler] Loader glycin-image-rs v2.2.4 startup
+[2m2026-11-29T11:33:16.736001Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-29T11:33:16.735Z DEBUG glycin_utils::instruction_handler] Creating zbus connection to glycin
+[2m2026-11-29T11:33:16.736515Z[0m [34mDEBUG[0m [2mglycin_core::api::loader[0m[2m:[0m Using external loader
+[2m2026-11-29T11:33:16.736928Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-29T11:33:16.736Z DEBUG glycin_utils::instruction_handler] D-Bus connection to glycin created
+OK /usr/share/icons/Papirus-Dark/16x16/actions/image-missing.svg 16
+OK /usr/share/themes/Arc-Dark/xfwm4/left-active.png 4
+[2m2026-11-29T11:33:16.738705Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-29T11:33:16.738Z DEBUG glycin_utils::external_api::loader] Disconnecting /org/gnome/glycin/image/1
+[2m2026-11-29T11:33:16.738727Z[0m [34mDEBUG[0m [2mglycin_core::dbus[0m[2m:[0m Loader stderr: [2026-11-29T11:33:16.738Z DEBUG glycin_utils::external_api::loader] Removed /org/gnome/glycin/image/1
+[2026-11-29T11:33:16.837Z ERROR glycin_utils::instruction_handler] FD that facilitates the D-Bus connection not specified via --dbus-fd
+loader-rc=2
+
+##### virt-podman
+total 0
+drwxr-xr-x.  2 root root 340 Nov 29 11:30 .
+drwxr-xr-x. 34 root root 820 Nov 29 11:33 ..
+srw-------.  1 root root   0 Nov 29 11:30 virtnetworkd-admin-sock
+srw-rw-rw-.  1 root root   0 Nov 29 11:30 virtnetworkd-sock
+srw-rw-rw-.  1 root root   0 Nov 29 11:30 virtnetworkd-sock-ro
+srw-------.  1 root root   0 Nov 29 11:30 virtnodedevd-admin-sock
+srw-rw-rw-.  1 root root   0 Nov 29 11:30 virtnodedevd-sock
+srw-rw-rw-.  1 root root   0 Nov 29 11:30 virtnodedevd-sock-ro
+srw-------.  1 root root   0 Nov 29 11:30 virtqemud-admin-sock
+error: failed to connect to the hypervisor
+error: Cannot recv data: Connection reset by peer
+error: failed to connect to the hypervisor
+error: Failed to connect socket to '/var/run/libvirt/virtqemud-sock': No such file or directory
+REPOSITORY                         TAG         IMAGE ID      CREATED       SIZE
+localhost/hardarch-suricata        8.0.8       122ff4fbc7d0  21 hours ago  480 MB
+localhost/hardarch-dnscrypt-proxy  2.1.21      56aa4e2a1fde  27 hours ago  13.2 MB
+localhost/hardarch-sing-box        1.14.6      08afeefb98b1  27 hours ago  93 MB
+localhost/hardarch-loki            3.7.11      51361f2db4e6  46 hours ago  167 MB
+localhost/hardarch-node-exporter   1.13.1      03c2e491248d  9 days ago    28.3 MB
+localhost/hardarch-alloy           1.22.0      cfc0490b734a  2 weeks ago   721 MB
+localhost/hardarch-prometheus      3.16.0      9bd9cbec4bd4  3 weeks ago   272 MB
+localhost/hardarch-grafana         13.0.2      fe2e0fd1380d  6 months ago  1.09 GB
+Nov 29 11:31:26 sysimg images-load[1765]: Loaded image: localhost/hardarch-suricata:8.0.8
+Nov 29 11:31:26 sysimg podman[1765]: image loadfromarchive 122ff4fbc7d0786978b4e05358068a2707a6bde37e7c0012a318cd4b7726147e /usr/share/hardarch/images/hardarch-suricata.tar
+Nov 29 11:31:26 sysimg systemd[1]: Finished hardarch: load the shipped container images into podman storage (first boot / after updates).
+
+##### suid
+/usr/bin/sudo
+/usr/bin/unix_chkpwd
+/usr/bin/su
+/usr/bin/passwd
+
+##### toolchains
+DENIED      gcc /usr/bin/gcc
+SAMEAS      cc -> /usr/bin/gcc
+DENIED      clang /usr/bin/clang-23
+DENIED      cpp /usr/bin/cpp
+DENIED      as /usr/bin/as
+DENIED      ld /usr/bin/ld
+NOTINST     make
+NOTINST     cmake
+NOTINST     go
+NOTINST     rustc
+DENIED      lli /usr/bin/lli
+DENIED      llc /usr/bin/llc
+DENIED      g++ /usr/bin/g++
+DENIED      c++ /usr/bin/c++
+SAMEAS      clang++ -> /usr/bin/clang-23
+NOTINST     ld.lld
+DENIED      ld.bfd /usr/bin/ld.bfd
+NOTINST     cargo
+DENIED      (extra) /usr/bin/x86_64-linux-gnu-gcc-ar
+DENIED      (extra) /usr/bin/x86_64-linux-gnu-gcc-nm
+DENIED      (extra) /usr/bin/x86_64-linux-gnu-gcc-ranlib
+DENIED      (extra) /usr/bin/x86_64-pc-linux-gnu-gcc
+DENIED      (extra) /usr/bin/x86_64-pc-linux-gnu-gcc-16
+DENIED      (extra) /usr/bin/x86_64-pc-linux-gnu-gcc-ar
+DENIED      (extra) /usr/bin/x86_64-pc-linux-gnu-gcc-nm
+DENIED      (extra) /usr/bin/x86_64-pc-linux-gnu-gcc-ranlib
+DENIED      (extra) /usr/bin/clang-apply-replacements
+DENIED      (extra) /usr/bin/clang-change-namespace
+DENIED      (extra) /usr/bin/clang-check
+DENIED      (extra) /usr/bin/clang-doc
+DENIED      (extra) /usr/bin/clang-extdef-mapping
+DENIED      (extra) /usr/bin/clang-format
+DENIED      (extra) /usr/bin/clang-include-cleaner
+DENIED      (extra) /usr/bin/clang-include-fixer
+DENIED      (extra) /usr/bin/clang-installapi
+DENIED      (extra) /usr/bin/clang-linker-wrapper
+DENIED      (extra) /usr/bin/clang-move
+DENIED      (extra) /usr/bin/clang-nvlink-wrapper
+DENIED      (extra) /usr/bin/clang-offload-bundler
+DENIED      (extra) /usr/bin/clang-offload-packager
+DENIED      (extra) /usr/bin/clang-query
+DENIED      (extra) /usr/bin/clang-refactor
+DENIED      (extra) /usr/bin/clang-reorder-fields
+DENIED      (extra) /usr/bin/clang-repl
+DENIED      (extra) /usr/bin/clang-scan-deps
+DENIED      (extra) /usr/bin/clang-ssaf-analyzer
+DENIED      (extra) /usr/bin/clang-ssaf-format
+DENIED      (extra) /usr/bin/clang-ssaf-linker
+DENIED      (extra) /usr/bin/clang-sycl-linker
+DENIED      (extra) /usr/bin/clang-tblgen
+DENIED      (extra) /usr/bin/clang-tidy
+DENIED      (extra) /usr/bin/llvm-addr2line
+DENIED      (extra) /usr/bin/llvm-ar
+DENIED      (extra) /usr/bin/llvm-as
+DENIED      (extra) /usr/bin/llvm-bcanalyzer
+DENIED      (extra) /usr/bin/llvm-bitcode-strip
+DENIED      (extra) /usr/bin/llvm-cas
+DENIED      (extra) /usr/bin/llvm-cat
+DENIED      (extra) /usr/bin/llvm-cfi-verify
+DENIED      (extra) /usr/bin/llvm-cgdata
+DENIED      (extra) /usr/bin/llvm-config
+DENIED      (extra) /usr/bin/llvm-cov
+DENIED      (extra) /usr/bin/llvm-c-test
+DENIED      (extra) /usr/bin/llvm-ctxprof-util
+DENIED      (extra) /usr/bin/llvm-cvtres
+DENIED      (extra) /usr/bin/llvm-cxxdump
+DENIED      (extra) /usr/bin/llvm-cxxfilt
+DENIED      (extra) /usr/bin/llvm-cxxmap
+DENIED      (extra) /usr/bin/llvm-debuginfo-analyzer
+DENIED      (extra) /usr/bin/llvm-debuginfod
+DENIED      (extra) /usr/bin/llvm-debuginfod-find
+DENIED      (extra) /usr/bin/llvm-diff
+DENIED      (extra) /usr/bin/llvm-dis
+DENIED      (extra) /usr/bin/llvm-dwarfdump
+DENIED      (extra) /usr/bin/llvm-dwarfutil
+DENIED      (extra) /usr/bin/llvm-dwp
+DENIED      (extra) /usr/bin/llvm-extract
+DENIED      (extra) /usr/bin/llvm-gpu-loader
+DENIED      (extra) /usr/bin/llvm-gsymutil
+DENIED      (extra) /usr/bin/llvm-ifs
+DENIED      (extra) /usr/bin/llvm-ir2vec
+DENIED      (extra) /usr/bin/llvm-jitlink
+DENIED      (extra) /usr/bin/llvm-jitlink-executor
+DENIED      (extra) /usr/bin/llvm-libtool-darwin
+DENIED      (extra) /usr/bin/llvm-link
+DENIED      (extra) /usr/bin/llvm-lipo
+DENIED      (extra) /usr/bin/llvm-lto
+DENIED      (extra) /usr/bin/llvm-lto2
+DENIED      (extra) /usr/bin/llvm-mc
+DENIED      (extra) /usr/bin/llvm-mca
+DENIED      (extra) /usr/bin/llvm-ml
+DENIED      (extra) /usr/bin/llvm-modextract
+DENIED      (extra) /usr/bin/llvm-mt
+DENIED      (extra) /usr/bin/llvm-nm
+DENIED      (extra) /usr/bin/llvm-objdump
+DENIED      (extra) /usr/bin/llvm-offload-wrapper
+DENIED      (extra) /usr/bin/llvm-opt-report
+DENIED      (extra) /usr/bin/llvm-pdbutil
+DENIED      (extra) /usr/bin/llvm-PerfectShuffle
+DENIED      (extra) /usr/bin/llvm-profdata
+DENIED      (extra) /usr/bin/llvm-profgen
+DENIED      (extra) /usr/bin/llvm-rc
+DENIED      (extra) /usr/bin/llvm-readelf
+DENIED      (extra) /usr/bin/llvm-readtapi
+DENIED      (extra) /usr/bin/llvm-reduce
+DENIED      (extra) /usr/bin/llvm-remarkutil
+DENIED      (extra) /usr/bin/llvm-rtdyld
+DENIED      (extra) /usr/bin/llvm-sim
+DENIED      (extra) /usr/bin/llvm-size
+DENIED      (extra) /usr/bin/llvm-split
+DENIED      (extra) /usr/bin/llvm-stress
+DENIED      (extra) /usr/bin/llvm-strings
+DENIED      (extra) /usr/bin/llvm-tblgen
+DENIED      (extra) /usr/bin/llvm-test-mustache-spec
+DENIED      (extra) /usr/bin/llvm-tli-checker
+DENIED      (extra) /usr/bin/llvm-undname
+DENIED      (extra) /usr/bin/llvm-xray
+DENIED      (extra) /usr/bin/x86_64-pc-linux-gnu-c++
+DENIED      (extra) /usr/bin/x86_64-pc-linux-gnu-g++
+FAIL-RAN    (extra) /usr/local/bin/sysimg-selftest 755
+ls: cannot open directory '/usr/lib/gcc': Permission denied
+TOOLCHAIN-RESULT: FAIL
+
+##### listening
+udp    UNCONN    0          0              127.0.0.1:53            0.0.0.0:*     users:(("dnscrypt-proxy",pid=1941,fd=7))                                       
+tcp    LISTEN    0          0              127.0.0.1:3100          0.0.0.0:*     users:(("loki",pid=1948,fd=4))                                                 
+tcp    LISTEN    0          0                0.0.0.0:6789          0.0.0.0:*     users:(("tetragon",pid=377,fd=20))                                             
+tcp    LISTEN    0          0              127.0.0.1:9090          0.0.0.0:*     users:(("prometheus",pid=1947,fd=7))                                           
+tcp    LISTEN    0          0              127.0.0.1:9095          0.0.0.0:*     users:(("loki",pid=1948,fd=7))                                                 
+tcp    LISTEN    0          0              127.0.0.1:9100          0.0.0.0:*     users:(("node_exporter",pid=1943,fd=4))                                        
+tcp    LISTEN    0          0              127.0.0.1:53            0.0.0.0:*     users:(("dnscrypt-proxy",pid=1941,fd=8))                                       
+tcp    LISTEN    0          0              127.0.0.1:12345         0.0.0.0:*     users:(("alloy",pid=2037,fd=7))                                                
+
+##### journal-errors
+[   49.027885] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.994Z level=INFO source=filesystem_common.go:292 msg="Parsed flag --collector.filesystem.fs-types-exclude" collector=filesystem flag=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|erofs|sysfs|tracefs)$
+[   49.027899] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.994Z level=INFO source=diskstats_common.go:110 msg="Parsed flag --collector.diskstats.device-exclude" collector=diskstats flag=^(z?ram|loop|fd|(h|s|v|xv)d[a-z]|nvme\d+n\d+p)\d+$
+[   49.027906] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.994Z level=ERROR source=diskstats_linux.go:265 msg="Failed to open directory, disabling udev device properties" collector=diskstats path=/run/udev/data
+[   49.027914] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:131 msg="Enabled collectors"
+[   49.027921] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=conntrack
+[   49.027927] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=cpu
+[   49.027934] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=diskstats
+[   49.027941] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=filefd
+[   49.027948] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=filesystem
+[   49.027954] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=hwmon
+[   49.027961] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=loadavg
+[   49.027968] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=meminfo
+[   49.027975] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=netdev
+[   49.027981] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=pressure
+[   49.027988] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=stat
+[   49.027994] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=thermal_zone
+[   49.028068] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=time
+[   49.028076] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=uname
+[   49.028082] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=node_exporter.go:137 msg=vmstat
+[   49.028089] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=bootstrap.go:278 msg="Starting node_exporter" version="(version=1.13.1, branch=HEAD, revision=0192dd896337e6eeb5935024cd5d8aec431caf3a)"
+[   49.028096] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:26.995Z level=INFO source=bootstrap.go:279 msg="Build context" build_context="(go=go1.27.4, platform=linux/amd64, user=root@d3f5950ebf9a, date=20261119-17:46:47, tags=unknown)"
+[   49.040734] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:27.011Z level=INFO source=tls_config.go:395 msg="Listening on" address=127.0.0.1:9100
+[   49.040757] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:27.011Z level=INFO source=tls_config.go:398 msg="TLS is disabled." http2=false address=127.0.0.1:9100
+[   49.356928] sysimg hardarch-loki[1945]: level=error ts=2026-11-29T11:31:27.304481169Z caller=ratestore.go:110 msg="error getting ingester clients" err="empty ring"
+[   49.486324] sysimg hardarch-alloy[2028]: ts=2026-11-29T11:31:27.457243416Z level=error msg="failed to run tailer" component_path=/ component_id=loki.source.file.files component=tailer path=/var/log/sudo.log error="failed to tail the file: open /var/log/sudo.log: permission denied"
+[   63.477044] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:41.447Z level=ERROR source=http.go:301 msg="error gathering metrics: 8 error(s) occurred:\n* [from Gatherer #2] collected metric \"node_filesystem_device_error\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_readonly\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_size_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294967296e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_free_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294959104e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_avail_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294959104e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758445}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files_free\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758422}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_purgeable_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values"
+[   78.473684] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:31:56.444Z level=ERROR source=http.go:301 msg="error gathering metrics: 8 error(s) occurred:\n* [from Gatherer #2] collected metric \"node_filesystem_device_error\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_readonly\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_size_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294967296e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_free_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294959104e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_avail_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294959104e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758445}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files_free\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758422}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_purgeable_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values"
+[   93.479818] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:32:11.450Z level=ERROR source=http.go:301 msg="error gathering metrics: 8 error(s) occurred:\n* [from Gatherer #2] collected metric \"node_filesystem_device_error\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_readonly\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_size_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294967296e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_free_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294959104e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_avail_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294959104e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758445}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files_free\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758422}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_purgeable_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values"
+[  108.479315] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:32:26.450Z level=ERROR source=http.go:301 msg="error gathering metrics: 8 error(s) occurred:\n* [from Gatherer #2] collected metric \"node_filesystem_device_error\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_readonly\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_size_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294967296e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_free_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294959104e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_avail_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294959104e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758445}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files_free\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758422}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_purgeable_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values"
+[  123.473974] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:32:41.444Z level=ERROR source=http.go:301 msg="error gathering metrics: 8 error(s) occurred:\n* [from Gatherer #2] collected metric \"node_filesystem_device_error\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_readonly\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_size_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294967296e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_free_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294959104e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_avail_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294959104e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758445}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files_free\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758422}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_purgeable_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values"
+[  138.472541] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:32:56.443Z level=ERROR source=http.go:301 msg="error gathering metrics: 8 error(s) occurred:\n* [from Gatherer #2] collected metric \"node_filesystem_device_error\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_readonly\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_size_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294967296e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_free_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294959104e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_avail_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294959104e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758445}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files_free\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758422}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_purgeable_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values"
+[  145.797041] sysimg kernel: operation not supported error, dev loop0, sector 616320 op 0x9:(WRITE_ZEROES) flags 0x10800800 phys_seg 0 prio class 2
+[  145.847792] sysimg kernel: EXT4-fs (loop0p1): couldn't mount as ext3 due to feature incompatibilities
+[  145.849072] sysimg kernel: EXT4-fs (loop0p1): couldn't mount as ext2 due to feature incompatibilities
+[  147.572464] sysimg hardarch-suricata[2375]: E: af-packet: tun0: failed to find interface type: No such device
+[  147.599513] sysimg hardarch-suricata[2375]: E: af-packet: tun0: failed to find interface: No such device
+[  147.603159] sysimg hardarch-suricata[2375]: E: af-packet: tun0: failed to init socket for interface
+[  147.603211] sysimg hardarch-suricata[2375]: E: threads: thread "W#01-tun0" failed to start: flags 0422
+[  153.477615] sysimg hardarch-node-exporter[1934]: time=2026-11-29T11:33:11.448Z level=ERROR source=http.go:301 msg="error gathering metrics: 8 error(s) occurred:\n* [from Gatherer #2] collected metric \"node_filesystem_device_error\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_readonly\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_size_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.294967296e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_free_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.253515776e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_avail_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:4.253515776e+09}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758445}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_files_free\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:758421}} was collected before with the same name and label values\n* [from Gatherer #2] collected metric \"node_filesystem_purgeable_bytes\" { label:{name:\"device\"  value:\"tmpfs\"}  label:{name:\"device_error\"  value:\"\"}  label:{name:\"fstype\"  value:\"tmpfs\"}  label:{name:\"mountpoint\"  value:\"/tmp\"}  gauge:{value:0}} was collected before with the same name and label values"
+[  158.985985] sysimg virtqemud[2731]: Cannot find 'dmidecode' in path: No such file or directory
+[  158.999785] sysimg virtqemud[2731]: Unable to detect SCHED_CORE: No such device
+[  159.000307] sysimg virtqemud[2731]: Initialization of QEMU state driver failed: Unable to detect SCHED_CORE: No such device
+[  159.000340] sysimg virtqemud[2731]: Driver state initialization failed
+[  159.042966] sysimg virtqemud[2752]: Cannot find 'dmidecode' in path: No such file or directory
+[  159.052039] sysimg virtqemud[2752]: Unable to detect SCHED_CORE: No such device
+[  159.052267] sysimg virtqemud[2752]: Initialization of QEMU state driver failed: Unable to detect SCHED_CORE: No such device
+[  159.052291] sysimg virtqemud[2752]: Driver state initialization failed
+[  159.091331] sysimg virtqemud[2772]: Cannot find 'dmidecode' in path: No such file or directory
+[  159.102132] sysimg virtqemud[2772]: Unable to detect SCHED_CORE: No such device
+[  159.102372] sysimg virtqemud[2772]: Initialization of QEMU state driver failed: Unable to detect SCHED_CORE: No such device
+[  159.102395] sysimg virtqemud[2772]: Driver state initialization failed
+[  159.141866] sysimg virtqemud[2792]: Cannot find 'dmidecode' in path: No such file or directory
+[  159.151617] sysimg virtqemud[2792]: Unable to detect SCHED_CORE: No such device
+[  159.151876] sysimg virtqemud[2792]: Initialization of QEMU state driver failed: Unable to detect SCHED_CORE: No such device
+[  159.151901] sysimg virtqemud[2792]: Driver state initialization failed
+[  159.193362] sysimg virtqemud[2812]: Cannot find 'dmidecode' in path: No such file or directory
+[  159.203826] sysimg virtqemud[2812]: Unable to detect SCHED_CORE: No such device
+[  159.204072] sysimg virtqemud[2812]: Initialization of QEMU state driver failed: Unable to detect SCHED_CORE: No such device
+[  159.204096] sysimg virtqemud[2812]: Driver state initialization failed
+[  159.211283] sysimg systemd[1]: Failed to start libvirt QEMU daemon.
+=====SELFTEST-END=====

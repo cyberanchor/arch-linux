@@ -1,0 +1,16 @@
+# /usr/bin/pp-trace NOARG rc=134 SIGABRT+MSG
+/usr/include/c++/16/bits/unique_ptr.h:474: typename std::add_lvalue_reference<_Tp>::type std::unique_ptr<_Tp, _Dp>::operator*() const [with _Tp = clang::tooling::CompilationDatabase; _Dp = std::default_delete<clang::tooling::CompilationDatabase>; typename std::add_lvalue_reference<_Tp>::type = clang::tooling::CompilationDatabase&]: Assertion 'get() != pointer()' failed.
+PLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace and instructions to reproduce the bug.
+Stack dump:
+0.	Program arguments: /usr/bin/pp-trace
+ #0 0x000067e7f2586398 llvm::sys::PrintStackTrace(llvm::raw_ostream&, int) (/usr/lib/libLLVM.so.23.1+0x986398)
+ #1 0x000067e7f2582d27 (/usr/lib/libLLVM.so.23.1+0x982d27)
+ #2 0x000067e7f143f060 (/usr/lib/libc.so.6+0x3f060)
+ #3 0x000067e7f149fafc (/usr/lib/libc.so.6+0x9fafc)
+ #4 0x000067e7f143ef30 raise (/usr/lib/libc.so.6+0x3ef30)
+ #5 0x000067e7f14256d9 abort (/usr/lib/libc.so.6+0x256d9)
+ #6 0x000067e7f189d8f9 (/usr/lib/libstdc++.so.6+0x9d8f9)
+ #7 0x0000083925cc10a3 (/usr/bin/pp-trace+0x30a3)
+ #8 0x000067e7f1427ae5 (/usr/lib/libc.so.6+0x27ae5)
+ #9 0x000067e7f1427c2d __libc_start_main (/usr/lib/libc.so.6+0x27c2d)
+#10 0x0000083925cc2475 (/usr/bin/pp-trace+0x4475)

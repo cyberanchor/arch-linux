@@ -1,0 +1,3 @@
+# /usr/bin/llvm-gpu-loader -V rc=134 SIGABRT
+: CommandLine Error: Option 'threads' registered more than once!
+LLVM ERROR: inconsistency in registered CommandLine options

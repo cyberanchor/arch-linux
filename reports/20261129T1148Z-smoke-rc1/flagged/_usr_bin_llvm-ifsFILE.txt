@@ -1,0 +1,15 @@
+# /usr/bin/llvm-ifs FILE rc=139 SIGSEGV
+PLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace and instructions to reproduce the bug.
+Stack dump:
+0.	Program arguments: /usr/bin/llvm-ifs /etc/os-release
+ #0 0x00006e3abbd86398 llvm::sys::PrintStackTrace(llvm::raw_ostream&, int) (/usr/lib/libLLVM.so.23.1+0x986398)
+ #1 0x00006e3abbd82d27 (/usr/lib/libLLVM.so.23.1+0x982d27)
+ #2 0x00006e3abac3f060 (/usr/lib/libc.so.6+0x3f060)
+ #3 0x00006e3abbd454a0 llvm::yaml::Input::setError(llvm::Twine const&) (/usr/lib/libLLVM.so.23.1+0x9454a0)
+ #4 0x00006e3abc12a565 llvm::ifs::readIFSFromBuffer(llvm::StringRef) (/usr/lib/libLLVM.so.23.1+0xd2a565)
+ #5 0x000000dcf9c13a1d (/usr/bin/llvm-ifs+0x9a1d)
+ #6 0x000000dcf9c17b93 (/usr/bin/llvm-ifs+0xdb93)
+ #7 0x000000dcf9c0d570 (/usr/bin/llvm-ifs+0x3570)
+ #8 0x00006e3abac27ae5 (/usr/lib/libc.so.6+0x27ae5)
+ #9 0x00006e3abac27c2d __libc_start_main (/usr/lib/libc.so.6+0x27c2d)
+#10 0x000000dcf9c0d5c5 (/usr/bin/llvm-ifs+0x35c5)
