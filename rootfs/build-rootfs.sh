@@ -81,25 +81,28 @@ grep -vE '^\s*(#|$)' $HB/rootfs/overlay-patch.list | while read -r mode path; do
 done
 mkdir -p -m 0755 $ROOT/var/lib/hardarch/imagestore $ROOT/usr/share/hardarch/images
 
-# Container images: preloaded at build time into a read-only containers/storage tree (usr/share/hardarch/containers.sfs, mounted
-# at /var/lib/hardarch/imagestore), loaded by the image's own podman in the chroot.
+# Container images: preloaded at build time into a read-only containers/storage tree that is packed as
+# usr/share/hardarch/containers.sfs and mounted at /var/lib/hardarch/imagestore (podman additionalimagestores,
+# etc/containers/storage.conf.d). Loaded by the builder's podman (the same version as the image's, 6.x) with the KERNEL overlay
+# graph driver (no fuse-overlayfs mount program: it would mark the store and write other opaque/whiteout xattrs). Why a store
+# of its own and not one inside the root: a live root is an overlayfs, and the overlay layers (with their whiteout files) of a
+# store on it would be seen through that overlay; a separate squashfs is mounted as it is.
 IS=$W/imagestore${REPO:+-$REPO}
 rm -rf "${IS:?}"; mkdir -p $IS/storage $IS/run
-mkdir -p $ROOT/mnt/imagestore $ROOT/mnt/images $ROOT/mnt/imagerun
-trap cleanup EXIT
-mount --bind $IS/storage $ROOT/mnt/imagestore; mount --bind $IS/run $ROOT/mnt/imagerun
+printf '[storage]\ndriver = "overlay"\n' > $IS/storage.conf
+PM() { CONTAINERS_STORAGE_CONF=$IS/storage.conf podman --root $IS/storage --runroot $IS/run --storage-driver overlay "$@"; }
 n=0; IFS=: read -ra IDIRS <<< "$HIMG"
 : > $HL/rootfs-images${REPO:+-$REPO}.log
 for d in "${IDIRS[@]}"; do for a in "$d"/*.tar; do
   [ -f "$a" ] || continue
-  b=$(basename "$a"); touch $ROOT/mnt/images/$b; mount --bind -o ro "$a" $ROOT/mnt/images/$b
-  arch-chroot $ROOT podman --root /mnt/imagestore --runroot /mnt/imagerun --storage-driver overlay \
-    load -q -i /mnt/images/$b >> $HL/rootfs-images${REPO:+-$REPO}.log 2>&1 \
-    || { tail -20 $HL/rootfs-images${REPO:+-$REPO}.log; echo "podman load $b failed" >&2; exit 1; }
+  PM load -q -i "$a" >> $HL/rootfs-images${REPO:+-$REPO}.log 2>&1 \
+    || { tail -20 $HL/rootfs-images${REPO:+-$REPO}.log; echo "podman load $a failed" >&2; exit 1; }
   n=$((n+1))
 done; done
 echo "preloaded $n image archives"
-arch-chroot $ROOT podman --root /mnt/imagestore --runroot /mnt/imagerun --storage-driver overlay images --format '{{.Repository}}:{{.Tag}} {{.ID}}' | tee $W/imagestore${REPO:+-$REPO}.txt
+PM images --format '{{.Repository}}:{{.Tag}} {{.ID}}' | tee $W/imagestore${REPO:+-$REPO}.txt
+[ "$(cat $IS/storage/overlay/.has-mount-program 2>/dev/null || echo false)" = false ] || { echo "the store was written with a mount program" >&2; exit 1; }
+trap cleanup EXIT
 if [ $SEL = 1 ]; then
   # standard labels of a graph root (container_ro_file_t for layers, container_var_lib_t for the rest), as if it sat at /var/lib/containers/storage
   mkdir -p $ROOT/var/lib/containers/storage
