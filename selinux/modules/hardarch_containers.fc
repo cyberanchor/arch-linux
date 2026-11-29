@@ -1,0 +1,13 @@
+# State directories bind-mounted into the stack containers. podman_t may not relabel var_lib_t,
+# so ":Z" on the volumes cannot work; the labels are fixed here instead. Every container runs
+# with a FIXED MCS level (SecurityLabelLevel= in its .container file) because files created by a
+# container carry its level and a later start with another random level could not read them.
+/var/lib/hardarch-mon/loki(/.*)?		gen_context(system_u:object_r:container_file_t,s0:c900)
+/var/lib/hardarch-mon/prometheus(/.*)?		gen_context(system_u:object_r:container_file_t,s0:c901)
+/var/lib/hardarch-mon/alloy(/.*)?		gen_context(system_u:object_r:container_file_t,s0:c902)
+/var/lib/hardarch-mon/grafana(/.*)?		gen_context(system_u:object_r:container_file_t,s0:c903)
+/var/lib/hardarch-mon/grafana-admin-password	--	gen_context(system_u:object_r:container_file_t,s0:c903)
+/run/hardarch-mon(/.*)?		gen_context(system_u:object_r:container_file_t,s0:c903)
+/var/cache/dnscrypt-proxy(/.*)?		gen_context(system_u:object_r:container_file_t,s0:c904)
+/var/log/dnscrypt-proxy(/.*)?		gen_context(system_u:object_r:container_file_t,s0:c904)
+/var/lib/sing-box(/.*)?		gen_context(system_u:object_r:container_file_t,s0:c905)

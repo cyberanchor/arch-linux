@@ -13,6 +13,8 @@ ContainerName=hardarch-grafana
 Pull=never
 Network=host
 UserNS=host
+# fixed MCS level (not random): state files keep their level across restarts, see selinux/modules/hardarch_containers.fc
+SecurityLabelLevel=s0:c903
 User=903
 Group=903
 GroupAdd=905

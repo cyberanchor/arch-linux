@@ -10,6 +10,8 @@ ContainerName=hardarch-prometheus
 Pull=never
 Network=host
 UserNS=host
+# fixed MCS level (not random): state files keep their level across restarts, see selinux/modules/hardarch_containers.fc
+SecurityLabelLevel=s0:c901
 User=901
 Group=901
 DropCapability=all

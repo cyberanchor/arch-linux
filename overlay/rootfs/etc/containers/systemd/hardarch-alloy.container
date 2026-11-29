@@ -14,6 +14,8 @@ ContainerName=hardarch-alloy
 Pull=never
 Network=host
 UserNS=host
+# fixed MCS level (not random): state files keep their level across restarts, see selinux/modules/hardarch_containers.fc
+SecurityLabelLevel=s0:c902
 User=902
 Group=902
 GroupAdd=907
