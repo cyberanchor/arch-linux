@@ -4,7 +4,7 @@
 # Usage: run-tui-test.sh ru|en [full]   (full = confirm YES and run the install; default stops at the summary)
 set -euo pipefail
 LANGSEL=${1:-en}; FULL=${2:-}   # FULL=isousb: the ISO sits on a USB disk, booted with copytoram, offered as the boot stick
-D=/srv/hardarch/vm/tui; L=/srv/hardarch/logs/tui-$LANGSEL${FULL:+-$FULL}; ISO=$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)
+D=${HVM:-/srv/hardarch/vm}/tui; L=${HLOG:-/srv/hardarch/logs}/tui-$LANGSEL${FULL:+-$FULL}; ISO=${ISO:-$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)}
 mkdir -p $D $L; rm -f $L/*.png $L/*.ppm /tmp/hardarch-tui.sock
 qemu-img create -q -f raw $D/nvme.img 40G; qemu-img create -q -f raw $D/stick.img 4G
 mkdir -p $D/live; bsdtar -xf "$ISO" -C $D/live arch/boot/x86_64/vmlinuz-linux-hardened-custom arch/boot/x86_64/initramfs-linux-hardened-custom.img
@@ -17,7 +17,7 @@ else
 fi
 timeout 1500 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6144 -no-reboot \
   -kernel $D/live/arch/boot/x86_64/vmlinuz-linux-hardened-custom -initrd $D/live/arch/boot/x86_64/initramfs-linux-hardened-custom.img \
-  -append "archisobasedir=arch archisolabel=$LABEL $EXTRA console=tty0 console=ttyS0,115200" \
+  -append "$(cat /srv/hardarch/live/work/rootfs-hardarch/usr/lib/hardarch/cmdline) archisobasedir=arch archisolabel=$LABEL hardarch.mode=install systemd.unit=hardarch-install.target selinux=0 ${EXTRA:+copytoram=y} console=tty0 console=ttyS0,115200" \
   -device qemu-xhci "${ISODEV[@]}" \
   -drive file=$D/nvme.img,if=none,id=nv,format=raw -device nvme,serial=hardnvme,drive=nv \
   "${STICK[@]}" \

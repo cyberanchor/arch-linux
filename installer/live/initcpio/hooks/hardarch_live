@@ -1,0 +1,159 @@
+#!/usr/bin/ash
+# hardarch live boot (fork of mkinitcpio-archiso's "archiso" hook, GPL-3.0-or-later, trimmed):
+#   <medium>/<archisobasedir>/<arch>/airootfs.sfs  the full hardarch system (read-only, also the installer's source)
+#   <medium>/<archisobasedir>/<arch>/live.sfs      live-only layer (live user, prompt service, fstab, journald, installer)
+#   root = overlayfs(lower = live.sfs : airootfs.sfs, upper = tmpfs "cowspace")
+# Kept from archiso (the installer and docs rely on them): /run/archiso/{bootmnt,airootfs,cowspace,copytoram},
+# archisobasedir, archisolabel, archisosearchuuid, copytoram, cow_spacesize, checksum.
+# Removed: dm-snapshot, persistent cow device, PXE/NBD/NFS, GPG/CMS signature checks.
+
+# args: device, mountpoint, flags, opts
+_mnt_dev() {
+    local dev="${1}" mnt="${2}" flg="${3}" opts="${4}" resolved_dev rootdelay
+    msg ":: Mounting '${dev}' to '${mnt}'"
+    rootdelay="$(getarg rootdelay 30)"
+    while ! resolved_dev="$(resolve_device "${dev}")"; do
+        echo "ERROR: '${dev}' device did not show up after ${rootdelay:-30} seconds..."
+        echo "   Falling back to interactive prompt"
+        echo "   You can try to fix the problem manually, log out when you are finished"
+        launch_interactive_shell
+    done
+    case "${dev}" in
+        'UUID='* | 'LABEL='* | 'PARTUUID='* | 'PARTLABEL='*) : ;;
+        *) dev="${resolved_dev}" ;;
+    esac
+    if mount --mkdir -o "x-initrd.mount,${opts}" "${flg}" "${dev}" "${mnt}"; then
+        msg ":: Device '${dev}' mounted successfully."
+    else
+        echo "ERROR; Failed to mount '${dev}'"
+        echo "   Falling back to interactive prompt"
+        echo "   You can try to fix the problem manually, log out when you are finished"
+        launch_interactive_shell
+    fi
+}
+
+_search_for_archisodevice() {
+    local search_dev
+    if [ -n "$archisosearchuuid" ] && archisodevice="$(resolve_device "UUID=${archisosearchuuid}")"; then
+        return 0
+    fi
+    install -dm755 /archisosearch
+    for search_dev in $(lsblk -no PATH -Q 'RM == 1 && ( TYPE == "part" || TYPE == "rom" )') \
+        $(lsblk -no PATH -Q 'RM == 0 && ( TYPE == "part" || TYPE == "rom" )'); do
+        [ -b "$search_dev" ] || continue
+        msg ":: Searching for '${archisosearchfilename}' in '${search_dev}'"
+        umount /archisosearch 2>/dev/null
+        if mount -o 'x-initrd.mount' -r "$search_dev" /archisosearch 2>/dev/null; then
+            if [ -e "/archisosearch${archisosearchfilename}" ]; then
+                archisodevice="$search_dev"
+                break
+            fi
+        fi
+    done
+    umount /archisosearch 2>/dev/null
+    rmdir /archisosearch
+    if [ -b "$archisodevice" ]; then
+        return 0
+    fi
+    msg "ERROR: No device containing the file '${archisosearchfilename}' found"
+    launch_interactive_shell
+}
+
+# args: /path/to/image_file, mountpoint ; copytoram: image goes to RAM first
+_mnt_sfs() {
+    local img="${1}" mnt="${2}" img_fullname="${1##*/}" loopdev rc
+    if [ "${copytoram}" = "y" ]; then
+        msg -n ":: Copying ${img_fullname} to RAM..."
+        if command -v pv >/dev/null 2>&1; then
+            echo ""
+            pv "${img}" -o "/run/archiso/copytoram/${img_fullname}"; rc=$?
+        else
+            cp -- "${img}" "/run/archiso/copytoram/${img_fullname}"; rc=$?
+        fi
+        if [ "$rc" != 0 ]; then
+            echo "ERROR: while copying '${img}' to '/run/archiso/copytoram/${img_fullname}'"
+            launch_interactive_shell
+        fi
+        img="/run/archiso/copytoram/${img_fullname}"
+        msg "done."
+    fi
+    loopdev="$(losetup --find --show --read-only -- "${img}")"
+    _mnt_dev "${loopdev}" "${mnt}" "-r" "defaults"
+}
+
+run_hook() {
+    arch="$(getarg 'arch' "$(uname -m)")"
+    copytoram="$(getarg 'copytoram' 'n')"
+    [ "${copytoram}" = "auto" ] && copytoram=n
+    # (the bare word "copytoram" on the command line gives "y" as well)
+    copytoram_size="$(getarg 'copytoram_size' '75%')"
+    archisobasedir="$(getarg 'archisobasedir' 'arch')"
+    archisolabel="$(getarg 'archisolabel')"
+    if [ -n "$archisolabel" ]; then
+        archisodevice="$(getarg 'archisodevice' "/dev/disk/by-label/${archisolabel}")"
+    else
+        archisodevice="$(getarg 'archisodevice')"
+    fi
+    # upper layer of the overlay (everything written in the live session); a size LIMIT, memory is used on demand
+    cow_spacesize="$(getarg 'cow_spacesize' '50%')"
+    archisosearchuuid="$(getarg 'archisosearchuuid')"
+    if [ -n "$archisosearchuuid" ]; then
+        archisosearchfilename="$(getarg 'archisosearchfilename' "/boot/${archisosearchuuid}.uuid")"
+    else
+        archisosearchfilename="$(getarg 'archisosearchfilename')"
+    fi
+    export mount_handler="hardarch_live_mount_handler"
+}
+
+hardarch_live_mount_handler() {
+    local newroot="${1}" dir sfs sfs_dir
+
+    if [ -n "$archisosearchfilename" ]; then
+        _search_for_archisodevice
+    fi
+    if ! mountpoint -q "/run/archiso/bootmnt"; then
+        _mnt_dev "${archisodevice}" "/run/archiso/bootmnt" "-r" "defaults"
+    fi
+    sfs_dir="/run/archiso/bootmnt/${archisobasedir}/${arch}"
+    for sfs in airootfs live; do
+        [ -f "${sfs_dir}/${sfs}.sfs" ] || { echo "ERROR: ${sfs_dir}/${sfs}.sfs not found"; launch_interactive_shell; }
+    done
+
+    if [ "$(getarg 'checksum')" = "y" ]; then
+        msg ":: Self-test requested, please wait..."
+        if (cd "${sfs_dir}" && sha512sum -c airootfs.sha512 live.sha512 >/tmp/checksum.log 2>&1); then
+            msg "Checksum is OK, continue booting."
+        else
+            echo "ERROR: one or more files are corrupted (see /tmp/checksum.log)"
+            launch_interactive_shell
+        fi
+    fi
+
+    if [ "${copytoram}" = "y" ]; then
+        msg ":: Mounting /run/archiso/copytoram (tmpfs) filesystem, size=${copytoram_size}"
+        mount --mkdir -t tmpfs -o "x-initrd.mount,size=${copytoram_size},mode=0755" copytoram /run/archiso/copytoram
+    fi
+
+    msg ":: Mounting /run/archiso/cowspace (tmpfs) filesystem, size=${cow_spacesize}..."
+    mount --mkdir -t tmpfs -o "x-initrd.mount,size=${cow_spacesize},mode=0755" cowspace /run/archiso/cowspace
+    mkdir -p /run/archiso/cowspace/upperdir /run/archiso/cowspace/workdir
+    chmod 0755 /run/archiso/cowspace/upperdir
+    # the root directory of the overlay is the root of the tmpfs upper layer: give it the SELinux label of /
+    # (a policy is not loaded yet, the label is stored and used once systemd loads the policy)
+    if command -v setfattr >/dev/null 2>&1; then
+        setfattr -n security.selinux -v system_u:object_r:root_t:s0 /run/archiso/cowspace/upperdir 2>/dev/null || true
+    fi
+
+    _mnt_sfs "${sfs_dir}/airootfs.sfs" "/run/archiso/airootfs"
+    _mnt_sfs "${sfs_dir}/live.sfs" "/run/archiso/live"
+    mount -t overlay -o \
+        "x-initrd.mount,lowerdir=/run/archiso/live:/run/archiso/airootfs,upperdir=/run/archiso/cowspace/upperdir,workdir=/run/archiso/cowspace/workdir" \
+        airootfs "${newroot}"
+
+    if [ "${copytoram}" = "y" ]; then
+        umount -d /run/archiso/bootmnt
+        rmdir /run/archiso/bootmnt
+    fi
+}
+
+# vim: set ft=sh:

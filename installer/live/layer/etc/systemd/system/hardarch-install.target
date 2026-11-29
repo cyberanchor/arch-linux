@@ -1,0 +1,7 @@
+[Unit]
+Description=hardarch installer (console only)
+Requires=basic.target
+After=basic.target
+Conflicts=rescue.service rescue.target
+AllowIsolate=yes
+Wants=hardarch-install.service hardarch-install-shell.service

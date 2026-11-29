@@ -1,0 +1,8 @@
+#!/bin/bash
+# hardarch live: what the installer does for the first user (hardarch-honeyfiles), at boot, before Tetragon starts.
+# The live user and its seusers mapping (staff_u) are part of the live layer.
+set -u
+/usr/bin/hardarch-honeyfiles live || echo "hardarch-live-prep: honeyfiles failed" >&2
+# the files were created by a service: give them the labels of the file contexts
+/usr/bin/restorecon -RF /home/live /root /etc/tetragon 2>/dev/null || true
+exit 0

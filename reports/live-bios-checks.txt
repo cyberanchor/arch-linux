@@ -1,0 +1,68 @@
+
+== getenforce: Permissive; id -Z: staff_u:staff_r:staff_t:s0-s0:c0.c1023
+== cmdline live params:
+lockdown=integrity module.sig_enforce=1 archisobasedir=arch archisosearchuuid=2026-11-29-16-13-20-00 hardarch.mode=live enforcing=0 copytoram=n 
+== lockdown: none [integrity] confidentiality; modules_disabled: 1; lkrg: 1
+== system state: degraded
+== failed units:
+== df
+df: /run/archiso/copytoram: No such file or directory
+Filesystem      Size  Used Avail Use% Mounted on
+airootfs        2.9G  916K  2.9G   1% /
+tmpfs           1.5G   16K  1.5G   1% /tmp
+run             2.9G  9.0M  2.9G   1% /run
+tmpfs           3.0G  444K  3.0G   1% /var/lib/containers/storage
+tmpfs            64M  4.0K   64M   1% /var/log/audit
+tmpfs           768M  1.8M  767M   1% /var/lib/hardarch-mon
+/dev/loop2      769M  769M     0 100% /var/lib/hardarch/imagestore
+cowspace        2.9G  916K  2.9G   1% /run/archiso/cowspace
+== free
+               total        used        free      shared  buff/cache   available
+Mem:            5925        1468        2684          28        2203        4456
+Swap:           2962           0        2962
+== mounts
+airootfs overlay
+airootfs  bootmnt  cowspace  live
+
+We trust you have received the usual lecture from the local System
+Administrator. It usually boils down to these three things:
+
+    #1) Respect the privacy of others.
+    #2) Think before you type.
+    #3) With great power comes great responsibility.
+
+For security reasons, the password you type will not be visible.
+
+== nft tables
+table inet hardarch
+table inet hardarch_mon
+== tetragon policies: 12
+10-exec-from-writable.yaml 11-fileless-exec.yaml 20-credential-files.yaml 30-qemu-no-exec.yaml 31-daemons-no-exec.yaml 40-ptrace-modules.yaml 50-reverse-shell.yaml 60-userns.yaml 70-bpf-load.yaml 80-user-persistence.yaml 85-honeyfiles.yaml 90-system-writes.yaml 
+== podman images (no loading)
+localhost/hardarch-suricata:8.0.8
+localhost/hardarch-dnscrypt-proxy:2.1.21
+localhost/hardarch-sing-box:1.14.6
+localhost/hardarch-loki:3.7.11
+localhost/hardarch-alloy:1.22.0
+localhost/hardarch-prometheus:3.16.0
+localhost/hardarch-grafana:13.0.2
+== containers
+dnscrypt-proxy Up 3 minutes
+hardarch-prometheus Up 3 minutes
+hardarch-loki Up 3 minutes
+hardarch-alloy Up 3 minutes
+hardarch-grafana Up 3 minutes
+== hardarch-images: inactive
+Nov 29 16:13:59 hardarch-live systemd[1]: hardarch: load the shipped container images into podman storage (first boot / after updates) skipped, unmet condition 
+== AVC (ausearch)
+0
+== monitoring: prometheus/loki/grafana
+LISTEN 0      0          127.0.0.1:9090       0.0.0.0:*
+LISTEN 0      0          127.0.0.1:3100       0.0.0.0:*
+Nov 29 16:15:59 hardarch-live lightdm[1059]: Error getting user list from org.freedesktop.Accounts: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable
+Nov 29 16:16:00 hardarch-live lightdm[939]: g_dbus_connection_call_sync_internal: assertion 'G_IS_DBUS_CONNECTION (connection)' failed
+Nov 29 16:16:00 hardarch-live dbus-broker-launch[1164]: Service file '/usr/share/dbus-1/services/org.xfce.Thunar.FileManager1.service' is not named after the D-Bus name 'org.freedesktop.FileManager1'.
+Nov 29 16:16:00 hardarch-live dbus-broker-launch[1164]: Service file '/usr/share/dbus-1/services/org.xfce.xfce4-notifyd.Notifications.service' is not named after the D-Bus name 'org.freedesktop.Notifi
+Nov 29 16:16:00 hardarch-live dbus-broker-launch[1164]: Service file '/usr/share/dbus-1/services/org.xfce.xfce4-notifyd.Notifyd.service' is not named after the D-Bus name 'org.xfce.Notifyd'.
+==DONE==
+

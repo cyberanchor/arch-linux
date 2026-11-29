@@ -215,7 +215,7 @@ def lists(kind):
             names += rd(f"{TOP}/packages/{n}.txt")
         names = sorted(set(names))
         return [n for n in names if n not in SEL_REPLACED]
-    return sorted(set(rd(f"{TOP}/installer/iso-packages.txt")))
+    return sorted(set(rd(f"{TOP}/installer/iso-packages.txt") + rd(f"{TOP}/installer/live-packages.txt")))
 
 
 def sh(args, **kw):

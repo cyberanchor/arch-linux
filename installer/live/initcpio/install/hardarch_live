@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# hardarch live boot hook, see hooks/hardarch_live
+build() {
+    add_module "cdrom"
+    add_module "loop"
+    add_module "overlay"
+    add_module "squashfs"
+    add_module "isofs"
+    add_runscript
+    add_binary blockdev
+    add_binary losetup
+    add_binary lsblk
+    command -v setfattr >/dev/null 2>&1 && add_binary setfattr
+    if command -v pv >/dev/null 2>&1; then add_binary pv; else warning 'pv not found; falling back to cp for copy to RAM'; fi
+    add_udev_rule 60-cdrom_id.rules
+}
+help() {
+    cat <<HELPEOF
+  Mounts airootfs.sfs and live.sfs from the boot medium (optionally copied to RAM) and builds the live root as an overlay
+  with a tmpfs upper layer.
+HELPEOF
+}
