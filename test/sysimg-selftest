@@ -26,7 +26,7 @@ except Exception as e: print("ERR", e)'
 echo "-- loki labels (sources shipped by alloy):"; curl -s --max-time 5 'http://127.0.0.1:3100/loki/api/v1/label/source/values' 2>&1
 echo "-- suricata eve.json:"; ls -la /var/log/suricata 2>&1 | head -5
 echo "-- nft hardarch_mon:"; nft list table inet hardarch_mon 2>&1 | head -12
-echo "-- uid 970-979 may not leave lo (expect the curl to fail, counter rises):"; setpriv --reuid=970 --regid=970 --clear-groups curl -s --max-time 3 -o /dev/null http://10.0.2.2/ ; echo "exit=$?"; nft list chain inet hardarch_mon output 2>&1 | grep -E 'counter'
+echo "-- uid 970-979 may not leave lo (expect the curl to fail, counter rises):"; setpriv --reuid=900 --regid=900 --clear-groups curl -s --max-time 3 -o /dev/null http://10.0.2.2/ ; echo "exit=$?"; nft list chain inet hardarch_mon output 2>&1 | grep -E 'counter'
 echo "-- unprivileged user must NOT reach the stack's loopback ports (expect FAIL/000 for each):"; for p in 3100 9090 9095 9100 12345; do printf '%s: ' $p; su -s /bin/sh tester -c "curl -s -m 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:$p/ready" 2>&1; echo " rc=$?"; done
 echo "-- bpf inventory:"; tail -n 2 /var/log/hardarch/bpf-inventory.jsonl 2>&1 | cut -c1-200
 s images-and-tetragon-enforcement

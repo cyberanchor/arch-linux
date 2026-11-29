@@ -10,8 +10,8 @@ ContainerName=hardarch-prometheus
 Pull=never
 Network=host
 UserNS=host
-User=971
-Group=971
+User=901
+Group=901
 DropCapability=all
 NoNewPrivileges=true
 ReadOnly=true
@@ -22,7 +22,7 @@ PodmanArgs=--pids-limit=256 --memory=512m
 LogDriver=journald
 
 [Service]
-ExecStartPre=+/usr/bin/install -d -m 0750 -o 971 -g 971 /var/lib/hardarch-mon/prometheus
+ExecStartPre=+/usr/bin/install -d -m 0750 -o 901 -g 901 /var/lib/hardarch-mon/prometheus
 MemoryMax=600M
 Restart=always
 RestartSec=5
