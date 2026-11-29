@@ -58,6 +58,20 @@ Alloy читает только смонтированные read-only файл�
 
 - Suricata с полным набором ET Open занимает около 1,3 ГБ ОЗУ (замер: `mpm-algo: ac-ks`; Hyperscan компилирует правила десятки минут). Для слабых машин отключайте группы правил при сборке образа (`suricata-update disable.conf`).
 - Suricata смотрит `tun0` (открытый трафик до VPN) и uplink (зашифрованный туннель, полезен как контроль утечек); IPS-режима нет.
+- Suricata запускается только при наличии `tun0`: юнит `hardarch-suricata` подтягивается устройством `sys-subsystem-net-devices-tun0.device` (`WantedBy=` в `[Install]`) и привязан к нему через `BindsTo=`. Нет туннеля (VPN выключен, профиля ещё нет) - юнит неактивен, а не перезапускается каждые 20 с с ошибкой `no capture interface available`; пропал `tun0` - Suricata останавливается вместе с ним, вернулся - стартует снова. Uplink без `tun0` она не слушает: мониторинг шифрованного канала без туннеля не имеет смысла.
+
+### Tetragon: политики и контейнеры
+
+Путь в хуках `security_file_permission` определяется относительно корня процесса. Когда podman распаковывает слой образа (`storage-untar`: повторный запуск `/proc/self/exe` с chroot в каталог слоя), запись в `etc/passwd` слоя выглядит как запись в `/etc/passwd`. Раньше `hardarch-credential-files` убивал такой процесс (`unpacking failed (error: signal: killed)`), `hardarch-images` падал, а Loki, Prometheus, Grafana, Alloy и Suricata не стартовали.
+
+Важно: `storage-untar` только делает `chroot` в каталог слоя и остаётся в mount namespace родителя (проверено в VM: фильтр «только host_ns» сам по себе не помог, процесс всё равно убивали). Поэтому исправление из двух частей:
+
+1. `hardarch-images.service` запускается с `PrivateMounts=yes` - загрузчик образов работает в собственном mount namespace (он ничего не монтирует).
+2. `Sigkill` в `20-credential-files.yaml` стоит на селекторе `matchNamespaces: Mnt In host_ns` (процессы в mount namespace хоста); те же записи из любого другого mount namespace (загрузчик образов, контейнеры, песочницы systemd, `unshare -m`) только сообщаются (`Post`, источник `tetragon:hardarch-credential-files`).
+
+Белого списка по бинарнику нет: любой процесс может запустить сам себя как `/proc/self/exe`. Тот же фильтр `host_ns` добавлен в `90-system-writes` (запись в `/usr/bin/` из chroot слоя давала `critical`-оповещение при каждой первой загрузке). Остаточный риск: root с `CAP_SYS_ADMIN` может создать новый mount namespace (`unshare -m`) и писать в настоящий `/etc/passwd` оттуда - его не убьют, но оповещение будет (`Post`); от этого защищают SELinux (домены без `sys_admin`) и lockdown. Ручной `podman load/pull/build` от root в обычной оболочке по-прежнему убивается политикой: запускайте `systemd-run --wait --pty -p PrivateMounts=yes podman load ...` (не проверялось).
+
+Остальные политики: `10`/`11` (Override при exec из `/tmp`, memfd) и `50` (kill при `tcp_connect` из shell/python) смотрят на путь бинарника; в запущенных контейнерах стека (Go-бинарники, Suricata) они не срабатывали; `90-system-writes` - только оповещение, теперь только для host_ns. `40-ptrace-modules` без фильтров сообщает о каждом ptrace/`security_kernel_module_request` (шум, не связан с образами).
 - Правила ET Open обновляются только пересборкой образа.
 - Нет оповещений Alertmanager/Grafana: срабатывания видны на панелях, а рабочий стол уведомляют `hardarch-alertd` и `hardarch-notify`.
 - Для `hardarch-dashboard` нужен браузер на хосте (см. выше).

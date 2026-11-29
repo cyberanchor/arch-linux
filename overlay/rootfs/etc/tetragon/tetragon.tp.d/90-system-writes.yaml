@@ -1,6 +1,9 @@
 # Writes to the OS (binaries, libraries, boot files, SELinux policy, systemd
 # units) outside of pacman and its hooks are reported in real time; AIDE checks
-# the same paths against the USB baseline.
+# the same paths against the USB baseline. Host mount namespace only: the path is
+# relative to the process root, so unpacking a container image layer (chroot, own
+# mount namespace) looked like a write to /usr/bin and raised a critical alert on
+# every first boot.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -26,5 +29,9 @@ spec:
       - operator: "NotIn"
         values: ["/usr/bin/pacman"]
         followChildren: true
+      matchNamespaces:
+      - namespace: Mnt
+        operator: "In"
+        values: ["host_ns"]
       matchActions:
       - action: Post

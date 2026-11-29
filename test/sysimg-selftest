@@ -29,6 +29,39 @@ echo "-- nft hardarch_mon:"; nft list table inet hardarch_mon 2>&1 | head -12
 echo "-- uid 970-979 may not leave lo (expect the curl to fail, counter rises):"; setpriv --reuid=970 --regid=970 --clear-groups curl -s --max-time 3 -o /dev/null http://10.0.2.2/ ; echo "exit=$?"; nft list chain inet hardarch_mon output 2>&1 | grep -E 'counter'
 echo "-- unprivileged user must NOT reach the stack's loopback ports (expect FAIL/000 for each):"; for p in 3100 9090 9095 9100 12345; do printf '%s: ' $p; su -s /bin/sh tester -c "curl -s -m 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:$p/ready" 2>&1; echo " rc=$?"; done
 echo "-- bpf inventory:"; tail -n 2 /var/log/hardarch/bpf-inventory.jsonl 2>&1 | cut -c1-200
+s images-and-tetragon-enforcement
+echo "-- hardarch-images (expect active, exit 0, ONE run, no 'killed'):"; systemctl show hardarch-images -p ActiveState,SubState,Result,NRestarts,ExecMainStatus; journalctl -b -u hardarch-images --no-pager -o cat 2>/dev/null | tail -n 15
+journalctl -b -t hardarch --no-pager -o cat 2>/dev/null | grep -E 'container image'
+echo "-- images in the store:"; podman images --format '{{.Repository}}:{{.Tag}}' 2>&1
+echo "-- hardarch-credential-files loaded (expect 1):"; tetra --server-address unix:///run/tetragon/tetragon.sock tracingpolicy list 2>&1 | grep -c credential-files
+echo "-- kills of podman/storage-untar (expect none):"; grep -c 'storage-untar\|/proc/self/exe' /var/log/hardarch/alerts.jsonl 2>/dev/null
+echo "-- host-ns write to /etc/passwd by a non-whitelisted binary (expect KILLED, rc=137):"
+/usr/bin/bash -c '/usr/bin/bash -c "echo hardarch-selftest >> /etc/passwd"; echo "rc=$?"'
+grep -q hardarch-selftest /etc/passwd && { echo "SURVIVED: write went through (FAIL)"; grep -v hardarch-selftest /etc/passwd > /tmp/pw.fix; cat /tmp/pw.fix > /etc/passwd; } || echo "passwd untouched (PASS)"
+echo "-- same write in a NON-host mount namespace (bind-mounted copy; expect NOT killed, alert posted):"
+/usr/bin/unshare -m /usr/bin/bash -c 'cp /etc/passwd /run/pw.copy && mount --bind /run/pw.copy /etc/passwd && /usr/bin/bash -c "echo hardarch-selftest >> /etc/passwd; echo rc=\$?"'
+sleep 2; grep credential-files /var/log/hardarch/alerts.jsonl 2>/dev/null | tail -n 4 | cut -c1-300
+echo "-- host write to /usr/bin (hardarch-system-writes must post an alert):"; echo x > /usr/bin/fx-selftest-file; rm -f /usr/bin/fx-selftest-file; sleep 2; grep system-writes /var/log/hardarch/alerts.jsonl | grep -c 'sysimg-selftest'
+echo "-- system-writes alerts caused by the image load (expect 0 'proc/self/exe'):"; grep system-writes /var/log/hardarch/alerts.jsonl | grep -c 'proc/self/exe'
+echo "-- suricata without tun0 (expect inactive, NOT activating/failed, no restart loop):"; ip link show tun0 2>&1 | head -1; systemctl show hardarch-suricata -p ActiveState,SubState,NRestarts,Result
+echo "-- create a dummy tun0: suricata must be pulled in:"; ip tuntap add dev tun0 mode tun && ip link set tun0 up
+for i in $(seq 24); do systemctl is-active -q hardarch-suricata && break; sleep 5; done
+systemctl show hardarch-suricata -p ActiveState,SubState,NRestarts; podman ps --format '{{.Names}} {{.Status}}' 2>&1 | grep suricata
+echo "-- delete tun0: suricata must stop with it (BindsTo):"; ip link del tun0; for i in $(seq 12); do systemctl is-active -q hardarch-suricata || break; sleep 5; done
+systemctl show hardarch-suricata -p ActiveState,SubState,NRestarts
+s iproute2-selinux
+echo "-- ss -tulpn (expect a listing, no abort):"; ss -tulpn 2>&1 | head -5; echo "rc=${PIPESTATUS[0]}"
+echo "-- ip netns add/list/del:"; ip netns add fxns; echo "add rc=$?"; ip netns list; ip netns del fxns; echo "del rc=$?"
+s grub-and-protobuf
+echo "-- grub host utilities carry IBT+SHSTK:"; for f in /usr/bin/grub-*; do [ -f "$f" ] && ! readelf -n "$f" 2>/dev/null | grep -q 'IBT, SHSTK' && echo "UNMARKED $f"; done; echo "(end of unmarked list)"
+echo "-- grub-install on a loop device (BIOS + UEFI):"
+truncate -s 512M /tmp/g.img; printf 'label: dos\nstart=2048,size=300M,type=83\ntype=ef\n' | sfdisk -q /tmp/g.img
+GL=$(losetup -f --show -P /tmp/g.img) && mkfs.ext4 -q ${GL}p1 && mkfs.vfat ${GL}p2 && mkdir -p /mnt/g /mnt/e && mount ${GL}p1 /mnt/g && mount ${GL}p2 /mnt/e && mkdir -p /mnt/g/boot
+grub-install --target=i386-pc --boot-directory=/mnt/g/boot --force $GL 2>&1 | tail -3; echo "bios rc=${PIPESTATUS[0]}"; ls -la /mnt/g/boot/grub/i386-pc/core.img 2>&1
+grub-install --target=x86_64-efi --efi-directory=/mnt/e --boot-directory=/mnt/g/boot --removable --no-nvram 2>&1 | tail -3; echo "uefi rc=${PIPESTATUS[0]}"; ls -la /mnt/e/EFI/BOOT/ 2>&1
+umount /mnt/e /mnt/g; losetup -d $GL
+echo "-- python-protobuf (upb) loads and works:"; python3 -I -c 'from google.protobuf import descriptor_pb2 as d; from google.protobuf.internal import api_implementation as a; m=d.FileDescriptorProto(name="x"); print(a.Type(), m.SerializeToString())' 2>&1
+for f in /usr/lib/python3.14/site-packages/google/_upb/_message.cpython-314*.so; do printf '%s ' "$f"; readelf -n "$f" | grep -o 'IBT, SHSTK' | head -1; done
 s audit; auditctl -s 2>&1 | grep -E 'enabled|backlog'; auditctl -l 2>&1 | wc -l
 s tetragon; tetra --server-address unix:///run/tetragon/tetragon.sock tracingpolicy list 2>&1 | head -20; journalctl -b -u tetragon --no-pager -o cat 2>/dev/null | grep -iE 'error|fail|warn' | head -20
 s alerts; tail -n 20 /var/log/hardarch/alerts.jsonl 2>&1

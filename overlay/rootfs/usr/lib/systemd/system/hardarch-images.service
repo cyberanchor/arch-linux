@@ -6,6 +6,10 @@ ConditionDirectoryNotEmpty=/usr/share/hardarch/images
 
 [Service]
 Type=oneshot
+# containers-storage unpacks layers in a re-exec of /proc/self/exe that only chroots into the layer directory (no new
+# mount namespace); its "write to /etc/passwd" is a write into the layer. Tetragon (20-credential-files.yaml) kills such
+# writes in the HOST mount namespace only, so the loader runs in a private one (nothing is mounted by it anyway).
+PrivateMounts=yes
 RemainAfterExit=yes
 ExecStart=/usr/lib/hardarch/images-load
 

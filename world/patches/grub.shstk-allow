@@ -1,0 +1,3 @@
+# grub: i386-pc kernel.img is the BIOS boot image (TARGET_CFLAGS, freestanding, not a Linux process). The host utilities
+# (grub-install, grub-mkimage, ...) get HOST_CFLAGS=-fcf-protection=full from grub.sh.
+usr/lib/grub/i386-pc/kernel.img
