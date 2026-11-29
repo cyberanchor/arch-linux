@@ -1,0 +1,22 @@
+import sqlite3, time, random, os
+p = "/var/tmp/perf/sq.db"
+os.makedirs("/var/tmp/perf", exist_ok=True)
+if os.path.exists(p): os.unlink(p)
+c = sqlite3.connect(p); c.execute("pragma journal_mode=wal"); c.execute("pragma synchronous=normal")
+c.execute("create table t(a integer primary key, b text, c real, d blob)"); c.execute("create index ib on t(b)")
+r = random.Random(2)
+s = time.perf_counter()
+with c: c.executemany("insert into t(b,c,d) values(?,?,?)", ((("k%d" % r.randrange(10**6)), r.random(), os.urandom(50)) for _ in range(200000)))
+print("insert", round(time.perf_counter() - s, 3))
+s = time.perf_counter()
+for _ in range(20000): c.execute("select * from t where a=?", (r.randrange(1, 200000),)).fetchone()
+print("point-select", round(time.perf_counter() - s, 3))
+s = time.perf_counter()
+for _ in range(20): c.execute("select count(*), sum(c) from t where b like 'k1%'").fetchall()
+print("scan-like", round(time.perf_counter() - s, 3))
+s = time.perf_counter()
+for _ in range(2000):
+    with c: c.execute("update t set c=c+1 where a=?", (r.randrange(1, 200000),))
+print("update-commit", round(time.perf_counter() - s, 3))
+s = time.perf_counter(); c.execute("select b, count(*) from t group by b order by 2 desc limit 10").fetchall(); print("groupby", round(time.perf_counter() - s, 3))
+c.close(); os.unlink(p)
