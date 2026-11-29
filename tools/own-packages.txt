@@ -1,0 +1,37 @@
+# Own packages that tools/own-build.sh rebuilds with the world flags, in build order.
+# name  source-dir  [check] [mem=Ng]
+#   source-dir: pkgbuilds/<n>  = /opt/arch-linux/pkgbuilds/<n>  (tracked in git)
+#               selinux/<n>    = /srv/hardarch/src/selinux/<n>   (upstream archlinuxhardened/selinux tree, NOT in git)
+#   check:      run check() in the same build (tests of the security-critical packages)
+# Not listed: kernel + LKRG (own pipeline), arch=any packages (no ELF: hardarch-config,
+# selinux-alpm-hook, selinux-refpolicy-*, selinux-hardarch-local, arc-gtk-theme, base-*) and the SELinux
+# packages that are not installed in the images (mcstrans, restorecond, selinux-gui, ...).
+libsepol selinux/libsepol
+libselinux selinux/libselinux
+checkpolicy         selinux/checkpolicy
+secilc              selinux/secilc
+libsemanage selinux/libsemanage
+policycoreutils     selinux/policycoreutils
+semodule-utils      selinux/semodule-utils
+setools             selinux/setools
+selinux-python      selinux/selinux-python
+pambase-selinux     selinux/pambase-selinux   # arch=any, only built because pam-selinux depends on it
+pam-selinux         selinux/pam-selinux         check
+coreutils-selinux   selinux/coreutils-selinux   check mem=8g
+findutils-selinux   selinux/findutils-selinux   check
+iproute2-selinux    selinux/iproute2-selinux
+logrotate-selinux   selinux/logrotate-selinux
+openssh-selinux     selinux/openssh-selinux
+psmisc-selinux      selinux/psmisc-selinux
+shadow-selinux      selinux/shadow-selinux      check
+sudo-selinux        selinux/sudo-selinux        check
+util-linux-selinux  selinux/util-linux-selinux  check mem=8g
+systemd-selinux     selinux/systemd-selinux     mem=10g
+dbus-selinux        selinux/dbus-selinux        check
+dbus-broker-selinux selinux/dbus-broker-selinux
+passwdqc            pkgbuilds/passwdqc
+hardened-malloc     pkgbuilds/hardened-malloc   check
+aide                pkgbuilds/aide
+dnscrypt-proxy      pkgbuilds/dnscrypt-proxy
+libvirt-selinux     pkgbuilds/libvirt-selinux   mem=10g
+tetragon-bin        pkgbuilds/tetragon-bin

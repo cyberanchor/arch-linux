@@ -93,3 +93,57 @@ Key refresh asks *all* keyservers: keys.openpgp.org lacked Philip Withnall's new
 
 ## Second heavy lane
 `tmux new -d -s lane2 "tools/world-lane2.sh llvm"` builds llvm first with 16g/22g, then pulls packages from the main run's heavy/defer queues (same flock as world-run.sh) until they are empty. Logs go to run.log with the tag `[lane2]`.
+
+## Own packages
+Our own packages (`*-selinux` set, SELinux userspace, `passwdqc`, `hardened-malloc`, `aide`, `dnscrypt-proxy`, `libvirt-selinux`, `tetragon-bin`)
+were first built with stock Arch flags. `tools/own-build.sh` rebuilds them from source in the world image with the **same** drop-in
+(`world/makepkg-hardarch.conf`: v3, FORTIFY=3, CET, frame pointers, auto-var-init, zero-call-used-regs, strict-flex-arrays=3, LTO), the same
+build script (`world/build-one.sh`: key import, `world/patches/<name>.sh`, pkgrel `+.1`, SHSTK check), one fresh container at a time.
+Not rebuilt: kernel + LKRG (own pipeline), arch=any packages (no ELF; only `pambase-selinux` is built, because `pam-selinux` depends on it),
+SELinux packages that no image installs (mcstrans, restorecond, selinux-gui, ...). List and order: `tools/own-packages.txt`.
+
+    tmux new -d -s own 'tools/own-build.sh'                     # everything, in order (about 1.5 h with 12 shared cores)
+    tools/own-build.sh pam-selinux sudo-selinux                 # selected names
+    tools/own-build.sh --check coreutils-selinux                # run check() too (marker file in srcdest, as in world side runs)
+    tools/own-build.sh --side --check systemd-selinux           # long check run: output to out-side/, repo and status untouched
+
+State in `/srv/hardarch/own` (override `O=`): `out/<name>/*.pkg.tar.zst` (**read by `tools/repo-assemble.py`**, tag `own-hardened`), `logs/<name>.log`,
+`status/<name>` (`ok <secs> <shstk-unmarked> <version>`), `shstk/<name>.unmarked|.noibt`, `srcdest/`, `repo/` (repo-add db), `pacman.conf`.
+- **Sources**: `pkgbuilds/<n>` = `/opt/arch-linux/pkgbuilds/<n>` (git); `selinux/<n>` = `/srv/hardarch/src/selinux/<n>` (the archlinuxhardened/selinux tree,
+  *not* in git). Downloaded sources (tarballs, `.sig`, bare git mirrors) found next to the PKGBUILD are hard-linked into `srcdest/`, the rest is staged in `stage/<name>`.
+- **Build dependencies**: container `pacman.conf` = `[hardarch-own]` (a repo-add db of our previous outputs, mounted at `/own`, rebuilt after every successful build) **before**
+  the frozen snapshot. Our packages therefore have to be built in dependency order (libsepol, libselinux, ..., pambase-selinux, pam-selinux, ..., systemd-selinux before dbus-selinux).
+  libselinux is not in the snapshot at all. Conflicts (pam-selinux replaces pam, ...) are answered with yes: `PACMAN_OPTS+=(--ask=4)` in a second drop-in
+  (same trick as `build_hardarch.sh`). Missing snapshot packages: `tools/world-snap-download.sh <names>` (additive).
+- **Version**: pkgrel gets `.1` like in world (`3.11-1` -> `3.11-1.1`), so `repo-assemble.py` (highest version per name wins) takes the new build over the old
+  `/srv/hardarch/{pkgbuilds,src/selinux}/*/*.pkg.tar.zst` files without deleting them. Own beats world for the same name. Check: `tools/repo-build.sh --inventory-only`,
+  column detail `own-hardened/<name>`.
+- **Containers**: `own-<name>`, 6g RAM (8g coreutils/util-linux, 10g systemd/libvirt), +4g swap, `nice -n 10`.
+
+### check() results (2026-11-29, sandbox = podman container without boot/seccomp-free kernel features)
+| package | check() | result |
+|---|---|---|
+| coreutils-selinux | yes | 583 pass, 174 skip, 0 fail (unit test run) |
+| findutils-selinux | yes | 2/2 and 334 pass, 90 skip, 0 fail |
+| pam-selinux | yes (meson) | 81 ok, 0 fail |
+| sudo-selinux | yes (`make check`) | passes |
+| shadow-selinux | added by `world/patches/shadow-selinux.sh` (`make check`, cmocka) | 9/9 |
+| dbus-selinux | yes (meson) | 26 ok, 2 skip, 0 fail |
+| util-linux-selinux | yes | 367 of 368; only `setarch/setarch-options` fails: `personality: Function not implemented` (container seccomp), the "KNOWN FAILED" ones are upstream-known |
+| systemd-selinux | `--side --check`, 16 min test run | 1934 ok, 36 skip, 2 not ok: `test-sd-device` (expects ETOOMANYREFS for a sysfs device, gets ENODEV: container sysfs) and `test-process-util` (30 s timeout). Sandbox, not hardening related |
+| hardened-malloc | added by `world/patches/hardened-malloc.sh` (`make test`) | 38 tests OK |
+| secilc, logrotate-selinux, dbus-broker-selinux, openssh-selinux | yes | all pass (dbus-broker 50 ok / 0 fail; openssh file-, interop- and unit tests pass; logrotate test-*.sh pass; secilc policy + optimizer diff) |
+| libsepol, libselinux, libsemanage | no check() in the PKGBUILD; the upstream suites need the whole SELinux monorepo (checkpolicy/secilc sources next to libsepol, selinuxfs) | not run |
+| iproute2-selinux, psmisc-selinux, passwdqc, aide, dnscrypt-proxy, libvirt-selinux | no check() / tests need root, netns or a running hypervisor | not run |
+No FORTIFY / flex-array abort (`buffer overflow detected`) showed up in any of these runs; no source fixes were needed.
+
+### Patches / findings
+- `hardened-malloc.sh`: the upstream Makefile appends `-march=native` after our CFLAGS, so the *build host's* CPU decided the instruction set (the stock-flag
+  build had the same problem). Removed; check() added.
+- `dnscrypt-proxy.shstk-allow`, `tetragon-bin.shstk-allow`: Go binaries carry no CET property (the toolchain does not emit it), exempt like in the world run.
+  tetragon-bin is only a repackaged upstream tarball (static Go binaries + eBPF objects), flags cannot apply.
+- `libvirt-selinux` (meson `arch-meson`), `systemd-selinux`, `pam-selinux`, `util-linux-selinux`, ... take the flags from the environment unchanged; SHSTK check: 0 unmarked.
+
+### SHSTK
+Every ELF64 of all 29 rebuilt packages (1087 files, scanned again after the build) carries SHSTK and IBT; exceptions are only the three Go binaries
+`usr/bin/dnscrypt-proxy`, `usr/bin/tetragon`, `usr/bin/tetra` (listed in `world/patches/*.shstk-allow`). Per build: `/srv/hardarch/own/shstk/<name>.unmarked`.

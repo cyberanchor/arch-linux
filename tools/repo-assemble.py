@@ -3,7 +3,9 @@
 
 Collects the packages of OUR repository in a staging directory <out>/x86_64 (hard links):
   (a) world rebuilds   /srv/hardarch/world/out/<pkgbase>/*.pkg.tar.zst  (status ok|fallback), newest per pkgname
-  (b) our own pkgbuilds /srv/hardarch/pkgbuilds/*/ and /srv/hardarch/src/selinux/*/  (wins over (a))
+  (b) our own packages: hardened rebuilds /srv/hardarch/own/out/<name>/ (tools/own-build.sh, pkgrel +.1, so they are the
+      newest version of each name) plus the older stock-flag builds in /srv/hardarch/pkgbuilds/*/ and
+      /srv/hardarch/src/selinux/*/  (wins over (a); per name the highest version is used)
       EXCEPT the kernel packages (linux-hardened-custom, -headers, lkrg-linux-hardened-custom): those come from
       /srv/hardarch/pkgs/<variant>/ with --kernel gcc (default, the tested release path) or --kernel clang
       (experimental kCFI/RANDSTRUCT/ThinLTO kernel); the two builds share the package name, so the pkgbuilds
@@ -173,7 +175,8 @@ def collect_world():
 
 def collect_own():
     out = []
-    for pat, tag in ((f"{WORK}/pkgbuilds/*/", "pkgbuilds"), (f"{WORK}/src/selinux/*/", "selinux")):
+    for pat, tag in ((f"{WORK}/pkgbuilds/*/", "pkgbuilds"), (f"{WORK}/src/selinux/*/", "selinux"),
+                     (f"{WORK}/own/out/*/", "own-hardened")):
         for d in sorted(glob.glob(pat)):
             for f in glob.glob(d + "*.pkg.tar.*"):
                 if f.endswith(".sig"):

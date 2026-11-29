@@ -1,0 +1,2 @@
+# Go binary: the Go toolchain emits no CET/SHSTK property notes (exempt, like tetragon-bin)
+usr/bin/dnscrypt-proxy

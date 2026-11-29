@@ -1,0 +1,3 @@
+# prebuilt upstream Go binaries (repackaged release tarball, not compiled here): no SHSTK property
+usr/bin/tetragon
+usr/bin/tetra
