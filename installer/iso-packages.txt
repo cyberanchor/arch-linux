@@ -2,3 +2,20 @@
 # the full image work/rootfs-NAME.sfs (see installer/build-iso.sh); installer tools: installer/live-packages.txt.
 syslinux
 grub
+# SELinux variants of the Arch originals: the dependencies of syslinux and grub (glibc, bash, coreutils, util-linux, ...) are satisfied by
+# these packages of our repo (each *-selinux provides the original name); without them tools/repo-assemble.py (inventory) wants the
+# unmodified Arch originals and reports them as MISSING.
+pam-selinux
+pambase-selinux
+coreutils-selinux
+findutils-selinux
+iproute2-selinux
+psmisc-selinux
+shadow-selinux
+util-linux-selinux
+systemd-selinux
+dbus-selinux
+dbus-broker-selinux
+systemd-libs-selinux
+systemd-sysvcompat-selinux
+util-linux-libs-selinux

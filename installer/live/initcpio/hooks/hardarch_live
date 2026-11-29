@@ -134,21 +134,59 @@ hardarch_live_mount_handler() {
         mount --mkdir -t tmpfs -o "x-initrd.mount,size=${copytoram_size},mode=0755" copytoram /run/archiso/copytoram
     fi
 
+    _mnt_sfs "${sfs_dir}/airootfs.sfs" "/run/archiso/airootfs"
+    _mnt_sfs "${sfs_dir}/live.sfs" "/run/archiso/live"
+
+    # SELinux: load the policy of the image BEFORE the root is mounted (like dracut's selinux-loadpolicy). Then (a) the exec of
+    # init at switch_root transitions kernel_t -> init_t, (b) the root directory of the overlay can get its label by
+    # setfattr (before a policy is loaded the root inode of an overlay on a tmpfs upper layer stays tmpfs_t and every
+    # confined domain is denied "search" on "/": kmod, nftables, sysctl, userdbd fail in an enforcing boot).
+    rootctx=""; selinux_enforce=""
+    if ! grep -qwE 'selinux=0' /proc/cmdline && [ -x /run/archiso/airootfs/usr/bin/load_policy ]; then
+        mount -o bind /proc /run/archiso/airootfs/proc; mount -o bind /sys /run/archiso/airootfs/sys
+        msg ":: Loading the SELinux policy"
+        chroot /run/archiso/airootfs /usr/bin/load_policy -i; lp_rc=$?
+        [ -n "$(getarg hardarch.debug)" ] && echo "HL: load_policy rc=${lp_rc}"
+        [ "${lp_rc}" = 0 ] || echo "WARNING: load_policy returned an error ${lp_rc}"
+        # (load_policy leaves selinuxfs mounted under the bind of /sys: detach lazily)
+        umount -l /run/archiso/airootfs/sys; umount -l /run/archiso/airootfs/proc
+        rootctx=1
+        # the policy is loaded enforcing (config): our own mounts with contexts below are done by the initramfs (kernel_t),
+        # which the policy does not allow to associate labels: stay permissive until the root is mounted, then enforce again
+        mountpoint -q /sys/fs/selinux || mount -t selinuxfs selinuxfs /sys/fs/selinux
+        selinux_enforce="$(cat /sys/fs/selinux/enforce 2>/dev/null)"
+        [ "${selinux_enforce}" = 1 ] && echo 0 > /sys/fs/selinux/enforce
+        [ -n "$(getarg hardarch.debug)" ] && echo "HL: enforce was '${selinux_enforce}', now $(cat /sys/fs/selinux/enforce 2>&1)"
+    fi
     msg ":: Mounting /run/archiso/cowspace (tmpfs) filesystem, size=${cow_spacesize}..."
     mount --mkdir -t tmpfs -o "x-initrd.mount,size=${cow_spacesize},mode=0755" cowspace /run/archiso/cowspace
     mkdir -p /run/archiso/cowspace/upperdir /run/archiso/cowspace/workdir
     chmod 0755 /run/archiso/cowspace/upperdir
-    # the root directory of the overlay is the root of the tmpfs upper layer: give it the SELinux label of /
-    # (a policy is not loaded yet, the label is stored and used once systemd loads the policy)
-    if command -v setfattr >/dev/null 2>&1; then
-        setfattr -n security.selinux -v system_u:object_r:root_t:s0 /run/archiso/cowspace/upperdir 2>/dev/null || true
+    # the upper layer's root directory is the root directory of the live root: give it the label of "/" now, while the policy is
+    # loaded and permissive (setxattr of security.selinux sets the inode's label; without it the root of the overlay stays tmpfs_t
+    # and every confined domain is denied "search" on "/"). util-linux mount drops context= options in an initramfs.
+    if [ -n "${rootctx}" ]; then
+        setfattr -n security.selinux -v system_u:object_r:root_t:s0 /run/archiso/cowspace/upperdir \
+            || echo "WARNING: cannot label the root of the live system"
     fi
-
-    _mnt_sfs "${sfs_dir}/airootfs.sfs" "/run/archiso/airootfs"
-    _mnt_sfs "${sfs_dir}/live.sfs" "/run/archiso/live"
     mount -t overlay -o \
         "x-initrd.mount,lowerdir=/run/archiso/live:/run/archiso/airootfs,upperdir=/run/archiso/cowspace/upperdir,workdir=/run/archiso/cowspace/workdir" \
         airootfs "${newroot}"
+
+    # size-capped tmpfs for the busy directories (a limit, RAM is used on demand). They are mounted here, by the initramfs: the
+    # same mounts from fstab are refused with EBUSY ("already mounted on /dev/shm") in an enforcing boot, from a confined domain.
+    # Each root directory gets its label with setxattr (policy loaded, permissive), as the upper layer above.
+    if [ "$(getarg hardarch.mode)" = live ]; then
+        for spec in var/lib/containers/storage:3G:0700:container_var_lib_t var/log/audit:64M:0750:auditd_log_t \
+                    var/log/tetragon:128M:0750:tetragon_log_t var/lib/hardarch-mon:768M:0755:container_file_t; do
+            d="${spec%%:*}"; rest="${spec#*:}"; sz="${rest%%:*}"; rest="${rest#*:}"; md="${rest%%:*}"; ty="${rest#*:}"
+            mkdir -p "${newroot}/${d}"
+            mount -t tmpfs -o "size=${sz},mode=${md},nosuid,nodev" tmpfs "${newroot}/${d}" || echo "WARNING: cannot mount tmpfs on /${d}"
+            [ -n "${rootctx}" ] && { setfattr -n security.selinux -v "system_u:object_r:${ty}:s0" "${newroot}/${d}" || echo "WARNING: cannot label /${d}"; }
+        done
+    fi
+
+    [ "${selinux_enforce}" = 1 ] && echo 1 > /sys/fs/selinux/enforce
 
     if [ "${copytoram}" = "y" ]; then
         umount -d /run/archiso/bootmnt

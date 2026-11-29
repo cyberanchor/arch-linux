@@ -1,8 +1,4 @@
 # Files of overlay/rootfs that build-rootfs.sh copies over the pacstrapped image because the hardarch-config package in the
 # signed repo does not have them yet (new or changed since the package was built). Format: mode path (relative to /).
 # Empty this list after the next hardarch-config rebuild (pkgrel bumped to 3): the package then carries the files itself.
-0644 etc/containers/storage.conf.d/50-hardarch-imagestore.conf
-0644 usr/lib/systemd/system/var-lib-hardarch-imagestore.mount
-0644 usr/lib/systemd/system/hardarch-images.service.d/10-imagestore.conf
-0755 usr/lib/hardarch/late-lockdown
-0755 usr/bin/hardarch-honeyfiles
+# (empty: hardarch-config 0.6.0-4 and selinux-hardarch-local 1.0-2 in the repo carry everything)

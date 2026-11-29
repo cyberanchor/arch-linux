@@ -46,12 +46,37 @@ echo hardarch-live > $M/etc/hostname
 printf '127.0.0.1 localhost\n127.0.1.1 hardarch-live\n' > $M/etc/hosts
 
 echo "== live user (staff_u), root stays locked"
-arch-chroot $M /bin/bash -e <<'C'
+arch-chroot $M env LIVE_DEBUG_DONTAUDIT=${LIVE_DEBUG_DONTAUDIT:-0} /bin/bash -e <<'C'
 getent group proc >/dev/null || groupadd -r proc
+# mount points of the tmpfs in /etc/fstab (created here, labelled with the layer: systemd's own mkdir at boot gets a wrong label and the mount is refused)
+mkdir -p -m 0750 /var/log/tetragon /var/log/audit; mkdir -p /var/lib/containers/storage /var/lib/hardarch-mon
 useradd -m -u 1000 -U -G wheel,hmon-view -s /bin/bash -c 'hardarch live session' live
 passwd -l live >/dev/null
 semanage login -a -s staff_u -r s0-s0:c0.c1023 live
-systemctl enable hardarch-usr-ro.service hardarch-live-prep.service hardarch-live-passwd.service hardarch-live-enforce.service
+if [ "${LIVE_DEBUG_DONTAUDIT:-0}" = 1 ]; then   # debug builds only: log the denials that dontaudit rules hide, report on the console
+  semodule -DB
+  cat > /usr/lib/hardarch/live/debug <<'D'
+#!/bin/bash
+exec >/dev/console 2>&1
+sleep 3
+echo "=== LIVE-DEBUG ==="; getenforce; cat /proc/self/attr/current; echo
+while read -r l; do case "$l" in *cowspace*|*" / "*) echo "MOUNT $l";; esac; done < /proc/mounts
+ls -Zd /run/archiso/cowspace /run/archiso/cowspace/upperdir /run/archiso/airootfs /run/archiso/live
+ls -Zd /var/lib/containers/storage /var/log/tetragon /var/log/audit /dev/shm
+mkdir -p /run/dbgm; mount -t tmpfs -o size=3G,mode=0700 tmpfs /var/lib/containers/storage; echo "manual mount rc=$?"
+grep -E "storage|tetragon|shm" /proc/mounts | cut -c1-200
+exec 3</dev/kmsg; while read -r -t 0.2 -u 3 l; do case "$l" in *avc*|*"mount invalid"*|*EBUSY*|*"SELinux:  Conv"*) echo "KMSG ${l:0:260}";; esac; done
+ls -Zd / /usr /usr/bin/kmod /usr/lib/libzstd.so.1 /usr/lib/libnftables.so.1
+/usr/bin/kmod --version; echo "kmod rc=$?"
+strace -f -e trace=openat,execve,access /usr/bin/kmod --version 2>&1 | grep -E "zstd|EACCES|execve" | head -8
+dmesg | grep -i "avc" | tail -8 | cut -c1-250
+echo "=== LIVE-DEBUG END ==="
+D
+  chmod 755 /usr/lib/hardarch/live/debug
+  printf '[Unit]\nDescription=live debug\nDefaultDependencies=no\nAfter=systemd-journald.socket\nBefore=local-fs.target\n[Service]\nType=oneshot\nExecStart=/usr/lib/hardarch/live/debug\n[Install]\nWantedBy=local-fs.target\n' > /etc/systemd/system/hardarch-live-debug.service
+  systemctl enable hardarch-live-debug.service
+fi
+systemctl enable hardarch-usr-ro.service hardarch-live-prep.service hardarch-live-passwd.service
 ldconfig
 C
 

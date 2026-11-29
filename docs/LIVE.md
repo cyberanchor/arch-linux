@@ -5,7 +5,7 @@ The ISO carries ONE copy of the system: `arch/x86_64/airootfs.sfs`, the full har
 
 | Menu entry | What runs | SELinux | Persistence |
 |---|---|---|---|
-| hardarch Live | full desktop (LightDM + XFCE), LKRG, Tetragon, nftables kill switch, podman containers (sing-box, dnscrypt-proxy, monitoring), as installed | see "SELinux" below | none, everything is in RAM |
+| hardarch Live | full desktop (LightDM + XFCE), LKRG, Tetragon, nftables kill switch, podman containers (sing-box, dnscrypt-proxy, monitoring), as installed | Enforcing (see "SELinux in live") | none, everything is in RAM |
 | hardarch Live, copy to RAM | the same, the two squashfs files are copied to RAM first; the stick can be removed | same | none |
 | hardarch Live, without shadow stack | Live with `clearcpuid=user_shstk` (docs/SHADOW-STACK.md, emergency exit) | same | none |
 | hardarch Install | console only (`hardarch-install.target`): the TUI installer on tty1, a root shell on tty2 | off (`selinux=0`), nothing else runs | none |
@@ -38,7 +38,7 @@ build time) plus `archisobasedir=arch archisosearchuuid=... hardarch.mode=live|i
   real payload.
 * **Root.** overlayfs(lower = live.sfs : airootfs.sfs, upper = tmpfs `cowspace`, size `cow_spacesize`, default 50% of RAM, a limit,
   RAM is used on demand). Size-capped tmpfs for the busy directories: `/var/log/audit` 64 M, `/var/log/tetragon` 128 M,
-  `/var/lib/hardarch-mon` 768 M, `/var/lib/containers/storage` 3 G, `/tmp` 25% (noexec). journald is volatile (96 M),
+  `/var/lib/hardarch-mon` 768 M, `/var/lib/containers/storage` 3 G (all mounted by the initramfs hook), `/tmp` 25% (noexec). journald is volatile (96 M),
   AIDE is skipped (`ConditionPathExists=/boot/hardarch/aide.db.gz`, there is no baseline in live).
 * **Login.** At boot `hardarch-live-passwd.service` asks for the password of `live` on the console (once per boot, before LightDM;
   8+ characters, ru/en text). No account without a password, no autologin, root stays locked, `sudo` uses the live password.
@@ -55,14 +55,33 @@ build time) plus `archisobasedir=arch archisosearchuuid=... hardarch.mode=live|i
 | Passwords | chosen at install | chosen at every boot |
 | Persistence of anything (VPN configs, browser profile) | yes | none: enter VPN configs again every boot |
 
-## SELinux in live (status)
+## SELinux in live
 
-The image is labelled and the policy loads in the live session. Boot with an enforcing kernel does NOT work yet: systemd cannot
-dyntransition into `init_t` ("Failed to transition into init label ... Permission denied"), services are then started in the wrong
-domain and the boot ends in emergency mode (KNOWN-ISSUES KI-LIVE-001). Until that is fixed the Live entries boot with
-`enforcing=0` (permissive: policy loaded, denials logged and not enforced). `hardarch.enforce` on the command line starts
-`hardarch-live-enforce.service`, which runs `setenforce 1` early in boot, for experiments. Install mode has SELinux off by design,
-as the installer environment always had.
+The Live entries boot **Enforcing** (policy of the image, labels from the squashfs xattrs). What the initramfs hook
+(`installer/live/initcpio/hooks/hardarch_live`) does for that, in this order:
+
+1. mounts both squashfs files (optionally from RAM) and loads the policy of the image with `load_policy -i` (chroot into the lower
+   image, like dracut's `selinux-loadpolicy`), then switches the kernel to permissive for the rest of the hook: the initramfs runs in
+   `kernel_t` and the policy does not let it associate labels;
+2. mounts the tmpfs upper layer and gives its root directory the label `root_t` with `setfattr` (util-linux `mount` silently drops
+   `rootcontext=` in an initramfs). Without that the root of the overlay is `tmpfs_t` and every confined domain (kmod, nftables,
+   sysctl, userdbd, ...) is denied `search` on `/`: the boot died with "libzstd.so.1: Permission denied";
+3. mounts the overlay, then the size-capped tmpfs for `/var/lib/containers/storage` (3 G), `/var/log/audit` (64 M),
+   `/var/log/tetragon` (128 M), `/var/lib/hardarch-mon` (768 M) on it and labels each root (`container_var_lib_t`, `auditd_log_t`,
+   `tetragon_log_t`, `container_file_t`). The same mounts from fstab were refused with EBUSY ("already mounted on /dev/shm") in an
+   enforcing boot, from a confined domain;
+4. switches the kernel back to enforcing and lets `switch_root` exec init: PID 1 is `init_t` from the first instruction.
+
+systemd still logs "Failed to transition into init label ... Permission denied": it asks for `init_t -> init_t` dyntransition, which
+the policy does not allow and which is not needed. The policy gaps that an enforcing session showed are in the local modules
+`selinux/modules/hardarch_podman.te` (crun/conmon/userdb, kmod, journal flush, tetragon, ip; `/var/lib/hardarch-mon` as
+`container_file_t`) and `hardarch_session.te` (per-user dbus-broker), shipped by the package `selinux-hardarch-local` 1.0-3.
+
+Known gaps (KNOWN-ISSUES KI-LIVE-008, -009): in an enforcing Live session XFCE has no panel and no wallpaper (the SVG loader in its
+bubblewrap sandbox exits early, no AVC is visible), and alloy and grafana do not start. `sudo -r sysadm_r -t sysadm_t setenforce 0`
+gives the full desktop. How to see denials: build with `LIVE_DEBUG_DONTAUDIT=1` (disables dontaudit rules and prints a report on the
+console), `sysctl kernel.printk_ratelimit=0`, `journalctl -b -g "avc: "` and the audit log of the sysadm_r session. Install mode runs with
+SELinux off (`selinux=0`) as the installer environment always did.
 
 ## RAM
 
