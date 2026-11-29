@@ -1,0 +1,47 @@
+== g02 archive
+PASS tar-gz
+PASS tar-bz2
+PASS tar-xz
+PASS tar-zstd
+PASS tar-perm
+PASS tar-symlink
+-- xattr/acl/sparse
+PASS tar-xattr
+PASS tar-acl
+PASS tar-sparse-small
+PASS tar-sparse-apparent
+PASS tar-list
+-- bsdtar/libarchive
+PASS bsdtar-rt
+PASS bsdtar-zip-rt
+PASS bsdtar-7z-rt
+PASS bsdtar-cpio
+PASS bsdcat-version
+SKIP unzip: no unzip (bsdtar covers zip)
+PASS zip-create
+-- cpio
+PASS cpio-rt
+-- 7z
+SKIP 7z: not installed
+-- single-file compressors
+PASS gzip
+PASS bzip2
+PASS xz
+PASS zstd
+PASS lz4
+PASS brotli
+SKIP lzip: absent
+SKIP lzop: absent
+PASS xz-mt-test
+PASS zstd-long
+PASS zstd-bench
+PASS zcat
+PASS xzcat
+PASS xzdiff
+PASS bzcat
+SKIP pigz: absent
+-- squashfs
+FAIL squashfs-tools: mksquashfs/unsquashfs not in image
+
+SUMMARY g02-archive PASS=31 FAIL=1 SKIP=5
+[rc=0]

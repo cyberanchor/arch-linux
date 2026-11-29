@@ -1,0 +1,88 @@
+== g05 storage
+INFO losetup on regular files needs an image-type label (mount_loopback_t); unlabeled files are denied by fsadm_t
+PASS losetup
+PASS losetup-list
+-- partitioning
+PASS sfdisk-partition
+PASS partitions-appear
+PASS parted-print
+PASS sfdisk-dump
+PASS parted-mklabel
+-- mkfs
+PASS mkfs-ext4
+PASS blkid-ext4
+PASS e2fsck
+PASS tune2fs-label
+PASS tune2fs-set
+PASS resize2fs-check
+PASS mount-ext4
+PASS findmnt-opts
+PASS ext4-rw
+PASS noexec-enforced
+PASS remount-ro
+PASS ro-write
+PASS umount
+PASS fstrim-ok
+PASS mkfs-vfat
+PASS blkid-vfat
+FAIL fsck-vfat: rc=124 |
+
+PASS vfat-rw
+SKIP mkfs-xfs: absent
+SKIP mkfs-btrfs: absent
+PASS lsblk-loop
+PASS findmnt-root
+-- LUKS2
+PASS luks-format
+PASS luks-dump
+PASS luks-open
+PASS luks-mkfs
+PASS luks-close
+PASS luks-persist
+PASS luks-wrong-pass
+FAIL luks-addkey: rc=1 Device key2 is not a valid LUKS device.|
+
+PASS luks-detached-format
+PASS luks-detached-open
+PASS luks-header-backup
+SKIP dm-integrity: format/open failed
+-- swap
+PASS mkswap
+PASS swapon
+PASS swapon-show
+PASS swapoff
+-- device-mapper
+PASS dmsetup-ls
+SUMMARY g05-storage PASS=41 FAIL=2 SKIP=3
+==AVC-SINCE-13:06:11==
+     59 avc:  denied  { read } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:sysctl_vm_t:s0 tclass=file
+     25 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:tracefs_t:s0 tclass=filesystem
+     25 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:pstore_t:s0 tclass=filesystem
+     25 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:hugetlbfs_t:s0 tclass=filesystem
+     25 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:configfs_t:s0 tclass=filesystem
+     20 avc:  denied  { getattr } for   path="/var/tmp/fc-stor/d.img" scontext=system_u:system_r:udev_t:s0 tcontext=root:object_r:mount_loopback_t:s0 tclass=file
+     12 avc:  denied  { read } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+      6 avc:  denied  { getattr } for   path="/var/tmp/fc-stor/lk.img" scontext=system_u:system_r:udev_t:s0 tcontext=root:object_r:mount_loopback_t:s0 tclass=file
+      4 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      4 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      4 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      3 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      3 avc:  denied  { mounton } for   path="/var/tmp/fc-stor/m" scontext=root:sysadm_r:mount_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=dir
+      3 avc:  denied  { getattr } for   path="/var/tmp/fc-stor/dd.img" scontext=system_u:system_r:udev_t:s0 tcontext=root:object_r:mount_loopback_t:s0 tclass=file
+      2 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=dir
+      2 avc:  denied  { search } for    scontext=root:sysadm_r:lvm_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=dir
+      2 avc:  denied  { relabelfrom } for   scontext=root:sysadm_r:mount_t:s0-s0:c0.c1023 tcontext=system_u:object_r:mnt_t:s0 tclass=filesystem
+      2 avc:  denied  { read } for    scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:fixed_disk_device_t:s0 tclass=blk_file
+      2 avc:  denied  { read } for    scontext=root:sysadm_r:mount_t:s0-s0:c0.c1023 tcontext=system_u:object_r:udev_runtime_t:s0 tclass=file
+      2 avc:  denied  { read } for    scontext=root:sysadm_r:fsadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:udev_runtime_t:s0 tclass=lnk_file
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c85,c830 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c575,c725 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c281,c869 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c268,c619 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c211,c224 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c157,c730 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c155,c284 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c150,c371 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c120,c835 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=root:sysadm_r:lvm_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=dir
+[rc=0]

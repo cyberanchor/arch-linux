@@ -1,0 +1,59 @@
+== g12 virt
+PASS cpu-vmx
+SKIP dev-kvm: nested KVM not exposed in this guest (module kvm not loaded / modules_disabled)
+PASS qemu-version
+PASS qemu-img-create
+PASS qemu-img-info
+PASS qemu-img-convert
+INFO virtqemud      service=inactive socket=active
+INFO virtnetworkd   service=inactive socket=active
+INFO virtstoraged   service=inactive socket=active
+INFO virtnodedevd   service=inactive socket=active
+INFO virtlogd       service=inactive socket=inactive
+PASS virsh-uri
+FAIL virsh-capabilities: no match /<capabilities>/ in [error: failed to connect to the hypervisor|error: Failed to connect socket to '/var/run/libvirt/virtqemud-sock': Permission denied|]
+
+FAIL virsh-capabilities-selinux: no match /selinux|<secmodel>/ in [error: failed to connect to the hypervisor|error: Failed to connect socket to '/var/run/libvirt/virtqemud-sock': Permission denied|]
+
+FAIL virsh-version: no match /library: libvirt/ in [error: failed to connect to the hypervisor|error: Failed to connect socket to '/var/run/libvirt/virtqemud-sock': Permission denied|]
+
+PASS virsh-list
+PASS virsh-net-list
+FAIL virsh-domcapabilities: no match /domainCapabilities/ in [error: failed to connect to the hypervisor|error: Failed to connect socket to '/var/run/libvirt/virtqemud-sock': Permission denied|]
+
+-- define/start/destroy a tiny domain (TCG, kernel boot only)
+FAIL virsh-define: rc=1 error: failed to connect to the hypervisor|error: Failed to connect socket to '/var/run/libvirt/virtqemud-sock': Permission denied|
+
+FAIL virsh-start: rc=1 error: failed to connect to the hypervisor|error: Failed to connect socket to '/var/run/libvirt/virtqemud-sock': Permission denied|
+
+FAIL virsh-domstate: no match /running|paused|shut off/ in [error: failed to connect to the hypervisor|error: Failed to connect socket to '/var/run/libvirt/virtqemud-sock': Permission denied|]
+
+FAIL svirt-label: no match /svirt_t|qemu|c[0-9]+/ in [|]
+
+FAIL virsh-dumpxml-seclabel: no match /seclabel/ in [error: failed to connect to the hypervisor|error: Failed to connect socket to '/var/run/libvirt/virtqemud-sock': Permission denied|]
+
+FAIL guest-kernel-boots: no match /Linux version|Kernel command line|Booting/ in [|]
+
+-- plain qemu TCG boot to the kernel banner
+FAIL qemu-tcg-boot: no match /Linux version/ in [head: cannot open 'qs.log' for reading: No such file or directory|]
+
+PASS hardarch-vm-help
+SUMMARY g12-virt PASS=9 FAIL=11 SKIP=1
+==AVC-SINCE-15:54:41==
+    121 avc:  denied  { lock } for   path="/var/lib/grafana/grafana.db" scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0:c685,c795 tclass=file
+     65 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:object_r:user_home_t:s0 tclass=dir
+     13 avc:  denied  { connectto } for   path="/run/libvirt/virtqemud-sock" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:initrc_t:s0 tclass=unix_stream_socket
+      6 avc:  denied  { read } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:sysctl_vm_t:s0 tclass=file
+      3 avc:  denied  { search } for    scontext=root:sysadm_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=dir
+      2 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      2 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:tracefs_t:s0 tclass=filesystem
+      2 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:pstore_t:s0 tclass=filesystem
+      2 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:hugetlbfs_t:s0 tclass=filesystem
+      2 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:configfs_t:s0 tclass=filesystem
+      1 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c4,c805 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c1001,c1018 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { execmem } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+[rc=0]

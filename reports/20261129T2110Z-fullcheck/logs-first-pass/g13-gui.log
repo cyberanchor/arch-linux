@@ -1,0 +1,220 @@
+== g13 gui
+PASS xorg-running
+FAIL xfce-session-procs: no match /xfwm4/ in [|]
+
+FAIL xrandr-display: no match /connected/ in [Authorization required, but no authorization protocol specified||Can't open display :0|]
+
+@@SHOT desktop-initial@@
+INFO desktop files: 40
+@@SHOT app-hardarch-browser@@
+FAIL app-hardarch-browser: process 'hardarch-browser' not running after 5s (exec: hardarch-browser)
+
+@@SHOT app-lstopo@@
+FAIL app-lstopo: process 'lstopo' not running after 5s (exec: lstopo)
+
+@@SHOT app-nm-applet@@
+FAIL app-nm-applet: process 'nm-applet' not running after 5s (exec: nm-applet)
+
+@@SHOT app-nm-connection-editor@@
+FAIL app-nm-connection-editor: process 'nm-connection-editor' not running after 5s (exec: nm-connection-editor)
+
+@@SHOT app-org.gnupg.pinentry-qt@@
+FAIL app-org.gnupg.pinentry-qt: process 'pinentry-qt' not running after 5s (exec: /usr/bin/pinentry-qt)
+
+@@SHOT app-org.xfce.mousepad-settings@@
+FAIL app-org.xfce.mousepad-settings: process 'mousepad' not running after 5s (exec: mousepad --preferences)
+
+@@SHOT app-org.xfce.mousepad@@
+FAIL app-org.xfce.mousepad: process 'mousepad' not running after 5s (exec: mousepad)
+
+@@SHOT app-panel-desktop-handler@@
+FAIL app-panel-desktop-handler: process 'xfce4-panel' not running after 5s (exec: xfce4-panel --add=launcher)
+
+@@SHOT app-panel-preferences@@
+FAIL app-panel-preferences: process 'xfce4-panel' not running after 5s (exec: xfce4-panel --preferences)
+
+@@SHOT app-polkit-gnome-authentication-agent-1@@
+FAIL app-polkit-gnome-authentication-agent-1: process 'polkit-gnome-authentication-agent-1' not running after 5s (exec: /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1)
+
+@@SHOT app-qv4l2@@
+FAIL app-qv4l2: process 'qv4l2' not running after 5s (exec: qv4l2)
+
+@@SHOT app-qvidcap@@
+FAIL app-qvidcap: process 'qvidcap' not running after 5s (exec: qvidcap)
+
+@@SHOT app-thunar-bulk-rename@@
+FAIL app-thunar-bulk-rename: process 'thunar' not running after 5s (exec: thunar --bulk-rename)
+
+@@SHOT app-thunar-settings@@
+FAIL app-thunar-settings: process 'thunar-settings' not running after 5s (exec: thunar-settings)
+
+@@SHOT app-thunar@@
+FAIL app-thunar: process 'thunar' not running after 5s (exec: thunar)
+
+@@SHOT app-virt-manager@@
+FAIL app-virt-manager: process 'virt-manager' not running after 5s (exec: virt-manager)
+
+@@SHOT app-xfce-backdrop-settings@@
+FAIL app-xfce-backdrop-settings: process 'xfdesktop-settings' not running after 5s (exec: xfdesktop-settings)
+
+@@SHOT app-xfce-display-settings@@
+FAIL app-xfce-display-settings: process 'xfce4-display-settings' not running after 5s (exec: xfce4-display-settings)
+
+@@SHOT app-xfce-keyboard-settings@@
+FAIL app-xfce-keyboard-settings: process 'xfce4-keyboard-settings' not running after 5s (exec: xfce4-keyboard-settings)
+
+@@SHOT app-xfce-mouse-settings@@
+FAIL app-xfce-mouse-settings: process 'xfce4-mouse-settings' not running after 5s (exec: xfce4-mouse-settings)
+
+@@SHOT app-xfce-session-settings@@
+FAIL app-xfce-session-settings: process 'xfce4-session-settings' not running after 5s (exec: xfce4-session-settings)
+
+@@SHOT app-xfce-settings-manager@@
+FAIL app-xfce-settings-manager: process 'xfce4-settings-manager' not running after 5s (exec: xfce4-settings-manager)
+
+@@SHOT app-xfce-ui-settings@@
+FAIL app-xfce-ui-settings: process 'xfce4-appearance-settings' not running after 5s (exec: xfce4-appearance-settings)
+
+@@SHOT app-xfce-wm-settings@@
+FAIL app-xfce-wm-settings: process 'xfwm4-settings' not running after 5s (exec: xfwm4-settings)
+
+@@SHOT app-xfce-wmtweaks-settings@@
+FAIL app-xfce-wmtweaks-settings: process 'xfwm4-tweaks-settings' not running after 5s (exec: xfwm4-tweaks-settings)
+
+@@SHOT app-xfce-workspaces-settings@@
+FAIL app-xfce-workspaces-settings: process 'xfwm4-workspace-settings' not running after 5s (exec: xfwm4-workspace-settings)
+
+@@SHOT app-xfce4-about@@
+FAIL app-xfce4-about: process 'xfce4-about' not running after 5s (exec: xfce4-about)
+
+@@SHOT app-xfce4-accessibility-settings@@
+FAIL app-xfce4-accessibility-settings: process 'xfce4-accessibility-settings' not running after 5s (exec: xfce4-accessibility-settings)
+
+@@SHOT app-xfce4-color-settings@@
+FAIL app-xfce4-color-settings: process 'xfce4-color-settings' not running after 5s (exec: xfce4-color-settings)
+
+@@SHOT app-xfce4-file-manager@@
+FAIL app-xfce4-file-manager: process 'exo-open' not running after 5s (exec: exo-open --launch FileManager)
+
+@@SHOT app-xfce4-mail-reader@@
+FAIL app-xfce4-mail-reader: process 'exo-open' not running after 5s (exec: exo-open --launch MailReader)
+
+@@SHOT app-xfce4-mime-settings@@
+FAIL app-xfce4-mime-settings: process 'xfce4-mime-settings' not running after 5s (exec: xfce4-mime-settings)
+
+@@SHOT app-xfce4-notifyd-config@@
+FAIL app-xfce4-notifyd-config: process 'xfce4-notifyd-config' not running after 5s (exec: xfce4-notifyd-config)
+
+@@SHOT app-xfce4-power-manager-settings@@
+FAIL app-xfce4-power-manager-settings: process 'xfce4-power-manager-settings' not running after 5s (exec: xfce4-power-manager-settings)
+
+SKIP app-xfce4-session-logout: excluded (session control/lock): xfce4-session-logout
+@@SHOT app-xfce4-settings-editor@@
+FAIL app-xfce4-settings-editor: process 'xfce4-settings-editor' not running after 5s (exec: xfce4-settings-editor)
+
+@@SHOT app-xfce4-terminal-emulator@@
+FAIL app-xfce4-terminal-emulator: process 'exo-open' not running after 5s (exec: exo-open --launch TerminalEmulator)
+
+@@SHOT app-xfce4-terminal-settings@@
+FAIL app-xfce4-terminal-settings: process 'xfce4-terminal' not running after 5s (exec: xfce4-terminal --preferences)
+
+@@SHOT app-xfce4-terminal@@
+FAIL app-xfce4-terminal: process 'xfce4-terminal' not running after 5s (exec: xfce4-terminal)
+
+@@SHOT app-xfce4-web-browser@@
+FAIL app-xfce4-web-browser: process 'exo-open' not running after 5s (exec: exo-open --launch WebBrowser)
+
+-- targeted functional checks
+-- terminal
+Authorization required, but no authorization protocol specified
+
+
+(xfce4-terminal:161587): Gtk-[1;33mWARNING[0m **: [34m16:23:00.481[0m: cannot open display: :0
+FAIL terminal-ran: expected [term-ok] got [cat: /home/tester/fc-term.out: No such file or directory|]
+
+-- Thunar file ops via thunar (open dir) + gio
+@@SHOT thunar-dir@@
+gio: file:///home/tester/fc-th/a.txt: Unable to create trash directory /home/tester/.local/share/Trash: Permission denied
+PASS gio-copy-move-trash
+-- mousepad / ristretto
+@@SHOT mousepad-file@@
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+  File "<stdin>", line 3, in <genexpr>
+NameError: name 'x' is not defined
+chown: cannot access '/home/tester/fc-test.png': No such file or directory
+chmod: cannot access '/home/tester/fc-test.png': No such file or directory
+@@SHOT ristretto-image@@
+FAIL ristretto-image-open: not running
+
+-- screenshooter / xfce4-settings / task manager
+bash: line 1: xfce4-screenshooter: command not found
+FAIL screenshooter-file: no file
+
+@@SHOT settings-manager@@
+pkill: pattern that searches for process name longer than 15 characters will result in zero matches
+Try `pkill -f' option to match against the complete command line.
+@@SHOT taskmanager@@
+pkill: pattern that searches for process name longer than 15 characters will result in zero matches
+Try `pkill -f' option to match against the complete command line.
+-- clipboard / notify / keyboard / fonts
+Authorization required, but no authorization protocol specified
+
+Error: Can't open display: :0
+FAIL clipboard-roundtrip: expected [clip-ok] got [Authorization required, but no authorization protocol specified||Error: Can't open display: :0|]
+
+INFO xsel not installed
+Failed to show notification: Could not connect: No such file or directory
+@@SHOT notification@@
+PASS notify-send
+FAIL kbd-layouts: no match /layout/ in [Authorization required, but no authorization protocol specified||Cannot open display ":0"|]
+
+Authorization required, but no authorization protocol specified
+
+Cannot open display ":0"
+PASS fc-list-count
+PASS fc-match-sans
+PASS fc-match-mono
+-- screen locker
+SKIP screensaver: xfce4-screensaver-command absent (light-locker light-locker-command )
+-- audio stack
+FAIL pactl-info: no match /Server Name/ in [Failed to create secure directory (/run/user/1000/pulse): No such file or directory|Connection failure: Connection refused|pa_context_connect() failed: Connecti]
+
+PASS pactl-sinks
+FAIL null-sink: no match /fcnull/ in [Failed to create secure directory (/run/user/1000/pulse): No such file or directory|Connection failure: Connection refused|pa_context_connect() failed: Connecti]
+
+FAIL paplay-null-sink: rc=1 Failed to create secure directory (/run/user/1000/pulse): No such file or directory|Connection failure: Connection refused|pa_context_connect() failed: Connection refused|
+
+PASS gst-audiotestsrc
+PASS gst-wav-written
+PASS gst-playbin-fake
+SKIP ffmpeg: not installed (gstreamer used for media)
+-- LibreWolf wrapper
+@@SHOT librewolf-local-page@@
+mktemp: failed to create file via template ‘/run/user/1000/xauth.browser.XXXXXX’: No such file or directory
+SKIP librewolf: no wrapper
+-- journal crash scan of the whole GUI run
+PASS journal-no-segv-since-start
+PASS dmesg-no-segv
+rm: cannot remove '/home/tester/fc-th': Is a directory
+SUMMARY g13-gui PASS=12 FAIL=49 SKIP=4
+==AVC-SINCE-16:16:56==
+    102 avc:  denied  { siginh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tclass=process
+    102 avc:  denied  { siginh } for   scontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process
+    102 avc:  denied  { siginh } for   scontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:chkpwd_t:s0-s0:c0.c1023 tclass=process
+    102 avc:  denied  { rlimitinh } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tclass=process
+    102 avc:  denied  { rlimitinh } for   scontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process
+    102 avc:  denied  { rlimitinh } for   scontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:chkpwd_t:s0-s0:c0.c1023 tclass=process
+    102 avc:  denied  { noatsecure } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tclass=process
+    102 avc:  denied  { noatsecure } for   scontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process
+    102 avc:  denied  { noatsecure } for   scontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:chkpwd_t:s0-s0:c0.c1023 tclass=process
+     78 avc:  denied  { read } for   path="/var/tmp/fc-work/w.vHoQkE/apps.tsv" scontext=root:sysadm_r:sysadm_su_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=file
+     28 avc:  denied  { getattr } for    scontext=system_u:system_r:ifconfig_t:s0 tcontext=system_u:object_r:security_t:s0 tclass=filesystem
+     14 avc:  denied  { search } for    scontext=system_u:system_r:ifconfig_t:s0 tcontext=system_u:object_r:selinux_config_t:s0 tclass=dir
+      7 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      7 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      6 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { module_request } for   kmod="net-pf-10" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:kernel_t:s0 tclass=system
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=system_u:system_r:auditd_t:s0 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+[rc=0]
