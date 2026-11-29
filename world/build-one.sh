@@ -53,8 +53,30 @@ fi
 sed -i -E "0,/^pkgrel=/ s/^pkgrel=['\"]?([0-9][0-9.]*)['\"]?/pkgrel=\1.1/" PKGBUILD
 grep -E '^(epoch|pkgver|pkgrel)=' PKGBUILD | head -3
 # --- build
-makepkg -s -f --noconfirm --nocheck --noprogressbar
-rc=$?
+# Side runs only: `touch /srv/hardarch/world/srcdest/_check-<pkgbase>` runs the package's check() (tests) with the same flags.
+# The marker is consumed (deleted) by the build, so the default stays --nocheck. A failing check() is logged
+# ("== CHECK FAILED", with the test output above it) and the package is then repackaged from the built tree (makepkg -R),
+# so out/<pkgbase> still holds a main-flags build and the world run does not fall back / retry.
+if [ -e "/srcdest/_check-$base" ]; then
+  rm -f "/srcdest/_check-$base"
+  echo "== CHECK MODE: check() enabled (side run)"
+  timeout 7200 makepkg -s -f --noconfirm --check --noprogressbar 2>&1 | tee /tmp/mk-check.log
+  rc=${PIPESTATUS[0]}
+  if [ $rc -ne 0 ] && grep -q 'A failure occurred in check()' /tmp/mk-check.log; then
+    echo "== CHECK FAILED ($base): see test output above; repackaging the built tree"
+    # full failure detail of the usual test drivers (automake test-suite.log, meson testlog.txt), tail only
+    find "$B" \( -name test-suite.log -o -name testlog.txt \) -size +0 2>/dev/null | head -4 | while read -r L; do
+      echo "== ---- tail of $L"; tail -n 120 "$L"; done
+    # optional diagnostics hook (side runs): $SRCDEST/_diag-<pkgbase>.sh runs in the build dir after a failed check
+    if [ -f "/srcdest/_diag-$base.sh" ]; then
+      echo "== DIAG /srcdest/_diag-$base.sh"; (cd "$B" && timeout 900 bash "/srcdest/_diag-$base.sh") 2>&1 | tail -n 150
+    fi
+    makepkg -R -f --noconfirm --noprogressbar; rc=$?
+  fi
+else
+  makepkg -s -f --noconfirm --nocheck --noprogressbar
+  rc=$?
+fi
 [ $rc -eq 0 ] || { echo "== makepkg failed rc=$rc"; exit $rc; }
 
 # --- SHSTK check

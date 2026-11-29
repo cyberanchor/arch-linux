@@ -18,3 +18,14 @@ addcflags() {
   sed -i "0,/^build() *{/ s//build() {\n  export CFLAGS=\"\$CFLAGS $fl\" CXXFLAGS=\"\$CXXFLAGS $fl\"/" "$f"
   grep -qF -- "$fl" "$f" || { echo "addcflags: edit failed" >&2; return 1; }
 }
+
+# flex1: like flex2 but -fstrict-flex-arrays=1: trailing `[1]` (the old struct hack `char name[1]` + malloc(sizeof *p + strlen(s)))
+# also stays a flexible array. Level 2 still treats `[1]` as a real 1-byte array, so FORTIFY aborts in strcpy/memcpy into it.
+# Use only where the code base has dozens of struct-hack members whose allocations rely on the +1 slack of sizeof (audit infeasible).
+flex1() {
+  local f=${1:-PKGBUILD}
+  grep -q 'strict-flex-arrays=1' "$f" && return 0
+  grep -q '^build() *{' "$f" || { echo "flex1: no build() in $f" >&2; return 1; }
+  sed -i '0,/^build() *{/ s//build() {\n  export CFLAGS="${CFLAGS\/\/-fstrict-flex-arrays=3\/-fstrict-flex-arrays=1}" CXXFLAGS="${CXXFLAGS\/\/-fstrict-flex-arrays=3\/-fstrict-flex-arrays=1}"/' "$f"
+  grep -q 'strict-flex-arrays=1' "$f" || { echo "flex1: edit failed" >&2; return 1; }
+}
