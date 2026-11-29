@@ -4,7 +4,7 @@
 OUT=${1:-/mnt/s/res/perf.tsv}; REPS=${2:-2}; ONLY=${3:-all}
 export LC_ALL=C; mkdir -p "$(dirname "$OUT")"; : > "$OUT"
 rec() { printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" >> "$OUT"; }
-want() { [ "$ONLY" = all ] || case ",$ONLY," in *",$1,"*) return 0;; esac; return 1; }
+want() { [ "$ONLY" = all ] && return 0; case ",$ONLY," in *",$1,"*) return 0;; esac; return 1; }
 T=/var/tmp/perf; mkdir -p $T
 NCPU=$(nproc)
 echo "# kernel $(uname -r) userland=$(grep -m1 ^NAME /etc/os-release) cpus=$NCPU $(date -u +%FT%TZ)" | tee -a $OUT.log

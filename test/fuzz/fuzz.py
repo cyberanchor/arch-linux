@@ -26,6 +26,7 @@ def mutate(data, rng, others):
         if rng.random() < 0.4: return rng.randrange(0, max(1, min(len(d), 64)))   # header bias
         return rng.randrange(0, max(1, len(d) - span + 1))
     for _ in range(rng.choice([1, 1, 1, 2, 2, 3, 5, 8])):
+        if not d: d = bytearray(b'\x00')
         op = rng.randrange(11 if not big else 4)
         if op == 0:      # bit flips
             for _ in range(rng.choice([1, 1, 2, 4, 8])):

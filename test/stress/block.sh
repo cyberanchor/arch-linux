@@ -1,0 +1,28 @@
+#!/bin/bash
+# Run one test block in a VM (hard|stock), end to end: boot, log in, mount the data disk, run, collect kernel/AVC evidence, power off,
+# copy results out.   usage: block.sh hard|stock fuzz|net|stress|soak|perf [args...]
+#   fuzz SECONDS_PER_TARGET [only]   net   stress SECONDS_PER_STRESSOR [groups]   soak MINUTES   perf REPS [groups]
+set -u
+D=/srv/hardarch/vm/st; ST=/opt/arch-linux-wt/stress/test/stress; R=/srv/hardarch/stress/res; kind=$1; blk=$2; shift 2
+OUT=$R/$kind-$blk; mkdir -p $OUT
+SD="sd() { echo 'Hq7-Rw2x!m' | sudo -S -p '' -r sysadm_r -t sysadm_t \"\$@\" 2>&1 | grep -v sudo.log; }"
+[ $kind = stock ] && SD="sd() { \"\$@\"; }"
+$ST/mkdata.sh $kind --keep > $OUT/mkdata.log 2>&1
+$ST/vmctl.sh start $kind
+for i in $(seq 60); do [ -S $D/$kind.sock ] && break; sleep 5; done
+V="python3 -I $ST/vmsh.py $D/$kind.sock --login $kind --boot-wait 900"
+case $blk in
+ fuzz)   CMD="export GNUPGHOME=\$HOME/gnupg-fz; sd mkdir -p /mnt/s/res/fuzz; mkdir -p \$HOME/fzwork; H=/mnt/s/scripts bash /mnt/s/scripts/run-fuzz.sh ${1:-120} ${2:-} 2>&1 | tail -80; cp -r \$HOME/fuzzout/. /mnt/s/res/fuzz/; echo copied";;
+ net)    CMD="bash /mnt/s/scripts/net.sh /mnt/s/res/net 2>&1 | tail -80";;
+ stress) CMD="sd bash /mnt/s/scripts/stress.sh /mnt/s/res/stress ${1:-30} ${2:-single,classes,forkbomb,oom} 2>&1 | tail -80";;
+ soak)   CMD="sd env SOAK_MIN=${1:-60} bash /mnt/s/scripts/stress.sh /mnt/s/res/soak 30 soak 2>&1 | tail -30";;
+ perf)   CMD="sd bash /mnt/s/scripts/perf.sh /mnt/s/res/perf-$kind.tsv ${1:-2} ${2:-all} 2>&1 | tail -30";;
+esac
+TO=$(( ${TIMEOUT_S:-7200} ))
+if [ $kind = hard ]; then PRE="sd mkdir -p /mnt/s; sd mount -o noatime /dev/nvme0n1 /mnt/s"; else PRE="mkdir -p /mnt/s; mount -o noatime /dev/disk/by-label/STRESS /mnt/s"; fi
+$V --timeout $TO "$SD" "$PRE" "sd bash /mnt/s/scripts/collect.sh /mnt/s/res/$blk-pre | tail -8" "$CMD" "sd bash /mnt/s/scripts/collect.sh /mnt/s/res/$blk-post | tail -12; sync; echo FINISHED" 2>&1 | tee $OUT/console.txt | tail -120
+$V --timeout 60 "$SD" "sd systemctl poweroff" >/dev/null 2>&1
+for i in $(seq 40); do pgrep -f "qemu-system.*st-$kind" >/dev/null || break; sleep 3; done
+$ST/vmctl.sh stop $kind >/dev/null 2>&1
+M=$D/mnt-res-$kind; mkdir -p $M; mount -o loop,ro $D/data-$kind.img $M && cp -r $M/res/. $OUT/ ; umount $M
+echo "block $kind/$blk finished; results in $OUT"

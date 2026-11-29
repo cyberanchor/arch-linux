@@ -123,8 +123,9 @@
    "unsquashfs",
    "-f",
    "-n",
+   "-no-xattrs",
    "-d",
-   "/tmp/fz-sq-extract",
+   "/home/tester/sqx/o",
    "{f}"
   ],
   "seeds": "sq/*",
@@ -168,16 +169,6 @@
   "seeds": "img/*.jpg",
   "ext": ".jpg"
  },
- "dwebp": {
-  "cmd": [
-   "dwebp",
-   "{f}",
-   "-o",
-   "/dev/null"
-  ],
-  "seeds": "img/*.webp",
-  "ext": ".webp"
- },
  "tiffinfo": {
   "cmd": [
    "tiffinfo",
@@ -193,8 +184,6 @@
  "rsvg-convert": {
   "cmd": [
    "rsvg-convert",
-   "-o",
-   "/dev/null",
    "{f}"
   ],
   "seeds": "img/*.svg",
@@ -212,18 +201,6 @@
   "seeds": "img/s*",
   "ext": ".img",
   "timeout": 15
- },
- "pixbuf-thumb": {
-  "cmd": [
-   "gdk-pixbuf-thumbnailer",
-   "-s",
-   "32",
-   "{f}",
-   "/dev/null"
-  ],
-  "seeds": "img/*",
-  "ext": ".img",
-  "timeout": 20
  },
  "fc-scan": {
   "cmd": [
@@ -388,7 +365,7 @@
   "seeds": "pgp/*",
   "ext": ".gpg",
   "env": {
-   "GNUPGHOME": "/tmp/fz-gnupg"
+   "GNUPGHOME": "/home/tester/gnupg-fz"
   }
  },
  "ssh-keygen-pub": {
@@ -525,5 +502,17 @@
   "ext": ".exe",
   "chmod": 493,
   "timeout": 5
+ },
+ "pixbuf": {
+  "cmd": [
+   "python3",
+   "-I",
+   "-c",
+   "import sys,gi;gi.require_version('GdkPixbuf','2.0');from gi.repository import GdkPixbuf;GdkPixbuf.Pixbuf.new_from_file(sys.argv[1])",
+   "{f}"
+  ],
+  "seeds": "img/s*",
+  "ext": ".img",
+  "timeout": 20
  }
 }

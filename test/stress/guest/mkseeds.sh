@@ -28,7 +28,9 @@ from PIL import Image, ImageDraw
 import random
 r = random.Random(3)
 im = Image.new("RGB", (64, 48)); d = ImageDraw.Draw(im)
-for i in range(40): x=sorted((r.randrange(64), r.randrange(64))); y=sorted((r.randrange(48), r.randrange(48))); d.rectangle([x[0], y[0], x[1], y[1]], fill=(r.randrange(256), r.randrange(256), r.randrange(256)))
+for i in range(40):
+    x = sorted((r.randrange(64), r.randrange(64))); y = sorted((r.randrange(48), r.randrange(48)))
+    d.rectangle([x[0], y[0], x[1], y[1]], fill=(r.randrange(256), r.randrange(256), r.randrange(256)))
 for ext, kw in (("png", {}), ("jpg", {"quality": 60}), ("webp", {}), ("tif", {}), ("gif", {}), ("bmp", {}), ("ico", {}), ("ppm", {}), ("jpg", {"progressive": True, "quality": 40})):
     n = "img/s%d.%s" % (r.randrange(10**4), ext)
     try: (im.convert("P") if ext == "gif" else im).save(n, **kw)
@@ -58,7 +60,7 @@ def g(d):
 for i in range(4): open('json/s%d.json'%i,'w').write(json.dumps(g(0)))
 open('json/nested.json','w').write('['*50+']'*50)"
 # crypto: DER / PGP / SSH
-export GNUPGHOME=$(mktemp -d); chmod 700 $GNUPGHOME
+export GNUPGHOME=$HOME/gnupg-fz; rm -rf $GNUPGHOME; mkdir -p $GNUPGHOME; chmod 700 $GNUPGHOME
 openssl req -x509 -newkey rsa:2048 -nodes -keyout k.pem -out c.pem -subj /CN=seed -days 2 -addext "subjectAltName=DNS:a.example,IP:1.2.3.4" 2>/dev/null
 openssl x509 -in c.pem -outform DER -out der/cert.der; openssl pkey -in k.pem -outform DER -out der/key.der
 openssl ecparam -name prime256v1 -genkey -noout -out ec.pem 2>/dev/null; openssl pkey -in ec.pem -outform DER -out der/ec.der
@@ -67,11 +69,11 @@ openssl crl2pkcs7 -nocrl -certfile c.pem -outform DER -out der/p7.der 2>/dev/nul
 openssl pkcs12 -export -in c.pem -inkey k.pem -passout pass: -out der/p12.der 2>/dev/null
 openssl cms -sign -in pay.txt -signer c.pem -inkey k.pem -outform DER -out der/cms.der 2>/dev/null
 openssl genpkey -algorithm ed25519 -outform DER -out der/ed.der 2>/dev/null
-gpg --batch --pinentry-mode loopback --passphrase '' --quick-gen-key seed@example.org rsa2048 2>/dev/null; gpg --export > pgp/pub.gpg 2>/dev/null; gpg --export-secret-keys --batch --pinentry-mode loopback --passphrase '' > pgp/sec.gpg 2>/dev/null
-gpg --batch -o pgp/sig.gpg --sign pay.txt 2>/dev/null; gpg --batch --yes -o pgp/enc.gpg --symmetric --passphrase x --pinentry-mode loopback pay.txt 2>/dev/null
+# OpenPGP packet seeds: the keyrings shipped with pacman (public keys + signatures), gpg-agent cannot run in the confined user domain
+for k in /usr/share/pacman/keyrings/*.gpg; do [ -f "$k" ] && head -c 40000 "$k" > pgp/$(basename $k); done
 for t in ed25519 rsa ecdsa; do ssh-keygen -q -t $t -N '' -f ssh/id_$t -C seed; mv ssh/id_$t sshpriv/id_$t; done
 ssh-keygen -q -t ed25519 -N pw -f sshpriv/id_enc -C seed
-rm -rf $GNUPGHOME k.pem ec.pem c.pem
+rm -f k.pem ec.pem c.pem
 # sqlite
 python3 -I - <<'PY'
 import sqlite3, random
@@ -85,7 +87,7 @@ PY
 # ELF
 cp /usr/bin/true elf/true; cp /usr/lib/initcpio/busybox elf/busybox 2>/dev/null; cp /usr/lib/libz.so.1 elf/libz.so 2>/dev/null; cp /usr/bin/xz elf/xz
 # journal (copy of the user journal if readable, plus system journal via sudo helper if present)
-for f in /var/log/journal/*/user-*.journal /run/log/journal/*/user-*.journal /var/tmp/seed-system.journal; do [ -r "$f" ] && head -c 3000000 "$f" > jrn/$(basename $f); done
+for f in /var/log/journal/*/user-*.journal /run/log/journal/*/user-*.journal /var/tmp/seed-system.journal; do [ -r "$f" ] && cp "$f" jrn/$(basename $f); done
 # packages (small ones)
 for p in /mnt/s/pkgs/judy-* /mnt/s/pkgs/xxhash-* /mnt/s/pkgs/oniguruma-*; do [ -r "$p" ] && cp "$p" pkg/; done
 # wav for gstreamer
