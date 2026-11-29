@@ -25,3 +25,4 @@ systemd-selinux
 dbus-selinux
 dbus-broker-selinux
 selinux-hardarch-local
+util-linux-libs-selinux   # provides util-linux-libs; listed explicitly so the closure does not fall back to the Arch name
