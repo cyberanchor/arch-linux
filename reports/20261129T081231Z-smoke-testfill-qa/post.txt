@@ -1,0 +1,35 @@
+== coredumpctl list
+No coredumps found.
+== journal grep
+Nov 29 08:09:03 sysimg kernel: imlib2_bumpmap[15822]: segfault at e0 ip 00000f62c39d9117 sp 0000738c78ceb688 error 4 in imlib2_bumpmap[1117,f62c39d9000+1000] likely on CPU 2 (core 2, socket 0)
+Nov 29 08:09:03 sysimg kernel: imlib2_colorspa[15852]: segfault at e0 ip 00000bf1cc5c611f sp 000073a7800f8248 error 4 in imlib2_colorspace[211f,bf1cc5c6000+1000] likely on CPU 3 (core 3, socket 0)
+Nov 29 08:09:03 sysimg kernel: imlib2_bumpmap[15862]: segfault at e0 ip 0000014dc9931117 sp 000074964eb094e8 error 4 in imlib2_bumpmap[1117,14dc9931000+1000] likely on CPU 0 (core 0, socket 0)
+Nov 29 08:09:03 sysimg kernel: imlib2_colorspa[15893]: segfault at e0 ip 00000efea495411f sp 00007c08dbd5d638 error 4 in imlib2_colorspace[211f,efea4954000+1000] likely on CPU 2 (core 2, socket 0)
+Nov 29 08:09:03 sysimg kernel: imlib2_poly[15935]: segfault at e0 ip 0000092bdc8fd0fc sp 00007e1eeff90808 error 4 in imlib2_poly[10fc,92bdc8fd000+1000] likely on CPU 2 (core 2, socket 0)
+Nov 29 08:09:03 sysimg kernel: imlib2_show[15961]: segfault at e0 ip 000002ca540a4bd2 sp 00007df1112eb850 error 4 in imlib2_show[3bd2,2ca540a4000+5000] likely on CPU 2 (core 2, socket 0)
+Nov 29 08:09:03 sysimg kernel: imlib2_test[15974]: segfault at e0 ip 00000d44bd37e113 sp 00007abb183a6b78 error 4 in imlib2_test[2113,d44bd37e000+1000] likely on CPU 0 (core 0, socket 0)
+Nov 29 08:09:03 sysimg kernel: imlib2_poly[15977]: segfault at e0 ip 000005702c1940fc sp 000077831ef78468 error 4 in imlib2_poly[10fc,5702c194000+1000] likely on CPU 3 (core 3, socket 0)
+Nov 29 08:09:03 sysimg kernel: imlib2_test[16005]: segfault at e0 ip 00000a56fe037113 sp 00007d03ff4c1c18 error 4 in imlib2_test[2113,a56fe037000+1000] likely on CPU 0 (core 0, socket 0)
+Nov 29 08:09:03 sysimg kernel: imlib2_show[16014]: segfault at e0 ip 00000860e7170bd2 sp 000074596bcf8cd0 error 4 in imlib2_show[3bd2,860e7170000+5000] likely on CPU 1 (core 1, socket 0)
+Nov 29 08:09:55 sysimg kernel: unixcmd[31653]: segfault at 1 ip 0000602effd7d8c1 sp 000070fd26dc82a8 error 4 in libc.so.6[17d8c1,602effc24000+178000] likely on CPU 2 (core 2, socket 0)
+Nov 29 08:09:55 sysimg kernel: unixcmd[31672]: segfault at 1 ip 00006a56ce97d8c1 sp 00007d36112394b8 error 4 in libc.so.6[17d8c1,6a56ce824000+178000] likely on CPU 3 (core 3, socket 0)
+== kernel ring
+[   10.866315] lkrg: loading out-of-tree module taints kernel.
+[   10.982159] LKRG: ALIVE: Loading LKRG
+[   11.282669] LKRG: ALIVE: LKRG initialized successfully
+[   14.913450] workqueue: work func p_check_integrity [lkrg] enqueued on deprecated workqueue. Use system_{percpu|dfl}_wq instead.
+[   19.919143] LKRG: STATE: Enabling 'block_modules'
+[  202.533907] imlib2_bumpmap[15822]: segfault at e0 ip 00000f62c39d9117 sp 0000738c78ceb688 error 4 in imlib2_bumpmap[1117,f62c39d9000+1000] likely on CPU 2 (core 2, socket 0)
+[  202.607758] imlib2_colorspa[15852]: segfault at e0 ip 00000bf1cc5c611f sp 000073a7800f8248 error 4 in imlib2_colorspace[211f,bf1cc5c6000+1000] likely on CPU 3 (core 3, socket 0)
+[  202.633472] imlib2_bumpmap[15862]: segfault at e0 ip 0000014dc9931117 sp 000074964eb094e8 error 4 in imlib2_bumpmap[1117,14dc9931000+1000] likely on CPU 0 (core 0, socket 0)
+[  202.693794] imlib2_colorspa[15893]: segfault at e0 ip 00000efea495411f sp 00007c08dbd5d638 error 4 in imlib2_colorspace[211f,efea4954000+1000] likely on CPU 2 (core 2, socket 0)
+[  202.804819] imlib2_poly[15935]: segfault at e0 ip 0000092bdc8fd0fc sp 00007e1eeff90808 error 4 in imlib2_poly[10fc,92bdc8fd000+1000] likely on CPU 2 (core 2, socket 0)
+[  202.867872] imlib2_show[15961]: segfault at e0 ip 000002ca540a4bd2 sp 00007df1112eb850 error 4 in imlib2_show[3bd2,2ca540a4000+5000] likely on CPU 2 (core 2, socket 0)
+[  202.888184] imlib2_test[15974]: segfault at e0 ip 00000d44bd37e113 sp 00007abb183a6b78 error 4 in imlib2_test[2113,d44bd37e000+1000] likely on CPU 0 (core 0, socket 0)
+[  202.915181] imlib2_poly[15977]: segfault at e0 ip 000005702c1940fc sp 000077831ef78468 error 4 in imlib2_poly[10fc,5702c194000+1000] likely on CPU 3 (core 3, socket 0)
+[  203.006253] imlib2_test[16005]: segfault at e0 ip 00000a56fe037113 sp 00007d03ff4c1c18 error 4 in imlib2_test[2113,a56fe037000+1000] likely on CPU 0 (core 0, socket 0)
+[  203.029085] imlib2_show[16014]: segfault at e0 ip 00000860e7170bd2 sp 000074596bcf8cd0 error 4 in imlib2_show[3bd2,860e7170000+5000] likely on CPU 1 (core 1, socket 0)
+[  254.851599] unixcmd[31653]: segfault at 1 ip 0000602effd7d8c1 sp 000070fd26dc82a8 error 4 in libc.so.6[17d8c1,602effc24000+178000] likely on CPU 2 (core 2, socket 0)
+[  254.912964] unixcmd[31672]: segfault at 1 ip 00006a56ce97d8c1 sp 00007d36112394b8 error 4 in libc.so.6[17d8c1,6a56ce824000+178000] likely on CPU 3 (core 3, socket 0)
+== failed units
+== left-over processes of this run

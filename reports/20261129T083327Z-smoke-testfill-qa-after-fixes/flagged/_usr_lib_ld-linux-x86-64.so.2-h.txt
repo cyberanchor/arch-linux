@@ -1,0 +1,2 @@
+# /usr/lib/ld-linux-x86-64.so.2 -h rc=127 LOADFAIL
+-h: error while loading shared libraries: -h: cannot open shared object file

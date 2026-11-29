@@ -1,0 +1,2 @@
+# /usr/bin/gcr-viewer-gtk4 NOARG rc=127 LOADFAIL
+/usr/bin/gcr-viewer-gtk4: error while loading shared libraries: libgtk-4.so.1: cannot open shared object file: No such file or directory

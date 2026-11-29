@@ -1,0 +1,52 @@
+[08:14:12] enumerating ELF executables
+[08:14:19] binaries: 1898 total, 71 skipped (deny list), 1827 to run
+[08:19:13] bins done: 10962 runs, rc distribution:
+   rc=0: 4878
+   rc=100: 22
+   rc=10: 9
+   rc=11: 1
+   rc=124: 91
+   rc=125: 24
+   rc=126: 18
+   rc=127: 84
+   rc=129: 3
+   rc=12: 7
+   rc=133: 2
+   rc=134: 42
+   rc=137: 14
+   rc=139: 36
+   rc=13: 2
+   rc=143: 2
+   rc=14: 11
+   rc=159: 1
+   rc=15: 2
+   rc=16: 9
+   rc=18: 5
+   rc=19: 11
+   rc=1: 4504
+   rc=22: 31
+   rc=234: 25
+   rc=24: 1
+   rc=251: 9
+   rc=252: 3
+   rc=253: 1
+   rc=254: 7
+   rc=255: 329
+   rc=28: 22
+   rc=2: 561
+   rc=32: 2
+   rc=36: 1
+   rc=3: 27
+   rc=4: 18
+   rc=5: 6
+   rc=64: 114
+   rc=6: 3
+   rc=71: 3
+   rc=77: 7
+   rc=7: 10
+   rc=8: 2
+   rc=9: 2
+[08:19:13] flagged (excluding plain TIMEOUT): 160   timeouts: 105
+[08:20:16] services: 56 PASS, 5 FAIL, 1 CRASH, 12 SKIP
+[08:20:16] post: 18 lines in /out/post.txt
+[08:20:16] smoke run finished (all)

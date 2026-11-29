@@ -1,0 +1,2 @@
+# /usr/bin/aatest NOARG rc=134 SIGABRT+MSG
+*** buffer overflow detected ***: terminated

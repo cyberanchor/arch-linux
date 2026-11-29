@@ -1,0 +1,28 @@
+[08:08:04] enumerating ELF executables
+[08:08:22] binaries: 1898 total, 71 skipped (deny list), 1827 to run
+[08:10:32] bins done: 3654 runs, rc distribution:
+   rc=0: 2441
+   rc=100: 11
+   rc=10: 2
+   rc=124: 24
+   rc=127: 23
+   rc=12: 2
+   rc=134: 11
+   rc=137: 4
+   rc=139: 12
+   rc=14: 2
+   rc=16: 4
+   rc=18: 1
+   rc=19: 4
+   rc=1: 909
+   rc=22: 6
+   rc=255: 80
+   rc=2: 105
+   rc=3: 4
+   rc=4: 2
+   rc=5: 1
+   rc=64: 6
+[08:10:32] flagged (excluding plain TIMEOUT): 56   timeouts: 28
+[08:12:21] services: 58 PASS, 3 FAIL, 1 CRASH, 11 SKIP
+[08:12:21] post: 35 lines in /var/log/smoke/post.txt
+[08:12:21] smoke run finished (all)

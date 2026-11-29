@@ -1,0 +1,123 @@
+cat: /proc/sys/kernel/core_pattern: No such file or directory
+== core_pattern:  ulimit -c: 0 suid_dumpable: 0
+== coredumpctl list
+No coredumps found.
+== journal grep
+Nov 29 08:27:41 sysimg kernel: imlib2_bumpmap[26823]: segfault at e0 ip 00000016335f7117 sp 00007d44bf19ca48 error 4 in imlib2_bumpmap[1117,16335f7000+1000] likely on CPU 1 (core 1, socket 0)
+Nov 29 08:27:41 sysimg kernel: imlib2_bumpmap[26847]: segfault at e0 ip 0000069286eb7117 sp 00007a68c3e681f8 error 4 in imlib2_bumpmap[1117,69286eb7000+1000] likely on CPU 1 (core 1, socket 0)
+Nov 29 08:27:41 sysimg kernel: imlib2_bumpmap[26869]: segfault at e0 ip 00000abe27a47117 sp 000074c12ff90c78 error 4 in imlib2_bumpmap[1117,abe27a47000+1000] likely on CPU 3 (core 3, socket 0)
+Nov 29 08:27:41 sysimg kernel: imlib2_colorspa[26897]: segfault at e0 ip 00000ae68fdca11f sp 00007e2788c811a8 error 4 in imlib2_colorspace[211f,ae68fdca000+1000]
+Nov 29 08:27:41 sysimg kernel: imlib2_bumpmap[26901]: segfault at e0 ip 00000eea9d6dd117 sp 00007bc7cbf188a8 error 4
+Nov 29 08:27:41 sysimg kernel: imlib2_colorspa[26925]: segfault at e0 ip 000006ea66c2611f sp 000076958c03be48 error 4 in imlib2_colorspace[211f,6ea66c26000+1000] likely on CPU 0 (core 0, socket 0)
+Nov 29 08:27:41 sysimg kernel: imlib2_bumpmap[26924]: segfault at e0 ip 00000860aaf51117 sp 00007bf8717b47e8 error 4 in imlib2_bumpmap[1117,860aaf51000+1000] likely on CPU 2 (core 2, socket 0)
+Nov 29 08:27:41 sysimg kernel: imlib2_bumpmap[26956]: segfault at e0 ip 000006c57aac1117 sp 00007485853ab4b8 error 4 in imlib2_bumpmap[1117,6c57aac1000+1000] likely on CPU 1 (core 1, socket 0)
+Nov 29 08:27:41 sysimg kernel: imlib2_colorspa[26954]: segfault at e0 ip 000004bd122da11f sp 000074289e01be48 error 4 in imlib2_colorspace[211f,4bd122da000+1000] likely on CPU 3 (core 3, socket 0)
+Nov 29 08:27:41 sysimg kernel: imlib2_colorspa[26988]: segfault at e0 ip 000001fd2959f11f sp 00007965c45821c8 error 4 in imlib2_colorspace[211f,1fd2959f000+1000] likely on CPU 1 (core 1, socket 0)
+Nov 29 08:28:59 sysimg kernel: traps: showjournal[50958] trap divide error ip:a2a0708b2b7 sp:745835000610 error:0 in showjournal[12b7,a2a0708b000+1000]
+Nov 29 08:29:32 sysimg kernel: unixcmd[58805]: segfault at 1 ip 000061f8e177d8c1 sp 0000713c51739e28 error 4 in libc.so.6[17d8c1,61f8e1624000+178000] likely on CPU 2 (core 2, socket 0)
+Nov 29 08:29:32 sysimg kernel: unixcmd[58815]: segfault at 1 ip 0000635430f7d8c1 sp 00007ce3483e3878 error 4 in libc.so.6[17d8c1,635430e24000+178000] likely on CPU 3 (core 3, socket 0)
+Nov 29 08:29:33 sysimg kernel: v4l2-sysfs-path[59679]: segfault at 0 ip 0000029ae91bed91 sp 00007dcf38acb3b0 error 4 in v4l2-sysfs-path[1d91,29ae91be000+2000] likely on CPU 0 (core 0, socket 0)
+== kernel ring
+[   17.700169] lkrg: loading out-of-tree module taints kernel.
+[   17.746046] LKRG: ALIVE: Loading LKRG
+[   17.846124] LKRG: ALIVE: LKRG initialized successfully
+[   19.963714] workqueue: work func p_check_integrity [lkrg] enqueued on deprecated workqueue. Use system_{percpu|dfl}_wq instead.
+[   21.592412] LKRG: STATE: Enabling 'block_modules'
+[  220.897449] imlib2_bumpmap[26823]: segfault at e0 ip 00000016335f7117 sp 00007d44bf19ca48 error 4 in imlib2_bumpmap[1117,16335f7000+1000] likely on CPU 1 (core 1, socket 0)
+[  220.928530] imlib2_bumpmap[26847]: segfault at e0 ip 0000069286eb7117 sp 00007a68c3e681f8 error 4 in imlib2_bumpmap[1117,69286eb7000+1000] likely on CPU 1 (core 1, socket 0)
+[  220.963524] imlib2_bumpmap[26869]: segfault at e0 ip 00000abe27a47117 sp 000074c12ff90c78 error 4 in imlib2_bumpmap[1117,abe27a47000+1000] likely on CPU 3 (core 3, socket 0)
+[  221.002740] imlib2_colorspa[26897]: segfault at e0 ip 00000ae68fdca11f sp 00007e2788c811a8 error 4 in imlib2_colorspace[211f,ae68fdca000+1000]
+[  221.002756] imlib2_bumpmap[26901]: segfault at e0 ip 00000eea9d6dd117 sp 00007bc7cbf188a8 error 4
+[  221.029265] imlib2_colorspa[26925]: segfault at e0 ip 000006ea66c2611f sp 000076958c03be48 error 4 in imlib2_colorspace[211f,6ea66c26000+1000] likely on CPU 0 (core 0, socket 0)
+[  221.031691] imlib2_bumpmap[26924]: segfault at e0 ip 00000860aaf51117 sp 00007bf8717b47e8 error 4 in imlib2_bumpmap[1117,860aaf51000+1000] likely on CPU 2 (core 2, socket 0)
+[  221.063680] imlib2_bumpmap[26956]: segfault at e0 ip 000006c57aac1117 sp 00007485853ab4b8 error 4 in imlib2_bumpmap[1117,6c57aac1000+1000] likely on CPU 1 (core 1, socket 0)
+[  221.065903] imlib2_colorspa[26954]: segfault at e0 ip 000004bd122da11f sp 000074289e01be48 error 4 in imlib2_colorspace[211f,4bd122da000+1000] likely on CPU 3 (core 3, socket 0)
+[  221.101711] imlib2_colorspa[26988]: segfault at e0 ip 000001fd2959f11f sp 00007965c45821c8 error 4 in imlib2_colorspace[211f,1fd2959f000+1000] likely on CPU 1 (core 1, socket 0)
+[  298.487430] traps: showjournal[50958] trap divide error ip:a2a0708b2b7 sp:745835000610 error:0 in showjournal[12b7,a2a0708b000+1000]
+[  331.702543] unixcmd[58805]: segfault at 1 ip 000061f8e177d8c1 sp 0000713c51739e28 error 4 in libc.so.6[17d8c1,61f8e1624000+178000] likely on CPU 2 (core 2, socket 0)
+[  331.721936] unixcmd[58815]: segfault at 1 ip 0000635430f7d8c1 sp 00007ce3483e3878 error 4 in libc.so.6[17d8c1,635430e24000+178000] likely on CPU 3 (core 3, socket 0)
+[  333.266602] v4l2-sysfs-path[59679]: segfault at 0 ip 0000029ae91bed91 sp 00007dcf38acb3b0 error 4 in v4l2-sysfs-path[1d91,29ae91be000+2000] likely on CPU 0 (core 0, socket 0)
+== failed units
+* run-media-system-os\x2drelease.mount loaded failed failed /run/media/system/os-release
+* run-p55377-i54952.service            loaded failed failed [systemd-run] /etc/os-release
+== hardarch-* units
+hardarch-aide-check.service              inactive
+hardarch-alertd.service                  active
+hardarch-alloy.service                   active
+hardarch-bpf-inventory.service           inactive
+hardarch-cve-check.service               inactive
+hardarch-grafana.service                 active
+hardarch-images.service                  active
+hardarch-late-lockdown.service           active
+hardarch-loki.service                    active
+hardarch-nft-guard.service               inactive
+hardarch-node-exporter.service           active
+hardarch-prometheus.service              active
+hardarch-suricata.service                activating
+hardarch-aide-check.timer                active
+hardarch-bpf-inventory.timer             active
+hardarch-cve-check.timer                 active
+hardarch-nft-guard.timer                 active
+== journal errors of this boot (priority err and worse, last 60)
+Nov 29 08:30:34 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:33.981721882Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:35 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:35.124617873Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:36 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:36.266676474Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:36 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:36.269609965Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:36 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:36.610259709Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:36 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:36.896315188Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:37 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:37.408840184Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:38 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:37.952967443Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:38 sysimg quadlet-generator[68923]: processing encountered some errors
+Nov 29 08:30:38 sysimg systemd-coredump[70732]: Not enough arguments passed by the kernel (1, expected between 6 and 10).
+Nov 29 08:30:38 sysimg systemd-coredump[70737]: Not enough arguments passed by the kernel (1, expected between 6 and 10).
+Nov 29 08:30:38 sysimg systemd-coredump[70742]: Not enough arguments passed by the kernel (0, expected between 6 and 10).
+Nov 29 08:30:38 sysimg systemd-coredump[70747]: Not enough arguments passed by the kernel (1, expected between 6 and 10).
+Nov 29 08:30:38 sysimg systemd-coredump[70752]: Not enough arguments passed by the kernel (1, expected between 6 and 10).
+Nov 29 08:30:38 sysimg systemd-coredump[70757]: Not enough arguments passed by the kernel (1, expected between 6 and 10).
+Nov 29 08:30:38 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:38.550807662Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:39 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:39.693600099Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:40 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:40.835312729Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:41 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:41.208319323Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:41 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:41.223061947Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:41 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:41.77913671Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = conn
+Nov 29 08:30:42 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:41.97890326Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection err
+Nov 29 08:30:42 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:42.558116188Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:43 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:43.119963422Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:43 sysimg systemd[1]: Failed to start hardarch monitoring: Suricata IDS (container).
+Nov 29 08:30:44 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:44.262100081Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:45 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:45.404674023Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:45 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:45.682974214Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:45 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:45.886012351Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:46 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:46.007068474Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:46 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:46.546659325Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:46 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:46.744573164Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:47 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:47.688995058Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:48 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:48.831709738Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:50 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:49.974069345Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:50 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:50.242582135Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:50 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:50.361123782Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:50 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:50.453100929Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:51 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:51.116404315Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:51 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:51.497368793Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:52 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:52.258711338Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:53 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:53.400757585Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:54 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:54.44356962Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = conn
+Nov 29 08:30:54 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:54.542345027Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:54 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:54.549650052Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:55 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:55.264301402Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:55 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:55.68535876Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection err
+Nov 29 08:30:56 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:56.28680259Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = conn
+Nov 29 08:30:56 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:56.827570108Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:58 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:57.969341429Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:59 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:59.112273127Z caller=ratestore.go:301 msg="unable to get stream rates from ingester" ingester=127.0.0.1:9095 err="rpc error: code = Unavailable desc = connection er
+Nov 29 08:30:59 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:59.255998384Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:30:59 sysimg hardarch-loki[1351]: level=error ts=2026-11-29T08:30:59.463848916Z caller=frontend_processor.go:69 component=querier msg="error contacting frontend" address=127.0.0.1:9095 err="rpc error: code = Unavailable desc = con
+Nov 29 08:31:03 sysimg systemd[1]: Failed to start hardarch monitoring: Suricata IDS (container).
+Nov 29 08:31:24 sysimg systemd[1]: Failed to start hardarch monitoring: Suricata IDS (container).
+Nov 29 08:31:44 sysimg systemd[1]: Failed to start hardarch monitoring: Suricata IDS (container).
+Nov 29 08:32:04 sysimg systemd[1]: Failed to start hardarch monitoring: Suricata IDS (container).
+Nov 29 08:32:24 sysimg systemd[1]: Failed to start hardarch monitoring: Suricata IDS (container).
+Nov 29 08:32:45 sysimg systemd[1]: Failed to start hardarch monitoring: Suricata IDS (container).
+Nov 29 08:33:05 sysimg systemd[1]: Failed to start hardarch monitoring: Suricata IDS (container).
+== left-over processes of this run
+  20715 gpg-agent       gpg-agent --homedir /var/tmp/smoke-work/home/.gnupg --use-standard-socket --daemon

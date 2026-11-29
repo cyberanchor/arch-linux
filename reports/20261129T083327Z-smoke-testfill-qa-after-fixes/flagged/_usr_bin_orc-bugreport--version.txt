@@ -1,0 +1,11 @@
+# /usr/bin/orc-bugreport --version rc=134 SIGABRT+MSG
+Orc 0.4.44 - integrated testing tool
+Active backend: avx
+L1 cache: 32768
+L2 cache: 4194304
+L3 cache: 16777216
+Family/Model/Stepping: 6/158/10
+CPU name: Intel(R) Xeon(R) E-2236 CPU @ 3.40GHz
+Compiler options: 64bit avx avx2 
+Parsing --version
+*** stack smashing detected ***: terminated

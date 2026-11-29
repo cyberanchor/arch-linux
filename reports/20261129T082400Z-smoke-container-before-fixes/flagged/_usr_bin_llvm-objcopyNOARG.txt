@@ -1,0 +1,45 @@
+# /usr/bin/llvm-objcopy NOARG rc=1 LOADFAIL
+OVERVIEW: llvm-objcopy tool
+
+USAGE: llvm-objcopy [options] input [output]
+
+OPTIONS:
+  --add-gnu-debuglink=debug-file
+                          Add a .gnu_debuglink for <debug-file>
+  --add-section=section=file
+                          Add a section named <section> with the contents of <file>
+  --add-symbol=name=[section:]value[,flags]
+                          Add new symbol <name> to .symtab. Accepted flags: global, local, weak, default, hidden, protected, file, section, object, function, indirect-function. Accepted but ignored for compatibility: debug, constructor, warning, indirect, synthetic, unique-object, before
+  --adjust-section-vma <value>
+                          Alias for --change-section-address
+  --adjust-start <value>  Alias for --change-start
+  --allow-broken-links    Allow the tool to remove sections even if it would leave invalid section references. The appropriate sh_link fields will be set to zero.
+  --binary-architecture=<value>
+                          Ignored for compatibility
+  -B <value>              Alias for --binary-architecture
+  --change-section-address=sectionpattern{=|+|-}val
+                          Set the address of the <section> to, or adjust it by, <val>
+  --change-section-lma=*{+|-}val
+                          Shift LMA of non-zero-sized sections in the program header by <val>
+  --change-start=incr     Add <incr> to the start address. Can be specified multiple times, all values will be applied cumulatively
+  --compress-debug-sections=format
+                          Compress DWARF debug sections using specified format. Supported formats: zlib, zstd. Select zlib if <format> is omitted
+  --compress-sections=<section-glob>=<format>
+                          Compress or decompress sections using specified format. Supported formats: zlib, zstd. Specify 'none' for decompression
+  --decompress-debug-sections
+                          Decompress DWARF debug sections
+  --disable-deterministic-archives
+                          Disable deterministic mode when operating on archives (use real values for UIDs, GIDs, and timestamps).
+  --discard-all           Remove most local symbols. Different file formats may limit this to a subset. For ELF, file and section symbols are not discarded. Additionally, remove all debug sections
+  --discard-locals        Remove local symbols starting with .L
+  --dump-section=section=file
+                          Dump contents of section named <section> into file <file>
+  -D                      Alias for --enable-deterministic-archives
+  --enable-deterministic-archives
+                          Enable deterministic mode when operating on archives (use zero for UIDs, GIDs, and timestamps).
+  --extract-dwo           Remove all sections that are not DWARF .dwo sections from file
+  --extract-main-partition
+                          Extract main partition from the input file
+  --extract-partition=name
+                          Extract named partition from input file
+  --extract-section=secti

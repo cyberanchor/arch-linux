@@ -1,0 +1,127 @@
+ELF files (EXEC/DYN) scanned: 3974
+== SHSTK closure report for /srv/hardarch/work/rootfs-hardarch-testfill
+ELF objects scanned: 3974; unmarked (no SHSTK property): 39 in 8 package(s)
+executables scanned: 1955; with an unmarked object in their DT_NEEDED closure (or themselves unmarked): 137
+
+== unmarked objects by package (source = INVENTORY source of the package)
+grub  [world]  25 object(s)
+    usr/bin/grub-bios-setup
+    usr/bin/grub-editenv
+    usr/bin/grub-file
+    usr/bin/grub-fstest
+    usr/bin/grub-glue-efi
+    usr/bin/grub-install
+    usr/bin/grub-macbless
+    usr/bin/grub-menulst2cfg
+    usr/bin/grub-mkfont
+    usr/bin/grub-mkimage
+    usr/bin/grub-mklayout
+    usr/bin/grub-mknetdir
+    ... +13
+podman  [world]  4 object(s)
+    usr/bin/podman
+    usr/bin/podman-remote
+    usr/lib/podman/quadlet
+    usr/lib/podman/rootlessport
+compiler-rt  [MISSING]  4 object(s)
+    usr/lib/clang/23/lib/x86_64-pc-linux-gnu/libclang_rt.asan.so
+    usr/lib/clang/23/lib/x86_64-pc-linux-gnu/libclang_rt.hwasan.so
+    usr/lib/clang/23/lib/x86_64-pc-linux-gnu/libclang_rt.hwasan_aliases.so
+    usr/lib/clang/23/lib/x86_64-pc-linux-gnu/libclang_rt.tsan.so
+tetragon-bin  [own]  2 object(s)
+    usr/bin/tetra
+    usr/bin/tetragon
+libcap  [world]  1 object(s)
+    usr/bin/captree
+checksec  [world]  1 object(s)
+    usr/bin/checksec
+llvm-libs  [MISSING]  1 object(s)
+    usr/lib/libLLVM.so.23.1
+python-protobuf  [world]  1 object(s)
+    usr/lib/python3.14/site-packages/google/_upb/_message.cpython-314-x86_64-linux-gnu.so
+
+== executables with SHSTK silently off, grouped by the package of the executable
+llvm  [MISSING]  71 executable(s)
+    usr/bin/dsymutil  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/llc  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/lli  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/llubi  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/llvm-ar  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/llvm-as  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/llvm-bcanalyzer  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/llvm-c-test  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/llvm-cas  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/llvm-cat  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/llvm-cfi-verify  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/llvm-cgdata  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/llvm-cov  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/llvm-ctxprof-util  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/llvm-cvtres  <- llvm-libs:libLLVM.so.23.1
+    ... +56
+clang  [MISSING]  31 executable(s)
+    usr/bin/c-index-test  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-23  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-apply-replacements  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-change-namespace  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-check  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-doc  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-extdef-mapping  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-format  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-include-cleaner  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-include-fixer  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-installapi  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-linker-wrapper  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-move  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-nvlink-wrapper  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/clang-offload-bundler  <- llvm-libs:libLLVM.so.23.1
+    ... +16
+grub  [world]  25 executable(s)
+    usr/bin/grub-bios-setup  <- grub:grub-bios-setup
+    usr/bin/grub-editenv  <- grub:grub-editenv
+    usr/bin/grub-file  <- grub:grub-file
+    usr/bin/grub-fstest  <- grub:grub-fstest
+    usr/bin/grub-glue-efi  <- grub:grub-glue-efi
+    usr/bin/grub-install  <- grub:grub-install
+    usr/bin/grub-macbless  <- grub:grub-macbless
+    usr/bin/grub-menulst2cfg  <- grub:grub-menulst2cfg
+    usr/bin/grub-mkfont  <- grub:grub-mkfont
+    usr/bin/grub-mkimage  <- grub:grub-mkimage
+    usr/bin/grub-mklayout  <- grub:grub-mklayout
+    usr/bin/grub-mknetdir  <- grub:grub-mknetdir
+    usr/bin/grub-mkpasswd-argon2  <- grub:grub-mkpasswd-argon2
+    usr/bin/grub-mkpasswd-pbkdf2  <- grub:grub-mkpasswd-pbkdf2
+    usr/bin/grub-mkrelpath  <- grub:grub-mkrelpath
+    ... +10
+podman  [world]  4 executable(s)
+    usr/bin/podman  <- podman:podman
+    usr/bin/podman-remote  <- podman:podman-remote
+    usr/lib/podman/quadlet  <- podman:quadlet
+    usr/lib/podman/rootlessport  <- podman:rootlessport
+bpftrace  [world]  2 executable(s)
+    usr/bin/bpftrace  <- llvm-libs:libLLVM.so.23.1
+    usr/bin/bpftrace-aotrt  <- llvm-libs:libLLVM.so.23.1
+tetragon-bin  [own]  2 executable(s)
+    usr/bin/tetra  <- tetragon-bin:tetra
+    usr/bin/tetragon  <- tetragon-bin:tetragon
+libcap  [world]  1 executable(s)
+    usr/bin/captree  <- libcap:captree
+checksec  [world]  1 executable(s)
+    usr/bin/checksec  <- checksec:checksec
+
+== DT_NEEDED not found inside the image (resolved by ld.so at run time or really missing)
+  libQt6Gui.so.6  (3 executables)
+  libQt6Core.so.6  (3 executables)
+  libQt6Widgets.so.6  (3 executables)
+  libQt6OpenGL.so.6  (2 executables)
+  libQt6OpenGLWidgets.so.6  (2 executables)
+  libKF6WindowSystem.so.6  (1 executables)
+  libKF6GuiAddons.so.6  (1 executables)
+  libdb-6.2.so  (1 executables)
+  libQt6Core5Compat.so.6  (1 executables)
+  libgtk-4.so.1  (1 executables)
+  libgcr-base-3.so.1  (1 executables)
+  librrd.so.8  (1 executables)
+  libXaw.so.7  (1 executables)
+  libgd.so.3  (1 executables)
+  libheif.so.1  (1 executables)
+  libfido2.so.1  (1 executables)

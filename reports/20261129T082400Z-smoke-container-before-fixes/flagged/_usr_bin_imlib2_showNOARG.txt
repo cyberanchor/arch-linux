@@ -1,0 +1,2 @@
+# /usr/bin/imlib2_show NOARG rc=139 SIGSEGV
+Cannot open display

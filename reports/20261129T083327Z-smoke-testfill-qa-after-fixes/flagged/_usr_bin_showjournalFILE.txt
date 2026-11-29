@@ -1,0 +1,50 @@
+# /usr/bin/showjournal FILE rc=136 SIGFPE
+journal file size: 352787 bytes
+Header at offset 0:
+ 00000: 00 00 00 00            0  Header part 1 (3654616569)
+ 00004: 00 00 00 00            0  Header part 2 (547447767)
+ 00008: 00 00 00 00            0  page count
+ 0000c: 00 00 00 00            0  chksum nonce
+ 00010: 00 00 00 00            0  initial database size in pages
+ 00014: 00 00 00 00            0  sector size
+ 00018: 00 00 00 00            0  page size
+ 0001c: 00 00 00 00            0  zero
+ 00020: 00 00 00 00            0  zero
+ 00024: 00 00 00 00            0  zero
+ 00028: 00 00 00 00            0  zero
+ 00000: 00 00 00 00            0  page number for page at offset 0
+ 00008: 00 00 00 00            0  page number for page at offset 8
+ 00010: 00 00 00 00            0  page number for page at offset 16
+ 00018: 00 00 00 00            0  page number for page at offset 24
+ 00020: 00 00 00 00            0  page number for page at offset 32
+ 00028: 00 00 00 00            0  page number for page at offset 40
+ 00030: 00 00 00 00            0  page number for page at offset 48
+ 00038: 00 00 00 00            0  page number for page at offset 56
+ 00040: 00 00 00 00            0  page number for page at offset 64
+ 00048: 00 00 00 00            0  page number for page at offset 72
+ 00050: 00 00 00 00            0  page number for page at offset 80
+ 00058: 00 00 00 00            0  page number for page at offset 88
+ 00060: 00 00 00 00            0  page number for page at offset 96
+ 00068: 00 00 00 00            0  page number for page at offset 104
+ 00070: 00 00 00 00            0  page number for page at offset 112
+ 00078: 00 00 00 00            0  page number for page at offset 120
+ 00080: 00 00 00 00            0  page number for page at offset 128
+ 00088: 00 00 00 00            0  page number for page at offset 136
+ 00090: 00 00 00 00            0  page number for page at offset 144
+ 00098: 00 00 00 00            0  page number for page at offset 152
+ 000a0: 00 00 00 00            0  page number for page at offset 160
+ 000a8: 00 00 00 00            0  page number for page at offset 168
+ 000b0: 00 00 00 00            0  page number for page at offset 176
+ 000b8: 00 00 00 00            0  page number for page at offset 184
+ 000c0: 00 00 00 00            0  page number for page at offset 192
+ 000c8: 00 00 00 00            0  page number for page at offset 200
+ 000d0: 00 00 00 00            0  page number for page at offset 208
+ 000d8: 00 00 00 00            0  page number for page at offset 216
+ 000e0: 00 00 00 00            0  page number for page at offset 224
+ 000e8: 00 00 00 00            0  page number for page at offset 232
+ 000f0: 00 00 00 00            0  page number for page at offset 240
+ 000f8: 00 00 00 00            0  page number for page at offset 248
+ 00100: 00 00 00 00            0  page number for page at offset 256
+ 00108: 00 00 00 00            0  page number for page at offset 264
+ 00110: 00 00 00 00            0  page number for page at offset 272
+ 00118: 00 00 00 00     

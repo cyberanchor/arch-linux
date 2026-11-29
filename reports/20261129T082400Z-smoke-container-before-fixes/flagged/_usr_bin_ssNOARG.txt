@@ -1,0 +1,2 @@
+# /usr/bin/ss NOARG rc=134 SIGABRT+MSG
+*** buffer overflow detected ***: terminated
