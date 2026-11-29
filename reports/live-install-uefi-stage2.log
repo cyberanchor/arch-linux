@@ -1,0 +1,200 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI QEMU QEMU USB HARDDRIVE HARDSTICK" from PciRoot(0x0)/Pci(0x3,0x0)/USB(0x0,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU QEMU USB HARDDRIVE HARDSTICK" from PciRoot(0x0)/Pci(0x3,0x0)/USB(0x0,0x0)
+P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=da440dff109043e1acdec061661e5736;user=root;hostname=archlinux;machineid=de19223cfe134583a03c3a0caca3c747;bootid=bc4926e27e3846dea058402b8dd9c59b;pid=1;pidfdid=1;comm=systemd;type=boot\[0;1;39mPlease enter passphrase for disk QEMU NVMe Ctrl (cryptroot): (press TAB for no echo) [0m                        •••••••••••••••••••••••••••••••••
+P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=dee99240ded840098cd7a35340b532dd;user=root;hostname=hardtest;machineid=f2acb32f52de4847bfa81cb2af574f74;bootid=bc4926e27e3846dea058402b8dd9c59b;pid=1;pidfdid=1;comm=systemd;type=boot\[[0;1;31m SKIP [0m] Ordering cycle found, skipping [0;1;39msing-box VPN client (container)[0m
+[[0;1;31mFAILED[0m] Failed to start [0;1;39mdnscrypt-proxy (container)[0m.
+[[0;1;31mFAILED[0m] Failed to start [0;1;39mhardarch monitoring: Alloy log collector (container)[0m.
+[[0;1;31mFAILED[0m] Failed to start [0;1;39mhardarch monitoring: Grafana (container)[0m.
+[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;start=1f2a8bf8d3dd4686b9b7c28ad5032e72;user=root;hostname=hardtest;machineid=f2acb32f52de4847bfa81cb2af574f74;bootid=bc4926e27e3846dea058402b8dd9c59b;pid=683;pidfdid=166;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=7949bacedfe24549a3c80ae657c66467;type=service\P+q6E616D65\
+Arch Linux 7.3.6-hardened1-1-hardened-custom (ttyS0)
+
+hardtest login: tester
+Пароль: 
+]3008;start=fdb9f75dde124ee1a52d96609a25cb89;user=root;hostname=hardtest;machineid=f2acb32f52de4847bfa81cb2af574f74;bootid=bc4926e27e3846dea058402b8dd9c59b;pid=683;pidfdid=166;comm=login;targetuser=tester;sessionid=2;type=session\]3008;start=377ee28c-66a0-4edd-81a4-1411008b1598;type=shell;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo ==MARK==; getenforce; id -Z
+[?2004l]3008;start=a729b883-ed2c-4691-befa-914eb43539b2;type=command;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\==MARK==
+Enforcing
+staff_u:staff_r:staff_t:s0-s0:c0.c1023
+]3008;end=a729b883-ed2c-4691-befa-914eb43539b2;exit=success\]3008;start=377ee28c-66a0-4edd-81a4-1411008b1598;type=shell;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\[?2004h[tester@hardtest ~]$ systemctl --failed --no-legend
+[?2004l]3008;start=4201eed1-654a-4c47-82aa-0c1207cff268;type=command;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\]3008;end=4201eed1-654a-4c47-82aa-0c1207cff268;exit=success\]3008;start=377ee28c-66a0-4edd-81a4-1411008b1598;type=shell;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' hardarch-status 2>&1 | head -60
+[?2004l]3008;start=00a2f9db-1e77-4d14-b3d5-d907c2466e5f;type=command;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;boottid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\
+Мы полагаем, что ваш системный администратор изложил вам основы
+безопасности. Как правило, всё сводится к трём следующим правилам:
+
+    №1) Уважайте частную жизнь других.
+    №2) Думайте, прежде чем что-то вводить.
+    №3) С большой властью приходит большая ответственность.
+
+По соображениям безопасности пароль, который вы введёте, не будет виден.
+
+sudo: unable to open log file /var/log/sudo.log: Permission denied
+== kernel
+  kernel                     7.3.6-hardened1-1-hardened-custom
+  lockdown                   [integrity]
+  LSM                        lockdown,capability,landlock,yama,selinux,bpf
+  modules_disabled           1
+  taint                      4096
+  LKRG                       loaded, validate=- enforce=- block_modules=-
+== MAC / audit / sensors
+  SELinux                    Enforcing (hardarch)
+Failed to retrieve unit state: Access denied
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE "denied +\{[^}]*\} for .*tclass=[a-z_]+" | sed -E "s/pid=[0-9]+ //;s/ino=[0-9]+ //" | sort | uniq -c | sort -rn | head -80'
+  auditd                      enabled= (2 = immutable)
+Failed to retrieve unit state: Access denied
+  tetragon                    policies=0
+Failed to retrieve unit state: Access denied
+  alertd                     
+  AIDE last check            
+== network
+  nftables                   MISSING
+  kill switch                kill switch ON
+  sing-box                   
+  dnscrypt-proxy             
+  listening sockets          1 non-local
+== system
+  failed units               0
+  CPU vulnerabilities        gather_data_sampling,retbleed,srbds
+== last alerts
+]3008;end=00a2f9db-1e77-4d14-b3d5-d907c2466e5f;exit=success\]3008;start=377ee28c-66a0-4edd-81a4-1411008b1598;type=shell;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot
+echo lockdown: $(cat /sys/kernel/security/lockdown); echo lkrg-module: $(grep -c '^lkrg ' /proc/modules); echo failed-units: $(systemctl --failed --no-legend | wc -l); echo mmap-min: $(cat /proc/sys/vm/mmap_min_addr)
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'echo ==PACMAN-CONF==; grep -vE "^(#|$)" /etc/pacman.conf; echo ==QKK==; pacman -Qkk 2>&1 | grep -vE " 0 altered files$" | head -60; echo ==QKK-RC==${PIPESTATUS[0]}; echo ==QKK-END=='
+echo ==LIVE-LEFTOVERS==; getent passwd live; ls -d /usr/lib/hardarch/live /etc/systemd/system/hardarch-live* /etc/systemd/system/hardarch-install* /etc/systemd/journald.conf.d/99-hardarch-live.conf /usr/local/bin/hardarch-install /etc/lightdm/lightdm.conf.d/95-hardarch-live.conf 2>&1 | head; grep -c live /etc/selinux/hardarch/seusers; echo ==LIVE-END==
+echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'echo ==IMG==; ls -la /usr/share/hardarch/containers.sfs; findmnt /var/lib/hardarch/imagestore; podman images --format "{{.Repository}}:{{.Tag}}"; systemctl is-active hardarch-images var-lib-hardarch-imagestore.mount; journalctl -b -u hardarch-images --no-pager | tail -3; echo ==IMG-END=='
+echo ==EN""D==
+[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'
+[?2004l]3008;start=0061195d-2c53-4a40-9113-ad528b38c8d5;type=command;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\sudo: unable to open log file /var/log/sudo.log: Permission denied
+]3008;start=df6efa8e8f704988a8f0f0972a7dede6;user=tester;hostname=hardtest;machineid=f2acb32f52de4847bfa81cb2af574f74;bootid=bc4926e27e3846dea058402b8dd9c59b;pid=6775;pidfdid=1778;comm=sudo;targetuser=root;type=session\0
+]3008;end=df6efa8e8f704988a8f0f0972a7dede6\]3008;end=0061195d-2c53-4a40-9113-ad528b38c8d5;exit=failure;status=1\]3008;start=377ee28c-66a0-4edd-81a4-1411008b1598;type=shell;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE "denied +\{[^}]*\} for .*tclass=[a-z_]+" | sed -E "s/pid=[0-9]+ //;s/ino=[0-9]+ //" | sort | uniq -c | sort -rn | head -80'
+[?2004l]3008;start=68f0cb56-d901-47e1-b85f-8a3ecd2ab258;type=command;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\sudo: unable to open log file /var/log/sudo.log: Permission denied
+]3008;start=3d5c8c73c22f4ffe9c143c2d2098b7bf;user=tester;hostname=hardtest;machineid=f2acb32f52de4847bfa81cb2af574f74;bootid=bc4926e27e3846dea058402b8dd9c59b;pid=6827;pidfdid=9821;comm=sudo;targetuser=root;type=session\]3008;end=3d5c8c73c22f4ffe9c143c2d2098b7bf\]3008;end=68f0cb56-d901-47e1-b85f-8a3ecd2ab258;exit=success\]3008;start=377ee28c-66a0-4edd-81a4-1411008b1598;type=shell;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\[?2004h[tester@hardtest ~]$ lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+[?2004l]3008;start=27f88cf5-d78f-439b-b091-d162219dbd63;type=command;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\NAME          SIZE TYPE  FSTYPE   MOUNTPOINTS
+loop0       768,2M loop  squashfs /var/lib/hardarch/imagestore
+sda             4G disk           
+├─sda1          1M part           
+├─sda2        300M part  vfat     
+└─sda3        3,7G part  ext4     /boot
+sr0          1024M rom            
+zram0         2,9G disk  swap     [SWAP]
+nvme0n1        40G disk           
+└─cryptroot    40G crypt ext4     /var/lib/containers/storage/overlay
+                                  /usr
+                                  /home
+                                  /
+]3008;end=27f88cf5-d78f-439b-b091-d162219dbd63;exit=success\]3008;start=377ee28c-66a0-4edd-81a4-1411008b1598;type=shell;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\[?2004h[tester@hardtest ~]$ findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot
+[?2004l]3008;start=59bd1138-0f39-4770-a614-c01318d5e89e;type=command;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\ro,nodev,noatime,seclabel,errors=remount-ro
+ro,nosuid,nodev,noexec,noatime,seclabel
+]3008;end=59bd1138-0f39-4770-a614-c01318d5e89e;exit=success\]3008;start=377ee28c-66a0-4edd-81a4-1411008b1598;type=shell;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo lockdown: $(cat /sys/kernel/security/lockdown); echo lkrg-module: $(grep -c '^lkrg ' /proc/modules); echo failed-units: $(systemctl --failed --no-legend | wc -l); echo mmap-min: $(cat /proc/sys/vm/mmap_min_addr)
+[?2004l]3008;start=07dc658c-e8f2-4f4e-b1e3-95772d8666a8;type=command;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\lockdown: none [integrity] confidentiality
+lkrg-module: 1
+failed-units: 0
+cat: /proc/sys/vm/mmap_min_addr: Отказано в доступе
+mmap-min:
+]3008;end=07dc658c-e8f2-4f4e-b1e3-95772d8666a8;exit=success\]3008;start=377ee28c-66a0-4edd-81a4-1411008b1598;type=shell;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'echo ==PACMAN-CONF==; grep -vE "^(#|$)" /etc/pacman.conf; echo ==QKK==; pacman -Qkk 2>&1 | grep -vE " 0 altered files$" | head -60; echo ==QKK-RC==${PIPESTATUS[0]}; echo ==QKK-END=='
+[?2004l]3008;start=1b8020bc-0d38-4f16-9c48-d05745d617c7;type=command;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\sudo: unable to open log file /var/log/sudo.log: Permission denied
+]3008;start=973bb08566a841af88271e0d00df995f;user=tester;hostname=hardtest;machineid=f2acb32f52de4847bfa81cb2af574f74;bootid=bc4926e27e3846dea058402b8dd9c59b;pid=6935;pidfdid=5808;comm=sudo;targetuser=root;type=session\==PACMAN-CONF==
+[options]
+HoldPkg = pacman glibc
+Architecture = x86_64
+CheckSpace
+SigLevel = Required DatabaseRequired
+LocalFileSigLevel = Required
+[hardarch]
+Server = file:///var/lib/hardarch-repo/$arch
+==QKK==
+предупреждение: database file for 'hardarch' does not exist (use '-Sy' to download)
+предупреждение: aide: /var/lib/aide (Отказано в доступе)
+предупреждение: aide: /var/log/aide (Отказано в доступе)
+предупреждение: amd-ucode: /boot/amd-ucode.img (Отказано в доступе)
+предупреждение: arch-audit: /usr/lib/systemd/system (Отказано в доступе)
+предупреждение: arch-audit: /usr/lib/systemd/system/arch-audit.service (Отказано в доступе)
+предупреждение: arch-audit: /usr/lib/systemd/system/arch-audit.timer (Отказано в доступе)
+предупреждение: archlinux-keyring: /usr/lib/systemd/system (Отказано в доступе)
+предупреждение: archlinux-keyring: /usr/lib/systemd/system/archlinux-keyring-wkd-sync.service (Отказано в доступе)
+предупреждение: archlinux-keyring: /usr/lib/systemd/system/archlinux-keyring-wkd-sync.timer (Отказано в доступе)
+предупреждение: archlinux-keyring: /usr/lib/systemd/system/timers.target.wants (Отказано в доступе)
+предупреждение: archlinux-keyring: /usr/lib/systemd/system/timers.target.wants/archlinux-keyring-wkd-sync.timer (Отказано в доступе)
+предупреждение: audit: /etc/audit (Отказано в доступе)
+предупреждение: audit: /etc/audit/audit-stop.rules (Отказано в доступе)
+предупреждение: audit: /etc/audit/auditd.conf (Отказано в доступе)
+предупреждение: audit: /usr/bin/auditd (Отказано в доступе)
+предупреждение: audit: /usr/lib/systemd/system (Отказано в доступе)
+предупреждение: audit: /usr/lib/systemd/system/audit-rules.service (Отказано в доступе)
+предупреждение: audit: /usr/lib/systemd/system/auditd.service (Отказано в доступе)
+предупреждение: audit: /usr/share/factory (Отказано в доступе)
+предупреждение: audit: /usr/share/factory/etc (Отказано в доступе)
+предупреждение: audit: /usr/share/factory/etc/libaudit.conf (Отказано в доступе)
+предупреждение: audit: /usr/share/factory/etc/audit (Отказано в доступе)
+предупреждение: audit: /usr/share/factory/etc/audit/audit-stop.rules (Отказано в доступе)
+предупреждение: audit: /usr/share/factory/etc/audit/auditd.conf (Отказано в доступе)
+предупреждение: avahi: /usr/bin/avahi-autoipd (Отказано в доступе)
+предупреждение: avahi: /usr/bin/avahi-daemon (Отказано в доступе)
+предупреждение: avahi: /usr/bin/avahi-dnsconfd (Отказано в доступе)
+предупреждение: avahi: /usr/lib/systemd/system (Отказано в доступе)
+предупреждение: avahi: /usr/lib/systemd/system/avahi-daemon.service (Отказано в доступе)
+предупреждение: avahi: /usr/lib/systemd/system/avahi-daemon.socket (Отказано в доступе)
+предупреждение: avahi: /usr/lib/systemd/system/avahi-dnsconfd.service (Отказано в доступе)
+предупреждение: binutils: /usr/bin/as (Не совпадают разрешения)
+предупреждение: binutils: /usr/bin/ld (Не совпадают разрешения)
+предупреждение: binutils: /usr/bin/ld.bfd (Не совпадают разрешения)
+предупреждение: binutils: /usr/bin/ld.gold (Не совпадают разрешения)
+предупреждение: binutils: /usr/lib/bfd-plugins (Не совпадают разрешения)
+предупреждение: chrony: /etc/chrony.conf (Отказано в доступе)
+предупреждение: chrony: /usr/bin/chronyd (Отказано в доступе)
+предупреждение: chrony: /usr/lib/systemd/ntp-units.d (Отказано в доступе)
+предупреждение: chrony: /usr/lib/systemd/ntp-units.d/50-chrony.list (Отказано в доступе)
+предупреждение: chrony: /usr/lib/systemd/system (Отказано в доступе)
+предупреждение: chrony: /usr/lib/systemd/system/chrony-wait.service (Отказано в доступе)
+предупреждение: chrony: /usr/lib/systemd/system/chronyd.service (Отказано в доступе)
+предупреждение: clang: /usr/bin/analyze-build (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/c-index-test (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-23 (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-apply-replacements (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-change-namespace (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-check (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-doc (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-extdef-mapping (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-format (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-include-cleaner (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-include-fixer (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-installapi (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-linker-wrapper (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-move (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-nvlink-wrapper (Не совпадают разрешения)
+предупреждение: clang: /usr/bin/clang-offload-bundler (Не совпадают разрешения)
+==QKK-RC==141
+==QKK-END==
+]3008;end=973bb08566a841af88271e0d00df995f\]3008;end=1b8020bc-0d38-4f16-9c48-d05745d617c7;exit=success\]3008;start=377ee28c-66a0-4edd-81a4-1411008b1598;type=shell;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo ==LIVE-LEFTOVERS==; getent passwd live; ls -d /usr/lib/hardarch/live /etc/systemd/system/hardarch-live* /etc/systemd/system/hardarch-install* /etc/systemd/journald.conf.d/99-hardarch-live.conf /usr/local/bin/hardarch-install /etc/lightdm/lightdm.conf.d/95-hardarch-live.conf 2>&1 | head; grep -c live /etc/selinux/hardarch/seusers; echo ==LIVE-END==
+[?2004l]3008;start=89506977-af26-4ead-a7d6-42d90ee5cd98;type=command;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\==LIVE-LEFTOVERS==
+ls: невозможно получить доступ к '/usr/lib/hardarch/live': Нет такого файла или каталога
+ls: невозможно получить доступ к '/etc/systemd/system/hardarch-live*': Отказано в доступе
+ls: невозможно получить доступ к '/etc/systemd/system/hardarch-install*': Отказано в доступе
+ls: невозможно получить доступ к '/etc/systemd/journald.conf.d/99-hardarch-live.conf': Отказано в доступе
+ls: невозможно получить доступ к '/usr/local/bin/hardarch-install': Нет такого файла или каталога
+ls: невозможно получить доступ к '/etc/lightdm/lightdm.conf.d/95-hardarch-live.conf': Нет такого файла или каталога
+0
+==LIVE-END==
+]3008;end=89506977-af26-4ead-a7d6-42d90ee5cd98;exit=success\]3008;start=377ee28c-66a0-4edd-81a4-1411008b1598;type=shell;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' sh -c 'echo ==IMG==; ls -la /usr/share/hardarch/containers.sfs; findmnt /var/lib/hardarch/imagestore; podman images --format "{{.Repository}}:{{.Tag}}"; systemctl is-active hardarch-images var-lib-hardarch-imagestore.mount; journalctl -b -u hardarch-images --no-pager | tail -3; echo ==IMG-END=='
+[?2004l]3008;start=d0b616c1-5459-4445-b626-c6a86140383b;type=command;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\sudo: unable to open log file /var/log/sudo.log: Permission denied
+]3008;start=742bba7a80fc4685b44786ce1a2d9228;user=tester;hostname=hardtest;machineid=f2acb32f52de4847bfa81cb2af574f74;bootid=bc4926e27e3846dea058402b8dd9c59b;pid=7020;pidfdid=1855;comm=sudo;targetuser=root;type=session\==IMG==
+-rw-r--r--. 1 root root 805543936 ноя 29 14:59 /usr/share/hardarch/containers.sfs
+TARGET                 SOURCE FSTYPE OPTIONS
+/var/lib/hardarch/imagestore
+                       /dev/loop0
+                              squash ro,nosuid,nodev,relatime,seclabel,errors=co
+Error: beginning transaction: database is locked
+[0;1;31mFailed to retrieve unit state: Access denied[0m
+ноя 29 18:59:39 hardtest systemd[1]: hardarch: load the shipped container images into podman storage (first boot / after updates) skipped, unmet condition check ConditionDirectoryNotEmpty=/usr/share/hardarch/images
+ноя 29 18:59:39 hardtest systemd[1]: hardarch: load the shipped container images into podman storage (first boot / after updates) skipped, unmet condition check ConditionDirectoryNotEmpty=/usr/share/hardarch/images
+ноя 29 18:59:40 hardtest systemd[1]: hardarch: load the shipped container images into podman storage (first boot / after updates) skipped, unmet condition check ConditionDirectoryNotEmpty=/usr/share/hardarch/images
+==IMG-END==
+]3008;end=742bba7a80fc4685b44786ce1a2d9228\]3008;end=d0b616c1-5459-4445-b626-c6a86140383b;exit=success\]3008;start=377ee28c-66a0-4edd-81a4-1411008b1598;type=shell;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo ==EN""D==
+[?2004l]3008;start=4d90d251-b3ca-4937-b3d8-68bda9ffb298;type=command;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\==END==
+]3008;end=4d90d251-b3ca-4937-b3d8-68bda9ffb298;exit=success\]3008;start=377ee28c-66a0-4edd-81a4-1411008b1598;type=shell;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\[?2004h[tester@hardtest ~]$ echo 'Hq7-Rw2x!m' | sudo -S -p '' systemctl poweroff
+[?2004l]3008;start=4555cc07-da1c-4a19-a89f-18575cba9d95;type=command;machineid=f2acb32f52de4847bfa81cb2af574f74;user=tester;hostname=hardtest;bootid=bc4926e2-7e38-46de-a058-402b8dd9c59b;pid=4204;cwd=/home/tester\sudo: unable to open log file /var/log/sudo.log: Permission denied
+]3008;start=3cf1aefb5d154ec2a8a7deafddd03600;user=tester;hostname=hardtest;machineid=f2acb32f52de4847bfa81cb2af574f74;bootid=bc4926e27e3846dea058402b8dd9c59b;pid=12232;pidfdid=11018;comm=sudo;targetuser=root;type=session\
+Broadcast message from root@hardtest on pts/0 (Sun 2026-11-29 18:59:43 MSK):
+
+The system will power off now!
+
+]3008;end=3cf1aefb5d154ec2a8a7deafddd03600\]3008;end=fdb9f75dde124ee1a52d96609a25cb89\[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;end=1f2a8bf8d3dd4686b9b7c28ad5032e72\]3008;end=dee99240ded840098cd7a35340b532dd\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J[  234.464533] reboot: Power down
