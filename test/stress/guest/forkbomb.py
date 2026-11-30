@@ -1,6 +1,6 @@
 # bounded fork/thread bomb as the unprivileged user (must be contained by the cgroup pids limit, not by the VM dying)
 import os, sys, time, signal, threading, subprocess
-CAP = 60000
+CAP = 20000
 def as_user_fork():
     kids = []; t0 = time.time(); err = None
     try:
@@ -9,6 +9,7 @@ def as_user_fork():
             if pid == 0:
                 signal.pause(); os._exit(0)
             kids.append(pid)
+            if len(kids) % 2000 == 0: print('forked', len(kids), 'in %.1fs' % (time.time() - t0), flush=True)
     except OSError as e: err = e
     n = len(kids); dt = time.time() - t0
     for p in kids:

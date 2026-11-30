@@ -42,7 +42,7 @@ if a.mode == "tcp":
     loop(a.target); pre = bytes.fromhex(a.prefix) if a.prefix and a.prefix != "banner" else b""
     for i in range(a.n):
         try:
-            s = socket.create_connection((a.target, a.port), 3); s.settimeout(0.3)
+            s = socket.create_connection((a.target, a.port), 3); s.settimeout(0.05)
             if a.prefix == "banner":
                 try: s.recv(256)
                 except OSError: pass
@@ -81,7 +81,7 @@ elif a.mode == "slow":
 elif a.mode == "unix":
     for i in range(a.n):
         try:
-            s = socket.socket(socket.AF_UNIX); s.settimeout(0.3); s.connect(a.target)
+            s = socket.socket(socket.AF_UNIX); s.settimeout(0.05); s.connect(a.target)
             if a.dbus:
                 s.sendall(b"\0AUTH EXTERNAL " + str(os.getuid()).encode().hex().encode() + b"\r\nBEGIN\r\n"); time.sleep(0.01)
                 endian = R.choice([b"l", b"B", b"x"]); body = bytes(R.getrandbits(8) for _ in range(R.randrange(0, 200)))
