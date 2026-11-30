@@ -1,0 +1,37 @@
+cpu	0	6272.62	stress-ng: info:  [2313] skipped: 0|stress-ng: info:  [2313] failed: 0|
+matrix	0	14888.10	stress-ng: info:  [3208] skipped: 0|stress-ng: info:  [3208] failed: 0|
+vm	0	202114.53	stress-ng: info:  [3924] skipped: 0|stress-ng: info:  [3924] failed: 0|
+malloc	0	8680801.26	stress-ng: info:  [4641] skipped: 0|stress-ng: info:  [4641] failed: 0|
+fork	0	4375.10	stress-ng: info:  [5509] skipped: 0|stress-ng: info:  [5509] failed: 0|
+clone	0	500.43	stress-ng: info:  [71872] skipped: 0|stress-ng: info:  [71872] failed: 0|
+switch	0	102969.94	stress-ng: info:  [80325] skipped: 0|stress-ng: info:  [80325] failed: 0|
+futex	0	230931.04	stress-ng: info:  [81055] skipped: 0|stress-ng: info:  [81055] failed: 0|
+sem	0	719310.75	stress-ng: info:  [81930] skipped: 0|stress-ng: info:  [81930] failed: 0|
+mq	0	320928.94	stress-ng: info:  [82687] skipped: 0|stress-ng: info:  [82687] failed: 0|
+pipe	0	236730.01	stress-ng: info:  [84538] skipped: 0|stress-ng: info:  [84538] failed: 0|
+sock	2	-	stress-ng: fail:  [85306] sock: bind failed on port 56320, errno=13 (Permission denied)|stress-ng: fail:  [85308] sock: bind failed on port 56321, errno=13 (Permission denied)|
+udp	2	-	stress-ng: fail:  [85339] udp: bind failed, errno=13 (Permission denied)|stress-ng: fail:  [85340] udp: bind failed, errno=13 (Permission denied)|
+epoll	0	34019.28	stress-ng: info:  [85366] skipped: 0|stress-ng: info:  [85366] failed: 0|
+mmap	0	39.08	stress-ng: info:  [86263] skipped: 0|stress-ng: info:  [86263] failed: 0|
+madvise	0	12.13	stress-ng: info:  [87053] skipped: 0|stress-ng: info:  [87053] failed: 0|
+fault	0	3146.16	stress-ng: info:  [89361] skipped: 0|stress-ng: info:  [89361] failed: 0|
+cache	0	414678.65	stress-ng: info:  [90334] skipped: 0|stress-ng: info:  [90334] failed: 0|
+hdd	0	35461.74	stress-ng: info:  [91033] skipped: 0|stress-ng: info:  [91033] failed: 0|
+io	0	680.20	stress-ng: info:  [91661] skipped: 0|stress-ng: info:  [91661] failed: 0|
+sync-file	0	331.77	stress-ng: info:  [92675] skipped: 0|stress-ng: info:  [92675] failed: 0|
+inode-flags	0	123.71	stress-ng: info:  [93425] skipped: 0|stress-ng: info:  [93425] failed: 0|
+dentry	0	2505.83	stress-ng: info:  [94331] skipped: 0|stress-ng: info:  [94331] failed: 0|
+signal	0	657298.53	stress-ng: info:  [95325] skipped: 0|stress-ng: info:  [95325] failed: 0|
+timer	0	541208.90	stress-ng: info:  [96045] skipped: 0|stress-ng: info:  [96045] failed: 0|
+pthread-2000	0	20984.07	stress-ng: info:  [96880] skipped: 0|stress-ng: info:  [96880] failed: 0|
+uring	0	-	stress-ng: info:  [412821] skipped: 2: io-uring (2)|stress-ng: info:  [412821] failed: 0|
+userfaultfd	0	-	stress-ng: info:  [412846] userfaultfd: stressor will be skipped, userfaultfd() not supported|stress-ng: info:  [412846] skipped: 2: userfaultfd (2)|
+kcmp	0	12569.58	stress-ng: info:  [412870] skipped: 0|stress-ng: info:  [412870] failed: 0|
+module	3	-	stress-ng: info:  [413804] skipped: 1: module (1)|stress-ng: info:  [413804] failed: 0|
+ptrace	0	14616.10	stress-ng: info:  [413826] skipped: 0|stress-ng: info:  [413826] failed: 0|
+usr:exec	0	376.21	stress-ng: info:  [414543] skipped: 0|stress-ng: info:  [414543] failed: 0|
+usr:spawn	0	370.66	stress-ng: info:  [424389] skipped: 0|stress-ng: info:  [424389] failed: 0|
+usr:sock	2		stress-ng: fail:  [430874] sock: bind failed on port 56320, errno=13 (Permission denied)|stress-ng: fail:  [430875] sock: bind failed on port 56321, errno=13 (P
+usr:udp	2		stress-ng: fail:  [430894] udp: bind failed, errno=13 (Permission denied)|stress-ng: fail:  [430893] udp: bind failed, errno=13 (Permission denied)|
+class:os	2	-	6 skipped/unimpl, 8 failed
+class:interrupt	3	-	2 skipped/unimpl, 1 failed

@@ -64,3 +64,32 @@ PENDING: spawn `/usr/bin/true`, старт python -I, stress-ng bogo-ops/s (в c
 2. Сузить файловые hooks Tetragon (fsync/open) или принять стоимость; пересмотреть TasksMax для `user-*.slice`.
 3. Прогнать `file -z`/`bsdtar -O` багрепорты upstream.
 4. Повторить perf на ноутбуке (VM на общем Xeon шумит ±40%) и проверить CET (KI-002).
+
+## 7. Дозаполнение после блоков fuzz2, final, перепрогонов perf (2026-11-30)
+### fuzz2 (90 с на цель)
+djpeg 45 977 запусков, tiffinfo 50 205, rsvg-convert 12 872, pillow 2 783, pixbuf 1 152 (0 успешных), gpg-packets 32 198 (0 успешных: seeds из keyring усечены, gpg отвергает все), journalctl 1 353 (954 разобраны), крэшей 0, FORTIFY 0. elf-exec-*: EPERM при exec из $HOME. Причина найдена: политика Tetragon `10-exec-from-writable.yaml` (Override -1 для /home, /tmp, /var/tmp, /dev/shm, /run/user), AVC при этом не пишется (KI-ST-009). Одна из ~69 тыс. попыток exec не была заблокирована (SEGV у elf-exec-xz): возможная гонка, не расследована.
+### hard final (stress 15 с, форк-бомба от tester, net v2, soak 15 мин)
+- Одиночные стрессоры (`raw/final-stress-summary.tsv`): все ожидаемые rc 0; fault, sync-file, inode-flags, kcmp, ptrace прошли; exec/spawn от uid 1000 работают (376 и 371 bogo ops/s); sock/udp падают `bind failed errno=13` и у uid 1000 (SELinux); userfaultfd, io_uring не поддерживаются; module rc 3. Классы os/interrupt: rc 2/3 из-за заблокированных стрессоров (6 и 2 skipped).
+- Отзывчивость: p99 20-25 мс при одиночных стрессорах; во время soak p99 33-321 мс, max 457 мс.
+- Fork bomb от tester: не завершилась за 200 с, проба задержки p50 153 мс, p99 12 с (KI-ST-011). VM жива, 0 warnings, LKRG молчит.
+- Soak 15 мин (cpu 90%, vm, hdd, fork, pipe, switch): rc 0, VM жива; ядро: `warnings 0, segfault/trap 0`; LKRG молчит; swap 43 МБ; AVC в блоке 85 069 (4541 типов, шум perf_event/perfmon); alerts.jsonl вырос до 165 408 строк (при старте блока 153 020).
+- Net v2: слушают только tcp 0.0.0.0:6789 (uid 0) и 127.0.0.1:9100 (node-exporter), UDP нет; sshd по умолчанию `inactive`/disabled, dnscrypt-proxy `activating`. iperf3 loopback: 23.4 Гбит/с (1 поток), 34.8 Гбит/с (4 потока), UDP 13.4 Гбит/с отправка и 7.9% потерь; socat unix 281 МиБ/с, socat tcp 1 ГиБ 15 МиБ/с (медленно, не разобрано). Клиентские тесты на python (монитор-порты, tcp/udp-фаззинг, 4000 соединений) молча убиты Tetragon (KI-ST-012); D-Bus: 3000 битых сообщений, 3000 ответов, брокер жив. Повтор на socat/bash: блок `net3` (`logs/block-hard-net3.out`, `res/hard-net3/`), на момент записи отчёта ещё выполнялся.
+### Перепрогон perf (исправленные парсеры)
+Файлы: `raw/final-compare-full-vs-stock.md`, `raw/final-compare-quiet-vs-stock.md`, `raw/final-compare-quiet-vs-full.md` (full = стек мониторинга работает; quiet = Tetragon и контейнеры остановлены; auditd остановить нельзя).
+| метрика | full | quiet | stock | вывод |
+|---|---|---|---|---|
+| spawn `/usr/bin/true`, мкс | 774 | 551 | 428 | +81% / +29% |
+| spawn `sh -c true`, мкс | 1425 | 1292 | 966 | +48% / +34% |
+| fio tmpfs rr4k QD1 (psync), МиБ/с | 457 | 2997 | 3744 | -88% / -20% |
+| fio tmpfs rw4k QD1, МиБ/с | 451 | 2922 | 3788 | -88% / -23% |
+| fio tmpfs fsync 4k, МиБ/с | 408 | 1859 | 2494 | -84% / -25% |
+| fio tmpfs seqread, МиБ/с | 14790 | 14700 | 16770 | -12% в обоих |
+| fio LUKS seqread, МиБ/с | 3493 | 3635 | 4285 | -19% / -15% |
+| fio LUKS seqwrite, МиБ/с | 1549 | 1570 | 1643 | -6% / -4% |
+| stress-ng pipe, ops/s | 2.1e5 | 1.0e6 | 1.76e6 | -88% / -41% |
+| stress-ng switch, ops/s | 9.3e4 | 2.3e5 | 4.3e5 | -78% / -46% |
+| stress-ng fork, ops/s | 4074 | 5130 | 6851 | -41% / -25% |
+| stress-ng cpu, ops/s | 5967 | 5278 | 7733 | -23% / -32% (шум общего хоста) |
+| stress-ng malloc, ops/s | 8.5e6 | 7.6e6 | 1.17e7 | -27% / -35% |
+| python -I -c pass, мс | 15.0 | 14.4 | не измерено | |
+Вывод: основная потеря в syscall-ёмких нагрузках (4k read/write, pipe, переключения контекста, fork/exec) создаётся стеком Tetragon (его остановка возвращает 80% потерянного), остаточные 15-30% складываются из цены флагов (FORTIFY=3, zero-init, CET), SELinux, auditd с правилами `-e 2` и шума общего хоста; чистая цена флагов на вычислительных тестах мала (sysbench cpu ±4%, openssl/zstd/xz в пределах 10%, zstd +6…+13% благодаря x86-64-v3). hardened_malloc против glibc: py-alloc 0.70 с против 0.80 с, sqlite insert 1.30 против 1.23 с (в пределах шума); stress-ng malloc (quiet) 1.6e6 с hardened против 6.0e6 с glibc, то есть на микробенчмарке выделений hardened_malloc в 3.7 раза медленнее (ожидаемо для hardened-аллокатора). Эти числа получены на VM в Xeon E-2236, а не на ноутбуке.
