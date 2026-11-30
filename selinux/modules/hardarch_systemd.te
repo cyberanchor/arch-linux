@@ -9,6 +9,10 @@ gen_require(`
 	class file { getattr open read write create };
 	class sock_file { getattr read write };
 	class unix_stream_socket connectto;
+	attribute nsswitch_domain;
+	type systemd_machined_t, auditd_log_t, syslogd_runtime_t;
+	class dir { getattr setattr read open search };
+	class file { getattr setattr };
 ')
 
 # PSI: services watch their own cgroup memory.pressure
@@ -54,3 +58,18 @@ dev_read_urand(podman_t)
 # journal flush reads NSS configuration
 gen_require(`type etc_t;')
 files_read_etc_files(systemd_journal_init_t)
+
+# NSS through systemd-userdb: nss-systemd asks the varlink sockets in /run/systemd/userdb (Multiplexer, DynamicUser, Machine)
+# for every getpwnam()/getgrnam(). The list above covers the first domains that logged it; the attribute covers every domain that
+# uses nsswitch (useradd, groupadd, passwd, sudo, getty, local_login, podman, aide ... 1000 lines per hour in RC1, KI-FC-009).
+allow nsswitch_domain systemd_userdbd_runtime_t:sock_file { getattr read write };
+allow nsswitch_domain systemd_userdbd_t:unix_stream_socket connectto;
+allow nsswitch_domain systemd_machined_t:unix_stream_socket connectto;
+
+# tmpfiles.d of hardarch (ACL for hmon-read on /var/log/audit, mode of /var/log/tetragon/tetragon.log and /var/log/sudo.log,
+# /var/lib/hardarch-mon/*) and of the Arch packages (lightdm, chrony, lastlog, networkd ...): every `d`/`f`/`A+` line starts with
+# getattr and was denied in the boot-time service, so modes and ACLs were never applied (KI-FC-004). The boolean
+# systemd_tmpfiles_manage_all of the base policy covers the generic part (set in rootfs/customize.sh); these two it does not:
+allow systemd_tmpfiles_t auditd_log_t:dir { getattr setattr read open search };
+allow systemd_tmpfiles_t auditd_log_t:file { getattr setattr };
+allow systemd_tmpfiles_t syslogd_runtime_t:sock_file getattr;

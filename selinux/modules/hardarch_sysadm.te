@@ -1,0 +1,158 @@
+policy_module(hardarch_sysadm, 1.0)
+# Gaps of the admin role (sysadm_r:sysadm_t, the root shell on the laptop) found by the RC1 full functional check
+# (KI-FC-002, KI-FC-006). sysadm_t is NOT unconfined in this policy; each tool below runs in its own domain and
+# lacked access to something the tool needs for its normal job. Each block names the command that failed.
+# Nothing here widens a service or user domain: only the helper domains an admin starts by hand.
+gen_require(`
+	type sysadm_t, fsadm_t, lvm_t, mount_t, ifconfig_t, aide_t, system_dbusd_t, systemd_tmpfiles_t, systemd_tmpfiles_exec_t, systemd_sysusers_t, systemd_sysusers_exec_t;
+	type user_home_t, tmp_t, root_t, sysfs_t, tetragon_t, tetragon_runtime_t, kernel_t, chronyd_t, mnt_t, udev_t, local_login_t;
+	type ifconfig_exec_t;
+	type etc_t, gpg_t, gpg_agent_t, gpg_exec_t, gpg_runtime_t, gpg_secret_t, sysadm_systemd_t, proc_t, udev_runtime_t, useradd_t, unlabeled_t;
+	type semanage_t, semanage_store_t, file_context_t, shadow_lock_t;
+	class file { getattr open read write ioctl lock map create };
+	class lnk_file { getattr read };
+	class dir { search getattr open read mounton watch };
+	class filesystem { mount unmount remount relabelfrom associate getattr };
+	class netlink_kobject_uevent_socket create;
+	class capability { dac_read_search sys_ptrace };
+	class cap_userns sys_ptrace;
+	class capability2 perfmon;
+	class unix_stream_socket { connectto };
+	class perf_event { open cpu kernel tracepoint read write };
+	class key search;
+	class bpf { map_create map_read map_write prog_load prog_run };
+	class system module_request;
+	class process execmem;
+	class fd use;
+	class sock_file write;
+	role sysadm_r;
+')
+
+#### 1. cryptsetup / losetup / mkfs / mount -o loop on regular image files
+# Admin work on disk images lives in /root and /var/tmp. losetup and mkfs run in fsadm_t, cryptsetup in lvm_t, mount in mount_t;
+# none of them was allowed to open a regular file there (user_home_t / tmp_t) or to search the directory. Block devices were fine.
+# (A freshly made filesystem is unlabeled_t until it is mounted with -o context=...; that stays denied on purpose.)
+allow { fsadm_t lvm_t mount_t } { user_home_t tmp_t }:dir search;
+allow { fsadm_t lvm_t mount_t } { user_home_t tmp_t }:file { getattr open read write ioctl lock };
+# cryptsetup creates its own loop device for a file; mount asks udev's database about the loop device; `mount -o context=` on a
+# fresh filesystem relabels the superblock once more
+dev_rw_loop_control(lvm_t)
+udev_read_runtime_files(mount_t)
+allow mount_t mnt_t:filesystem relabelfrom;
+# udev's worker looks at the backing file of a new loop device; cryptsetup probes the login session keyring (works without)
+dontaudit udev_t user_home_t:file getattr;
+dontaudit lvm_t local_login_t:key search;
+
+#### 2. ip netns exec NAME CMD (ifconfig_t)
+# `ip` unshares a mount namespace, makes / rslave and remounts /sys for the new netns.
+allow ifconfig_t root_t:dir mounton;
+allow ifconfig_t sysfs_t:filesystem { mount unmount remount };
+allow ifconfig_t sysfs_t:dir mounton;
+# the command after NAME runs in the same process image chain: ip re-executes itself and starts the shell/program, which stays in
+# ifconfig_t (network administration domain: netlink, sockets; no access to user data). For anything heavier use nsenter.
+can_exec(ifconfig_t, ifconfig_exec_t)
+corecmd_exec_bin(ifconfig_t)
+corecmd_exec_shell(ifconfig_t)
+
+#### 3. systemd-run --pipe / --wait / --pty
+# The client hands its stdin/stdout (the terminal) to the manager as file descriptors over the system bus; dbus-broker
+# receives them and is checked for use of the descriptor and read/write on the terminal. Denied -> "Connection reset by peer".
+allow system_dbusd_t sysadm_t:fd use;
+userdom_use_user_terminals(system_dbusd_t)
+
+#### 4. systemd-tmpfiles --create / --clean from the root shell
+# Run it in its own domain (the one the boot-time service uses and hardarch_systemd.te already tunes), not in sysadm_t.
+domtrans_pattern(sysadm_t, systemd_tmpfiles_exec_t, systemd_tmpfiles_t)
+role sysadm_r types systemd_tmpfiles_t;
+userdom_use_inherited_user_terminals(systemd_tmpfiles_t)
+
+#### 4b. systemd-sysusers (pacman's systemd-sysusers.hook runs it from the root shell on every package that ships sysusers.d)
+# In sysadm_t it was denied creating /etc/.#gshadowXXXX (shadow_t): no user or group of a new package was created on an installed
+# system (e.g. `containers` of hardarch-config 0.6.0-5). Same fix as for tmpfiles: use the domain of the boot-time service.
+domtrans_pattern(sysadm_t, systemd_sysusers_exec_t, systemd_sysusers_t)
+role sysadm_r types systemd_sysusers_t;
+userdom_use_inherited_user_terminals(systemd_sysusers_t)
+
+#### 5. chronyc tracking / sources
+# chronyd listens on /run/chrony/chronyd.sock (cmdport 0); chronyc sends datagrams to it. The module_request is chronyc probing
+# an IPv6 socket (ipv6.disable=1 is on the command line); it needs no module, so it is only silenced.
+chronyd_run_cli(sysadm_t, sysadm_r)
+dontaudit sysadm_t kernel_t:system module_request;
+
+#### 6. tetra (Tetragon CLI) -> /run/tetragon/tetragon.sock
+allow sysadm_t tetragon_t:unix_stream_socket connectto;
+allow sysadm_t tetragon_runtime_t:sock_file write;
+allow sysadm_t tetragon_runtime_t:dir search;
+# the Go BPF library probes with a throw-away map; bpftrace needs maps, programs and perf events. CAP_BPF was already granted
+# by the base policy; lockdown=integrity and the late module lock still apply.
+allow sysadm_t self:bpf { map_create map_read map_write prog_load prog_run };
+allow sysadm_t self:capability2 perfmon;
+allow sysadm_t self:perf_event { open cpu kernel tracepoint read write };
+
+#### 7. bpftrace -> tracefs
+fs_search_tracefs(sysadm_t)
+fs_rw_tracefs_files(sysadm_t)
+
+#### 8. aide --check (reads the baseline /boot/hardarch/aide.db.gz)
+# aide walks every filesystem: statfs on each mount (92 000 denials in one run, each one slowing the walk through the audit
+# path), stat of sockets, root-owned unreadable directories. It inherits the terminal of the login shell. PCRE2 JIT (execmem) is
+# refused and silently falls back to the interpreter (so only silenced, never allowed).
+fs_getattr_all_fs(aide_t)
+files_getattr_all_sockets(aide_t)
+allow aide_t self:capability dac_read_search;
+locallogin_use_fds(aide_t)
+dontaudit aide_t self:process execmem;
+selinux_get_fs_mount(aide_t)
+auth_use_nsswitch(aide_t)
+
+#### 9. sshd -t (check the configuration before restarting sshd)
+ssh_exec_sshd(sysadm_t)
+
+#### 10. gpg / gpg-agent of root (the key ring of the maintainer, signing)
+# GnuPG 2.5 starts keyboxd and scdaemon as separate programs of the same package (gpg_exec_t) from gpg and from the agent;
+# the shell talks to the agent through its socket.
+can_exec(gpg_t, gpg_exec_t)
+can_exec(gpg_agent_t, gpg_exec_t)
+gpg_stream_connect_agent(sysadm_t)
+# keyboxd (a gpg_t process) listens on $XDG_RUNTIME_DIR/gnupg/S.keyboxd and watches the key ring directory
+allow gpg_t self:unix_stream_socket connectto;
+allow gpg_t { gpg_runtime_t gpg_secret_t }:dir watch;
+# scdaemon (smartcards) enumerates USB readers through libudev; no reader is used on the laptop
+dontaudit gpg_agent_t self:netlink_kobject_uevent_socket create;
+dontaudit gpg_agent_t sysfs_t:filesystem getattr;
+dontaudit gpg_agent_t udev_runtime_t:dir search;
+
+#### 11. useradd/userdel/semanage/ps noise of the root shell
+# userdel -r walks every mount point (getattr on the root of each, 117 per call) and looks for the user's processes
+# (CAP_SYS_PTRACE / CAP_DAC_READ_SEARCH only widen /proc reads, the ptrace permission itself stays denied); useradd takes the
+# /etc/.pwd.lock. semanage (setsebool -P, semodule -i) relabels its store files on every commit: >1600 denials per transaction.
+dontaudit useradd_t unlabeled_t:dir getattr;
+dontaudit useradd_t self:{ capability cap_userns } sys_ptrace;
+dontaudit useradd_t self:capability dac_read_search;
+allow useradd_t shadow_lock_t:file create;
+dontaudit semanage_t semanage_store_t:{ file dir } relabelfrom;
+dontaudit semanage_t file_context_t:file relabelfrom;
+fs_getattr_all_fs(semanage_t)
+
+#### 12. hardarch-update from an ext4/xfs stick (KI-FC-013)
+# Files of a filesystem that was written elsewhere carry no security.selinux attribute and read as unlabeled_t. hardarch-update
+# copies the signed repository from the stick (cp -rL follows the hardarch.db -> hardarch.db.tar.zst symlinks) with the admin's
+# own rights; the copy gets the label of the target directory, and the signature check, not the label, decides what is trusted.
+# Read only: no write, no execute, no relabel of unlabeled_t objects.
+allow sysadm_t unlabeled_t:dir { getattr search open read };
+allow sysadm_t unlabeled_t:file { getattr open read };
+allow sysadm_t unlabeled_t:lnk_file { getattr read };
+# The copy (/var/lib/hardarch-repo.new) is then verified by gpg (domain gpg_t) which may not read the generic var_lib_t. The staging
+# copy and the live repository get their own type, readable by gpg_t; pacman and the admin (non_auth_file_type) manage it as before.
+type hardarch_repo_t;
+files_type(hardarch_repo_t)
+allow gpg_t hardarch_repo_t:dir { getattr search open read };
+allow gpg_t hardarch_repo_t:file { getattr open read };
+# gpg --verify tries to refresh its trust database in /etc/pacman.d/gnupg (etc_t); the check itself does not need it
+dontaudit gpg_t etc_t:file write;
+
+#### 13. root's user manager and bpftrace noise
+# `systemd --user` of root probes ~/.config/systemd and ~/.config/environment.d (654 denials per boot)
+allow sysadm_systemd_t user_home_t:dir search;
+# bpftrace tries to create a scratch file on a procfs-backed path; it runs without it
+dontaudit sysadm_t proc_t:filesystem associate;
