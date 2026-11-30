@@ -103,6 +103,12 @@ t.write(sys.argv[2], encoding="UTF-8", xml_declaration=True)
 PY
 fi
 
+log "SELinux: systemd-tmpfiles may manage all non-auth files (modes/ACLs of the monitoring logs, container state dirs; KI-FC-004)"
+semanage boolean -m --on systemd_tmpfiles_manage_all >/dev/null 2>&1 || echo "WARN: cannot set systemd_tmpfiles_manage_all"
+
+log "sound: PipeWire + WirePlumber + the PulseAudio shim as user services (socket activated, started by systemd --user of the session)"
+systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service >/dev/null 2>&1 || echo "WARN: cannot enable the PipeWire user units"
+
 log "user session: no gpg/ssh agents, no accessibility bus (less IPC surface)"
 systemctl --global mask gpg-agent.socket gpg-agent-ssh.socket gpg-agent-extra.socket gpg-agent-browser.socket \
   dirmngr.socket keyboxd.socket ssh-agent.socket ssh-agent.service at-spi-dbus-bus.service >/dev/null 2>&1 || true

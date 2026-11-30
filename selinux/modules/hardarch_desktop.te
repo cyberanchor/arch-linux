@@ -61,3 +61,45 @@ allow iceauth_t user_tmpfs_t:file { read write };
 allow staff_systemd_t staff_t:unix_stream_socket { read setattr };
 # podman's user generator only looks at /etc/containers
 container_search_config(staff_systemd_t)
+
+# hardarch-notify (autostart of the session, wheel members) turns /var/log/hardarch/alerts.jsonl (root:wheel 0640) into desktop
+# notifications; staff_t was not allowed to read var_log_t, so no alert ever reached the desktop in enforcing mode.
+# The file keeps the generic log type (hardarch-alertd/aide/cve-check write it from several domains); DAC (root:wheel 0640 + ACL)
+# is what limits the readers.
+logging_read_generic_logs(staff_t)
+
+# PipeWire (KI-FC-012): the sockets $XDG_RUNTIME_DIR/pipewire-0 and pulse/native are created by systemd --user (socket units) with
+# the type of the service (pipewire_runtime_t); refpolicy's pipewire module lets the daemon use them but systemd must also be
+# able to remove a stale socket when the unit restarts ("Job failed" on pipewire.socket otherwise).
+pipewire_delete_user_sockets(staff_systemd_t)
+# pipewire-pulse listens on $XDG_RUNTIME_DIR/pulse/native, a directory and socket that systemd creates with the generic pulseaudio_tmp_t
+gen_require(`type pulseaudio_tmp_t, pipewire_t, wireplumber_t;')
+manage_dirs_pattern(staff_systemd_t, pulseaudio_tmp_t, pulseaudio_tmp_t)
+manage_sock_files_pattern(staff_systemd_t, pulseaudio_tmp_t, pulseaudio_tmp_t)
+# both daemons register on the session bus (device reservation, portals) and look at each other's /proc entries
+dbus_all_session_bus_client(pipewire_t)
+dbus_connect_all_session_bus(pipewire_t)
+dbus_all_session_bus_client(wireplumber_t)
+dbus_connect_all_session_bus(wireplumber_t)
+ps_process_pattern(pipewire_t, wireplumber_t)
+# the PulseAudio shim creates its pid/cookie files next to the socket and looks at the session processes; the daemons stat the bus socket
+gen_require(`type session_dbusd_runtime_t, staff_dbusd_t; class sock_file { getattr write }; class unix_stream_socket connectto;')
+manage_dirs_pattern(pipewire_t, pulseaudio_tmp_t, pulseaudio_tmp_t)
+manage_files_pattern(pipewire_t, pulseaudio_tmp_t, pulseaudio_tmp_t)
+ps_process_pattern(pipewire_t, staff_t)
+allow { pipewire_t wireplumber_t } session_dbusd_runtime_t:sock_file { getattr write };
+allow { pipewire_t wireplumber_t } staff_dbusd_t:unix_stream_socket connectto;
+
+# hardarch-browser makes a throw-away Xauthority cookie for its nested X server in $XDG_RUNTIME_DIR (mktemp + `xauth -f`): the file
+# must live under /run/user/UID for browser-run (root helper) to accept it without symlink games; xauth_t was not allowed there.
+gen_require(`type xauth_t, user_runtime_t; class dir { search add_name remove_name write getattr }; class file { create read write open getattr setattr lock unlink rename link };')
+allow xauth_t user_runtime_t:dir { search add_name remove_name write getattr };
+allow xauth_t user_runtime_t:file { create read write open getattr setattr lock unlink rename link };
+
+# Xephyr (nested X server of hardarch-browser) runs as the user (staff_t): it passes the compiled keymap through a memfd
+# (xserver_tmpfs_t) and removes its stale socket /tmp/.X11-unix/Xn (xdm_tmp_t); both denied -> "Failed to activate virtual core
+# keyboard", no browser window. The DRI probe is only silenced (the nested server renders in software).
+gen_require(`type xserver_tmpfs_t, xdm_tmp_t, dri_device_t; class chr_file getattr;')
+allow staff_t xserver_tmpfs_t:file { read write map getattr open };
+allow staff_t xdm_tmp_t:sock_file unlink;
+dontaudit staff_t dri_device_t:chr_file getattr;

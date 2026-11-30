@@ -1,0 +1,28 @@
+policy_module(hardarch_noise, 1.0)
+# Audit noise of a quiet RC1 system (KI-FC-009: ~1000 AVC lines per hour) and the way each source is handled.
+#   ALLOW   when the program is better off with the access (it would otherwise run in a degraded mode); the access is read-only
+#           and reveals nothing the program could not learn otherwise (is SELinux on, where is the policy config).
+#   DONTAUDIT only for probes whose failure changes nothing for the program and which are not an attack indicator.
+# Nothing that touches data, other domains, capabilities or the network is silenced here.
+gen_require(`
+	type wireplumber_t, pipewire_t, ifconfig_t, udevadm_t, semanage_t, useradd_t, groupadd_t, podman_t, hugetlbfs_t, configfs_t, pstore_t, tracefs_t;
+	type sysctl_vm_t, systemd_unit_t, initrc_runtime_t, security_t;
+	class filesystem getattr;
+	class file read;
+	class dir { getattr search };
+')
+
+#### libselinux initialisation (is_selinux_enabled(), selinux_mkload_policy ...: statfs of selinuxfs and /proc, search of /etc/selinux)
+# Denied, libselinux concludes "SELinux is off" and the program skips labeling (the root cause of the /etc/shadow label problem,
+# see hardarch_auth.te). `ip`, udevadm and semanage are the ones that ran into it; useradd/groupadd are in hardarch_systemd.te.
+selinux_get_fs_mount({ ifconfig_t udevadm_t semanage_t wireplumber_t pipewire_t })
+seutil_read_config({ ifconfig_t udevadm_t semanage_t wireplumber_t pipewire_t })
+kernel_getattr_proc({ ifconfig_t udevadm_t semanage_t wireplumber_t pipewire_t })
+
+#### podman/crun (container start): ~250 denials per container
+# crun walks the mount table of the new container and statfs()es special filesystems to inherit their mount flags, and reads
+# the hugetlb limit files; if it cannot it simply does not apply those flags. None of this exposes data.
+dontaudit podman_t { tracefs_t pstore_t hugetlbfs_t configfs_t }:filesystem getattr;
+dontaudit podman_t sysctl_vm_t:file read;
+dontaudit podman_t { systemd_unit_t initrc_runtime_t }:dir getattr;
+dontaudit podman_t security_t:dir search;

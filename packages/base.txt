@@ -19,3 +19,12 @@ less
 which
 man-db
 bash-completion
+# RC2: basic maintenance tools (KI-FC-001)
+patch
+inetutils
+unzip
+gptfdisk
+squashfs-tools
+htop
+tcpdump
+ldns
