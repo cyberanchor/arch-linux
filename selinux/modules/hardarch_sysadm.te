@@ -156,3 +156,10 @@ dontaudit gpg_t etc_t:file write;
 allow sysadm_systemd_t user_home_t:dir search;
 # bpftrace tries to create a scratch file on a procfs-backed path; it runs without it
 dontaudit sysadm_t proc_t:filesystem associate;
+
+#### 14. an admin starting a local server (python http.server, iperf3, an echo/TLS test server) on an unprivileged port
+# Same as hardarch_staff.te for the normal user: unreserved ports only; inbound traffic stays dropped by nftables.
+corenet_tcp_bind_all_unreserved_ports(sysadm_t)
+corenet_udp_bind_all_unreserved_ports(sysadm_t)
+corenet_tcp_bind_generic_node(sysadm_t)
+corenet_udp_bind_generic_node(sysadm_t)
