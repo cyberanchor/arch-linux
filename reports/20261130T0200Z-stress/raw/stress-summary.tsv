@@ -1,0 +1,44 @@
+cpu	0	30.00	stress-ng: info:  [2221] skipped: 0|stress-ng: info:  [2221] failed: 0|
+matrix	0	30.00	stress-ng: info:  [3760] skipped: 0|stress-ng: info:  [3760] failed: 0|
+vm	0	30.54	stress-ng: info:  [5353] skipped: 0|stress-ng: info:  [5353] failed: 0|
+malloc	0	30.07	stress-ng: info:  [6822] skipped: 0|stress-ng: info:  [6822] failed: 0|
+fork	0	30.00	stress-ng: info:  [8356] skipped: 0|stress-ng: info:  [8356] failed: 0|
+clone	0	30.12	stress-ng: info:  [121758] skipped: 0|stress-ng: info:  [121758] failed: 0|
+exec	0	-	stress-ng: info:  [136450] skipped: 4: exec (4)|stress-ng: info:  [136450] failed: 0|
+spawn	0	-	stress-ng: info:  [136471] skipped: 4: spawn (4)|stress-ng: info:  [136471] failed: 0|
+switch	0	30.00	stress-ng: info:  [136492] skipped: 0|stress-ng: info:  [136492] failed: 0|
+futex	0	30.00	stress-ng: info:  [138002] skipped: 0|stress-ng: info:  [138002] failed: 0|
+sem	0	30.00	stress-ng: info:  [139619] skipped: 0|stress-ng: info:  [139619] failed: 0|
+mq	0	30.00	stress-ng: info:  [141226] skipped: 0|stress-ng: info:  [141226] failed: 0|
+pipe	0	30.00	stress-ng: info:  [144739] skipped: 0|stress-ng: info:  [144739] failed: 0|
+sock	2	-	stress-ng: fail:  [146333] sock: bind failed on port 56320, errno=13 (Permission denied)|stress-ng: fail:  [146334] sock: bind failed on port 56321, errno=13 (Permission denied)|
+udp	2	-	stress-ng: fail:  [146373] udp: bind failed, errno=13 (Permission denied)|stress-ng: fail:  [146375] udp: bind failed, errno=13 (Permission denied)|
+epoll	0	30.08	stress-ng: info:  [146413] skipped: 0|stress-ng: info:  [146413] failed: 0|
+mmap	0	30.03	stress-ng: info:  [148297] skipped: 0|stress-ng: info:  [148297] failed: 0|
+madvise	0	30.18	stress-ng: info:  [149723] skipped: 0|stress-ng: info:  [149723] failed: 0|
+pagefault	1	-	
+cache	0	30.01	stress-ng: info:  [154145] skipped: 0|stress-ng: info:  [154145] failed: 0|
+hdd	0	30.14	stress-ng: info:  [155867] skipped: 0|stress-ng: info:  [155867] failed: 0|
+io	0	30.00	stress-ng: info:  [156942] skipped: 0|stress-ng: info:  [156942] failed: 0|
+fsync	1	-	
+inode	1	-	
+dentry	0	31.38	stress-ng: info:  [158655] skipped: 0|stress-ng: info:  [158655] failed: 0|
+signal	0	30.00	stress-ng: info:  [160493] skipped: 0|stress-ng: info:  [160493] failed: 0|
+timer	0	30.00	stress-ng: info:  [162012] skipped: 0|stress-ng: info:  [162012] failed: 0|
+pthread-2000	0	30.03	stress-ng: info:  [163455] skipped: 0|stress-ng: info:  [163455] failed: 0|
+uring	0	-	stress-ng: info:  [799592] skipped: 2: io-uring (2)|stress-ng: info:  [799592] failed: 0|
+userfaultfd	0	-	stress-ng: info:  [799617] userfaultfd: stressor will be skipped, userfaultfd() not supported|stress-ng: info:  [799617] skipped: 2: userfaultfd (2)|
+perf	1	-	
+kexec	0	-	stress-ng: info:  [799659] skipped: 0|stress-ng: info:  [799659] failed: 0|
+module	3	-	stress-ng: info:  [801249] skipped: 1: module (1)|stress-ng: info:  [801249] failed: 0|
+ptrace	0	-	stress-ng: info:  [801287] skipped: 0|stress-ng: info:  [801287] failed: 0|
+class:os	124	-	6 skipped/unimpl, 3 failed
+class:interrupt	3	-	3 skipped/unimpl, 1 failed
+class:cpu-cache	124	-	1 skipped/unimpl, 3 failed
+class:memory	124	-	1 skipped/unimpl, 1 failed
+class:scheduler	124	-	1 skipped/unimpl, 1 failed
+class:vm	124	-	2 skipped/unimpl, 1 failed
+class:filesystem	124	-	1 skipped/unimpl, 1 failed
+class:network	2	-	1 skipped/unimpl, 3 failed
+class:pipe	0	-	1 skipped/unimpl, 1 failed
+class:security	0	-	2 skipped/unimpl, 1 failed

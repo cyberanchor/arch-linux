@@ -1,0 +1,518 @@
+{
+ "xz": {
+  "cmd": [
+   "xz",
+   "-dc"
+  ],
+  "seeds": "xz/*",
+  "ext": ".xz",
+  "stdin": true
+ },
+ "xz-list": {
+  "cmd": [
+   "xz",
+   "-lvv",
+   "{f}"
+  ],
+  "seeds": "xz/*.xz",
+  "ext": ".xz"
+ },
+ "zstd": {
+  "cmd": [
+   "zstd",
+   "-dc",
+   "-q"
+  ],
+  "seeds": "zst/*.zst",
+  "ext": ".zst",
+  "stdin": true
+ },
+ "zstd-list": {
+  "cmd": [
+   "zstd",
+   "-lv",
+   "{f}"
+  ],
+  "seeds": "zst/*.zst",
+  "ext": ".zst"
+ },
+ "gzip": {
+  "cmd": [
+   "gzip",
+   "-dc"
+  ],
+  "seeds": "gz/*",
+  "ext": ".gz",
+  "stdin": true
+ },
+ "bzip2": {
+  "cmd": [
+   "bzip2",
+   "-dc"
+  ],
+  "seeds": "bz2/*",
+  "ext": ".bz2",
+  "stdin": true
+ },
+ "lz4": {
+  "cmd": [
+   "lz4",
+   "-dc"
+  ],
+  "seeds": "lz4/*",
+  "ext": ".lz4",
+  "stdin": true
+ },
+ "brotli": {
+  "cmd": [
+   "brotli",
+   "-dc"
+  ],
+  "seeds": "br/*",
+  "ext": ".br",
+  "stdin": true
+ },
+ "bsdtar-list": {
+  "cmd": [
+   "bsdtar",
+   "-tvf",
+   "{f}"
+  ],
+  "seeds": "arch/*",
+  "ext": ".ar"
+ },
+ "bsdtar-cat": {
+  "cmd": [
+   "bsdtar",
+   "-xOf",
+   "{f}"
+  ],
+  "seeds": "arch/*",
+  "ext": ".ar"
+ },
+ "tar": {
+  "cmd": [
+   "tar",
+   "-tvf",
+   "{f}"
+  ],
+  "seeds": "arch/*tar*",
+  "ext": ".tar"
+ },
+ "cpio": {
+  "cmd": [
+   "cpio",
+   "-it"
+  ],
+  "seeds": "arch/a.*cpio*",
+  "ext": ".cpio",
+  "stdin": true
+ },
+ "unsquashfs": {
+  "cmd": [
+   "unsquashfs",
+   "-ls",
+   "-n",
+   "{f}"
+  ],
+  "seeds": "sq/*",
+  "ext": ".sqfs"
+ },
+ "unsquashfs-x": {
+  "cmd": [
+   "unsquashfs",
+   "-f",
+   "-n",
+   "-no-xattrs",
+   "-d",
+   "/home/tester/sqx/o",
+   "{f}"
+  ],
+  "seeds": "sq/*",
+  "ext": ".sqfs"
+ },
+ "7z": {
+  "cmd": [
+   "7z",
+   "t",
+   "{f}"
+  ],
+  "seeds": "arch/a.zip",
+  "ext": ".zip"
+ },
+ "7z-l": {
+  "cmd": [
+   "7z",
+   "l",
+   "{f}"
+  ],
+  "seeds": "arch/*",
+  "ext": ".ar"
+ },
+ "file": {
+  "cmd": [
+   "file",
+   "-b",
+   "-z",
+   "{f}"
+  ],
+  "seeds": "mix/*",
+  "ext": ".bin"
+ },
+ "djpeg": {
+  "cmd": [
+   "djpeg",
+   "-outfile",
+   "/dev/null",
+   "{f}"
+  ],
+  "seeds": "img/*.jpg",
+  "ext": ".jpg"
+ },
+ "tiffinfo": {
+  "cmd": [
+   "tiffinfo",
+   "-D",
+   "-c",
+   "-j",
+   "-s",
+   "{f}"
+  ],
+  "seeds": "img/*.tif",
+  "ext": ".tif"
+ },
+ "rsvg-convert": {
+  "cmd": [
+   "rsvg-convert",
+   "{f}"
+  ],
+  "seeds": "img/*.svg",
+  "ext": ".svg",
+  "timeout": 15
+ },
+ "pillow": {
+  "cmd": [
+   "python3",
+   "-I",
+   "-c",
+   "import sys;from PIL import Image;i=Image.open(sys.argv[1]);i.load();i.convert('RGB').resize((8,8))",
+   "{f}"
+  ],
+  "seeds": "img/s*",
+  "ext": ".img",
+  "timeout": 15
+ },
+ "fc-scan": {
+  "cmd": [
+   "fc-scan",
+   "{f}"
+  ],
+  "seeds": "font/*",
+  "ext": ".ttf"
+ },
+ "pillow-font": {
+  "cmd": [
+   "python3",
+   "-I",
+   "-c",
+   "import sys;from PIL import ImageFont;f=ImageFont.truetype(sys.argv[1],24);f.getmask('Ag@%');f.getbbox('Hello')",
+   "{f}"
+  ],
+  "seeds": "font/*",
+  "ext": ".ttf",
+  "timeout": 15
+ },
+ "xmllint": {
+  "cmd": [
+   "xmllint",
+   "--noout",
+   "--noent",
+   "{f}"
+  ],
+  "seeds": "xml/*",
+  "ext": ".xml"
+ },
+ "xmllint-html": {
+  "cmd": [
+   "xmllint",
+   "--html",
+   "--noout",
+   "{f}"
+  ],
+  "seeds": "html/*",
+  "ext": ".html"
+ },
+ "jq": {
+  "cmd": [
+   "jq",
+   ".",
+   "{f}"
+  ],
+  "seeds": "json/*",
+  "ext": ".json"
+ },
+ "pyjson": {
+  "cmd": [
+   "python3",
+   "-I",
+   "-c",
+   "import json,sys;json.load(open(sys.argv[1],'rb'))",
+   "{f}"
+  ],
+  "seeds": "json/*",
+  "ext": ".json"
+ },
+ "openssl-asn1": {
+  "cmd": [
+   "openssl",
+   "asn1parse",
+   "-inform",
+   "DER",
+   "-in",
+   "{f}"
+  ],
+  "seeds": "der/*",
+  "ext": ".der"
+ },
+ "openssl-x509": {
+  "cmd": [
+   "openssl",
+   "x509",
+   "-inform",
+   "DER",
+   "-noout",
+   "-text",
+   "-in",
+   "{f}"
+  ],
+  "seeds": "der/cert.der",
+  "ext": ".der"
+ },
+ "openssl-pkcs7": {
+  "cmd": [
+   "openssl",
+   "pkcs7",
+   "-inform",
+   "DER",
+   "-print",
+   "-in",
+   "{f}"
+  ],
+  "seeds": "der/p7.der",
+  "ext": ".der"
+ },
+ "openssl-pkcs12": {
+  "cmd": [
+   "openssl",
+   "pkcs12",
+   "-in",
+   "{f}",
+   "-passin",
+   "pass:",
+   "-nodes"
+  ],
+  "seeds": "der/p12.der",
+  "ext": ".der"
+ },
+ "openssl-cms": {
+  "cmd": [
+   "openssl",
+   "cms",
+   "-cmsout",
+   "-inform",
+   "DER",
+   "-print",
+   "-in",
+   "{f}"
+  ],
+  "seeds": "der/cms.der",
+  "ext": ".der"
+ },
+ "openssl-pkey": {
+  "cmd": [
+   "openssl",
+   "pkey",
+   "-inform",
+   "DER",
+   "-noout",
+   "-text",
+   "-in",
+   "{f}"
+  ],
+  "seeds": "der/*key.der",
+  "ext": ".der"
+ },
+ "openssl-req": {
+  "cmd": [
+   "openssl",
+   "req",
+   "-inform",
+   "DER",
+   "-noout",
+   "-text",
+   "-in",
+   "{f}"
+  ],
+  "seeds": "der/csr.der",
+  "ext": ".der"
+ },
+ "gpg-packets": {
+  "cmd": [
+   "gpg",
+   "--list-packets",
+   "{f}"
+  ],
+  "seeds": "pgp/*",
+  "ext": ".gpg",
+  "env": {
+   "GNUPGHOME": "/home/tester/gnupg-fz"
+  }
+ },
+ "ssh-keygen-pub": {
+  "cmd": [
+   "ssh-keygen",
+   "-l",
+   "-f",
+   "{f}"
+  ],
+  "seeds": "ssh/*.pub",
+  "ext": ".pub"
+ },
+ "ssh-keygen-priv": {
+  "cmd": [
+   "ssh-keygen",
+   "-y",
+   "-P",
+   "",
+   "-f",
+   "{f}"
+  ],
+  "seeds": "sshpriv/id_[er]*",
+  "ext": ".key",
+  "chmod": 384
+ },
+ "sqlite3": {
+  "cmd": [
+   "sqlite3",
+   "-readonly",
+   "{f}",
+   "pragma integrity_check; select count(*) from sqlite_master; select * from t1 limit 20; select count(*) from f;"
+  ],
+  "seeds": "db/*",
+  "ext": ".sqlite"
+ },
+ "readelf": {
+  "cmd": [
+   "readelf",
+   "-a",
+   "{f}"
+  ],
+  "seeds": "elf/*",
+  "ext": ".elf"
+ },
+ "objdump": {
+  "cmd": [
+   "objdump",
+   "-x",
+   "-d",
+   "{f}"
+  ],
+  "seeds": "elf/true",
+  "ext": ".elf",
+  "timeout": 20
+ },
+ "nm": {
+  "cmd": [
+   "nm",
+   "-D",
+   "{f}"
+  ],
+  "seeds": "elf/*",
+  "ext": ".elf"
+ },
+ "journalctl": {
+  "cmd": [
+   "journalctl",
+   "--file",
+   "{f}",
+   "--no-pager",
+   "-o",
+   "verbose"
+  ],
+  "seeds": "jrn/*",
+  "ext": ".journal",
+  "timeout": 20
+ },
+ "pacman-Qip": {
+  "cmd": [
+   "pacman",
+   "-Qip",
+   "{f}"
+  ],
+  "seeds": "pkg/*",
+  "ext": ".pkg.tar.zst"
+ },
+ "pacman-Qlp": {
+  "cmd": [
+   "pacman",
+   "-Qlp",
+   "{f}"
+  ],
+  "seeds": "pkg/*",
+  "ext": ".pkg.tar.zst"
+ },
+ "gst-discoverer": {
+  "cmd": [
+   "gst-discoverer-1.0",
+   "-t",
+   "5",
+   "file://{f}"
+  ],
+  "seeds": "wav/*",
+  "ext": ".wav",
+  "timeout": 20
+ },
+ "elf-exec-static": {
+  "cmd": [
+   "{f}",
+   "true"
+  ],
+  "seeds": "elf/busybox",
+  "ext": ".exe",
+  "chmod": 493,
+  "timeout": 5
+ },
+ "elf-exec-dyn": {
+  "cmd": [
+   "{f}",
+   "--version"
+  ],
+  "seeds": "elf/true",
+  "ext": ".exe",
+  "chmod": 493,
+  "timeout": 5
+ },
+ "elf-exec-xz": {
+  "cmd": [
+   "{f}",
+   "-dc",
+   "/dev/null"
+  ],
+  "seeds": "elf/xz",
+  "ext": ".exe",
+  "chmod": 493,
+  "timeout": 5
+ },
+ "pixbuf": {
+  "cmd": [
+   "python3",
+   "-I",
+   "-c",
+   "import sys,gi;gi.require_version('GdkPixbuf','2.0');from gi.repository import GdkPixbuf;GdkPixbuf.Pixbuf.new_from_file(sys.argv[1])",
+   "{f}"
+  ],
+  "seeds": "img/s*",
+  "ext": ".img",
+  "timeout": 20
+ }
+}

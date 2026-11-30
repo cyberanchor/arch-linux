@@ -1,0 +1,110 @@
+== start cpu: 16:55:14 load=0.33 0.09 0.03 mem_avail=4686MB dmesg_lines=733
+== end cpu rc=0: 16:55:44 load=3.40 0.85 0.29 mem_avail=4849MB dmesg_lines=764
+== start matrix: 16:55:44 load=3.40 0.85 0.29 mem_avail=4849MB dmesg_lines=764
+== end matrix rc=0: 16:56:14 load=4.45 1.33 0.46 mem_avail=4848MB dmesg_lines=796
+== start vm: 16:56:14 load=4.45 1.33 0.46 mem_avail=4849MB dmesg_lines=796
+== end vm rc=0: 16:56:46 load=4.79 1.72 0.62 mem_avail=4716MB dmesg_lines=825
+== start malloc: 16:56:46 load=4.79 1.72 0.62 mem_avail=4716MB dmesg_lines=825
+== end malloc rc=0: 16:57:16 load=5.43 2.17 0.81 mem_avail=4885MB dmesg_lines=856
+== start fork: 16:57:16 load=5.43 2.17 0.81 mem_avail=4885MB dmesg_lines=856
+== end fork rc=0: 16:57:46 load=6.67 2.77 1.05 mem_avail=4635MB dmesg_lines=890
+== start clone: 16:57:46 load=6.67 2.77 1.05 mem_avail=4635MB dmesg_lines=890
+== end clone rc=0: 16:58:16 load=7.65 3.38 1.31 mem_avail=4327MB dmesg_lines=923
+== start exec: 16:58:16 load=7.65 3.38 1.31 mem_avail=4327MB dmesg_lines=923
+== end exec rc=0: 16:58:16 load=7.65 3.38 1.31 mem_avail=4329MB dmesg_lines=923
+== start spawn: 16:58:16 load=7.65 3.38 1.31 mem_avail=4329MB dmesg_lines=923
+== end spawn rc=0: 16:58:16 load=7.65 3.38 1.31 mem_avail=4327MB dmesg_lines=923
+== start switch: 16:58:16 load=7.65 3.38 1.31 mem_avail=4328MB dmesg_lines=923
+== end switch rc=0: 16:58:46 load=8.89 4.08 1.61 mem_avail=4726MB dmesg_lines=953
+== start futex: 16:58:46 load=8.89 4.08 1.61 mem_avail=4726MB dmesg_lines=953
+== end futex rc=0: 16:59:16 load=8.52 4.45 1.81 mem_avail=4851MB dmesg_lines=986
+== start sem: 16:59:16 load=8.52 4.45 1.81 mem_avail=4858MB dmesg_lines=986
+== end sem rc=0: 16:59:46 load=8.87 4.91 2.05 mem_avail=4877MB dmesg_lines=1019
+== start mq: 16:59:46 load=8.87 4.91 2.05 mem_avail=4877MB dmesg_lines=1019
+== end mq rc=0: 17:00:16 load=8.41 5.18 2.23 mem_avail=4898MB dmesg_lines=1052
+== start pipe: 17:00:17 load=8.41 5.18 2.23 mem_avail=4898MB dmesg_lines=1052
+== end pipe rc=0: 17:00:47 load=9.65 5.76 2.52 mem_avail=4907MB dmesg_lines=1084
+== start sock: 17:00:47 load=9.65 5.76 2.52 mem_avail=4908MB dmesg_lines=1084
+== end sock rc=2: 17:00:47 load=9.65 5.76 2.52 mem_avail=4902MB dmesg_lines=1084
+== start udp: 17:00:47 load=9.65 5.76 2.52 mem_avail=4902MB dmesg_lines=1084
+== end udp rc=2: 17:00:47 load=9.65 5.76 2.52 mem_avail=4902MB dmesg_lines=1085
+== start epoll: 17:00:47 load=9.65 5.76 2.52 mem_avail=4901MB dmesg_lines=1085
+== end epoll rc=0: 17:01:17 load=9.03 6.00 2.72 mem_avail=4782MB dmesg_lines=1123
+== start mmap: 17:01:17 load=9.03 6.00 2.72 mem_avail=4782MB dmesg_lines=1123
+== end mmap rc=0: 17:01:47 load=7.88 6.01 2.83 mem_avail=4653MB dmesg_lines=1151
+== start madvise: 17:01:47 load=7.88 6.01 2.83 mem_avail=4653MB dmesg_lines=1151
+== end madvise rc=0: 17:02:17 load=16.35 8.23 3.67 mem_avail=4812MB dmesg_lines=1185
+== start pagefault: 17:02:18 load=16.35 8.23 3.67 mem_avail=4809MB dmesg_lines=1186
+== end pagefault rc=1: 17:02:18 load=16.35 8.23 3.67 mem_avail=4809MB dmesg_lines=1186
+== start cache: 17:02:18 load=16.35 8.23 3.67 mem_avail=4809MB dmesg_lines=1186
+== end cache rc=0: 17:02:48 load=12.54 8.06 3.75 mem_avail=4786MB dmesg_lines=1220
+== start hdd: 17:02:48 load=12.54 8.06 3.75 mem_avail=4801MB dmesg_lines=1221
+== end hdd rc=0: 17:03:18 load=10.97 8.13 3.92 mem_avail=4790MB dmesg_lines=1242
+== start io: 17:03:18 load=10.97 8.13 3.92 mem_avail=4789MB dmesg_lines=1242
+== end io rc=0: 17:03:48 load=8.49 7.79 3.94 mem_avail=4811MB dmesg_lines=1276
+== start fsync: 17:03:48 load=8.49 7.79 3.94 mem_avail=4811MB dmesg_lines=1276
+== end fsync rc=1: 17:03:48 load=8.49 7.79 3.94 mem_avail=4811MB dmesg_lines=1276
+== start inode: 17:03:48 load=8.49 7.79 3.94 mem_avail=4811MB dmesg_lines=1276
+== end inode rc=1: 17:03:48 load=8.49 7.79 3.94 mem_avail=4811MB dmesg_lines=1276
+== start dentry: 17:03:48 load=8.49 7.79 3.94 mem_avail=4811MB dmesg_lines=1276
+== end dentry rc=0: 17:04:20 load=7.89 7.72 4.04 mem_avail=4629MB dmesg_lines=1314
+== start signal: 17:04:20 load=7.89 7.72 4.04 mem_avail=4629MB dmesg_lines=1314
+== end signal rc=0: 17:04:50 load=7.12 7.56 4.10 mem_avail=4731MB dmesg_lines=1344
+== start timer: 17:04:50 load=7.12 7.56 4.10 mem_avail=4739MB dmesg_lines=1345
+== end timer rc=0: 17:05:20 load=6.26 7.32 4.13 mem_avail=4797MB dmesg_lines=1357
+== start pthread-2000: 17:05:20 load=6.26 7.32 4.13 mem_avail=4797MB dmesg_lines=1357
+== end pthread-2000 rc=0: 17:05:50 load=23.46 11.43 5.61 mem_avail=4531MB dmesg_lines=1329
+== start uring: 17:05:50 load=23.46 11.43 5.61 mem_avail=4531MB dmesg_lines=1329
+== end uring rc=0: 17:05:50 load=23.46 11.43 5.61 mem_avail=4532MB dmesg_lines=1329
+== start userfaultfd: 17:05:50 load=23.46 11.43 5.61 mem_avail=4536MB dmesg_lines=1329
+== end userfaultfd rc=0: 17:05:50 load=23.46 11.43 5.61 mem_avail=4536MB dmesg_lines=1329
+== start perf: 17:05:50 load=23.46 11.43 5.61 mem_avail=4550MB dmesg_lines=1329
+== end perf rc=1: 17:05:50 load=23.46 11.43 5.61 mem_avail=4550MB dmesg_lines=1329
+== start kexec: 17:05:51 load=23.46 11.43 5.61 mem_avail=4550MB dmesg_lines=1329
+== end kexec rc=0: 17:06:21 load=17.00 11.01 5.65 mem_avail=4616MB dmesg_lines=1315
+== start module: 17:06:21 load=17.00 11.01 5.65 mem_avail=4617MB dmesg_lines=1315
+== end module rc=3: 17:06:21 load=17.00 11.01 5.65 mem_avail=4621MB dmesg_lines=1316
+== start ptrace: 17:06:21 load=17.00 11.01 5.65 mem_avail=4621MB dmesg_lines=1315
+== end ptrace rc=0: 17:06:51 load=13.04 10.64 5.70 mem_avail=4652MB dmesg_lines=1291
+latency probe (ms over 500): n=1363 p50=6 p99=28 max=69
+== start class os: 17:06:51 load=13.04 10.64 5.70 mem_avail=4652MB dmesg_lines=1291
+== end class os rc=124: 17:14:05 load=6.13 8.12 6.30 mem_avail=4887MB dmesg_lines=2068
+== start class interrupt: 17:14:05 load=6.13 8.12 6.30 mem_avail=4887MB dmesg_lines=2068
+== end class interrupt rc=3: 17:17:50 load=24.03 14.01 8.73 mem_avail=4496MB dmesg_lines=1552
+== start class cpu-cache: 17:17:50 load=24.03 14.01 8.73 mem_avail=4491MB dmesg_lines=1552
+== end class cpu-cache rc=124: 17:24:51 load=3.81 7.47 7.71 mem_avail=4756MB dmesg_lines=1132
+== start class memory: 17:24:51 load=3.81 7.47 7.71 mem_avail=4756MB dmesg_lines=1132
+== end class memory rc=124: 17:31:51 load=3.90 5.09 6.49 mem_avail=4750MB dmesg_lines=1107
+== start class scheduler: 17:31:51 load=3.90 5.09 6.49 mem_avail=4750MB dmesg_lines=1107
+== end class scheduler rc=124: 17:38:51 load=129.84 395.01 208.87 mem_avail=4556MB dmesg_lines=1108
+== start class vm: 17:38:51 load=129.84 395.01 208.87 mem_avail=4556MB dmesg_lines=1108
+== end class vm rc=124: 17:45:51 load=4.86 101.91 135.35 mem_avail=4592MB dmesg_lines=1116
+== start class filesystem: 17:45:51 load=4.86 101.91 135.35 mem_avail=4592MB dmesg_lines=1116
+== end class filesystem rc=124: 17:52:52 load=9.82 30.12 88.38 mem_avail=4674MB dmesg_lines=1131
+== start class network: 17:52:52 load=9.82 30.12 88.38 mem_avail=4674MB dmesg_lines=1131
+== end class network rc=2: 17:55:23 load=48.01 31.43 79.45 mem_avail=4692MB dmesg_lines=1155
+== start class pipe: 17:55:23 load=48.01 31.43 79.45 mem_avail=4692MB dmesg_lines=1155
+== end class pipe rc=0: 17:57:23 load=12.72 24.33 71.08 mem_avail=4711MB dmesg_lines=1155
+== start class security: 17:57:23 load=12.72 24.33 71.08 mem_avail=4711MB dmesg_lines=1155
+== end class security rc=0: 17:57:38 load=10.48 23.27 69.99 mem_avail=4785MB dmesg_lines=1153
+latency probe (ms over 500): n=5943 p50=4 p99=72 max=1340
+== forkbomb start: 17:57:38 load=10.48 23.27 69.99 mem_avail=4785MB dmesg_lines=1153
+user-1000.slice pids.max: 15577
+MemoryMax=infinity
+TasksMax=15577
+== forkbomb end: 18:01:44 load=125.96 40.76 64.21 mem_avail=4598MB dmesg_lines=1026
+latency probe (ms over 500): n=107 p50=35 p99=12906 max=18214
+== oom start: 18:01:44 load=125.96 40.76 64.21 mem_avail=4599MB dmesg_lines=1026
+vm.panic_on_oom = 0
+vm.overcommit_memory = 0
+kernel.panic_on_oops = 1
+cgroup-limited hog rc=0
+global hog rc=0 (VM alive)
+[ 3996.652976] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=systemd-oomd.service,mems_allowed=0,global_oom,task_memcg=/user.slice/user-1000.slice/user@1000.service/init.scope,task=systemd,pid=2060,uid=1000
+[ 3996.653024] Out of memory: Killed process 2060 (systemd) total-vm:30316kB, anon-rss:3552kB, file-rss:16kB, shmem-rss:0kB, UID:1000 pgtables:104kB oom_score_adj:100
+[ 4033.504191] stress-ng-vm invoked oom-killer: gfp_mask=0x100cca(GFP_HIGHUSER_MOVABLE), order=0, oom_score_adj=1000
+[ 4033.504446] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=run-p1716288-i1714709.scope,mems_allowed=0,oom_memcg=/system.slice/run-p1716288-i1714709.scope,task_memcg=/system.slice/run-p1716288-i1714709.scope,task=stress-ng-vm,pid=1716359,uid=0
+[ 4033.504458] Memory cgroup out of memory: Killed process 1716359 (stress-ng-vm) total-vm:2152016kB, anon-rss:522252kB, file-rss:656kB, shmem-rss:28kB, UID:0 pgtables:1108kB oom_score_adj:1000
+== oom end: 18:02:54 load=44.04 33.69 60.04 mem_avail=4978MB dmesg_lines=1104
+latency probe (ms over 500): n=129 p50=23 p99=65 max=97
+stress done 18:02:54

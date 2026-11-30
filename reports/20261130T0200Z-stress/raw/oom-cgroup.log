@@ -1,0 +1,9 @@
+stress-ng: info:  [1716288] setting to a 30 secs run per stressor
+stress-ng: info:  [1716288] dispatching hogs: 1 vm
+stress-ng: info:  [1716356] vm: using 2GB per stressor instance (total 2GB of 4.83GB available memory)
+stress-ng: info:  [1716288] stopping 1 stressors
+stress-ng: info:  [1716288] skipped: 0
+stress-ng: info:  [1716288] passed: 1: vm (1)
+stress-ng: info:  [1716288] failed: 0
+stress-ng: info:  [1716288] metrics untrustworthy: 0
+stress-ng: info:  [1716288] successful run completed in 0 secs

@@ -1,0 +1,128 @@
+fio-luks	seqread-read-bw	1	4194.2	MiB/s
+fio-luks	seqread-read-iops	1	4194	IOPS
+fio-luks	seqread-read-lat_p99	1	3358.7	us
+fio-luks	seqwrite-write-bw	1	1656.4	MiB/s
+fio-luks	seqwrite-write-iops	1	1656	IOPS
+fio-luks	seqwrite-write-lat_p99	1	43778.0	us
+fio-luks	rr4k-qd1-read-bw	1	72.3	MiB/s
+fio-luks	rr4k-qd1-read-iops	1	18521	IOPS
+fio-luks	rr4k-qd1-read-lat_p99	1	71.2	us
+fio-luks	rr4k-qd32	1	FAIL	fio: pid=0, err=28/file:filesetup.c:241, func=write, error=No space left on device fio: pid=0, err=28/file:filesetup.c:2 fio: ENOSPC on laying out file, stopping fio: ENOSPC on laying out file, stopping {   "fio version" : "fio-3.43",   "timestamp" : 1796007808,   "timestamp_ms" : 1796007808821,   "time" : "Mon Nov 30 0
+fio-luks	rw4k-qd1	1	FAIL	fio: io_u error on file /mnt/lbench/rw4k-qd1.0.0: No space left on device: write offset=262266880, buflen=4096  fio: pid=464, err=28/file:io_u.c:2057, func=io_u error, error=No space left on device {   "fio version" : "fio-3.43",   "timestamp" : 1796007809,   "timestamp_ms" : 1796007809179,   "time" : "Mon Nov 
+fio-luks	rw4k-qd32	1	FAIL	fio: io_u error on file /mnt/lbench/rw4k-qd32.4.0: No space left on device: write offset=205049856, buflen=4096 fio: io_ fio: pid=478, err=28/file:io_u.c:2057, func=io_u error, error=No space left on device fio: pid=480, err=28/file:io_u.c:2057, func=io_u error, error=No space left on device fio: pid=475, err=28/file:io
+fio-luks	fsync4k	1	FAIL	fio: io_u error on file /mnt/lbench/fsync4k.0.0: No space left on device: write offset=262266880, buflen=4096  fio: pid=491, err=28/file:io_u.c:2057, func=io_u error, error=No space left on device {   "fio version" : "fio-3.43",   "timestamp" : 1796007809,   "timestamp_ms" : 1796007809845,   "time" : "Mon Nov 
+fio-luks	mixed70	1	FAIL	fio: pid=0, err=28/file:filesetup.c:241, func=write, error=No space left on device fio: pid=0, err=28/file:filesetup.c:2 fio: ENOSPC on laying out file, stopping fio: ENOSPC on laying out file, stopping fio: ENOSPC on laying out file, stopping fio: ENOSPC on laying out file, stopping {   "fio version" : "fio-3.43",   "t
+fio-tmpfs	seqread-read-bw	1	16727.2	MiB/s
+fio-tmpfs	seqread-read-iops	1	16727	IOPS
+fio-tmpfs	seqread-read-lat_p99	1	305.2	us
+fio-tmpfs	seqwrite-write-bw	1	10285.0	MiB/s
+fio-tmpfs	seqwrite-write-iops	1	10285	IOPS
+fio-tmpfs	seqwrite-write-lat_p99	1	544.8	us
+fio-tmpfs	rr4k-qd1-read-bw	1	3734.5	MiB/s
+fio-tmpfs	rr4k-qd1-read-iops	1	956041	IOPS
+fio-tmpfs	rr4k-qd1-read-lat_p99	1	1.3	us
+fio-tmpfs	rr4k-qd32-read-bw	1	11274.6	MiB/s
+fio-tmpfs	rr4k-qd32-read-iops	1	2886309	IOPS
+fio-tmpfs	rr4k-qd32-read-lat_p99	1	1.9	us
+fio-tmpfs	rw4k-qd1-write-bw	1	3745.0	MiB/s
+fio-tmpfs	rw4k-qd1-write-iops	1	958724	IOPS
+fio-tmpfs	rw4k-qd1-write-lat_p99	1	1.4	us
+fio-tmpfs	rw4k-qd32-write-bw	1	11800.7	MiB/s
+fio-tmpfs	rw4k-qd32-write-iops	1	3020980	IOPS
+fio-tmpfs	rw4k-qd32-write-lat_p99	1	2.2	us
+fio-tmpfs	fsync4k-write-bw	1	2509.4	MiB/s
+fio-tmpfs	fsync4k-write-iops	1	642412	IOPS
+fio-tmpfs	fsync4k-write-lat_p99	1	1.3	us
+fio-tmpfs	mixed70-read-bw	1	9789.3	MiB/s
+fio-tmpfs	mixed70-read-iops	1	1253028	IOPS
+fio-tmpfs	mixed70-read-lat_p99	1	4.0	us
+fio-tmpfs	mixed70-write-bw	1	4194.2	MiB/s
+fio-tmpfs	mixed70-write-iops	1	536854	IOPS
+fio-tmpfs	mixed70-write-lat_p99	1	2.8	us
+fio-luks	seqread-read-bw	2	4375.5	MiB/s
+fio-luks	seqread-read-iops	2	4376	IOPS
+fio-luks	seqread-read-lat_p99	2	2965.5	us
+fio-luks	seqwrite-write-bw	2	1629.5	MiB/s
+fio-luks	seqwrite-write-iops	2	1630	IOPS
+fio-luks	seqwrite-write-lat_p99	2	44302.3	us
+fio-luks	rr4k-qd1-read-bw	2	71.8	MiB/s
+fio-luks	rr4k-qd1-read-iops	2	18383	IOPS
+fio-luks	rr4k-qd1-read-lat_p99	2	72.2	us
+fio-luks	rr4k-qd32	2	FAIL	fio: pid=0, err=28/file:filesetup.c:241, func=write, error=No space left on device fio: pid=0, err=28/file:filesetup.c:2 fio: ENOSPC on laying out file, stopping fio: ENOSPC on laying out file, stopping {   "fio version" : "fio-3.43",   "timestamp" : 1796007940,   "timestamp_ms" : 1796007940675,   "time" : "Mon Nov 30 0
+fio-luks	rw4k-qd1	2	FAIL	fio: io_u error on file /mnt/lbench/rw4k-qd1.0.0: No space left on device: write offset=262266880, buflen=4096  fio: pid=613, err=28/file:io_u.c:2057, func=io_u error, error=No space left on device {   "fio version" : "fio-3.43",   "timestamp" : 1796007941,   "timestamp_ms" : 1796007941008,   "time" : "Mon Nov 
+fio-luks	rw4k-qd32	2	FAIL	fio: io_u error on file /mnt/lbench/rw4k-qd32.4.0: No space left on device: write offset=205049856, buflen=4096 fio: io_ fio: pid=627, err=28/file:io_u.c:2057, func=io_u error, error=No space left on device fio: pid=624, err=28/file:io_u.c:2057, func=io_u error, error=No space left on device fio: pid=625, err=28/file:io
+fio-luks	fsync4k	2	FAIL	fio: io_u error on file /mnt/lbench/fsync4k.0.0: No space left on device: write offset=262266880, buflen=4096  fio: pid=640, err=28/file:io_u.c:2057, func=io_u error, error=No space left on device {   "fio version" : "fio-3.43",   "timestamp" : 1796007941,   "timestamp_ms" : 1796007941674,   "time" : "Mon Nov 
+fio-luks	mixed70	2	FAIL	fio: pid=0, err=28/file:filesetup.c:241, func=write, error=No space left on device fio: pid=0, err=28/file:filesetup.c:2 fio: ENOSPC on laying out file, stopping fio: ENOSPC on laying out file, stopping fio: ENOSPC on laying out file, stopping fio: ENOSPC on laying out file, stopping {   "fio version" : "fio-3.43",   "t
+fio-tmpfs	seqread-read-bw	2	16817.3	MiB/s
+fio-tmpfs	seqread-read-iops	2	16817	IOPS
+fio-tmpfs	seqread-read-lat_p99	2	297.0	us
+fio-tmpfs	seqwrite-write-bw	2	10011.2	MiB/s
+fio-tmpfs	seqwrite-write-iops	2	10011	IOPS
+fio-tmpfs	seqwrite-write-lat_p99	2	569.3	us
+fio-tmpfs	rr4k-qd1-read-bw	2	3752.5	MiB/s
+fio-tmpfs	rr4k-qd1-read-iops	2	960652	IOPS
+fio-tmpfs	rr4k-qd1-read-lat_p99	2	1.3	us
+fio-tmpfs	rr4k-qd32-read-bw	2	11314.5	MiB/s
+fio-tmpfs	rr4k-qd32-read-iops	2	2896510	IOPS
+fio-tmpfs	rr4k-qd32-read-lat_p99	2	1.9	us
+fio-tmpfs	rw4k-qd1-write-bw	2	3832.0	MiB/s
+fio-tmpfs	rw4k-qd1-write-iops	2	980986	IOPS
+fio-tmpfs	rw4k-qd1-write-lat_p99	2	1.3	us
+fio-tmpfs	rw4k-qd32-write-bw	2	11837.2	MiB/s
+fio-tmpfs	rw4k-qd32-write-iops	2	3030312	IOPS
+fio-tmpfs	rw4k-qd32-write-lat_p99	2	2.2	us
+fio-tmpfs	fsync4k-write-bw	2	2478.4	MiB/s
+fio-tmpfs	fsync4k-write-iops	2	634474	IOPS
+fio-tmpfs	fsync4k-write-lat_p99	2	1.3	us
+fio-tmpfs	mixed70-read-bw	2	9816.3	MiB/s
+fio-tmpfs	mixed70-read-iops	2	1256487	IOPS
+fio-tmpfs	mixed70-read-lat_p99	2	3.9	us
+fio-tmpfs	mixed70-write-bw	2	4205.4	MiB/s
+fio-tmpfs	mixed70-write-iops	2	538293	IOPS
+fio-tmpfs	mixed70-write-lat_p99	2	2.7	us
+fileio-luks	seqrd	1	16366.8	MiB/s
+fileio-luks	seqwr	1	849.92	MiB/s
+fileio-luks	rndrd	1	15634.7	MiB/s
+fileio-luks	rndwr	1	1024.06	MiB/s
+fileio-luks	rndrw	1	2279.04	MiB/s
+fileio-luks	seqrd	2	16307.8	MiB/s
+fileio-luks	seqwr	2		MiB/s
+fileio-luks	rndrd	2	15573.6	MiB/s
+fileio-luks	rndwr	2		MiB/s
+fileio-luks	rndrw	2		MiB/s
+spawn	true	1	428.29	us
+spawn	sh-c-true	1	962.08	us
+spawn	true	2	428.4	us
+spawn	sh-c-true	2	969.667	us
+stressng	cpu	1	7717.53	bogo-ops/s-real
+stressng	matrix	1	17410.18	bogo-ops/s-real
+stressng	vm	1	205704.96	bogo-ops/s-real
+stressng	malloc	1	11717775.12	bogo-ops/s-real
+stressng	pthread	1	28838.04	bogo-ops/s-real
+stressng	switch	1	429796.68	bogo-ops/s-real
+stressng	pipe	1	1750905.41	bogo-ops/s-real
+stressng	fork	1	6850.63	bogo-ops/s-real
+stressng	exec	1	FAIL	bogo-ops/s-real
+stressng	memcpy	1	1248.49	bogo-ops/s-real
+stressng	qsort	1	77.80	bogo-ops/s-real
+stressng	hash	1	591779.70	bogo-ops/s-real
+stressng	str	1	3658402.72	bogo-ops/s-real
+stressng	mmap	1	44.76	bogo-ops/s-real
+stressng	futex	1	189127.39	bogo-ops/s-real
+stressng	sem	1	1303224.17	bogo-ops/s-real
+stressng	cpu	2	7748.53	bogo-ops/s-real
+stressng	matrix	2	17448.99	bogo-ops/s-real
+stressng	vm	2	206549.14	bogo-ops/s-real
+stressng	malloc	2	11573956.46	bogo-ops/s-real
+stressng	pthread	2	29972.87	bogo-ops/s-real
+stressng	switch	2	433529.31	bogo-ops/s-real
+stressng	pipe	2	1760790.61	bogo-ops/s-real
+stressng	fork	2	6852.34	bogo-ops/s-real
+stressng	exec	2	FAIL	bogo-ops/s-real
+stressng	memcpy	2	1248.41	bogo-ops/s-real
+stressng	qsort	2	77.90	bogo-ops/s-real
+stressng	hash	2	591877.43	bogo-ops/s-real
+stressng	str	2	3568370.54	bogo-ops/s-real
+stressng	mmap	2	44.84	bogo-ops/s-real
+stressng	futex	2	191588.80	bogo-ops/s-real
+stressng	sem	2	1283833.51	bogo-ops/s-real

@@ -1,0 +1,39 @@
+== listeners (ss -tulnH)
+Cannot open netlink socket: Permission denied
+Cannot open netlink socket: Permission denied
+tcp LISTEN 0      0        0.0.0.0:6789 0.0.0.0:*
+tcp LISTEN 0      0      127.0.0.1:9100 0.0.0.0:*
+== unix sockets of interest
+srw-rw-rw-. 1 root   root   0 Nov 30 01:53 /run/dbus/system_bus_socket
+srwx------. 1 root   root   0 Nov 30 01:53 /run/systemd/private
+srw-rw-rw-. 1 tester tester 0 Nov 30 01:53 /run/user/1000/bus
+== monitoring ports as the unprivileged user (nft should block non-allowed uids)
+== TCP listeners: random streams (2000 conns each)
+-- 127.0.0.1:6789
+-- 127.0.0.1:9100
+== UDP listeners: random packets
+== sshd: slowloris-like half-open connections and pre-auth garbage
+== D-Bus system bus: malformed messages after EXTERNAL auth
+{"mode": "unix", "target": "/run/dbus/system_bus_socket", "port": null, "sent": 3000, "bytes": 789343, "connect_err": 0, "reset": 0, "timeout": 0, "replies": 3000, "secs": 30.6}
+== throughput (loopback): iperf3 and socat
+iperf3: error - unable to connect to server - server may have stopped running or use a different port, firewall issue, etc.: Connection refused
+iperf3: error - unable to connect to server - server may have stopped running or use a different port, firewall issue, etc.: Connection refused
+iperf3: error - unable to connect to server - server may have stopped running or use a different port, firewall issue, etc.: Connection refused
+-- socat TCP pipe 1 GiB
+socat tcp 1GiB: 0.01 s = 203862 MiB/s
+-- socat unix socket 1 GiB
+socat unix 1GiB: 2.70 s = 379 MiB/s
+== many concurrent connections (echo server, 4000 sockets, 20 s)
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+PermissionError: [Errno 13] Permission denied
+== service liveness afterwards (sysadm)
+sshd: inactive 
+dnscrypt-proxy: activating 
+chronyd: active 
+dbus-broker: active 
+NetworkManager: active 
+auditd: active 
+tetragon: active 
+40 /home/tester/netout/journal-during.txt
+net done
