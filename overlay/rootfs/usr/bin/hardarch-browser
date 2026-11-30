@@ -4,10 +4,14 @@
 # screenshots of other windows), no GPU, no sound, network only via the tunnel.
 set -euo pipefail
 n=10; while [ -e "/tmp/.X11-unix/X$n" ]; do n=$((n+1)); done
+[ "$n" -lt 100 ] || { echo "too many nested X servers" >&2; exit 1; }
 cookie=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
 auth=$(mktemp -p "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" xauth.browser.XXXXXX)
 xauth -f "$auth" add ":$n" . "$cookie"
-Xephyr ":$n" -auth "$auth" -nolisten tcp -nolisten local -resizeable -screen 1600x900 -title "LibreWolf (isolated)" -no-host-grab -br &
+# MCS level of this USER's browser: Xephyr and the container get the same one (hardarch_browser.te). Per user, not per instance: the
+# profile volume keeps the level of the files it was created with, so every start must use the same level.
+lvl="s0:c$((600+$(id -u)%100)),c$((700+$(id -u)%100))"
+runcon -l "$lvl" Xephyr ":$n" -auth "$auth" -nolisten tcp -nolisten local -resizeable -screen 1600x900 -title "LibreWolf (isolated)" -no-host-grab -br &
 xp=$!
 trap 'kill $xp 2>/dev/null; rm -f "$auth"' EXIT
 for i in $(seq 50); do [ -S "/tmp/.X11-unix/X$n" ] && break; sleep 0.1; done

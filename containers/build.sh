@@ -31,8 +31,6 @@ file dc/dnscrypt-proxy
 podman build -q --pull=never -t localhost/hardarch-dnscrypt-proxy:$DC_VER dc
 podman save --format oci-archive -o $OUT/hardarch-dnscrypt-proxy.tar localhost/hardarch-dnscrypt-proxy:$DC_VER
 ls -la $OUT
-# --- LibreWolf (browser container; Debian base, LibreWolf signed apt repository)
-cp -r $SRC/librewolf $W/lw
-podman build -q --pull=always -t localhost/hardarch-librewolf:latest $W/lw
-podman save --format oci-archive -o $OUT/hardarch-librewolf.tar localhost/hardarch-librewolf:latest
+# --- LibreWolf (browser container; Debian base, LibreWolf signed apt repository, key pinned by fingerprint)
+OUT=$OUT SRC=$SRC W=$W bash $SRC/librewolf/build.sh
 ls -la $OUT

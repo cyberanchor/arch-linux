@@ -1,0 +1,2 @@
+# private copy of the Xauthority cookie that browser-run hands to the browser container (readable for container_t)
+/run/hardarch-browser(/.*)?	gen_context(system_u:object_r:container_file_t,s0)

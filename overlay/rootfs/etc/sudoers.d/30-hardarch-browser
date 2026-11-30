@@ -1,1 +1,1 @@
-%wheel ALL=(root) NOPASSWD: /usr/lib/hardarch/browser-run
+%wheel ALL=(root) ROLE=sysadm_r TYPE=sysadm_t NOPASSWD: /usr/lib/hardarch/browser-run
