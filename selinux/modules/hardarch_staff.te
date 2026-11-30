@@ -1,0 +1,23 @@
+policy_module(hardarch_staff, 1.0)
+# Daily-use gaps of the normal user (staff_u:staff_r:staff_t) found by the stress test (KI-ST-006 gpg, ss, listening sockets).
+gen_require(`
+	type staff_t;
+	class netlink_tcpdiag_socket { create bind getattr setopt read write nlmsg_read };
+')
+
+# gpg: the session masks the gpg-agent socket units (less IPC surface), so `gpg` starts its own agent on demand from the user's
+# runtime directory /run/user/UID/gnupg (gpg_runtime_t); staff_t was not even allowed to look at that directory ("agent_genkey:
+# No agent running", "can't connect to the gpg-agent").
+gpg_stream_connect_agent(staff_t)
+gpg_exec_agent(staff_t)
+
+# ss / netstat-style diagnostics: read-only socket diagnosis over netlink (sock_diag) of the user's own namespace
+allow staff_t self:netlink_tcpdiag_socket { create bind getattr setopt read write nlmsg_read };
+
+# a developer's local server (python -m http.server, iperf3, an echo test) must be able to listen on an unprivileged port. Only the
+# unreserved ports and only the generic/loopback addresses; ports below 1024 and the named service ports stay denied. Inbound
+# traffic from outside is still stopped by the nftables input policy of hardarch.nft.
+corenet_tcp_bind_all_unreserved_ports(staff_t)
+corenet_udp_bind_all_unreserved_ports(staff_t)
+corenet_tcp_bind_generic_node(staff_t)
+corenet_udp_bind_generic_node(staff_t)
