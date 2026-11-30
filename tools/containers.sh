@@ -14,7 +14,7 @@ setup() { # name
     mkdir -p /etc/makepkg.conf.d && cp /build/conf/makepkg-hardening.conf /etc/makepkg.conf.d/hardening.conf'
 }
 if ! podman container exists hardarch-builder; then
-  podman run -d --name hardarch-builder --privileged --memory 12g --cpus 10 --hostname builder \
+  podman run -d --init --name hardarch-builder --privileged --memory 12g --cpus 10 --hostname builder \
     -v /srv/hardarch:/build -v /dev:/dev $IMG sleep infinity
   setup hardarch-builder
   podman exec hardarch-builder pacman -Syu --noconfirm --needed base-devel archiso devtools git dialog \
@@ -24,7 +24,7 @@ if ! podman container exists hardarch-builder; then
   podman exec hardarch-builder sh -c 'printf "[storage]\ndriver = \"overlay\"\n[storage.options.overlay]\nmount_program = \"/usr/bin/fuse-overlayfs\"\n" > /etc/containers/storage.conf'
 fi
 if ! podman container exists hardarch-selinux; then
-  podman run -d --name hardarch-selinux --memory 10g --cpus 2 --hostname selinux-builder \
+  podman run -d --init --name hardarch-selinux --memory 10g --cpus 2 --hostname selinux-builder \
     -v /srv/hardarch:/build $IMG sleep infinity
   setup hardarch-selinux
   podman exec hardarch-selinux pacman -Syu --noconfirm --needed base-devel git pacman-contrib
