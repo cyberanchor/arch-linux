@@ -35,7 +35,7 @@ import os, socket, sys, time, re
 D, MODE, WAIT, OUT = os.environ["D"], os.environ["MODE"], int(os.environ["WAIT"]), os.environ["OUT"]
 LUKS, USERN, UPW = os.environ["LUKS"], os.environ["USERN"], os.environ["UPW"]
 res = {"fail": 0}
-def PASS(n): print("PASS", n, flush=True)
+def PASS(n, why=""): print("PASS", n, flush=True)
 def FAIL(n, why=""): print("FAIL", n + (": " + why if why else ""), flush=True); res["fail"] += 1
 for i in range(60):
     try:
@@ -44,6 +44,7 @@ for i in range(60):
 else: FAIL("qemu serial socket"); sys.exit(1)
 s.settimeout(1)
 buf = b""
+last = [b""]          # text before the last matched pattern
 def rd(t=1.0):
     global buf
     end = time.time() + t
@@ -57,7 +58,7 @@ def expect(pat, timeout):
     end = time.time() + timeout
     while time.time() < end:
         m = re.search(pat.encode(), buf)
-        if m: buf = buf[m.end():]; return True
+        if m: last[0] = buf[:m.start()]; buf = buf[m.end():]; return True
         rd(1.0)
     return False
 def send(x): s.sendall(x.encode() + b"\r")
@@ -93,7 +94,8 @@ def sh(cmd, t=40):
     buf = b""
     send("%s; echo %s$((6+1))" % (cmd, mk + "_"))      # marker with arithmetic so the echo of the typed line does not match
     ok = expect(mk + r"_7", t)
-    out = buf.decode(errors="replace").replace("\r", "")
+    raw = last[0] if ok else buf
+    out = re.sub(r"\x1b\]3008;[^\x1b\x07]*(\x1b\\|\x07)?", "", raw.decode(errors="replace").replace("\r", ""))   # systemd OSC 3008 shell integration
     return out if ok else out + "\n[TIMEOUT]"
 sh("stty -echo 2>/dev/null; export TERM=dumb; PS1='$ '")
 print("INFO", sh("getenforce; id -Z").strip().replace("\n", " | "), flush=True)
@@ -116,7 +118,7 @@ o = sh("for p in pipewire wireplumber pipewire-pulse; do pgrep -u %s -x $p >/dev
 if "NO-PACTL" in o: print("SKIP sound (pactl not installed)")
 else:
     for p in ("pipewire", "wireplumber", "pipewire-pulse"): (PASS if "UP:" + p in o else FAIL)("%s user service up" % p)
-    (PASS if "Server Name" in o else FAIL)("pactl info answers", o.strip()[-160:].replace("\n", "|"))
+    (PASS if ("Server Name" in o or "Server String" in o) else FAIL)("pactl info answers", o.strip()[-160:].replace("\n", "|"))
 # AVC denials since the session start
 o = sh("echo %s | sudo -S -p '' sh -c \"ausearch -m AVC,USER_AVC -ts %s 2>/dev/null | grep -oE 'denied +\\{[^}]*\\} for .*' | sed -E 's/pid=[0-9]+ //;s/ino=[0-9]+ //;s/dev=\\\"[^\\\"]*\\\" //;s/ comm=\\\"[^\\\"]*\\\"/ /;s/ name=\\\"[^\\\"]*\\\"//;s/ path=\\\"[^\\\"]*\\\"//' | sort | uniq -c | sort -rn | head -80\"" % (UPW, " ".join(mark.split()[:2])), 90)
 lines = [l for l in o.splitlines() if re.match(r"\s*\d+ denied", l)]
