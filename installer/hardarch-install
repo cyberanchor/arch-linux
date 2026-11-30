@@ -317,7 +317,17 @@ step 85 "SELinux labels, AIDE baseline, journal sealing key"
 arch-chroot $T systemd-tmpfiles --create --prefix=/var/log/journal >&3 2>&1 || true
 mkdir -p "$T/var/log/journal/$(cat $T/etc/machine-id)"
 arch-chroot $T journalctl --setup-keys --interval=15min >/tmp/fss.key 2>&1 || log "journalctl --setup-keys failed (see /tmp/fss.key in the live system)"
-run arch-chroot $T setfiles -F /etc/selinux/hardarch/contexts/files/file_contexts /
+# The live/install system runs with SELinux off, so no mount carries the "seclabel" option and setfiles skips every mounted
+# filesystem: /boot (ext4 on the stick) stayed unlabeled_t (AIDE could not read /boot/hardarch/aide.db.gz, a foreign-fs-like
+# denial for logind/udev). -m: do not read /proc/mounts for that. The ESP is vfat (no xattrs, labeled by genfscon), and the
+# pseudo filesystems of the chroot are not ours to label: -e.
+run arch-chroot $T setfiles -m -F -e /boot/efi -e /proc -e /sys -e /dev -e /run -e /tmp /etc/selinux/hardarch/contexts/files/file_contexts /
+# /sys /proc /dev /run /tmp are mount points: the empty directories under the real root filesystem were skipped above (the chroot has
+# the pseudo filesystems mounted on them) and stayed unlabeled_t. `ip netns exec` bind-mounts a new sysfs over /sys in a mount
+# namespace and was denied (mounton on unlabeled_t). A plain chroot has no mounts, so match and set the context directly.
+for d in sys proc dev run tmp; do
+  c=$(chroot $T /usr/bin/matchpathcon -n /$d 2>/dev/null) && [ -n "$c" ] && setfattr -n security.selinux -v "$c" "$T/$d" || log "no label for /$d"
+done
 setfattr -n security.selinux -v system_u:object_r:net_conf_t:s0 $T/etc/resolv.conf
 arch-chroot $T aide --init --config=/etc/aide.conf >&3 2>&1 || true
 install -Dm600 $T/var/lib/aide/aide.db.new.gz $T/boot/hardarch/aide.db.gz 2>/dev/null
