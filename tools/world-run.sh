@@ -57,7 +57,7 @@ run_c() { # base mode mem swap  -> exit code of container
   [ -d /opt/arch-linux/world ] && extra+=(-v /opt/arch-linux/world:/opt/arch-linux/world:ro)
   [ "$mode" = fallback ] && extra+=(-v "$WT/world/makepkg-fallback.conf:/etc/makepkg.conf.d/zz-hardarch.conf:ro")
   mkdir -p "$W/out/$b"; chmod 777 "$W/out/$b"
-  podman run --rm --name "world-$b-$mode" --label "worldrun=$$" --security-opt label=disable --memory "$mem" --memory-swap "$swap" \
+  podman run --rm --name "world-${b//+/p}-$mode" --label "worldrun=$$" --security-opt label=disable --memory "$mem" --memory-swap "$swap" \
     -v "$W/snap:/snap:ro" -v "$W/pkg/$b:/pkgsrc:ro" -v "$W/out/$b:/out" -v "$W/srcdest:/srcdest" -v "$W/shstk:/shstk" \
     -v "$WT/world/build-one.sh:/world/build-one.sh:ro" "${extra[@]}" \
     "$IMG" /world/build-one.sh "$b" "$mode" >> "$W/logs/$b.log" 2>&1 < /dev/null
