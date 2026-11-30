@@ -1,0 +1,839 @@
+{
+ "xz": {
+  "runs": 37815,
+  "rc_ok": 35,
+  "rc_err": 37780,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 12,
+  "secs": 120.1,
+  "cmd": [
+   "xz",
+   "-dc"
+  ]
+ },
+ "xz-list": {
+  "runs": 41140,
+  "rc_ok": 10777,
+  "rc_err": 30363,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 9,
+  "secs": 120.1,
+  "cmd": [
+   "xz",
+   "-lvv",
+   "{f}"
+  ]
+ },
+ "zstd": {
+  "runs": 10795,
+  "rc_ok": 345,
+  "rc_err": 10450,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 9,
+  "secs": 120.1,
+  "cmd": [
+   "zstd",
+   "-dc",
+   "-q"
+  ]
+ },
+ "zstd-list": {
+  "runs": 23853,
+  "rc_ok": 8361,
+  "rc_err": 15492,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 9,
+  "secs": 120.1,
+  "cmd": [
+   "zstd",
+   "-lv",
+   "{f}"
+  ]
+ },
+ "gzip": {
+  "runs": 57645,
+  "rc_ok": 861,
+  "rc_err": 56784,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 6,
+  "secs": 120.0,
+  "cmd": [
+   "gzip",
+   "-dc"
+  ]
+ },
+ "bzip2": {
+  "runs": 42255,
+  "rc_ok": 108,
+  "rc_err": 42147,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 3,
+  "secs": 120.1,
+  "cmd": [
+   "bzip2",
+   "-dc"
+  ]
+ },
+ "lz4": {
+  "runs": 33747,
+  "rc_ok": 60,
+  "rc_err": 33687,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 6,
+  "secs": 120.1,
+  "cmd": [
+   "lz4",
+   "-dc"
+  ]
+ },
+ "brotli": {
+  "runs": 50019,
+  "rc_ok": 1205,
+  "rc_err": 48814,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 3,
+  "secs": 120.0,
+  "cmd": [
+   "brotli",
+   "-dc"
+  ]
+ },
+ "bsdtar-list": {
+  "runs": 17280,
+  "rc_ok": 3161,
+  "rc_err": 14119,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 18,
+  "secs": 120.1,
+  "cmd": [
+   "bsdtar",
+   "-tvf",
+   "{f}"
+  ]
+ },
+ "bsdtar-cat": {
+  "runs": 6799,
+  "rc_ok": 1189,
+  "rc_err": 5418,
+  "classes": {
+   "SEGV": 192
+  },
+  "crashes": {
+   "SEGV|t/pay.txt:": {
+    "count": 143,
+    "rc": -11,
+    "stderr": "bsdtar: Skipped 78 bytes before finding valid header\nt/pay.txt: ",
+    "seed": "/home/tester/seeds/arch/a.odc",
+    "file": "/home/tester/fuzzout/crashes/bsdtar-cat/SEGV-df856a97ab.ar"
+   },
+   "SEGV|N:": {
+    "count": 9,
+    "rc": -11,
+    "stderr": "0: ",
+    "seed": "/home/tester/seeds/arch/a.cpio",
+    "file": "/home/tester/fuzzout/crashes/bsdtar-cat/SEGV-a33277bf5f.ar"
+   },
+   "SEGV|t/pay.bin:": {
+    "count": 27,
+    "rc": -11,
+    "stderr": "t/pay.bin: ",
+    "seed": "/home/tester/seeds/arch/a.cpio",
+    "file": "/home/tester/fuzzout/crashes/bsdtar-cat/SEGV-8ac2fd2d63.ar"
+   },
+   "SEGV|01200000027340t/pay.bin:": {
+    "count": 3,
+    "rc": -11,
+    "stderr": "01200000027340t/pay.bin: ",
+    "seed": "/home/tester/seeds/arch/a.odc",
+    "file": "/home/tester/fuzzout/crashes/bsdtar-cat/SEGV-b73a87144b.ar"
+   },
+   "SEGV|00000000t:": {
+    "count": 4,
+    "rc": -11,
+    "stderr": "00000000t: ",
+    "seed": "/home/tester/seeds/arch/a.cpio",
+    "file": "/home/tester/fuzzout/crashes/bsdtar-cat/SEGV-93f2ce2251.ar"
+   },
+   "SEGV|0001000100010000001530304642700001200000027340t/pay.bin:": {
+    "count": 1,
+    "rc": -11,
+    "stderr": "0001000100010000001530304642700001200000027340t/pay.bin: ",
+    "seed": "/home/tester/seeds/arch/a.odc",
+    "file": "/home/tester/fuzzout/crashes/bsdtar-cat/SEGV-96a0bc305a.ar"
+   },
+   "SEGV|00000000000000000000000200000000t:": {
+    "count": 2,
+    "rc": -11,
+    "stderr": "00000000000000000000000200000000t: ",
+    "seed": "/home/tester/seeds/arch/a.newc",
+    "file": "/home/tester/fuzzout/crashes/bsdtar-cat/SEGV-072d69638b.ar"
+   },
+   "SEGV|t:": {
+    "count": 2,
+    "rc": -11,
+    "stderr": "t: ",
+    "seed": "/home/tester/seeds/arch/a.newc",
+    "file": "/home/tester/fuzzout/crashes/bsdtar-cat/SEGV-b3da5b2d9d.ar"
+   },
+   "SEGV|00700070007000700000200000000000t:": {
+    "count": 1,
+    "rc": -11,
+    "stderr": "00700070007000700000200000000000t: ",
+    "seed": "/home/tester/seeds/arch/a.cpio",
+    "file": "/home/tester/fuzzout/crashes/bsdtar-cat/SEGV-32e7d6af69.ar"
+   }
+  },
+  "slow": 0,
+  "seeds": 18,
+  "secs": 120.0,
+  "cmd": [
+   "bsdtar",
+   "-xOf",
+   "{f}"
+  ]
+ },
+ "tar": {
+  "runs": 19747,
+  "rc_ok": 4229,
+  "rc_err": 15518,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 5,
+  "secs": 120.0,
+  "cmd": [
+   "tar",
+   "-tvf",
+   "{f}"
+  ]
+ },
+ "cpio": {
+  "runs": 21791,
+  "rc_ok": 14614,
+  "rc_err": 7177,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.0,
+  "cmd": [
+   "cpio",
+   "-it"
+  ]
+ },
+ "unsquashfs": {
+  "runs": 47052,
+  "rc_ok": 10104,
+  "rc_err": 36948,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 3,
+  "secs": 120.0,
+  "cmd": [
+   "unsquashfs",
+   "-ls",
+   "-n",
+   "{f}"
+  ]
+ },
+ "unsquashfs-x": {
+  "runs": 7707,
+  "rc_ok": 597,
+  "rc_err": 7110,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 3,
+  "secs": 120.2,
+  "cmd": [
+   "unsquashfs",
+   "-f",
+   "-n",
+   "-no-xattrs",
+   "-d",
+   "/home/tester/sqx/o",
+   "{f}"
+  ]
+ },
+ "7z": {
+  "runs": 26168,
+  "rc_ok": 1576,
+  "rc_err": 24592,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.0,
+  "cmd": [
+   "7z",
+   "t",
+   "{f}"
+  ]
+ },
+ "7z-l": {
+  "runs": 34187,
+  "rc_ok": 18145,
+  "rc_err": 16042,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 18,
+  "secs": 120.0,
+  "cmd": [
+   "7z",
+   "l",
+   "{f}"
+  ]
+ },
+ "file": {
+  "runs": 42619,
+  "rc_ok": 40236,
+  "rc_err": 0,
+  "classes": {
+   "SYS": 2383
+  },
+  "crashes": {
+   "SYS|silent": {
+    "count": 2383,
+    "rc": -31,
+    "stderr": "",
+    "seed": "/home/tester/seeds/mix/a.zip",
+    "file": "/home/tester/fuzzout/crashes/file/SYS-e4db7af4a9.bin"
+   }
+  },
+  "slow": 0,
+  "seeds": 17,
+  "secs": 120.0,
+  "cmd": [
+   "file",
+   "-b",
+   "-z",
+   "{f}"
+  ]
+ },
+ "djpeg": {
+  "skipped": "no seeds"
+ },
+ "dwebp": {
+  "runs": 0,
+  "rc_ok": 0,
+  "rc_err": 0,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 2,
+  "secs": 12.0,
+  "cmd": [
+   "dwebp",
+   "{f}",
+   "-o",
+   "/dev/null"
+  ],
+  "spawnerr": 3668,
+  "lasterr": "[Errno 2] No such file or directory: 'dwebp'"
+ },
+ "tiffinfo": {
+  "skipped": "no seeds"
+ },
+ "rsvg-convert": {
+  "runs": 13622,
+  "rc_ok": 623,
+  "rc_err": 12999,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 7,
+  "secs": 120.0,
+  "cmd": [
+   "rsvg-convert",
+   "{f}"
+  ]
+ },
+ "pillow": {
+  "skipped": "no seeds"
+ },
+ "pixbuf-thumb": {
+  "runs": 0,
+  "rc_ok": 0,
+  "rc_err": 0,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 22,
+  "secs": 12.0,
+  "cmd": [
+   "gdk-pixbuf-thumbnailer",
+   "-s",
+   "32",
+   "{f}",
+   "/dev/null"
+  ],
+  "spawnerr": 3603,
+  "lasterr": "[Errno 2] No such file or directory: 'gdk-pixbuf-thumbnailer'"
+ },
+ "fc-scan": {
+  "runs": 18902,
+  "rc_ok": 9381,
+  "rc_err": 9521,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 4,
+  "secs": 120.0,
+  "cmd": [
+   "fc-scan",
+   "{f}"
+  ]
+ },
+ "pillow-font": {
+  "runs": 4885,
+  "rc_ok": 1849,
+  "rc_err": 3036,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 4,
+  "secs": 120.1,
+  "cmd": [
+   "python3",
+   "-I",
+   "-c",
+   "import sys;from PIL import ImageFont;f=ImageFont.truetype(sys.argv[1],24);f.getmask('Ag@%');f.getbbox('Hello')",
+   "{f}"
+  ]
+ },
+ "pixbuf": {
+  "skipped": "no seeds"
+ },
+ "xmllint": {
+  "runs": 47580,
+  "rc_ok": 1618,
+  "rc_err": 45962,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 2,
+  "secs": 120.0,
+  "cmd": [
+   "xmllint",
+   "--noout",
+   "--noent",
+   "{f}"
+  ]
+ },
+ "xmllint-html": {
+  "runs": 47185,
+  "rc_ok": 47156,
+  "rc_err": 29,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.0,
+  "cmd": [
+   "xmllint",
+   "--html",
+   "--noout",
+   "{f}"
+  ]
+ },
+ "jq": {
+  "runs": 55566,
+  "rc_ok": 10240,
+  "rc_err": 45326,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 5,
+  "secs": 120.0,
+  "cmd": [
+   "jq",
+   ".",
+   "{f}"
+  ]
+ },
+ "pyjson": {
+  "runs": 7363,
+  "rc_ok": 869,
+  "rc_err": 6494,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 5,
+  "secs": 120.0,
+  "cmd": [
+   "python3",
+   "-I",
+   "-c",
+   "import json,sys;json.load(open(sys.argv[1],'rb'))",
+   "{f}"
+  ]
+ },
+ "openssl-asn1": {
+  "runs": 51760,
+  "rc_ok": 13984,
+  "rc_err": 37776,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 8,
+  "secs": 120.0,
+  "cmd": [
+   "openssl",
+   "asn1parse",
+   "-inform",
+   "DER",
+   "-in",
+   "{f}"
+  ]
+ },
+ "openssl-x509": {
+  "runs": 23155,
+  "rc_ok": 4742,
+  "rc_err": 18413,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.3,
+  "cmd": [
+   "openssl",
+   "x509",
+   "-inform",
+   "DER",
+   "-noout",
+   "-text",
+   "-in",
+   "{f}"
+  ]
+ },
+ "openssl-pkcs7": {
+  "runs": 48367,
+  "rc_ok": 8366,
+  "rc_err": 40001,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.0,
+  "cmd": [
+   "openssl",
+   "pkcs7",
+   "-inform",
+   "DER",
+   "-print",
+   "-in",
+   "{f}"
+  ]
+ },
+ "openssl-pkcs12": {
+  "runs": 49099,
+  "rc_ok": 47,
+  "rc_err": 49052,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.0,
+  "cmd": [
+   "openssl",
+   "pkcs12",
+   "-in",
+   "{f}",
+   "-passin",
+   "pass:",
+   "-nodes"
+  ]
+ },
+ "openssl-cms": {
+  "runs": 51468,
+  "rc_ok": 9152,
+  "rc_err": 42316,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.0,
+  "cmd": [
+   "openssl",
+   "cms",
+   "-cmsout",
+   "-inform",
+   "DER",
+   "-print",
+   "-in",
+   "{f}"
+  ]
+ },
+ "openssl-pkey": {
+  "runs": 43949,
+  "rc_ok": 9110,
+  "rc_err": 34839,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.0,
+  "cmd": [
+   "openssl",
+   "pkey",
+   "-inform",
+   "DER",
+   "-noout",
+   "-text",
+   "-in",
+   "{f}"
+  ]
+ },
+ "openssl-req": {
+  "runs": 49061,
+  "rc_ok": 11417,
+  "rc_err": 37644,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.0,
+  "cmd": [
+   "openssl",
+   "req",
+   "-inform",
+   "DER",
+   "-noout",
+   "-text",
+   "-in",
+   "{f}"
+  ]
+ },
+ "gpg-packets": {
+  "skipped": "no seeds"
+ },
+ "ssh-keygen-pub": {
+  "runs": 51328,
+  "rc_ok": 2762,
+  "rc_err": 48566,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 3,
+  "secs": 120.0,
+  "cmd": [
+   "ssh-keygen",
+   "-l",
+   "-f",
+   "{f}"
+  ]
+ },
+ "ssh-keygen-priv": {
+  "runs": 44649,
+  "rc_ok": 412,
+  "rc_err": 44237,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 5,
+  "secs": 120.0,
+  "cmd": [
+   "ssh-keygen",
+   "-y",
+   "-P",
+   "",
+   "-f",
+   "{f}"
+  ]
+ },
+ "sqlite3": {
+  "runs": 51740,
+  "rc_ok": 12982,
+  "rc_err": 38758,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 2,
+  "secs": 120.0,
+  "cmd": [
+   "sqlite3",
+   "-readonly",
+   "{f}",
+   "pragma integrity_check; select count(*) from sqlite_master; select * from t1 limit 20; select count(*) from f;"
+  ]
+ },
+ "readelf": {
+  "runs": 33763,
+  "rc_ok": 27454,
+  "rc_err": 6309,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 4,
+  "secs": 120.0,
+  "cmd": [
+   "readelf",
+   "-a",
+   "{f}"
+  ]
+ },
+ "objdump": {
+  "runs": 32393,
+  "rc_ok": 9086,
+  "rc_err": 23307,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.0,
+  "cmd": [
+   "objdump",
+   "-x",
+   "-d",
+   "{f}"
+  ]
+ },
+ "nm": {
+  "runs": 56943,
+  "rc_ok": 17222,
+  "rc_err": 39721,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 4,
+  "secs": 120.0,
+  "cmd": [
+   "nm",
+   "-D",
+   "{f}"
+  ]
+ },
+ "journalctl": {
+  "runs": 10704,
+  "rc_ok": 0,
+  "rc_err": 10704,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.7,
+  "cmd": [
+   "journalctl",
+   "--file",
+   "{f}",
+   "--no-pager",
+   "-o",
+   "verbose"
+  ]
+ },
+ "pacman-Qip": {
+  "runs": 26609,
+  "rc_ok": 7191,
+  "rc_err": 19418,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 3,
+  "secs": 120.0,
+  "cmd": [
+   "pacman",
+   "-Qip",
+   "{f}"
+  ]
+ },
+ "pacman-Qlp": {
+  "runs": 26805,
+  "rc_ok": 7235,
+  "rc_err": 19570,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 3,
+  "secs": 120.0,
+  "cmd": [
+   "pacman",
+   "-Qlp",
+   "{f}"
+  ]
+ },
+ "gst-discoverer": {
+  "runs": 20650,
+  "rc_ok": 20650,
+  "rc_err": 0,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.0,
+  "cmd": [
+   "gst-discoverer-1.0",
+   "-t",
+   "5",
+   "file://{f}"
+  ]
+ },
+ "elf-exec-static": {
+  "runs": 0,
+  "rc_ok": 0,
+  "rc_err": 0,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.0,
+  "cmd": [
+   "{f}",
+   "true"
+  ],
+  "spawnerr": 10234,
+  "lasterr": "[Errno 1] Operation not permitted: '/home/tester/fzwork/w3-1853073.exe'"
+ },
+ "elf-exec-dyn": {
+  "runs": 0,
+  "rc_ok": 0,
+  "rc_err": 0,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.0,
+  "cmd": [
+   "{f}",
+   "--version"
+  ],
+  "spawnerr": 34590,
+  "lasterr": "[Errno 1] Operation not permitted: '/home/tester/fzwork/w3-1863428.exe'"
+ },
+ "elf-exec-xz": {
+  "runs": 0,
+  "rc_ok": 0,
+  "rc_err": 0,
+  "classes": {},
+  "crashes": {},
+  "slow": 0,
+  "seeds": 1,
+  "secs": 120.0,
+  "cmd": [
+   "{f}",
+   "-dc",
+   "/dev/null"
+  ],
+  "spawnerr": 34926,
+  "lasterr": "[Errno 1] Operation not permitted: '/home/tester/fzwork/w3-1903842.exe'"
+ }
+}

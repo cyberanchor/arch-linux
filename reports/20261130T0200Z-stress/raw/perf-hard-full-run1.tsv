@@ -1,0 +1,180 @@
+sysbench	cpu-t1	1	549.16	events/s
+sysbench	memwrite-t1	1	25677.34	MiB/s
+sysbench	memrnd4k-t1	1	1114.24	MiB/s
+sysbench	cpu-t4	1	1983.87	events/s
+sysbench	memwrite-t4	1	61075.13	MiB/s
+sysbench	memrnd4k-t4	1	1639.37	MiB/s
+sysbench	threads64	1	2611.1	events/s
+sysbench	mutex	1	0.1300	s
+sysbench	cpu-t1	2	548.66	events/s
+sysbench	memwrite-t1	2	25511.74	MiB/s
+sysbench	memrnd4k-t1	2	1118.46	MiB/s
+sysbench	cpu-t4	2	1946.92	events/s
+sysbench	memwrite-t4	2	73245.70	MiB/s
+sysbench	memrnd4k-t4	2	1637.60	MiB/s
+sysbench	threads64	2	3136.9	events/s
+sysbench	mutex	2	0.1233	s
+fio-tmpfs	seqread	1	FAIL	
+fio-tmpfs	seqwrite	1	FAIL	
+fio-tmpfs	rr4k-qd1	1	FAIL	
+fio-tmpfs	rr4k-qd32	1	FAIL	
+fio-tmpfs	rw4k-qd1	1	FAIL	
+fio-tmpfs	rw4k-qd32	1	FAIL	
+fio-tmpfs	fsync4k-write-bw	1	428.2	MiB/s
+fio-tmpfs	fsync4k-write-iops	1	109631	IOPS
+fio-tmpfs	fsync4k-write-lat_p99	1	15.9	us
+fio-tmpfs	mixed70	1	FAIL	fio: pid=0, err=28/file:filesetup.c:241, func=write, error=No space left on device
+fio-tmpfs	seqread	2	FAIL	
+fio-tmpfs	seqwrite	2	FAIL	
+fio-tmpfs	rr4k-qd1	2	FAIL	
+fio-tmpfs	rr4k-qd32	2	FAIL	
+fio-tmpfs	rw4k-qd1	2	FAIL	
+fio-tmpfs	rw4k-qd32	2	FAIL	
+fio-tmpfs	fsync4k-write-bw	2	434.8	MiB/s
+fio-tmpfs	fsync4k-write-iops	2	111311	IOPS
+fio-tmpfs	fsync4k-write-lat_p99	2	15.7	us
+fio-tmpfs	mixed70	2	FAIL	
+openssl	aes-256-gcm-8k	1	4341850.08	kB/s
+openssl	chacha20-poly1305-8k	1	2637373.17	kB/s
+openssl	sha256-8k	1	560443.88	kB/s
+openssl	sha512-8k	1	837849.17	kB/s
+openssl	rsa2048-sign	1	66175.6	ops/s
+openssl	ed25519-sign	1	27119.4	ops/s
+openssl	aes-256-gcm-8k-multi4	1	14446703.96	kB/s
+openssl	sha256-8k-multi4	1	2189251.93	kB/s
+openssl	aes-256-gcm-8k	2	4364239.98	kB/s
+openssl	chacha20-poly1305-8k	2	2649917.47	kB/s
+openssl	sha256-8k	2	569170.06	kB/s
+openssl	sha512-8k	2	838470.44	kB/s
+openssl	rsa2048-sign	2	66086.6	ops/s
+openssl	ed25519-sign	2	27086.9	ops/s
+openssl	aes-256-gcm-8k-multi4	2	14294956.65	kB/s
+openssl	sha256-8k-multi4	2	2194647.72	kB/s
+compress	xz-6-comp	1	4.4	MiB/s
+compress	xz-6-ratio	1	5.168	x
+compress	xz-6-decomp	1	123.8	MiB/s
+compress	xz-9-comp	1	4.1	MiB/s
+compress	xz-9-ratio	1	5.171	x
+compress	xz-9-decomp	1	125.9	MiB/s
+compress	zstd-3-comp	1	245.6	MiB/s
+compress	zstd-3-ratio	1	3.872	x
+compress	zstd-3-decomp	1	1033.1	MiB/s
+compress	zstd-19-comp	1	3.8	MiB/s
+compress	zstd-19-ratio	1	4.941	x
+compress	zstd-19-decomp	1	856.0	MiB/s
+compress	gzip-6-comp	1	38.9	MiB/s
+compress	gzip-6-ratio	1	3.519	x
+compress	gzip-6-decomp	1	290.9	MiB/s
+compress	bzip2-9-comp	1	11.4	MiB/s
+compress	bzip2-9-ratio	1	3.724	x
+compress	bzip2-9-decomp	1	32.4	MiB/s
+compress	lz4-1-comp	1	428.0	MiB/s
+compress	lz4-1-ratio	1	2.644	x
+compress	lz4-1-decomp	1	1152.3	MiB/s
+compress	brotli-5-comp	1	37.5	MiB/s
+compress	brotli-5-ratio	1	4.553	x
+compress	brotli-5-decomp	1	434.2	MiB/s
+compress	xz-6-comp	2	4.3	MiB/s
+compress	xz-6-ratio	2	5.168	x
+compress	xz-6-decomp	2	132.6	MiB/s
+compress	xz-9-comp	2	4.3	MiB/s
+compress	xz-9-ratio	2	5.171	x
+compress	xz-9-decomp	2	124.3	MiB/s
+compress	zstd-3-comp	2	245.6	MiB/s
+compress	zstd-3-ratio	2	3.872	x
+compress	zstd-3-decomp	2	1109.7	MiB/s
+compress	zstd-19-comp	2	3.9	MiB/s
+compress	zstd-19-ratio	2	4.941	x
+compress	zstd-19-decomp	2	637.5	MiB/s
+compress	gzip-6-comp	2	39.6	MiB/s
+compress	gzip-6-ratio	2	3.519	x
+compress	gzip-6-decomp	2	282.7	MiB/s
+compress	bzip2-9-comp	2	11.9	MiB/s
+compress	bzip2-9-ratio	2	3.724	x
+compress	bzip2-9-decomp	2	32.5	MiB/s
+compress	lz4-1-comp	2	565.3	MiB/s
+compress	lz4-1-ratio	2	2.644	x
+compress	lz4-1-decomp	2	881.2	MiB/s
+compress	brotli-5-comp	2	39.8	MiB/s
+compress	brotli-5-ratio	2	4.553	x
+compress	brotli-5-decomp	2	434.2	MiB/s
+python	nbody-loop	1	0.0525	s
+python	fib27	1	0.0256	s
+python	regex	1	0.0422	s
+python	json	1	0.0746	s
+python	sort	1	0.1175	s
+python	hash-zlib	1	0.1064	s
+python	alloc-dicts	1	0.5617	s
+sqlite	insert	1	1.441	s
+sqlite	point-select	1	0.337	s
+sqlite	scan-like	1	0.809	s
+sqlite	update-commit	1	0.187	s
+sqlite	groupby	1	0.035	s
+python	startup-I	1	8934727680.0	ms
+python	nbody-loop	2	0.0535	s
+python	fib27	2	0.0255	s
+python	regex	2	0.0421	s
+python	json	2	0.075	s
+python	sort	2	0.1188	s
+python	hash-zlib	2	0.0816	s
+python	alloc-dicts	2	0.4491	s
+sqlite	insert	2	1.438	s
+sqlite	point-select	2	0.348	s
+sqlite	scan-like	2	0.798	s
+sqlite	update-commit	2	0.182	s
+sqlite	groupby	2	0.04	s
+python	startup-I	2	8940216320.0	ms
+spawn	true	1	4013178880000.0	us
+spawn	sh-c-true	1	3791323136000.0	us
+spawn	true	2	4043661312000.0	us
+spawn	sh-c-true	2	3692494848000.0	us
+gcc	zstd-O2-j4	1	11.56	s
+gcc	zstd-O2-j4	2	11.61	s
+stressng	cpu	1	10.00	bogo-ops/s-real
+stressng	matrix	1	10.00	bogo-ops/s-real
+stressng	vm	1	10.02	bogo-ops/s-real
+stressng	malloc	1	10.08	bogo-ops/s-real
+stressng	pthread	1	10.04	bogo-ops/s-real
+stressng	switch	1	10.00	bogo-ops/s-real
+stressng	pipe	1	10.00	bogo-ops/s-real
+stressng	fork	1	10.00	bogo-ops/s-real
+stressng	exec	1	FAIL	-
+stressng	memcpy	1	10.01	bogo-ops/s-real
+stressng	qsort	1	10.00	bogo-ops/s-real
+stressng	hash	1	10.00	bogo-ops/s-real
+stressng	str	1	10.00	bogo-ops/s-real
+stressng	mmap	1	10.01	bogo-ops/s-real
+stressng	futex	1	10.00	bogo-ops/s-real
+stressng	sem	1	10.00	bogo-ops/s-real
+stressng	cpu	2	10.00	bogo-ops/s-real
+stressng	matrix	2	10.00	bogo-ops/s-real
+stressng	vm	2	10.37	bogo-ops/s-real
+stressng	malloc	2	10.06	bogo-ops/s-real
+stressng	pthread	2	10.02	bogo-ops/s-real
+stressng	switch	2	10.00	bogo-ops/s-real
+stressng	pipe	2	10.00	bogo-ops/s-real
+stressng	fork	2	10.00	bogo-ops/s-real
+stressng	exec	2	FAIL	-
+stressng	memcpy	2	10.01	bogo-ops/s-real
+stressng	qsort	2	10.00	bogo-ops/s-real
+stressng	hash	2	10.00	bogo-ops/s-real
+stressng	str	2	10.00	bogo-ops/s-real
+stressng	mmap	2	10.00	bogo-ops/s-real
+stressng	futex	2	10.00	bogo-ops/s-real
+stressng	sem	2	10.00	bogo-ops/s-real
+malloc-glibc	py-alloc	1	0.4585	s
+malloc-glibc	stressng-malloc	1		bogo-ops/s
+malloc-glibc	sqlite-insert	1	1.479	s
+malloc-glibc	xz-6	1	/mnt/s/scripts/perf.sh: line 159: /usr/bin/time: No such file or directory	s
+malloc-hardened	py-alloc	1	0.4601	s
+malloc-hardened	stressng-malloc	1		bogo-ops/s
+malloc-hardened	sqlite-insert	1	1.478	s
+malloc-hardened	xz-6	1	/mnt/s/scripts/perf.sh: line 159: /usr/bin/time: No such file or directory	s
+malloc-glibc	py-alloc	2	0.4581	s
+malloc-glibc	stressng-malloc	2		bogo-ops/s
+malloc-glibc	sqlite-insert	2	1.444	s
+malloc-glibc	xz-6	2	/mnt/s/scripts/perf.sh: line 159: /usr/bin/time: No such file or directory	s
+malloc-hardened	py-alloc	2	0.473	s
+malloc-hardened	stressng-malloc	2		bogo-ops/s
+malloc-hardened	sqlite-insert	2	1.473	s
+malloc-hardened	xz-6	2	/mnt/s/scripts/perf.sh: line 159: /usr/bin/time: No such file or directory	s

@@ -1,0 +1,40 @@
+stress-ng: info:  [802929] apparmor: stressor will be skipped, AppArmor is not available
+stress-ng: info:  [802929] binderfs binderfs not supported, skipping stressor
+stress-ng: info:  [802929] efivar stressor will be skipped, need to have access to EFI vars in /sys/firmware/efi/vars
+stress-ng: info:  [802929] exec stressor must not run as root, skipping the stressor
+stress-ng: info:  [802929] kvm: '/dev/kvm' not available, skipping stressor
+stress-ng: info:  [802929] ping-sock: socket(): permission denied, skipping stressorstress-ng: info:  [802929] ping-sock: writing 0 0 to '/proc/sys/net/ipv4/ping_group_range' may help
+stress-ng: info:  [802929] plugin: no plugin-so specified, skipping stressor
+stress-ng: info:  [802929] spawn stressor must not run as root, skipping the stressor
+stress-ng: info:  [802929] userfaultfd: stressor will be skipped, userfaultfd() not supported
+stress-ng: info:  [802929] disabled 'bad-ioctl' as it may hang or reboot the machine (enable it with the --pathological option)
+stress-ng: info:  [802929] disabled 'bind-mount' as it may hang or reboot the machine (enable it with the --pathological option)
+stress-ng: info:  [802929] disabled 'cpu-online' as it may hang or reboot the machine (enable it with the --pathological option)
+stress-ng: info:  [802929] disabled 'mlockmany' as it may hang or reboot the machine (enable it with the --pathological option)
+stress-ng: info:  [802929] disabled 'oom-pipe' as it may hang or reboot the machine (enable it with the --pathological option)
+stress-ng: info:  [802929] disabled 'sysinval' as it may hang or reboot the machine (enable it with the --pathological option)
+stress-ng: info:  [802929] disabled 'watchdog' as it may hang or reboot the machine (enable it with the --pathological option)
+stress-ng: info:  [802929] setting to a 15 secs run per stressor
+stress-ng: info:  [802929] dispatching hogs: 2 access, 2 acl, 2 acct, 2 af-alg, 2 aio, 2 aiol, 2 alarm, 2 bad-altstack, 2 bigheap, 2 bpf, 2 brk, 2 cap, 2 cgroup, 2 chattr, 2 chdir, 2 chmod, 2 chown, 2 chroot, 2 clock, 2 clone, 2 close, 2 copy-file, 2 cpu-sched, 2 cyclic, 2 daemon, 2 dccp, 2 dentry, 2 dentrycache, 2 dev, 2 dev-shm, 2 dir, 2 dirdeep, 2 dirmany, 2 dnotify, 2 dup, 2 dynlib, 2 enosys, 2 env, 2 epoll, 2 epollmany, 2 eth-sniff, 2 eventfd, 2 exit-group, 2 fallocate, 2 fanotify, 2 fault, 2 fcntl, 2 fd-abuse, 2 fd-fork, 2 fd-race, 2 fiemap, 2 fifo, 2 file-ioctl, 2 filehole, 2 filename, 2 filerace, 2 flipflop, 2 flock, 2 fork, 2 forkheavy, 2 fpunch, 2 fsize, 2 fstat, 2 full, 2 futex, 2 get, 2 getdent, 2 getrandom, 2 handle, 2 hdd, 2 hugepage, 2 icmp-flood, 2 idle-page, 2 inode-flags, 2 inotify, 2 io, 2 iomix, 2 ioprio, 2 io-uring, 2 itimer, 2 kcmp, 2 key, 2 kill, 2 klog, 2 landlock, 2 lease, 2 led, 2 link, 2 loadavg, 2 locka, 2 lockf, 2 lockmix, 2 lockofd, 2 loop, 2 lsm, 2 madvise, 2 malloc, 2 memfd, 2 memhotplug, 2 metamix, 2 mincore, 2 min-nanosleep, 2 mknod, 2 mlock, 2 mmap, 2 mmapaddr, 2 mmapcow, 2 mmapfiles, 2 mmapfixed, 2 mmapfork, 2 mmaphuge, 2 mmapmany, 2 mmaprandom, 2 mmaptorture, 2 module, 2 mprotect, 2 mq, 2 mremap, 2 mseal, 2 msg, 2 msync, 2 msyncmany, 2 mtx, 2 munmap, 2 mutex, 2 nanosleep, 2 netlink-proc, 2 netlink-task, 2 nice, 2 null, 2 numa, 2 numacopy, 2 opcode, 2 open, 2 ovpn, 2 pagemove, 2 pagescatter, 2 pageswap, 2 pci, 2 personality, 2 pidfd, 2 pinmem, 2 pipe, 2 pipeherd, 2 pkey, 2 poll, 2 prctl, 2 prio-inv, 2 procfs, 2 pseek, 2 pthread, 2 ptrace, 2 pty, 2 quota, 2 race-sched, 2 ramfs, 2 rawpkt, 2 rawsock, 2 rawudp, 2 readahead, 2 reboot, 2 remap, 2 rename, 2 resched, 2 resources, 2 revio, 2 ring-pipe, 2 rlimit, 2 rmap, 2 rofs, 2 rtc, 2 schedmix, 2 schedpolicy, 2 seal, 2 seccomp, 2 seek, 2 sem, 2 sem-sysv, 2 sendfile, 2 session, 2 set, 2 shm, 2 shm-sysv, 2 sigabrt, 2 sigbus, 2 sigchld, 2 sigfd, 2 sigfpe, 2 sighup, 2 sigio, 2 sigill, 2 signal, 2 signest, 2 sigpending, 2 sigpipe, 2 sigq, 2 sigrt, 2 sigsegv, 2 sigstop, 2 sigsuspend, 2 sigtrap, 2 sigurg, 2 sigvtalrm, 2 sigxcpu, 2 sigxfsz, 2 sleep, 2 sleepstorm, 2 sock, 2 sockabuse, 2 sockdiag, 2 sockfd, 2 sockmany, 2 sockpair, 2 splice, 2 statmount, 2 swap, 2 switch, 2 symlink, 2 sync-file, 2 sysbadaddr, 2 syscall, 2 sysfs, 2 sysinfo, 2 tee, 2 timer, 2 timerfd, 2 timermix, 2 time-warp, 2 tmpfs, 2 touch, 2 tun, 2 udp, 2 udp-flood, 2 umask, 2 umount, 2 unlink, 2 unshare, 2 urandom, 2 usersyscall, 2 utime, 2 v4l2, 2 varyload, 2 vdso, 2 verity, 2 vfork, 2 vforkmany, 2 vm, 2 vm-addr, 2 vm-rw, 2 vm-segv, 2 vm-splice, 2 wait, 2 workload, 2 x86syscall, 2 xattr, 2 yield, 2 zero, 2 zombie
+stress-ng: info:  [803854] acl: 512 of 512 (100.00%) unique ACLs tested
+stress-ng: info:  [844695] af-alg: using af-alg crypto type 'all'
+stress-ng: info:  [844695] af-alg: 23 cryptographic algorithms found in /proc/crypto
+stress-ng: info:  [844695] af-alg: 165 cryptographic algorithms in total (with defconfigs)
+stress-ng: fail:  [844695] af-alg: socket failed, errno=13 (Permission denied)
+stress-ng: fail:  [844696] af-alg: socket failed, errno=13 (Permission denied)
+stress-ng: error: [802929] af-alg: [844695] terminated with an error, exit status=2 (stressor failed)
+stress-ng: error: [802929] af-alg: [844696] terminated with an error, exit status=2 (stressor failed)
+stress-ng: fail:  [845654] aiol: io_setup failed, no io_setup system call with this kernel, errno=38 (Function not implemented)
+stress-ng: fail:  [845655] aiol: io_setup failed, no io_setup system call with this kernel, errno=38 (Function not implemented)
+stress-ng: warn:  [802929] aiol: [845654] aborted early, no system resources
+stress-ng: warn:  [802929] aiol: [845655] aborted early, no system resources
+stress-ng: fail:  [875956] cap: capget on PID 1 failed, errno=13 (Permission denied)
+stress-ng: fail:  [875957] cap: capget on PID 1 failed, errno=13 (Permission denied)
+stress-ng: fail:  [875957] cap: capget on PID 1 failed, errno=13 (Permission denied)
+stress-ng: fail:  [875956] cap: capget on PID 1 failed, errno=13 (Permission denied)
+stress-ng: fail:  [875956] cap: capget on PID 2 failed, errno=13 (Permission denied)
+stress-ng: fail:  [875957] cap: capget on PID 2 failed, errno=13 (Permission denied)
+stress-ng: fail:  [875956] cap: capget on PID 3 failed, errno=13 (Permission denied)
+stress-ng: fail:  [875957] cap: capget on PID 3 failed, errno=13 (Permission denied)
+stress-ng: fail:  [875956] cap: capget on PID 4 failed, errno=13 (Permission denied)
+stress-ng: fail:  [875957] cap: capget on PID 4 failed, errno=13 (Permission denied)

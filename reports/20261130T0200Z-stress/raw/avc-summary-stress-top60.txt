@@ -1,0 +1,60 @@
+ 103361 denied  { prog_load } for  comm=X scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=bpf permissive=0
+  52692 denied  { sys_module } for  comm=X capability=16  scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=capability permissive=0
+  36982 denied  { create } for  comm=X scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=netlink_generic_socket permissive=0
+   1710 denied  { read } for  comm=X name="nr_hugepages" dev="proc" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:sysctl_vm_t:s0 tclass=file permissive=0
+   1382 denied  { map } for  comm=X path="/var/tmp/tmp-stress-ng-fifo-1693550-0/stress-ng-fifo-1693550-0-340151850" dev="dm-0" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=fifo_file permissive=0
+   1356 denied  { map } for  comm=X path="/var/tmp/tmp-stress-ng-fifo-1693551-1/stress-ng-fifo-1693551-1-153397697" dev="dm-0" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_tmp_t:s0 tclass=fifo_file permissive=0
+    733 denied  { getattr } for  comm=X name="/" dev="tracefs" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:tracefs_t:s0 tclass=filesystem permissive=0
+    733 denied  { getattr } for  comm=X name="/" dev="pstore" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:pstore_t:s0 tclass=filesystem permissive=0
+    733 denied  { getattr } for  comm=X name="/" dev="hugetlbfs" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:hugetlbfs_t:s0 tclass=filesystem permissive=0
+    733 denied  { getattr } for  comm=X name="/" dev="configfs" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:configfs_t:s0 tclass=filesystem permissive=0
+    152 denied  { read } for  comm=X name="/" dev="tracefs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tracefs_t:s0 tclass=dir permissive=0
+    150 denied  { read } for  comm=X name="/" dev="configfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:configfs_t:s0 tclass=dir permissive=0
+    112 denied  { read } for  comm=X name="io.systemd.Multiplexer" dev="tmpfs" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file permissive=0
+    112 denied  { read } for  comm=X name="io.systemd.DynamicUser" dev="tmpfs" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file permissive=0
+     98 denied  { watch } for  comm=X path="/var/lib/containers/storage/overlay/58cacda2ffbbc6d5c2b92ab6f5a4ae52f8496f28c8031508b4d2d03492587961/merged" dev="overlay" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:container_file_t:s0:c686,c923 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/var/lib/containers/storage/overlay-containers/14a7b4d8183665392fba10bf0175ef53535be5b4f4da0b2a11bd6c36870e5a44/userdata/shm" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:container_file_t:s0:c686,c923 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/var/lib/containers/storage/overlay" dev="dm-0" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:fs_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/usr" dev="dm-0" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:fs_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/tmp" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tmpfs_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/sys/kernel/security" dev="securityfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:security_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/sys/fs/selinux" dev="selinuxfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:security_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/sys/fs/pstore" dev="pstore" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:pstore_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/sys/fs/cgroup" dev="cgroup2" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:cgroup_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/sys/fs/bpf" dev="bpf" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:bpf_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/run/user/958" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tmpfs_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/run/user/1000" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tmpfs_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/run/credentials/systemd-journald.service" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tmpfs_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/run/credentials/serial-getty@ttyS0.service" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tmpfs_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/run" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tmpfs_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/proc" dev="proc" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:proc_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/mnt/s" dev="nvme0n1" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:fs_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/home" dev="dm-0" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:fs_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/dev/pts" dev="devpts" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:devpts_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/dev/mqueue" dev="mqueue" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tmpfs_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/dev/hugepages" dev="hugetlbfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:hugetlbfs_t:s0 tclass=filesystem permissive=0
+     98 denied  { watch } for  comm=X path="/boot" dev="sda3" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:fs_t:s0 tclass=filesystem permissive=0
+     97 denied  { watch } for  comm=X path="/sys" dev="sysfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:sysfs_t:s0 tclass=filesystem permissive=0
+     93 denied  { audit_write } for  comm=X capability=29  scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=capability permissive=0
+     80 denied  { watch } for  comm=X path="/dev/shm" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tmpfs_t:s0 tclass=filesystem permissive=0
+     64 denied  { signal } for  comm=X scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process permissive=1
+     64 denied  { getsched } for  comm=X scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process permissive=1
+     58 denied  { watch } for  comm=X path="/dev" dev="devtmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:device_t:s0 tclass=filesystem permissive=0
+     58 denied  { watch } for  comm=X path="/" dev="dm-0" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:fs_t:s0 tclass=filesystem permissive=0
+     36 denied  { watch_mount } for  comm=X path="/var/lib/containers/storage/overlay/58cacda2ffbbc6d5c2b92ab6f5a4ae52f8496f28c8031508b4d2d03492587961/merged" dev="overlay" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:container_file_t:s0:c686,c923 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/var/lib/containers/storage/overlay-containers/14a7b4d8183665392fba10bf0175ef53535be5b4f4da0b2a11bd6c36870e5a44/userdata/shm" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:container_file_t:s0:c686,c923 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/var/lib/containers/storage/overlay" dev="dm-0" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:container_ro_file_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/usr" dev="dm-0" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:usr_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/tmp" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tmp_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/sys/kernel/security" dev="securityfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:security_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/sys/fs/selinux" dev="selinuxfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:security_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/sys/fs/pstore" dev="pstore" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:pstore_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/sys/fs/cgroup" dev="cgroup2" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:cgroup_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/sys/fs/bpf" dev="bpf" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:bpf_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/run/user/958" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=user_u:object_r:user_runtime_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/run/user/1000" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=staff_u:object_r:user_runtime_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/run/credentials/systemd-journald.service" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tmpfs_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/run/credentials/serial-getty@ttyS0.service" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tmpfs_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/run" dev="tmpfs" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/proc" dev="proc" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:proc_t:s0 tclass=dir permissive=0
+     36 denied  { watch_mount } for  comm=X path="/home" dev="dm-0" scontext=staff_u:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:home_root_t:s0 tclass=dir permissive=0
