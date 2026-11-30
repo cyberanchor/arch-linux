@@ -1,0 +1,110 @@
+== g07 net
+PASS ip-addr
+PASS ip-route
+PASS ip-link
+PASS netns-add
+PASS netns-add2
+PASS veth
+PASS ping-across
+/var/tmp/fc/g07-net.sh: line 14: 61340 Killed                     ip netns exec $N1 bash -c 'exec 3<>/dev/tcp/10.99.0.2/7777; cat pl >&3'
+cmp: EOF on ‘rx’ which is empty
+FAIL tcp-transfer-netns: differs
+
+SKIP nc-socat: neither netcat nor socat in image (python/bash /dev/tcp used instead)
+PASS ss-listen
+PASS ss-summary
+PASS ip-netns-list
+PASS netns-cleanup
+-- nft
+PASS nft-ruleset
+PASS nft-add-table
+PASS nft-add-chain
+PASS nft-add-rule
+PASS nft-list-test
+PASS nft-del
+PASS nft-hardarch-tables
+-- kill switch (no VPN): non-loopback egress must be blocked
+PASS egress-slirp-gw-tcp
+PASS egress-ext-ip
+PASS egress-ping-blocked
+PASS loopback-curl
+PASS kill-switch-counter
+-- curl/wget/openssl TLS (self-signed, loopback)
+PASS openssl-selfsigned
+PASS curl-https-cacert
+PASS curl-https-untrusted
+FAIL s_client: no match /Verify return code: 0|verify return:1/ in [|]
+
+FAIL s_client-tls13: no match /TLSv1.3/ in [|]
+
+PASS gnutls-cli
+SKIP wget: absent
+-- NetworkManager / resolved / chrony
+PASS nmcli-general
+PASS nmcli-dev
+PASS nmcli-add
+PASS nmcli-show
+FAIL resolvectl: no match /Link|DNS|Global/ in [Failed to connect to service /run/systemd/resolve/io.systemd.Resolve: No such file or directory|]
+
+PASS dns-resolv-conf
+PASS chronyc-tracking
+PASS chronyd-active
+-- OpenSSH
+FAIL sshd-t: rc=1 sshd: no hostkeys available -- exiting.|
+
+FAIL sshd-config: no match /passwordauthentication|permitrootlogin/ in [sshd: no hostkeys available -- exiting.|]
+
+PASS ssh-version
+PASS ssh-keygen-ed25519
+PASS ssh-keygen-rsa
+PASS ssh-keygen-ecdsa
+FAIL ssh-localhost: no match /^sshok/ in [Warning: Permanently added '[127.0.0.1]:2222' (ED25519) to the list of known hosts.|root@127.0.0.1: Permission denied (publickey,password,keyboard-interactive).|]
+
+FAIL scp: rc=255 scp: Connection closed|
+
+cmp: sc2: No such file or directory
+FAIL scp-content: 
+
+PASS sftp
+PASS ssh-add
+PASS ssh-add-l
+PASS ssh-keygen-fingerprint
+-- hardarch net services
+INFO dnscrypt-proxy: active
+INFO sing-box: inactive
+INFO nftables: active
+INFO NetworkManager: active
+PASS podman-dnscrypt-listen
+SUMMARY g07-net PASS=43 FAIL=9 SKIP=2
+==AVC-SINCE-13:09:04==
+     10 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=dir
+      9 avc:  denied  { search } for    scontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=dir
+      5 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_ssh_agent_t:s0-s0:c0.c1023 tcontext=root:object_r:ssh_home_t:s0 tclass=dir
+      4 avc:  denied  { search } for    scontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tmp_t:s0 tclass=dir
+      2 avc:  denied  { write search } for    scontext=root:sysadm_r:sysadm_ssh_agent_t:s0-s0:c0.c1023 tcontext=root:object_r:ssh_home_t:s0 tclass=dir
+      2 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      2 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      2 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:object_r:user_home_t:s0 tclass=dir
+      2 avc:  denied  { read } for    scontext=root:sysadm_r:sysadm_ssh_agent_t:s0-s0:c0.c1023 tcontext=root:object_r:ssh_home_t:s0 tclass=dir
+      1 avc:  denied  { write search } for    scontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=root:sysadm_r:sysadm_ssh_agent_t:s0-s0:c0.c1023 tcontext=root:object_r:ssh_home_t:s0 tclass=dir
+      1 avc:  denied  { write } for   lport=1 scontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tclass=rawip_socket
+      1 avc:  denied  { unmount } for   scontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tcontext=system_u:object_r:sysfs_t:s0 tclass=filesystem
+      1 avc:  denied  { unlink } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0:c685,c795 tclass=file
+      1 avc:  denied  { unlink } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=file
+      1 avc:  denied  { unlink } for    scontext=root:sysadm_r:sysadm_ssh_agent_t:s0-s0:c0.c1023 tcontext=root:object_r:ssh_home_t:s0 tclass=sock_file
+      1 avc:  denied  { setopt } for   scontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tclass=tcp_socket
+      1 avc:  denied  { setopt } for   lport=1 scontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tclass=rawip_socket
+      1 avc:  denied  { sendto } for   path="/run/chrony/chronyd.sock" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:chronyd_t:s0 tclass=unix_dgram_socket
+      1 avc:  denied  { sendto } for   path="/run/chrony/chronyc.61536/3MNy0seb4v0Jxn1z/sock" scontext=system_u:system_r:chronyd_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_dgram_socket
+      1 avc:  denied  { search } for    scontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tcontext=system_u:object_r:sysctl_vm_t:s0 tclass=dir
+      1 avc:  denied  { rename } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=file
+      1 avc:  denied  { remove_name } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { remove_name } for    scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=dir
+      1 avc:  denied  { remove_name } for    scontext=root:sysadm_r:sysadm_ssh_agent_t:s0-s0:c0.c1023 tcontext=root:object_r:ssh_home_t:s0 tclass=dir
+      1 avc:  denied  { read write open } for   path="/var/lib/alloy/data/loki.source.journal.journal/.positions.yml1712754276" scontext=system_u:system_r:container_t:s0:c268,c530 tcontext=system_u:object_r:var_lib_t:s0:c268,c530 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0:c685,c795 tclass=file
+      1 avc:  denied  { read open } for   path="/var/tmp/fc-work/w.JtJXwP" scontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=dir
+      1 avc:  denied  { read open } for   path="/usr/bin/python3.14" scontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tcontext=system_u:object_r:bin_t:s0 tclass=file
+      1 avc:  denied  { read open } for   path="/usr/bin/ping" scontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tcontext=system_u:object_r:ping_exec_t:s0 tclass=file
+[rc=0]

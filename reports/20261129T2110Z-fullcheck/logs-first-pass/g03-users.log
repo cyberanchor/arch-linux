@@ -1,0 +1,74 @@
+== g03 users
+PASS groupadd
+PASS useradd
+PASS getent-user
+PASS id-groups
+PASS usermod-shell
+PASS usermod-res
+PASS usermod-comment
+
+You can now choose the new password or passphrase.
+
+A good password should be a mix of upper and lower case letters, digits, and
+other characters.  You can use a password containing at least 4 characters.
+
+A passphrase should be of at least 3 words, 4 to 72 characters long, and
+contain enough different characters.
+
+Alternatively, if no one else can see your terminal now, you can pick this as
+your password: "Philip-Moist8cyprus".
+
+PASS chpasswd
+FAIL shadow-hash: no match /^fcu19671:\$(y|6|5)\$/ in [grep: /etc/shadow: Permission denied|]
+
+PASS passwd-status
+PASS chage
+-- passwdqc
+PASS passwdqc-weak-seen
+PASS pwqcheck-weak-rejected
+PASS pwqcheck-strong-ok
+-- su / PAM
+PASS su-id
+FAIL su-root-to-user-no-pw: expected [fcu19671] got [A valid context for fcu19671 could not be obtained.|runuser: cannot open session: Cannot make/remove an entry for the specified session|]
+
+-- sudo
+PASS visudo-check
+PASS sudo-id-as-root
+PASS sudo-not-allowed
+PASS sudo-l
+PASS sudo-selinux-role-info
+-- faillock
+fcu19671:
+When                Type  Source                                           Valid
+SKIP faillock-lock: no pamtester; su(root) path skips auth; counters shown above
+PASS faillock-conf
+-- newgrp / groups
+FAIL newgrp: rc=1 newgrp: setgid() failed: Operation not permitted|
+
+-- ACL / xattr / chattr / caps
+PASS setfacl
+PASS getfacl
+PASS setfacl-default
+PASS setfacl-remove
+PASS setfattr
+PASS getfattr
+PASS chattr-i
+PASS immutable-write
+PASS lsattr
+PASS setcap
+PASS getcap
+PASS capsh-print
+FAIL capsh-drop: no match /cap_net_raw/ in [Bounding set =cap_chown,cap_dac_override,cap_dac_read_search,cap_fowner,cap_fsetid,cap_kill,cap_setgid,cap_setuid,cap_setpcap,cap_linux_immutable,cap_net_bind_service,cap_net_broadcast,cap_net_admin,c]
+
+-- userdel
+PASS userdel
+PASS user-gone
+PASS groupdel
+FAIL pwck: rc=3 pwck: cannot open /etc/shadow|
+
+FAIL grpck: rc=3 grpck: cannot open /etc/gshadow|
+
+PASS login-defs
+PASS umask-default
+SUMMARY g03-users PASS=37 FAIL=6 SKIP=1
+[rc=0]

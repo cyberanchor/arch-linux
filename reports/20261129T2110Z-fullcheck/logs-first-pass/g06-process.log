@@ -1,0 +1,69 @@
+== g06 process
+PASS ps-own
+PASS ps-aux
+PASS ps-forest
+PASS top-b
+SKIP htop: absent
+PASS pgrep
+PASS pgrep-f
+FAILnice-val:expected[5]got[5|]
+
+PASS nice-cmd
+PASS ionice
+PASS ionice-get
+PASS taskset
+PASS taskset-get
+PASS kill-stop
+PASS state-T
+PASS kill-cont
+PASS kill-term
+PASS kill-term-effect
+PASS pkill-x
+PASS pkill-effect
+PASS free
+PASS vmstat
+PASS uptime
+PASS w
+PASS who
+PASS last
+PASS loadavg
+PASS lsof-self
+PASS pstree
+PASS fuser
+-- yama / ptrace
+INFO ptrace_scope=2
+FAIL strace-f: no match /execve|write/ in [strace: exec: Operation not permitted|]
+
+PASS strace-out
+PASS strace-sh
+SKIP ltrace: absent
+SKIP perf: absent
+-- bpf tooling
+FAIL bpftrace-begin: no match /^ok/ in [ERROR: Failed to open kernel function info: Error reading events from /sys/kernel/tracing/available_events (Permission denied)|]
+
+FAIL bpftrace-tp: no match /hit/ in [ERROR: Failed to open kernel function info: Error reading events from /sys/kernel/tracing/available_events (Permission denied)|]
+
+SKIP bcc-execsnoop: bcc tools not installed
+-- gdb
+SKIP gdb: absent
+-- core: ulimit/coredump
+PASS ulimit-core
+SUMMARY g06-process PASS=32 FAIL=3 SKIP=5
+==AVC-SINCE-13:07:11==
+    140 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:object_r:user_home_t:s0 tclass=dir
+     18 avc:  denied  { read } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:sysctl_vm_t:s0 tclass=file
+      8 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:tracefs_t:s0 tclass=filesystem
+      8 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:pstore_t:s0 tclass=filesystem
+      8 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:hugetlbfs_t:s0 tclass=filesystem
+      8 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:configfs_t:s0 tclass=filesystem
+      3 avc:  denied  { read } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:systemd_userdbd_runtime_t:s0 tclass=sock_file
+      2 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:tracefs_t:s0 tclass=dir
+      2 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c327,c495 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c244,c882 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { write } for    scontext=system_u:system_r:container_t:s0:c103,c877 tcontext=system_u:object_r:var_lib_t:s0 tclass=dir
+      1 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=system_u:system_r:podman_t:s0 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+[rc=0]

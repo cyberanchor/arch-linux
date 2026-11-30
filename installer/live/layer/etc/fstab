@@ -1,0 +1,9 @@
+# hardarch LIVE session (this file exists only in installer/build-iso.sh's live layer; installed systems get
+# their fstab from hardarch-install). Everything below lives in RAM and is gone at shutdown.
+# <file system> <dir> <type> <options> <dump> <pass>
+tmpfs  /tmp      tmpfs  rw,nosuid,nodev,noexec,size=25%,mode=1777  0 0
+tmpfs  /dev/shm  tmpfs  rw,nosuid,nodev,noexec  0 0
+proc   /proc     proc   rw,nosuid,nodev,noexec,hidepid=invisible,gid=proc  0 0
+# /var/lib/containers/storage (overlay on overlay does not work), /var/log/audit, /var/log/tetragon and /var/lib/hardarch-mon are
+# size-capped tmpfs mounted by the initramfs hook (installer/live/initcpio/hooks/hardarch_live); the shipped container images come
+# from the read-only additional store (var-lib-hardarch-imagestore.mount)

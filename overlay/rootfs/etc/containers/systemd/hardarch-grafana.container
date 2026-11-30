@@ -13,9 +13,11 @@ ContainerName=hardarch-grafana
 Pull=never
 Network=host
 UserNS=host
-User=973
-Group=973
-GroupAdd=975
+# fixed MCS level (not random): state files keep their level across restarts, see selinux/modules/hardarch_containers.fc
+SecurityLabelLevel=s0:c903
+User=903
+Group=903
+GroupAdd=905
 DropCapability=all
 NoNewPrivileges=true
 ReadOnly=true
@@ -31,8 +33,8 @@ LogDriver=journald
 
 [Service]
 ExecStartPre=+/usr/lib/hardarch/mon-grafana-password
-ExecStartPre=+/usr/bin/install -d -m 0750 -o 973 -g 975 /run/hardarch-mon
-ExecStartPre=+/usr/bin/install -d -m 0750 -o 973 -g 973 /var/lib/hardarch-mon/grafana
+ExecStartPre=+/usr/bin/install -d -m 0750 -o 903 -g 905 /run/hardarch-mon
+ExecStartPre=+/usr/bin/install -d -m 0750 -o 903 -g 903 /var/lib/hardarch-mon/grafana
 ExecStartPre=+/usr/bin/rm -f /run/hardarch-mon/grafana.sock
 MemoryMax=600M
 Restart=always

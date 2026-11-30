@@ -1,0 +1,23 @@
+policy_module(hardarch_containers, 1.1)
+# Found by the full functional check of RC1 (enforcing): the monitoring stack could not write
+# its state (Prometheus crash-looped, Loki/Grafana ran with ~200000 denials), Alloy could not
+# start (crun getattr on the /etc/machine-id bind source) nor read any log.
+gen_require(`
+	type container_t, proc_psi_t, podman_t, etc_runtime_t, systemd_journal_t;
+	type auditd_log_t, var_log_t, tetragon_log_t;
+	class file { getattr open read map lock ioctl watch };
+	class dir { getattr open read search watch };
+')
+
+# node_exporter pressure-stall collector (/proc/pressure/*)
+allow container_t proc_psi_t:file { getattr open read };
+
+# crun/podman stat bind-mount sources such as /etc/machine-id
+allow podman_t { etc_runtime_t var_log_t tetragon_log_t auditd_log_t systemd_journal_t }:{ file dir } getattr;
+
+# Alloy (container_t, fixed level s0:c902) reads the logs it ships. KNOWN LIMITATION (KI-FC-*):
+# this is granted to every container_t process; a dedicated hardarch_alloy_t domain
+# (SecurityLabelType=) failed in crun at /proc/self/attr/keycreate and needs more work.
+allow container_t etc_runtime_t:file { getattr open read };
+allow container_t { systemd_journal_t auditd_log_t var_log_t tetragon_log_t }:dir { getattr open read search watch };
+allow container_t { systemd_journal_t auditd_log_t var_log_t tetragon_log_t }:file { getattr open read map lock ioctl };

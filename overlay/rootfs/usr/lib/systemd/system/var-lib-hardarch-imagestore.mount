@@ -1,0 +1,13 @@
+[Unit]
+Description=hardarch: read-only store of the preloaded container images
+ConditionPathExists=/usr/share/hardarch/containers.sfs
+Before=local-fs.target
+
+[Mount]
+What=/usr/share/hardarch/containers.sfs
+Where=/var/lib/hardarch/imagestore
+Type=squashfs
+Options=loop,ro,nosuid,nodev
+
+[Install]
+WantedBy=local-fs.target

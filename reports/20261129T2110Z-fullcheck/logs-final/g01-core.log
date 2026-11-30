@@ -1,0 +1,132 @@
+== g01 core
+PASS touch-cp
+PASS cat-b
+PASS mv
+PASS mv-gone
+PASS ln-s
+PASS readlink-sl
+PASS ln-h
+PASS stat-nlink
+PASS chmod-640
+PASS chmod-sym
+PASS chmod-sym-res
+PASS chown-self
+PASS touch-d
+PASS date-math
+PASS date-epoch
+PASS dd-size
+PASS dd-skip
+PASS split
+PASS split-count
+PASS csplit
+PASS csplit-first
+PASS sort-u
+PASS sort-n
+PASS sort-k
+PASS uniq-c
+PASS cut-f
+PASS paste
+PASS join
+PASS tr
+PASS wc
+PASS head-n3
+PASS tail-n2
+tail: cannot watch 'f.log': Permission denied
+tail: inotify cannot be used, reverting to polling
+PASS tail-f
+PASS tee-t2
+PASS basename
+PASS basename-suf
+PASS dirname
+PASS realpath
+PASS readlink-f
+PASS mktemp
+PASS mktemp-d
+PASS install
+PASS install-mode
+PASS shred
+PASS shred-removed
+PASS df-root
+PASS du
+PASS du-apparent
+PASS seq-step
+PASS factor
+PASS sha1
+PASS sha256
+PASS sha512
+PASS md5
+PASS b2sum-len
+PASS sha256-check
+PASS base64
+PASS base64-d
+PASS numfmt
+PASS numfmt-iec
+PASS timeout-kills
+PASS timeout-rc
+PASS nohup
+PASS env-var
+PASS printf
+PASS test-f
+PASS test-d
+PASS test-neg
+PASS uname-k
+PASS id-u
+PASS whoami
+FAIL hostname: rc=127 timeout: failed to run command ‘hostname’: No such file or directory|
+
+PASS stty-size
+--- findutils
+PASS find-name
+PASS find-exec
+PASS find-perm
+PASS find-newer
+PASS find-xdev
+PASS find-print0-xargs
+PASS xargs-I
+--- grep/sed/awk
+PASS grep-E
+PASS grep-P
+PASS grep-c
+PASS grep-v
+PASS grep-i
+PASS grep-r
+PASS sed-s
+PASS sed-i
+PASS sed-i-res
+PASS sed-E
+PASS sed-d
+PASS awk-sum
+PASS awk-field
+PASS awk-F
+PASS awk-script
+--- diff/patch/cmp
+PASS diff-rc
+FAIL patch-apply: rc=127 timeout: failed to run command ‘patch’: No such file or directory|
+
+FAIL patch-same: rc=1 pt o2 differ: byte 4, line 2|
+
+FAIL patch-rev: rc=127 timeout: failed to run command ‘patch’: No such file or directory|
+
+PASS patch-rev-same
+PASS cmp-diff
+PASS diff-ident
+PASS diff3-rc
+PASS sdiff
+--- file/which
+PASS file-text
+PASS file-elf
+PASS file-dir
+PASS file-sl
+PASS file-gz
+PASS file-png-mime
+PASS which
+PASS which-path
+PASS realpath-ls
+SUMMARY g01-core PASS=109 FAIL=4 SKIP=0
+==AVC-SINCE-16:52:19==
+      2 avc:  denied  { getattr } for    scontext=system_u:system_r:ifconfig_t:s0 tcontext=system_u:object_r:security_t:s0 tclass=filesystem
+      1 avc:  denied  { watch } for   path="/var/tmp/fc-work/w.N9FRLE/f.log" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=file
+      1 avc:  denied  { search } for    scontext=system_u:system_r:ifconfig_t:s0 tcontext=system_u:object_r:selinux_config_t:s0 tclass=dir
+      1 avc:  denied  { execmem } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process
+      1 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+[rc=0]

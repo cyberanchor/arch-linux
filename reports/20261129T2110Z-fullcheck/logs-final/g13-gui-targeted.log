@@ -1,0 +1,58 @@
+]3008;start=ce01874f-67cb-432c-8eef-3ff5d0ccae74;type=command;machineid=118fd5eaabcd421d9e636c02908cc1a8;user=root;hostname=hardtest;bootid=ae32e4e9-45da-4c74-9dac-48b9443618c9;pid=1883;cwd=/root\== g13 gui
+PASS agent-running
+PASS xorg-running
+PASS xfce-session-procs
+FAIL xrandr-display: no match /connected/ in [|]
+
+@@SHOT desktop-initial@@
+INFO desktop files: 40
+-- targeted functional checks
+-- terminal
+FAIL terminal-ran: expected [term-ok] got [cat: /home/tester/fc-term.out: No such file or directory|]
+
+-- Thunar file ops via thunar (open dir) + gio
+@@SHOT thunar-dir@@
+FAIL gio-copy-move-trash: 
+
+-- mousepad / ristretto
+@@SHOT mousepad-file@@
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+  File "<stdin>", line 3, in <genexpr>
+NameError: name 'x' is not defined
+chown: cannot access '/home/tester/fc-test.png': No such file or directory
+chmod: cannot access '/home/tester/fc-test.png': No such file or directory
+@@SHOT ristretto-image@@
+FAIL ristretto-image-open: not running
+
+-- screenshooter / xfce4-settings / task manager
+FAIL screenshooter-file: no file
+
+@@SHOT settings-manager@@
+pkill: pattern that searches for process name longer than 15 characters will result in zero matches
+Try `pkill -f' option to match against the complete command line.
+@@SHOT taskmanager@@
+pkill: pattern that searches for process name longer than 15 characters will result in zero matches
+Try `pkill -f' option to match against the complete command line.
+-- clipboard / notify / keyboard / fonts
+FAIL clipboard-roundtrip: no match /clip-ok/ in [|]
+
+INFO xsel not installed
+@@SHOT notification@@
+PASS notify-send
+FAIL kbd-layouts: no match /layout/ in [|]
+
+PASS fc-list-count
+PASS fc-match-sans
+PASS fc-match-mono
+-- audio stack
+FAIL pactl-info: no match /Server Name/ in [|]
+
+FAIL pactl-sinks: no match /./ in [|]
+
+FAIL null-sink: no match /fcnull/ in [|]
+
+FAIL paplay-null-sink: no match /./ in [|]
+
+
+[TIMEOUT]

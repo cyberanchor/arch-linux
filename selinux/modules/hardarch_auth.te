@@ -1,0 +1,12 @@
+policy_module(hardarch_auth, 1.0)
+# pam_unix's unix_update helper (updpwd_t) writes the new shadow file as /etc/.pam.shadowXXXXXX (random
+# name) and renames it over /etc/shadow. It is meant to copy the SELinux context of the old file
+# (is_selinux_enabled() + getfilecon + setfscreatecon), but libselinux's init is denied here (statfs of
+# selinuxfs/proc, /etc/selinux), so the helper believes SELinux is off, creates the file with the default
+# type_transition of updpwd_t in etc_t (shadow_history_t) and /etc/shadow stays mislabeled after every
+# passwd/chpasswd/chage until the next restorecon.
+gen_require(`type updpwd_t;')
+selinux_get_fs_mount(updpwd_t)
+selinux_validate_context(updpwd_t)
+seutil_read_config(updpwd_t)
+kernel_getattr_proc(updpwd_t)

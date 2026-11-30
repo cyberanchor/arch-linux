@@ -1,0 +1,2 @@
+# monitoring data of the container stack (Grafana, Loki, Prometheus, Alloy volumes): writable for container_t
+/var/lib/hardarch-mon(/.*)?	system_u:object_r:container_file_t:s0

@@ -85,5 +85,5 @@ table inet hardarch {
     }
 }
 
-# monitoring containers (uids 970-979): loopback only
+# monitoring containers (uids 900-909): loopback only
 include "/etc/nftables.d/hardarch-mon.nft"

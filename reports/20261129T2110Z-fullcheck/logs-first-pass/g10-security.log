@@ -1,0 +1,114 @@
+== g10 security
+PASS getenforce
+PASS sestatus
+PASS sestatus-policy
+PASS semanage-login
+PASS semanage-user
+PASS semanage-port
+PASS semanage-fcontext
+PASS restorecon-n-etc
+INFO relabel diffs in /etc: 4
+Would relabel /etc/X11/xorg.conf.d/99-fc-noaccel.conf from system_u:object_r:unlabeled_t:s0 to system_u:object_r:etc_t:s0
+Would relabel /etc/systemd/system/multi-user.target.wants/fc-shell.service from system_u:object_r:unlabeled_t:s0 to system_u:object_r:systemd_unit_t:s0
+Would relabel /etc/systemd/system/fc-shell.service from system_u:object_r:unlabeled_t:s0 to system_u:object_r:systemd_unit_t:s0
+Would relabel /etc/lightdm/lightdm.conf.d/99-fc-autologin.conf from system_u:object_r:unlabeled_t:s0 to system_u:object_r:etc_t:s0
+INFO relabel diffs in /usr/bin: 0
+PASS runcon-type
+PASS id-Z-root
+FAIL id-Z-login: no match /staff_u:staff_r:staff_t/ in [LABEL                               PID TTY          TIME CMD|system_u:system_r:init_t:s0           1 ?        00:01:41 systemd|system_u:system_r:kernel_t:s0         2 ?        00:00:00 kthreadd|]
+
+PASS selinux-booleans
+PASS seinfo
+PASS semodule-hardarch
+-- LKRG
+PASS lkrg-module
+INFO lkrg.profile_validate=3
+INFO lkrg.profile_enforce=2
+INFO lkrg.block_modules=1
+INFO lkrg.log_level=3
+PASS lkrg-sysctl-validate
+-- Tetragon
+PASS tetragon-active
+FAIL tetra-policies: no match /hardarch/ in [Error: failed to list tracing policies: max retries exhausted: failed after 2 attempts: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial unix /run/te]
+
+FAIL tetra-policy-errors: expected [0] got [1|]
+
+PASS tetra-status
+FAIL tetra-getevents: no match /process_exec|process_exit|"process"/ in [Error: failed to call GetEvents: max retries exhausted: failed after 2 attempts: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial unix /run/tetragon/]
+
+INFO policies:
+Error: failed to list tracing policies: max retries exhausted: failed after 2 attempts: rpc error: code = Unavailable desc = connection error: desc = "transport: Error while dialing: dial unix /run/tetragon/tetragon.sock: connect: permission denied"
+INFO alerts file lines: 6279
+{"time": "2026-11-29T15:53:05+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/ps -eZ -u tester (pid 136088, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-29T15:53:06+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/systemctl is-active -q tetragon (pid 136131, uid 0) KPROBE_ACTION_POST", "function": "security_ptrace_access_check"}
+{"time": "2026-11-29T15:53:10+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/crun --log-format=json --log /run/containers/storage/overlay-containers/fb2e138ba671fd53ad54bd116dd343897c1bb8f0c0ab417b5c9a471e16100874
+{"time": "2026-11-29T15:53:10+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/conmon --api-version 1 -c fb2e138ba671fd53ad54bd116dd343897c1bb8f0c0ab417b5c9a471e16100874 -u fb2e138ba671fd53ad54bd116dd343897c1bb8f0c0
+{"time": "2026-11-29T15:53:10+0000", "severity": "high", "source": "tetragon:hardarch-ptrace-modules", "message": "/usr/bin/crun start fb2e138ba671fd53ad54bd116dd343897c1bb8f0c0ab417b5c9a471e16100874 (pid 136196, uid 0) KPROBE_ACTION_POST", "function": "securi
+-- auditd
+PASS auditctl-s
+PASS auditctl-l
+PASS ausearch
+PASS aureport
+-- AIDE
+INFO aide rc=18
+  ERROR: /etc/aide.conf:4: open (read-only) failed for file '/boot/hardarch/aide.db.gz': Permission denied (line: 'database_in=file:/boot/hardarch/aide.db.gz')
+FAIL aide-check: rc=18
+
+-- nft kill switch
+PASS nft-killswitch
+PASS nft-vpn-servers
+PASS hardarch-killswitch-status
+-- hardened_malloc / seccomp in services
+PASS hmalloc-auditd
+INFO auditd: NoNewPrivs: 0 Seccomp: 2 
+PASS hmalloc-chronyd
+INFO chronyd: NoNewPrivs: 0 Seccomp: 2 
+PASS hmalloc-NetworkManager
+INFO NetworkManager: NoNewPrivs: 0 Seccomp: 2 
+PASS hmalloc-systemd-logind
+INFO systemd-logind: NoNewPrivs: 1 Seccomp: 2 
+INFO tetragon (pid 623): no hardened_malloc in maps
+INFO tetragon: NoNewPrivs: 1 Seccomp: 0 
+INFO LD_PRELOAD: 
+FAIL hmalloc-units-configured: no match /hardened_malloc/ in [/usr/lib/systemd/system/auditd.service.d/50-hardened-malloc.conf|/usr/lib/systemd/system/virtqemud.service.d/50-hardened-malloc.conf|/usr/lib/systemd/system/virtsecretd.service.d/50-hardened-malloc.co]
+
+PASS self-status
+PASS shstk-note
+PASS lockdown
+-- monitoring GID wiring (KI-DET-001 check)
+systemd-journal:x:981:
+hmon-read:x:969:
+hmon-view:x:970:tester
+id: ‘hmon’: no such user
+id: ‘alloy’: no such user
+id: ‘loki’: no such user
+id: ‘grafana’: no such user
+id: ‘prometheus’: no such user
+SUMMARY g10-security PASS=31 FAIL=6 SKIP=0
+==AVC-SINCE-15:53:03==
+    389 avc:  denied  { lock } for   path="/var/lib/grafana/grafana.db" scontext=system_u:system_r:container_t:s0:c685,c795 tcontext=system_u:object_r:var_lib_t:s0:c685,c795 tclass=file
+    161 avc:  denied  { search } for    scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:object_r:user_home_t:s0 tclass=dir
+     15 avc:  denied  { read } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:sysctl_vm_t:s0 tclass=file
+     10 avc:  denied  { connectto } for   path="/run/tetragon/tetragon.sock" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:tetragon_t:s0 tclass=unix_stream_socket
+      7 avc:  denied  { search } for    scontext=root:sysadm_r:gpg_agent_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tmp_t:s0 tclass=dir
+      6 avc:  denied  { map_create } for   scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=bpf
+      6 avc:  denied  { connectto } for   path="/run/systemd/userdb/io.systemd.Machine" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:system_r:systemd_machined_t:s0 tclass=unix_stream_socket
+      5 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:tracefs_t:s0 tclass=filesystem
+      5 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:pstore_t:s0 tclass=filesystem
+      5 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:hugetlbfs_t:s0 tclass=filesystem
+      5 avc:  denied  { getattr } for    scontext=system_u:system_r:podman_t:s0 tcontext=system_u:object_r:configfs_t:s0 tclass=filesystem
+      4 avc:  denied  { getsched } for   scontext=root:sysadm_r:semanage_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:semanage_t:s0-s0:c0.c1023 tclass=process
+      3 avc:  denied  { read } for   path="/sys/fs/cgroup/system.slice/tetragon.service/cpu.max" scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=file
+      2 avc:  denied  { signal } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      2 avc:  denied  { getsched } for   scontext=system_u:system_r:tetragon_t:s0 tcontext=system_u:system_r:tetragon_t:s0 tclass=process
+      1 avc:  denied  { use } for   path="/dev/ttyS1" scontext=root:sysadm_r:aide_t:s0-s0:c0.c1023 tcontext=system_u:system_r:local_login_t:s0 tclass=fd
+      1 avc:  denied  { status } for auid=n/a uid=0 gid=0 path="/etc/systemd/system/fc-shell.service" cmdline="" function="list_units_filtered" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unlabeled_t:s0 tclass=service
+      1 avc:  denied  { search } for    scontext=root:sysadm_r:aide_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unlabeled_t:s0 tclass=dir
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c862,c901 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c507,c983 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c376,c828 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c325,c614 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read write } for    scontext=system_u:system_r:container_t:s0:c296,c503 tcontext=system_u:object_r:var_lib_t:s0:c518,c809 tclass=file
+      1 avc:  denied  { read } for    scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:unlabeled_t:s0 tclass=file
+      1 avc:  denied  { execmem } for   scontext=root:sysadm_r:aide_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:aide_t:s0-s0:c0.c1023 tclass=process
+[rc=0]

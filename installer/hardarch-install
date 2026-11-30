@@ -4,9 +4,11 @@
 #    table, no LUKS signature, it looks like random data
 #  - the boot USB stick holds GRUB, /boot (kernel, initramfs), the LUKS header and
 #    the AIDE baseline; without the stick and the passphrase nothing boots
-#  - the system is the prebuilt image /usr/share/hardarch/rootfs.sfs (offline)
+#  - the system is copied from the full image that the live/install boot already mounted (/run/archiso/airootfs, read-only
+#    squashfs of the ISO; offline). Fallback: the image file /usr/share/hardarch/rootfs.sfs (old layout)
 set -uo pipefail
 export LC_ALL=C.UTF-8
+SRC=/run/archiso/airootfs
 SFS=/usr/share/hardarch/rootfs.sfs
 LOG=/tmp/hardarch-install.log
 T=/mnt/target
@@ -55,7 +57,7 @@ t() {
     ru:done) echo "Установка завершена.";; en:done) echo "Installation finished.";;
     ru:cpu) echo "Этот процессор не поддерживает x86-64-v3 (нужны AVX, AVX2, BMI1, BMI2, F16C, FMA, LZCNT, MOVBE, XSAVE). Система собрана для x86-64-v3 и на нём не запустится. Установка отменена.\n\nНе хватает:";; en:cpu) echo "This CPU does not support x86-64-v3 (AVX, AVX2, BMI1, BMI2, F16C, FMA, LZCNT, MOVBE, XSAVE are required). The system is built for x86-64-v3 and will not run on it. Installation cancelled.\n\nMissing:";;
     ru:isousb) echo "ВНИМАНИЕ: это тот же носитель, с которого загружен установщик. Он будет СТЁРТ вместе с образом ISO. Это возможно, потому что установщик целиком скопирован в ОЗУ. Продолжить?";; en:isousb) echo "WARNING: this is the same medium the installer was booted from. It will be ERASED together with the ISO image. This works because the installer was copied to RAM. Continue?";;
-    ru:needram) echo "Установщик загружен без копирования в ОЗУ, носитель с ISO ещё нужен системе и его нельзя выбрать как загрузочную флешку. Перезагрузитесь и выберите пункт \"copy to RAM\" в меню загрузки, либо используйте отдельную флешку.";; en:needram) echo "The installer was not copied to RAM: the ISO medium is still in use and cannot be chosen as the boot USB stick. Reboot and pick the \"copy to RAM\" entry in the boot menu, or use a separate stick.";;
+    ru:needram) echo "Установщик загружен без копирования в ОЗУ, носитель с ISO ещё нужен системе и его нельзя выбрать как загрузочную флешку. Перезагрузитесь и выберите пункт \"Install, copy to RAM\" в меню загрузки, либо используйте отдельную флешку.";; en:needram) echo "The installer was not copied to RAM: the ISO medium is still in use and cannot be chosen as the boot USB stick. Reboot and pick the \"Install, copy to RAM\" entry in the boot menu, or use a separate stick.";;
     ru:needtwo) echo "Нужны два диска: диск системы и загрузочная флешка.";; en:needtwo) echo "Two disks are needed: the system disk and the boot USB stick.";;
     ru:baduser) echo "Имя пользователя: латиница, строчные буквы, цифры, _ и -; не более 31 символа.";; en:baduser) echo "User name: lowercase latin letters, digits, _ and -; at most 31 characters.";;
     ru:badhost) echo "Имя компьютера: латиница, строчные буквы, цифры и -; не более 63 символов.";; en:badhost) echo "Hostname: lowercase latin letters, digits and -; at most 63 characters.";;
@@ -65,7 +67,7 @@ t() {
 }
 
 [ "$(id -u)" = 0 ] || { echo "run as root"; exit 1; }
-[ -f "$SFS" ] || { echo "system image $SFS missing"; exit 1; }
+mountpoint -q "$SRC" || [ -f "$SFS" ] || { echo "system image missing: $SRC is not mounted and $SFS does not exist"; exit 1; }
 
 # ---------------- questions ----------------
 # Unattended mode for automated tests only: kernel parameter hardarch.answers=LABEL
@@ -120,7 +122,7 @@ L=$("${DLG[@]}" --title "Language / Язык" --menu "" 10 40 2 ru "Русски
 # the VGA console has no Cyrillic glyphs by default
 [ "$L" = ru ] && { setfont cyr-sun16 2>/dev/null || setfont ter-v16n 2>/dev/null || true; }
 LIVE=$(live_disk)
-mapfile -t D < <(lsblk -dnpo NAME,TYPE | awk '$2=="disk"{print $1}')
+mapfile -t D < <(lsblk -dnpo NAME,TYPE | awk '$2=="disk" && $1 !~ /^\/dev\/zram/{print $1}')
 dinfo() { lsblk -dno SIZE,TRAN,MODEL "$1" | tr -s ' '; }
 # the system disk must not be the installer medium; the medium itself is offered as the boot stick only
 SD=(); for n in "${D[@]}"; do [ "$n" = "$LIVE" ] || SD+=("$n"); done
@@ -229,8 +231,13 @@ run mkfs.ext4 -q -L hardroot /dev/mapper/cryptroot
 
 step 40 "mount and unpack the system image"
 mkdir -p $T && run mount -o noatime /dev/mapper/cryptroot $T
-log "+ unsquashfs"
-unsquashfs -f -q -d $T -xattrs "$SFS" >&3 2>&1 || die "unsquashfs failed"
+if mountpoint -q "$SRC" && [ -d "$SRC/usr/lib/hardarch" ]; then
+  log "+ cp -a $SRC/. $T/ (system from the mounted live image, labels and xattrs included)"
+  cp -a --reflink=never "$SRC"/. "$T"/ >&3 2>&1 || die "copying the system image failed"
+else
+  log "+ unsquashfs"
+  unsquashfs -f -q -d $T -xattrs "$SFS" >&3 2>&1 || die "unsquashfs failed"
+fi
 # the image carries /boot (kernel, initramfs): move it onto the stick before the stick is mounted over it
 mkdir -p $T/boot
 ls $T/boot/vmlinuz-* >/dev/null 2>&1 || die "the system image has no kernel in /boot"
