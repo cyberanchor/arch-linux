@@ -5,7 +5,7 @@
 # Usage: [ISO=/path/to.iso] run-install-test.sh [legacy|uefi]   (default ISO: newest iso/hardarch-*.iso)
 set -euo pipefail
 MODE=${1:-legacy}
-D=${HVM:-/srv/hardarch/vm}/inst; L=${HLOG:-/srv/hardarch/logs}; ISO=${ISO:-$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)}
+export D=${HVM:-/srv/hardarch/vm}/inst; L=${HLOG:-/srv/hardarch/logs}; ISO=${ISO:-$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)}
 mkdir -p $D $L
 LUKS='correct horse battery staple 2026'
 UPW='Hq7-Rw2x!m'
