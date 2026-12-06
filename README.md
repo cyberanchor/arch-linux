@@ -213,3 +213,11 @@ Third-party parts keep their own licenses:
 - kernel config and patches, LKRG, SELinux refpolicy-based packages and policy modules: GPL-2.0-only;
 - PKGBUILDs derived from Arch Linux packaging: the license of the original PKGBUILD (Arch packaging is 0BSD); the packaged software keeps its upstream license (see `license=` in each PKGBUILD);
 - Tetragon library policies: Apache-2.0; Sigma rules: Detection Rule License 1.1. Details and license texts: `overlay/rootfs/usr/share/doc/hardarch/detection/`.
+
+## Donate
+
+Support this project with Monero (XMR):
+
+```
+4BEb8AUfSwQbGaHSVnBn2sMkFsYvrA6Eq4UyEf3JtcEZJd9eSm96YiZZwMWunKq6fUZSuAomwY4P835ybppBxi3NRY2ncMY
+```
