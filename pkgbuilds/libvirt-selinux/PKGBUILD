@@ -9,7 +9,7 @@
 pkgname=libvirt-selinux
 _pkgname=libvirt
 epoch=1
-pkgver=12.9.0
+pkgver=12.10.0
 pkgrel=1
 pkgdesc="libvirt for hardarch: QEMU only, SELinux/sVirt, nftables, no remote transports"
 arch=('x86_64')
@@ -87,11 +87,14 @@ backup=(
 )
 source=(
   "git+https://gitlab.com/libvirt/libvirt.git#tag=v${pkgver}"
+  fix-dnsmasq-permissions.patch
 )
-sha256sums=('c25a2758829dbdc9bc6310413598ed192dd2d57c277b8787c9d09b416de8fe51')
+sha256sums=('54339227d75d6149f789612ea1d7bbef50d247787eb67a852eb5233c18490d50'
+            '9d3e812c16d49d443c51b38d20a29c549b5ff647f57e8f878ac0422024607fb9')
 
 prepare() {
   cd ${_pkgname}
+  patch -Np1 < ../fix-dnsmasq-permissions.patch
   sed -i 's|/sysconfig/|/conf.d/|g' \
     src/remote/libvirtd.service.in \
     tools/{libvirt-guests.service,libvirt-guests.sh}.in \
