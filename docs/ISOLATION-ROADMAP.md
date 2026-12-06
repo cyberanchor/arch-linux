@@ -1,92 +1,92 @@
-# Изоляция: рекомендации по усилению
+# Isolation: recommendations for hardening
 
-**QEMU до максимума и путь к Qubes-уровню**  
-Дата: 2026-11-28  
-Статус: **рекомендации, в код не внедрено**  
-Связанные документы: [`TESTPLAN.md`](TESTPLAN.md), [`THREAT-MODEL.md`](THREAT-MODEL.md)
+**QEMU to the maximum and the path to Qubes level**  
+Date: 2026-11-28  
+Status: **recommendations, not implemented in code**  
+Related documents: [`TESTPLAN.md`](TESTPLAN.md), [`THREAT-MODEL.md`](THREAT-MODEL.md)
 
 ---
 
 ## 0. TL;DR
 
-- «Максимум QEMU» — это не один флаг, а пять слоёв: минимальная сборка, минимальная
-  модель устройств, containment (sVirt/seccomp/caps/namespaces), параметры KVM и, при
-  возможности, замена QEMU на microVM-VMM.
-- Это поднимает изоляцию примерно с **3/10 до 6–7/10** и даёт хороший containment при
-  RCE в QEMU, но **не превращает KVM в Xen**.
-- Qubes-уровень (**9/10**) требует смены архитектуры: Xen Type-1, минимальный offline
-  dom0, driver domains (`sys-net`, `sys-usb`), stubdomains для QEMU, qrexec, GuiVM,
-  шаблоны и DisposableVM.
-- Рациональный порядок: сначала включить то, что уже написано (SELinux enforcing,
-  libvirt, Tetragon, ro `/usr`), затем «максимум QEMU», и только потом решать,
-  нужен ли переход на Xen/Qubes.
+- "QEMU to the maximum" is not one flag but five layers: a minimal build, a minimal
+  device model, containment (sVirt/seccomp/caps/namespaces), KVM parameters and, where
+  possible, replacing QEMU with a microVM VMM.
+- This raises isolation from about **3/10 to 6-7/10** and gives good containment for an
+  RCE in QEMU, but **does not turn KVM into Xen**.
+- Qubes level (**9/10**) needs a different architecture: Xen Type-1, a minimal offline
+  dom0, driver domains (`sys-net`, `sys-usb`), stubdomains for QEMU, qrexec, GuiVM,
+  templates and DisposableVMs.
+- A sensible order: first enable what is already written (SELinux enforcing,
+  libvirt, Tetragon, ro `/usr`), then "QEMU to the maximum", and only then decide
+  whether moving to Xen/Qubes is needed.
 
-| Уровень | Что сделано | Оценка изоляции |
+| Level | What is done | Isolation score |
 |---|---|---|
-| Сейчас | KVM + контейнер + QEMU в хосте, SELinux permissive | ~3/10 |
-| + минимальный QEMU, sVirt, seccomp, caps drop | containment VMM | ~6/10 |
-| + microVM/Cloud Hypervisor, netns, KVM-параметры | сильный VMM-контейнмент | ~7/10 |
-| Xen + stubdomain + driver domains (Qubes) | архитектурная изоляция | ~9/10 |
+| Now | KVM + container + QEMU on the host, SELinux permissive | ~3/10 |
+| + minimal QEMU, sVirt, seccomp, caps drop | VMM containment | ~6/10 |
+| + microVM/Cloud Hypervisor, netns, KVM parameters | strong VMM containment | ~7/10 |
+| Xen + stubdomain + driver domains (Qubes) | architectural isolation | ~9/10 |
 
 ---
 
-## 1. Исходное состояние (по результатам тестов)
+## 1. Starting point (from the test results)
 
-Из [`TESTPLAN.md`](TESTPLAN.md):
+From [`TESTPLAN.md`](TESTPLAN.md):
 
-- ядро и attack surface — сильные (117 модулей, нет io_uring/kexec/sysrq/devmem/debugfs,
+- kernel and attack surface are strong (117 modules, no io_uring/kexec/sysrq/devmem/debugfs,
   module lockdown, LKRG enforce);
-- SELinux — **permissive**, enforcing ломает NetworkManager, LightDM и dnscrypt;
-- libvirt не подключается: нет `/run/libvirt/virtqemud-sock`;
-- podman storage сломан после переноса rootfs (`/build/work/rootfs/...`);
-- Tetragon не стартует: нет `/var/log/tetragon`;
-- `/usr` и `/boot` — read-write;
-- ISO и установщика нет.
+- SELinux is **permissive**; enforcing breaks NetworkManager, LightDM and dnscrypt;
+- libvirt does not connect: there is no `/run/libvirt/virtqemud-sock`;
+- podman storage is broken after moving the rootfs (`/build/work/rootfs/...`);
+- Tetragon does not start: there is no `/var/log/tetragon`;
+- `/usr` and `/boot` are read-write;
+- there is no ISO and no installer.
 
-Отсюда важный вывод: **до включения SELinux enforcing любые рекомендации по sVirt и
-sandbox дают мало** — QEMU-процесс не будет ограничен MAC-политикой.
+Hence an important conclusion: **until SELinux is enforcing, any sVirt and
+sandbox recommendations give little**: the QEMU process will not be confined by a MAC policy.
 
 ---
 
-## 2. Потолок QEMU
+## 2. The QEMU ceiling
 
-QEMU — userspace-процесс на хосте. Он может быть скомпрометирован через:
+QEMU is a userspace process on the host. It can be compromised through:
 
-1. эмулируемые устройства (virtio, block, net, display, USB, audio);
-2. сам QEMU (C, миллионы строк, исторические CVE);
-3. KVM-ядро хоста (APICv, MMU, nested, PMU);
+1. emulated devices (virtio, block, net, display, USB, audio);
+2. QEMU itself (C, millions of lines, a history of CVEs);
+3. the host's KVM code (APICv, MMU, nested, PMU);
 4. side channels (Spectre, L1TF, cache);
-5. DMA проброшенных устройств (VFIO).
+5. DMA of passed-through devices (VFIO).
 
-Хардненинг QEMU закрывает (1) и (2) и частично (5), но не (3) и (4). В Xen QEMU
-дополнительно вынесен в stubdomain, а драйверные домены отделены от dom0 — этого
-KVM-схема не даёт.
+Hardening QEMU closes (1) and (2) and partly (5), but not (3) and (4). In Xen, QEMU
+is additionally moved into a stubdomain, and the driver domains are separated from dom0; the
+KVM scheme does not give that.
 
-**Реалистичная цель:** «сильный VMM-контейнмент», а не «Qubes-уровень».
-
----
-
-## 3. Слой 0: предпосылки
-
-Без этого остальное почти бессмысленно:
-
-1. **SELinux → enforcing.** Разобрать ~290 AVC, починить NetworkManager, LightDM,
-   dnscrypt, политику для `staff_u`, `xdm_t`, `syslogd_t`, `systemd_tmpfiles_t`.
-2. **Починить libvirt**: создать `/run/libvirt` (tmpfiles или `RuntimeDirectory`),
-   проверить `virtqemud.sock`, `virsh -c qemu:///system list`.
-3. **Починить podman**: собирать storage с `--root /var/lib/containers/storage` или
-   делать `podman system reset` на первом boot.
-4. **Починить Tetragon**: tmpfiles `d /var/log/tetragon 0750`, убрать зависимость
-   `ReadWritePaths` от несуществующего каталога.
-5. **ro `/usr` и `/boot`**: создавать ro-bind на раннем boot, а не только в
-   pacman-хуках.
+**A realistic goal:** "strong VMM containment", not "Qubes level".
 
 ---
 
-## 4. Слой 1: минимальная сборка QEMU
+## 3. Layer 0: prerequisites
 
-Чем меньше подсистем скомпилировано, тем меньше поверхность. Пример конфигурации
-(набор флагов зависит от версии, проверить `./configure --help`):
+Without these the rest is almost pointless:
+
+1. **SELinux to enforcing.** Work through ~290 AVCs, fix NetworkManager, LightDM,
+   dnscrypt, the policy for `staff_u`, `xdm_t`, `syslogd_t`, `systemd_tmpfiles_t`.
+2. **Fix libvirt**: create `/run/libvirt` (tmpfiles or `RuntimeDirectory`),
+   check `virtqemud.sock`, `virsh -c qemu:///system list`.
+3. **Fix podman**: build the storage with `--root /var/lib/containers/storage` or
+   run `podman system reset` on first boot.
+4. **Fix Tetragon**: tmpfiles `d /var/log/tetragon 0750`, remove the dependency of
+   `ReadWritePaths` on a missing directory.
+5. **ro `/usr` and `/boot`**: create the ro bind early at boot, not only in
+   pacman hooks.
+
+---
+
+## 4. Layer 1: a minimal QEMU build
+
+The fewer subsystems are compiled, the smaller the surface. An example configuration
+(the set of flags depends on the version, check `./configure --help`):
 
 ```sh
 ./configure --target-list=x86_64-softmmu \
@@ -102,21 +102,21 @@ KVM-схема не даёт.
   --enable-kvm --enable-seccomp
 ```
 
-- `--disable-tcg` убирает JIT-транслятор; гости всё равно идут через KVM.
-- SPICE оставить только если нужен (`--enable-spice`), без GL, без агента.
-- Если SPICE не нужен — `--disable-spice` и `-display none` + собственный канал
-  вывода (как GuiVM в Qubes).
-- `--enable-seccomp` обязателен: на нём строится `-sandbox`.
+- `--disable-tcg` removes the JIT translator; guests run through KVM anyway.
+- Keep SPICE only if needed (`--enable-spice`), without GL, without the agent.
+- If SPICE is not needed: `--disable-spice` and `-display none` + an own output
+  channel (like the GuiVM in Qubes).
+- `--enable-seccomp` is mandatory: `-sandbox` is built on it.
 
-**Цена:** минимальный QEMU может не поддержать экзотического гостя; тестировать
-каждый профиль (Linux, Windows, Alma).
+**Price:** a minimal QEMU may not support an exotic guest; test
+every profile (Linux, Windows, Alma).
 
 ---
 
-## 5. Слой 2: минимальная модель устройств
+## 5. Layer 2: a minimal device model
 
-Каждое эмулируемое устройство — потенциальная уязвимость. Пример запуска для
-AppVM/браузера:
+Every emulated device is a potential vulnerability. An example start for an
+AppVM/browser:
 
 ```sh
 qemu-system-x86_64 \
@@ -134,35 +134,35 @@ qemu-system-x86_64 \
   -serial none -monitor none -parallel none
 ```
 
-| Устройство/подсистема | Почему убрать | Чем заменить |
+| Device/subsystem | Why remove it | Replacement |
 |---|---|---|
-| USB (xhci/ehci) | Большая поверхность, проброс в хост | `sys-usb` VM + VFIO |
-| Audio (HDA) | Эмуляция звука | `sys-audio` VM или не нужно |
-| 9p / virtiofs | Общие папки = доступ к ФС хоста | qrexec / file-copy |
-| Guest agent | Канал host↔guest | qrexec |
-| vhost-net | Бэкенд в ядре хоста | userspace virtio |
-| `-netdev user` (slirp) | Сетевой стек в QEMU | tap / VFIO / netns |
-| VNC / SPICE-GL | Лишние протоколы и GL | SPICE unix без GL |
-| Balloon / rng / serial / parallel | Лишние устройства | Удалить |
-| IDE / SCSI / NVMe emulation | Лишние контроллеры | virtio-blk |
-| TPM (swtpm) | Отдельный процесс и канал | Только если реально нужен |
-| SeaBIOS / UEFI | Прошивка — поверхность | Прямой `-kernel` для Linux |
-| SMM | Отдельный режим CPU | `smm=off`, если не нужен Secure Boot |
+| USB (xhci/ehci) | Large surface, passthrough to the host | `sys-usb` VM + VFIO |
+| Audio (HDA) | Sound emulation | `sys-audio` VM, or not needed |
+| 9p / virtiofs | Shared folders = access to the host filesystem | qrexec / file copy |
+| Guest agent | A host<->guest channel | qrexec |
+| vhost-net | Backend in the host kernel | userspace virtio |
+| `-netdev user` (slirp) | A network stack inside QEMU | tap / VFIO / netns |
+| VNC / SPICE-GL | Extra protocols and GL | SPICE over unix without GL |
+| Balloon / rng / serial / parallel | Extra devices | Remove |
+| IDE / SCSI / NVMe emulation | Extra controllers | virtio-blk |
+| TPM (swtpm) | A separate process and channel | Only if really needed |
+| SeaBIOS / UEFI | Firmware is surface | Direct `-kernel` for Linux |
+| SMM | A separate CPU mode | `smm=off` unless Secure Boot is needed |
 
 ### microVM
 
-Для одноразовых Linux-задач (браузер, PDF, USB-просмотр) лучше microVM:
+For one-off Linux tasks (browser, PDF, looking at a USB stick) a microVM is better:
 
 ```sh
 -M microvm,x-option-roms=off,pit=off,pic=off,rtc=on,pcie=off
 ```
 
-Нет PCI, ACPI, SMM, BIOS — только virtio-mmio. Требует прямого запуска ядра
-(`-kernel`), не все ISO подойдут; для Linux AppVM это приемлемо.
+No PCI, ACPI, SMM, BIOS: only virtio-mmio. Needs a direct kernel boot
+(`-kernel`), not every ISO fits; for a Linux AppVM this is acceptable.
 
 ---
 
-## 6. Слой 3: containment
+## 6. Layer 3: containment
 
 ### 6.1 libvirt / SELinux sVirt
 
@@ -182,18 +182,18 @@ max_processes = 20
 max_files = 1024
 ```
 
-XML домена:
+Domain XML:
 
 ```xml
 <seclabel type='dynamic' model='selinux' relabel='yes'/>
 ```
 
-Это даёт `svirt_t:s0:cX,cY` и MCS-изоляцию между VM. **Работает только при
-SELinux enforcing**; в permissive это декорация.
+This gives `svirt_t:s0:cX,cY` and MCS isolation between VMs. **It works only with
+SELinux enforcing**; in permissive it is decoration.
 
-### 6.2 Системная обвязка QEMU
+### 6.2 System wrapping of QEMU
 
-Если запускать QEMU напрямую (без libvirt), максимально закрытый unit:
+If QEMU is started directly (without libvirt), the most locked-down unit:
 
 ```ini
 [Service]
@@ -232,36 +232,36 @@ LimitNOFILE=4096
 LimitMEMLOCK=infinity
 ```
 
-Важные оговорки:
+Important caveats:
 
-- `PrivateDevices=yes` **не подходит**: `/dev/kvm` не попадёт в приватный `/dev`.
-  Использовать `DevicePolicy=closed` + `DeviceAllow`.
-- `MemoryDenyWriteExecute=yes` может сломать QEMU — проверить; с `--disable-tcg` часто
-  проходит.
-- `RestrictAddressFamilies=AF_UNIX` — только если у QEMU нет user-mode сети; для tap
-  обычно достаточно, но проверить.
-- `IPAddressDeny=any` — если QEMU не должен сам ходить в сеть (сеть через tap/прокси).
-- `LimitMEMLOCK=infinity` нужен для VFIO/SEV.
-- `SystemCallFilter` — отправная точка; набор нужно подбирать под конкретные устройства
-  и проверять `strace`/`ausearch`.
+- `PrivateDevices=yes` **does not fit**: `/dev/kvm` would not get into the private `/dev`.
+  Use `DevicePolicy=closed` + `DeviceAllow`.
+- `MemoryDenyWriteExecute=yes` may break QEMU; check it. With `--disable-tcg` it often
+  passes.
+- `RestrictAddressFamilies=AF_UNIX` only if QEMU has no user-mode networking; for tap
+  it is usually enough, but check.
+- `IPAddressDeny=any` if QEMU itself must not go to the network (network through tap/a proxy).
+- `LimitMEMLOCK=infinity` is needed for VFIO/SEV.
+- `SystemCallFilter` is a starting point; the set has to be tuned to the actual devices
+  and checked with `strace`/`ausearch`.
 
 ### 6.3 Capabilities
 
-QEMU не должен иметь `CAP_SYS_ADMIN`, `CAP_NET_ADMIN`, `CAP_SYS_MODULE`,
-`CAP_SYS_RAWIO`. Для tap — fd от libvirt/openvswitch; для VFIO — доступ к `/dev/vfio/*`
-без `CAP_SYS_RAWIO`. `qemu-bridge-helper` (setuid) лучше не использовать.
+QEMU must not have `CAP_SYS_ADMIN`, `CAP_NET_ADMIN`, `CAP_SYS_MODULE`,
+`CAP_SYS_RAWIO`. For tap: an fd from libvirt/openvswitch; for VFIO: access to `/dev/vfio/*`
+without `CAP_SYS_RAWIO`. Better not to use `qemu-bridge-helper` (setuid).
 
-### 6.4 Namespaces и cgroup
+### 6.4 Namespaces and cgroups
 
-- Каждая VM — в своём network namespace с veth к firewall-мосту.
-- Mount namespace — только образы и `/run/qemu`.
-- PID namespace — QEMU не видит процессы хоста.
+- Every VM in its own network namespace with a veth to the firewall bridge.
+- Mount namespace: only the images and `/run/qemu`.
+- PID namespace: QEMU does not see the host's processes.
 - cgroup v2: `MemoryMax`, `TasksMax`, `LimitNOFILE`, `CPUQuota`.
-- User namespace с KVM возможен, но сложен; начинать с mount/net/pid.
+- A user namespace with KVM is possible but complex; start with mount/net/pid.
 
 ---
 
-## 7. Слой 4: KVM и хост
+## 7. Layer 4: KVM and the host
 
 ```sh
 # /etc/modprobe.d/kvm-hardening.conf
@@ -270,246 +270,246 @@ options kvm_intel nested=0 enable_apicv=0 enable_pmu=0 enable_ipiv=0
 options kvm nx_huge_pages=force
 ```
 
-- `nested=0` — уже есть в cmdline для AMD.
-- `avic=0` / `enable_apicv=0` — меньше поверхности APICv, ценой производительности.
-- `enable_pmu=0` — не отдавать PMU гостям.
-- `nx_huge_pages=force` — митигация iTLB multi-hit.
-- `kvm-intel.vmentry_l1d_flush=always` — для L1TF.
-- `iommu=strict`, `amd_iommu=force_isolation`, `iommu.passthrough=0` — уже есть;
-  `pcie_acs_override` не использовать без крайней необходимости.
+- `nested=0`: already on the cmdline for AMD.
+- `avic=0` / `enable_apicv=0`: less APICv surface, at a performance cost.
+- `enable_pmu=0`: do not give the PMU to guests.
+- `nx_huge_pages=force`: iTLB multi-hit mitigation.
+- `kvm-intel.vmentry_l1d_flush=always`: for L1TF.
+- `iommu=strict`, `amd_iommu=force_isolation`, `iommu.passthrough=0`: already there;
+  do not use `pcie_acs_override` unless absolutely necessary.
 
-В QEMU дополнительно `-cpu host,-pmu,-svm,-vmx`, чтобы гость не видел PMU и
-вложенную виртуализацию.
+In QEMU additionally `-cpu host,-pmu,-svm,-vmx`, so that the guest sees neither the PMU nor
+nested virtualisation.
 
-VFIO — только при необходимости:
+VFIO only when needed:
 
 ```sh
 -device vfio-pci,host=0000:03:00.0,x-no-mmap=on
 ```
 
-`x-no-mmap=on` снижает риск mmap BAR, но может снизить производительность и сломать
-некоторые устройства.
+`x-no-mmap=on` lowers the risk of BAR mmap, but may cost performance and break
+some devices.
 
 ---
 
-## 8. Альтернативные VMM
+## 8. Alternative VMMs
 
-Если цель — именно уменьшить риск QEMU, логичнее заменить его на меньший VMM:
+If the goal is specifically to lower the QEMU risk, it is more logical to replace it with a smaller VMM:
 
-| VMM | Плюсы | Минусы |
+| VMM | Pros | Cons |
 |---|---|---|
-| **Cloud Hypervisor** (Rust) | минимальные устройства, virtio-pci, VFIO, прямой boot, memory-safe | нет SPICE/богатого GUI, меньше готовых сценариев |
-| **crosvm** (Rust) | sandbox, virtio, Wayland-GUI, используется в ChromeOS | Linux-гости, специфичный tooling |
-| **Firecracker** | очень маленький, seccomp, microVM | нет PCI/GPU, только headless |
-| **QEMU microvm** | уже есть, знакомый tooling | всё ещё C, но устройств почти нет |
+| **Cloud Hypervisor** (Rust) | minimal devices, virtio-pci, VFIO, direct boot, memory-safe | no SPICE/rich GUI, fewer ready-made scenarios |
+| **crosvm** (Rust) | sandbox, virtio, Wayland GUI, used in ChromeOS | Linux guests, specific tooling |
+| **Firecracker** | very small, seccomp, microVM | no PCI/GPU, headless only |
+| **QEMU microvm** | already available, familiar tooling | still C, but almost no devices |
 
-Практичный гибрид для hardarch:
+A practical hybrid for hardarch:
 
-- браузер/PDF — QEMU microvm или crosvm;
-- служебные Linux-VM — Cloud Hypervisor;
-- Windows/Alma с UEFI — QEMU q35 с минимальными устройствами.
-
----
-
-## 9. Что это даёт и чего не даёт
-
-**Даёт:**
-
-- резкое сокращение поверхности эмуляции (устройства, legacy, slirp, USB, audio, 9p);
-- containment при RCE в QEMU: seccomp + caps drop + sVirt + cgroup + netns;
-- меньший риск «QEMU-эксплойт → root на хосте»;
-- лучшую тестируемость и управляемость.
-
-**Не даёт:**
-
-- KVM-ядро хоста остаётся в TCB — баг в KVM/ядре остаётся побегом;
-- QEMU без stubdomain всё равно в dom0 — в Xen QEMU живёт в отдельном домене;
-- side channels (Spectre/L1TF/cache) не решаются;
-- DMA-риски VFIO остаются (IOMMU strict обязателен);
-- Qubes-уровень не достигается.
-
-Оценка после «максимума QEMU»: **6–7/10**, при условии SELinux enforcing и
-починенного libvirt. Для containment именно QEMU-RCE — до **8/10** (seccomp + caps +
-sVirt + no shared FS). До Qubes (9/10) — только Xen.
+- browser/PDF: QEMU microvm or crosvm;
+- service Linux VMs: Cloud Hypervisor;
+- Windows/Alma with UEFI: QEMU q35 with minimal devices.
 
 ---
 
-## 10. Путь к Qubes-уровню
+## 9. What this gives and what it does not
 
-### 10.1 Почему текущая схема принципиально слабее
+**Gives:**
 
-| Компонент | Сейчас | Qubes | Следствие |
+- a sharp reduction of the emulation surface (devices, legacy, slirp, USB, audio, 9p);
+- containment for an RCE in QEMU: seccomp + caps drop + sVirt + cgroup + netns;
+- a lower risk of "QEMU exploit -> root on the host";
+- better testability and manageability.
+
+**Does not give:**
+
+- the host's KVM code stays in the TCB: a bug in KVM/the kernel is still an escape;
+- QEMU without a stubdomain is still in dom0; in Xen, QEMU lives in a separate domain;
+- side channels (Spectre/L1TF/cache) are not solved;
+- the DMA risks of VFIO stay (IOMMU strict is mandatory);
+- Qubes level is not reached.
+
+Score after "QEMU to the maximum": **6-7/10**, provided SELinux is enforcing and
+libvirt is fixed. For containment of a QEMU RCE specifically: up to **8/10** (seccomp + caps +
+sVirt + no shared FS). Qubes (9/10) only with Xen.
+
+---
+
+## 10. The path to Qubes level
+
+### 10.1 Why the current scheme is fundamentally weaker
+
+| Component | Now | Qubes | Consequence |
 |---|---|---|---|
-| Гипервизор | Linux + KVM (Type-2) | Xen (Type-1) | В KVM хост-ядро — и гипервизор, и драйверный домен |
-| Браузер | podman-контейнер | AppVM / DisposableVM | Контейнер делит ядро с хостом |
-| Сеть | NetworkManager + sing-box + dnscrypt на хосте | sys-net + sys-firewall | Хост парсит пакеты и USB-модем |
-| USB | хост | sys-usb | Любое USB-устройство атакует хост-ядро |
-| GUI | Xorg/XFCE на хосте | GuiVM | Xephyr всё равно на host X |
-| QEMU | процесс в dom0 | stubdomain | Эксплойт QEMU в Qubes остаётся в stubdomain |
-| dom0 | полноценный десктоп с сетью | минимальный, без сети/USB | Компромисс хоста = всё |
-| Обмен | общие папки/буфер | qrexec с политикой | Нет управляемого IPC-барьера |
+| Hypervisor | Linux + KVM (Type-2) | Xen (Type-1) | In KVM the host kernel is both the hypervisor and the driver domain |
+| Browser | podman container | AppVM / DisposableVM | The container shares the kernel with the host |
+| Network | NetworkManager + sing-box + dnscrypt on the host | sys-net + sys-firewall | The host parses packets and the USB modem |
+| USB | host | sys-usb | Any USB device attacks the host kernel |
+| GUI | Xorg/XFCE on the host | GuiVM | Xephyr still runs on the host X |
+| QEMU | process in dom0 | stubdomain | A QEMU exploit in Qubes stays in the stubdomain |
+| dom0 | a full desktop with network | minimal, no network/USB | Host compromise = everything |
+| Exchange | shared folders/clipboard | qrexec with a policy | No controlled IPC barrier |
 
-### 10.2 Обязательный минимум
+### 10.2 The mandatory minimum
 
-1. **Xen Type-1**, а не KVM.
-2. **Минимальный offline dom0**: без сети, USB, браузера, лишних пакетов.
-3. **Stubdomains для QEMU**.
+1. **Xen Type-1**, not KVM.
+2. **A minimal offline dom0**: no network, USB, browser or extra packages.
+3. **Stubdomains for QEMU**.
 4. **Driver domains**: `sys-net`, `sys-usb`, `sys-audio`, `sys-gui`.
-5. **Собственное ядро у каждой VM**; никаких контейнеров для недоверенного кода.
-6. **qrexec-политика**: clipboard/file copy/split-GPG/split-SSH только по явным
-   правилам.
-7. **GuiVM**: окна и ввод изолированы, без общего X.
-8. **Шаблоны и DisposableVM**: минимальные шаблоны, одноразовые браузер/PDF/USB.
+5. **Every VM has its own kernel**; no containers for untrusted code.
+6. **A qrexec policy**: clipboard/file copy/split-GPG/split-SSH only by explicit
+   rules.
+7. **GuiVM**: windows and input isolated, no shared X.
+8. **Templates and DisposableVMs**: minimal templates, disposable browser/PDF/USB.
 9. **UEFI + Secure Boot + TPM measured boot + anti-evil-maid**.
-10. **Железо**: AMD-Vi/IOMMU + ACS, раздельные USB-контроллеры, TPM 2.0, 32 GB RAM.
+10. **Hardware**: AMD-Vi/IOMMU + ACS, separate USB controllers, TPM 2.0, 32 GB RAM.
 
-### 10.3 Три пути
+### 10.3 Three paths
 
-| Путь | Что даёт | Срок | Оценка |
+| Path | What it gives | Time | Score |
 |---|---|---|---|
-| **A. Взять Qubes OS** + Arch/hardened-шаблоны | настоящий Qubes-уровень | дни–недели | 9/10 |
-| **B. Свой Xen-дистрибутив** на компонентах Qubes | Qubes-уровень, но свой | 6–12+ мес. | 9/10 |
-| **C. KVM «Qubes-lite»** | компартментализация, одно ядро | 1–3 мес. | 6–7/10 |
+| **A. Take Qubes OS** + Arch/hardened templates | the real Qubes level | days to weeks | 9/10 |
+| **B. Own Xen distribution** from Qubes components | Qubes level, but own | 6-12+ months | 9/10 |
+| **C. KVM "Qubes-lite"** | compartmentalisation, one kernel | 1-3 months | 6-7/10 |
 
-Путь A: Qubes OS на целевой ноутбук, минимальные Arch-шаблоны с linux-hardened/LKRG,
-sys-net/sys-usb/sys-firewall, проброс USB-модема, qrexec-политика, DisposableVM для
-браузера, AEM/TPM, detached LUKS. Минусы: dom0 Fedora, кастомное ядро/LKRG не в dom0,
-производительность и HCL-риски.
+Path A: Qubes OS on the target laptop, minimal Arch templates with linux-hardened/LKRG,
+sys-net/sys-usb/sys-firewall, USB modem passthrough, a qrexec policy, DisposableVMs for the
+browser, AEM/TPM, detached LUKS. Cons: Fedora dom0, the custom kernel/LKRG is not in dom0,
+performance and HCL risks.
 
-Путь B: Xen + libxl, dom0 на Arch (SELinux enforcing, LKRG, минимум пакетов),
-портирование qrexec/qubesdb/gui-daemon/stubdomains, PVH-шаблоны, salt, обновления.
-Это фактически форк Qubes; для одного проекта почти наверняка неоправданно.
+Path B: Xen + libxl, dom0 on Arch (SELinux enforcing, LKRG, minimal packages),
+porting qrexec/qubesdb/gui-daemon/stubdomains, PVH templates, salt, updates.
+This is effectively a fork of Qubes; for one project almost certainly not justified.
 
-Путь C: убрать браузер из контейнера в VM, сделать sys-usb/sys-net как KVM-гостей с
-VFIO, оставить на хосте только KVM/libvirt/минимальный GUI-прокси, изолировать GUI,
-добавить qrexec-подобный брокер, шаблоны и disposable. Это даст 6–7/10, не 9/10:
-KVM-хост-ядро и QEMU в хосте остаются.
+Path C: move the browser from the container into a VM, make sys-usb/sys-net KVM guests with
+VFIO, keep only KVM/libvirt/a minimal GUI proxy on the host, isolate the GUI,
+add a qrexec-like broker, templates and disposables. This gives 6-7/10, not 9/10:
+the KVM host kernel and QEMU on the host remain.
 
-### 10.4 Пошаговый план (если строить своё, Xen)
+### 10.4 Step-by-step plan (if building our own, Xen)
 
-| Фаза | Содержание | Оценка |
+| Phase | Content | Estimate |
 |---|---|---|
-| 0 | SELinux enforcing, libvirt, Tetragon, podman, ro `/usr`/`/boot`, чистая сборка | 1–2 недели |
-| 1 | KVM-компартментализация: браузер в VM, sys-usb/sys-net, хост без сети/USB, GUI-прокси | 1–2 месяца |
-| 2 | Xen + libxl, dom0 minimal, stubdomains, driver domains, qrexec/GuiVM/qubesdb | 3–6 месяцев |
-| 3 | UEFI/Secure Boot/TPM/AEM, IOMMU/ACS-валидация, HCL, USB-модем | 1–2 месяца |
-| 4 | Шаблоны, disposable, salt, backup, политика qrexec, аудит | постоянно |
+| 0 | SELinux enforcing, libvirt, Tetragon, podman, ro `/usr`/`/boot`, a clean build | 1-2 weeks |
+| 1 | KVM compartmentalisation: browser in a VM, sys-usb/sys-net, host without network/USB, GUI proxy | 1-2 months |
+| 2 | Xen + libxl, minimal dom0, stubdomains, driver domains, qrexec/GuiVM/qubesdb | 3-6 months |
+| 3 | UEFI/Secure Boot/TPM/AEM, IOMMU/ACS validation, HCL, USB modem | 1-2 months |
+| 4 | Templates, disposables, salt, backup, qrexec policy, audit | ongoing |
 
-### 10.5 Критерии приёмки Qubes-уровня
+### 10.5 Acceptance criteria for Qubes level
 
-1. Из AppVM нельзя прочитать память/диски dom0 и других VM.
-2. AppVM без netvm не имеет сети; компромисс sys-net не даёт трафик других VM.
-3. Вредоносная USB-флешка в sys-usb не влияет на dom0.
-4. Эксплойт браузера убивает только DisposableVM.
-5. AppVM не может кейлоггить чужие окна.
-6. Clipboard/file copy — только через qrexec-подтверждение.
-7. Изменения в DisposableVM исчезают после закрытия.
-8. Подмена `/boot` детектируется TPM/AEM.
-9. dom0 не имеет сети и USB по конструкции.
+1. An AppVM cannot read the memory/disks of dom0 and of other VMs.
+2. An AppVM without a netvm has no network; a compromised sys-net does not get the traffic of other VMs.
+3. A malicious USB stick in sys-usb does not affect dom0.
+4. A browser exploit kills only the DisposableVM.
+5. An AppVM cannot keylog other windows.
+6. Clipboard/file copy only through a qrexec confirmation.
+7. Changes in a DisposableVM disappear after it is closed.
+8. A swapped `/boot` is detected by TPM/AEM.
+9. dom0 has no network and no USB by construction.
 
 ---
 
-## 11. Приоритетный бэклог
+## 11. Priority backlog
 
-### P0 — без этого остальное не имеет смысла
+### P0: without these the rest makes no sense
 
-1. SELinux enforcing: разобрать AVC, починить NetworkManager/LightDM/dnscrypt
-   (см. `TESTPLAN.md`, дефект P1-3).
-2. libvirt: создать `/run/libvirt` (P1-2).
-3. Tetragon: `/var/log/tetragon` через tmpfiles (P1-1).
-4. podman: починить storage после переноса rootfs (P1-6).
-5. ro `/usr` и `/boot` на раннем boot (P1-4).
-6. Сборочный конвейер: `podman`/`fuse-overlayfs` в `tools/containers.sh`,
-   `make rootfs` зависит от `make config-pkg` (P0-2, P2-1).
+1. SELinux enforcing: work through the AVCs, fix NetworkManager/LightDM/dnscrypt
+   (see `TESTPLAN.md`, defect P1-3).
+2. libvirt: create `/run/libvirt` (P1-2).
+3. Tetragon: `/var/log/tetragon` through tmpfiles (P1-1).
+4. podman: fix the storage after the rootfs move (P1-6).
+5. ro `/usr` and `/boot` early at boot (P1-4).
+6. Build pipeline: `podman`/`fuse-overlayfs` in `tools/containers.sh`,
+   `make rootfs` depends on `make config-pkg` (P0-2, P2-1).
 
-### P1 — «максимум QEMU»
+### P1: "QEMU to the maximum"
 
-7. Минимальная сборка QEMU или microvm-вариант.
+7. A minimal QEMU build or a microvm variant.
 8. `security_require_confined=1`, sVirt/MCS, qemu user, caps drop.
-9. `-sandbox`, systemd-hardening, cgroup limits, netns.
-10. KVM-параметры (`nested=0`, `avic=0`, `enable_pmu=0`, `nx_huge_pages=force`).
-11. Убрать из XML USB/audio/agent/9p/vhost/balloon/rng; SPICE unix без GL.
-12. Браузер — в отдельную VM, не в контейнер.
+9. `-sandbox`, systemd hardening, cgroup limits, netns.
+10. KVM parameters (`nested=0`, `avic=0`, `enable_pmu=0`, `nx_huge_pages=force`).
+11. Remove USB/audio/agent/9p/vhost/balloon/rng from the XML; SPICE over unix without GL.
+12. The browser into a separate VM, not a container.
 
-### P2 — архитектура
+### P2: architecture
 
-13. Решение: Qubes OS / форк Xen / KVM-lite.
+13. Decision: Qubes OS / a Xen fork / KVM-lite.
 14. Verified boot: UEFI + Secure Boot + TPM + AEM.
-15. Шаблоны, DisposableVM, qrexec-политика, split-GPG/split-SSH.
-16. ISO, установщик, LUKS-разметка, тест установки в QEMU (Legacy + UEFI).
-17. HCL-валидация: IOMMU/ACS, USB-контроллеры, TPM, графика.
+15. Templates, DisposableVMs, a qrexec policy, split-GPG/split-SSH.
+16. ISO, installer, LUKS layout, install test in QEMU (Legacy + UEFI).
+17. HCL validation: IOMMU/ACS, USB controllers, TPM, graphics.
 
 ---
 
-## 12. Чеклист проверки
+## 12. Verification checklist
 
-Для каждого домена после внедрения:
+For every domain after the rollout:
 
 ```sh
-# процесс QEMU
+# the QEMU process
 pid=$(pgrep -f 'qemu-system-x86_64.*appvm' | head -1)
 
-# seccomp: 2 = фильтр активен
+# seccomp: 2 = the filter is active
 grep -E 'Seccomp|NoNewPrivs|CapEff' /proc/$pid/status
 
-# SELinux-контекст: ожидается svirt_t:s0:cX,cY
+# SELinux context: svirt_t:s0:cX,cY expected
 cat /proc/$pid/attr/current
 
-# никаких лишних устройств
+# no extra devices
 virsh dumpxml appvm | grep -E 'usb|audio|filesystem|channel|redirdev|smartcard|tpm'
 
-# попытки побега из гостя: modprobe/kexec/mount/reboot не должны влиять на хост
-# AVC только ожидаемые
+# escape attempts from the guest: modprobe/kexec/mount/reboot must not affect the host
+# only expected AVCs
 ausearch -m AVC,USER_AVC -ts recent
 
-# QEMU не должен иметь capabilities
+# QEMU must have no capabilities
 capsh --print 2>/dev/null | grep Current
 ```
 
-Критерии:
+Criteria:
 
 - `Seccomp: 2`, `NoNewPrivs: 1`, `CapEff: 0000000000000000`;
 - `/proc/$pid/attr/current` = `svirt_t:s0:cX,cY`;
-- в XML нет USB/audio/filesystem/agent;
-- `ausearch` не показывает новых AVC после типовых действий;
-- гость не может открыть файлы хоста вне своего образа;
-- RCE-симуляция в QEMU (например, через тестовый virtio-баг) не даёт root на хосте.
+- no USB/audio/filesystem/agent in the XML;
+- `ausearch` shows no new AVCs after typical actions;
+- the guest cannot open host files outside its image;
+- an RCE simulation in QEMU (e.g. through a test virtio bug) does not give root on the host.
 
 ---
 
-## 13. Риски и ограничения
+## 13. Risks and limits
 
-- **QEMU остаётся C-кодом.** Даже минимальная сборка содержит virtio, block, net,
-  display; это поверхность.
-- **KVM-ядро не изолировано.** Баг в KVM/ядре — побег независимо от QEMU.
-- **Нет stubdomain.** В отличие от Xen, QEMU в KVM живёт в хосте.
-- **Side channels** (Spectre, L1TF, cache) не решаются конфигурацией QEMU.
-- **VFIO/DMA** требуют строгого IOMMU; `x-no-mmap=on` может ломать устройства.
-- **Совместимость.** Минимальный QEMU/microvm может не поддержать Windows/Alma/ISO;
-  тестировать каждый профиль.
-- **Производительность.** `avic=0`, `enable_pmu=0`, `x-no-mmap=on`, seccomp и
-  отсутствие vhost снижают скорость; для браузера/десктопа это может быть заметно.
-- **Сопровождение.** Свой минимальный QEMU и патчи libvirt — дополнительная
-  нагрузка; при обновлениях проверять, что флаги и устройства не разъехались.
-- **Главный остаточный риск** — не QEMU, а загрузочная целостность: открытый `/boot`,
-  Legacy BIOS, отсутствие verified boot. Без этого даже идеальный VMM не спасает от
+- **QEMU stays C code.** Even a minimal build contains virtio, block, net,
+  display; that is surface.
+- **The KVM code is not isolated.** A bug in KVM/the kernel is an escape regardless of QEMU.
+- **No stubdomain.** Unlike Xen, QEMU under KVM lives on the host.
+- **Side channels** (Spectre, L1TF, cache) are not solved by QEMU configuration.
+- **VFIO/DMA** need a strict IOMMU; `x-no-mmap=on` may break devices.
+- **Compatibility.** A minimal QEMU/microvm may not support Windows/Alma/ISOs;
+  test every profile.
+- **Performance.** `avic=0`, `enable_pmu=0`, `x-no-mmap=on`, seccomp and
+  no vhost lower the speed; for a browser/desktop this may be noticeable.
+- **Maintenance.** An own minimal QEMU and libvirt patches are extra
+  load; on updates check that flags and devices have not drifted apart.
+- **The main residual risk** is not QEMU but boot integrity: an open `/boot`,
+  Legacy BIOS, no verified boot. Without this even a perfect VMM does not protect against an
   evil maid.
 
 ---
 
-## 14. Ссылки
+## 14. References
 
-- [`TESTPLAN.md`](TESTPLAN.md) — план тестов, матрица прогонов, дефекты.
-- [`THREAT-MODEL.md`](THREAT-MODEL.md) — модель угроз и принятые компромиссы.
-- `overlay/rootfs/usr/lib/systemd/system/` — текущие unit-файлы VM/libvirt.
-- `overlay/rootfs/usr/lib/hardarch/` — nft-load, sys-rw, nft-guard.
-- `pkgbuilds/libvirt-selinux/` — сборка libvirt.
-- `pkgbuilds/tetragon-bin/` — Tetragon.
-- `test/` — тестовые образы и probe-скрипты.
+- [`TESTPLAN.md`](TESTPLAN.md): test plan, run matrix, defects.
+- [`THREAT-MODEL.md`](THREAT-MODEL.md): threat model and accepted trade-offs.
+- `overlay/rootfs/usr/lib/systemd/system/`: the current VM/libvirt unit files.
+- `overlay/rootfs/usr/lib/hardarch/`: nft-load, sys-rw, nft-guard.
+- `pkgbuilds/libvirt-selinux/`: the libvirt build.
+- `pkgbuilds/tetragon-bin/`: Tetragon.
+- `test/`: test images and probe scripts.
 
-Внешние ориентиры (для изучения, не копирования):
+External references (to study, not to copy):
 
-- Qubes OS: архитектура Xen + dom0 + qrexec + GuiVM + DisposableVM.
+- Qubes OS: the Xen + dom0 + qrexec + GuiVM + DisposableVM architecture.
 - Xen Project: stubdomains, driver domains, PVH.
-- Cloud Hypervisor, crosvm, Firecracker — microVM-VMM на Rust.
+- Cloud Hypervisor, crosvm, Firecracker: microVM VMMs in Rust.
 - QEMU: `-sandbox`, seccomp, `-M microvm`, `virtio-*`.
