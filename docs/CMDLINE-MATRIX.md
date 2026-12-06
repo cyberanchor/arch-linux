@@ -1,208 +1,208 @@
-# Матрица параметров ядра: результаты и анализ boot-логов
+# Kernel parameter matrix: results and boot log analysis
 
-Дата: **2026-11-28**  
-Образ: `test-gcc.img` (минимальная система, ядро `7.3.6-hardened1-1-hardened-custom`)  
-Метод: QEMU/KVM, `-snapshot`, серийная консоль, probe по таймеру, 16 вариантов cmdline
-
----
-
-## 1. Зачем
-
-Проверить, какие параметры ядра реально принимаются, что из них работает, что
-игнорируется, и как это меняет защиту. Отдельно — найти параметры, которые
-выглядят «доступными», но на самом деле вырезаны из ядра или перекрыты
-compile-time настройками.
+Date: **2026-11-28**  
+Image: `test-gcc.img` (minimal system, kernel `7.3.6-hardened1-1-hardened-custom`)  
+Method: QEMU/KVM, `-snapshot`, serial console, probe on a timer, 16 cmdline variants
 
 ---
 
-## 2. Методика
+## 1. Why
 
-- База: production-cmdline из `overlay/rootfs/usr/lib/hardarch/cmdline` плюс
+Check which kernel parameters are really accepted, which of them work, which are
+ignored, and how this changes the protection. Separately, find parameters that
+look "available" but are actually removed from the kernel or overridden by
+compile-time settings.
+
+---
+
+## 2. Method
+
+- Base: the production cmdline from `overlay/rootfs/usr/lib/hardarch/cmdline` plus
   `root=LABEL=testroot rw console=ttyS0`.
-- Каждый вариант — отдельная загрузка с `-snapshot` (диск не меняется),
+- Every variant is a separate boot with `-snapshot` (the disk does not change),
   `-display none`, `-serial file:logs/cmd-<variant>.log`.
-- Probe запускается systemd-таймером (`OnBootSec=25s`), проверяет runtime,
-  печатает `PROBE|...` в `ttyS0`, затем выключает VM.
-- Для вариантов, где нужно убрать параметр из базы (lockdown, ipv6), строка
-  собирается заново, а не дополняется: иначе более поздний параметр не всегда
-  перекрывает ранний.
-- Загрузки шли по 4 параллельно, поэтому времена в таблице — ориентир (±0.5 s),
-  а не точный benchmark.
+- The probe is started by a systemd timer (`OnBootSec=25s`), checks the runtime state,
+  prints `PROBE|...` to `ttyS0`, then powers the VM off.
+- For variants that must drop a parameter from the base (lockdown, ipv6), the line
+  is built from scratch instead of appended to: otherwise a later parameter does not always
+  override an earlier one.
+- The boots ran 4 in parallel, so the times in the table are a guide (±0.5 s),
+  not an exact benchmark.
 
 ---
 
-## 3. Сводная таблица
+## 3. Summary table
 
-`lockdown` — фактическое значение `/sys/kernel/security/lockdown`; `IPv6` —
-наличие `/proc/sys/net/ipv6`; `audit` — `auditctl -s`; `meltdown`/`spectre2` —
-`/sys/devices/system/cpu/vulnerabilities/*`; `PASS/FAIL` — счётчик probe.
+`lockdown` is the actual value of `/sys/kernel/security/lockdown`; `IPv6` is
+the presence of `/proc/sys/net/ipv6`; `audit` is `auditctl -s`; `meltdown`/`spectre2` are
+`/sys/devices/system/cpu/vulnerabilities/*`; `PASS/FAIL` is the probe counter.
 
-| Вариант | Что изменено | lockdown | IPv6 | audit | zswap / THP | meltdown | spectre_v2 | Boot | PASS/FAIL |
+| Variant | What changed | lockdown | IPv6 | audit | zswap / THP | meltdown | spectre_v2 | Boot | PASS/FAIL |
 |---|---|---|---|---|---|---|---|---|---|
-| control | — | integrity | нет | enabled=1 | N / madvise | PTI | mitigated | 9.11 s | 91/1 |
-| conf | `lockdown=confidentiality` | **confidentiality** | нет | 1 | N / madvise | PTI | mitigated | 8.96 s | 90/2 |
-| nolock | параметр `lockdown` удалён | **integrity** | нет | 1 | N / madvise | PTI | mitigated | 9.04 s | 91/1 |
-| ipv6on | `ipv6.disable` удалён | integrity | **есть** | 1 | N / madvise | PTI | mitigated | 8.91 s | 90/2 |
-| mitig_off | `mitigations=off` | integrity | нет | 1 | N / madvise | PTI | mitigated | 8.82 s | **92/0** |
-| pti_off | `pti=off` | integrity | нет | 1 | N / madvise | **Vulnerable** | mitigated | 9.06 s | 91/1 |
-| spectre_off | `spectre_v2=off` | integrity | нет | 1 | N / madvise | PTI | **Vulnerable; BHI Vulnerable** | 8.89 s | 91/1 |
-| audit_off | `audit=0` | integrity | нет | **disabled** | N / madvise | PTI | mitigated | 8.91 s | 89/3 |
-| vsyscall_em | `vsyscall=emulate` | integrity | нет | 1 | N / madvise | PTI | mitigated | 9.15 s | 91/1 |
-| zswap_thp | `zswap.enabled=1 transparent_hugepage=always` | integrity | нет | 1 | **Y / always** | PTI | mitigated | 9.42 s | 89/3 |
-| sig_off | `module.sig_enforce=0` | integrity | нет | 1 | N / madvise | PTI | mitigated | 9.11 s | 91/1 |
-| slub_off | `slub_debug=- kfence.sample_interval=0` | integrity | нет | 1 | N / madvise | PTI | mitigated | 9.00 s | 91/1 |
-| loglevel7 | `loglevel=7 ignore_loglevel` | integrity | нет | 1 | N / madvise | PTI | mitigated | 9.05 s | 91/1 |
-| nokaslr | `nokaslr` | integrity | нет | 1 | N / madvise | PTI | mitigated | 8.89 s | 91/1 |
-| oops_warn | `oops=warn` | integrity | нет | 1 | N / madvise | PTI | mitigated | 8.79 s | 91/1 |
-| selinux_off | `selinux=0` | integrity | нет | 1 | N / madvise | PTI | mitigated | 8.83 s | 91/1 |
+| control | - | integrity | no | enabled=1 | N / madvise | PTI | mitigated | 9.11 s | 91/1 |
+| conf | `lockdown=confidentiality` | **confidentiality** | no | 1 | N / madvise | PTI | mitigated | 8.96 s | 90/2 |
+| nolock | `lockdown` parameter removed | **integrity** | no | 1 | N / madvise | PTI | mitigated | 9.04 s | 91/1 |
+| ipv6on | `ipv6.disable` removed | integrity | **yes** | 1 | N / madvise | PTI | mitigated | 8.91 s | 90/2 |
+| mitig_off | `mitigations=off` | integrity | no | 1 | N / madvise | PTI | mitigated | 8.82 s | **92/0** |
+| pti_off | `pti=off` | integrity | no | 1 | N / madvise | **Vulnerable** | mitigated | 9.06 s | 91/1 |
+| spectre_off | `spectre_v2=off` | integrity | no | 1 | N / madvise | PTI | **Vulnerable; BHI Vulnerable** | 8.89 s | 91/1 |
+| audit_off | `audit=0` | integrity | no | **disabled** | N / madvise | PTI | mitigated | 8.91 s | 89/3 |
+| vsyscall_em | `vsyscall=emulate` | integrity | no | 1 | N / madvise | PTI | mitigated | 9.15 s | 91/1 |
+| zswap_thp | `zswap.enabled=1 transparent_hugepage=always` | integrity | no | 1 | **Y / always** | PTI | mitigated | 9.42 s | 89/3 |
+| sig_off | `module.sig_enforce=0` | integrity | no | 1 | N / madvise | PTI | mitigated | 9.11 s | 91/1 |
+| slub_off | `slub_debug=- kfence.sample_interval=0` | integrity | no | 1 | N / madvise | PTI | mitigated | 9.00 s | 91/1 |
+| loglevel7 | `loglevel=7 ignore_loglevel` | integrity | no | 1 | N / madvise | PTI | mitigated | 9.05 s | 91/1 |
+| nokaslr | `nokaslr` | integrity | no | 1 | N / madvise | PTI | mitigated | 8.89 s | 91/1 |
+| oops_warn | `oops=warn` | integrity | no | 1 | N / madvise | PTI | mitigated | 8.79 s | 91/1 |
+| selinux_off | `selinux=0` | integrity | no | 1 | N / madvise | PTI | mitigated | 8.83 s | 91/1 |
 
-Во всех вариантах сохранились:
+In every variant these stayed:
 
 - `modules_disabled=1`;
 - `module.sig_enforce=Y`;
-- LSM-стек `lockdown,capability,landlock,yama,selinux,bpf` (кроме `selinux=0`);
-- отсутствие `/dev/mem`, `/dev/kmem`, `/dev/port`, `debugfs`, `kexec`, `sysrq`;
+- the LSM stack `lockdown,capability,landlock,yama,selinux,bpf` (except `selinux=0`);
+- no `/dev/mem`, `/dev/kmem`, `/dev/port`, `debugfs`, `kexec`, `sysrq`;
 - `kptr_restrict=2`, `dmesg_restrict=1`, `ptrace_scope=2`, `panic_on_oops=1`.
 
 ---
 
-## 4. Что реально работает
+## 4. What really works
 
-### 4.1 `lockdown` нельзя ослабить
+### 4.1 `lockdown` cannot be weakened
 
-- `lockdown=none` / удаление параметра → runtime всё равно `[integrity]`.
-- Причина: `CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY=y`.
-- `lockdown=confidentiality` → `[confidentiality]`, то есть **уровень можно
-  поднять, но нельзя опустить**.
+- `lockdown=none` / removing the parameter: runtime is still `[integrity]`.
+- Reason: `CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY=y`.
+- `lockdown=confidentiality` gives `[confidentiality]`, i.e. **the level can be
+  raised but not lowered**.
 
-Это сильнее, чем описано в README (там указан просто `lockdown=integrity`).
-Для physical-атакующего, который может править cmdline, это важное свойство.
+This is stronger than the README says (it just names `lockdown=integrity`).
+Against a physical attacker who can edit the cmdline this is an important property.
 
-### 4.2 Подпись модулей нельзя отключить
+### 4.2 Module signatures cannot be switched off
 
-`module.sig_enforce=0` → runtime `sig_enforce=Y`. Причина:
-`CONFIG_MODULE_SIG_FORCE=y`. Параметр не перекрывает compile-time force.
+`module.sig_enforce=0` gives runtime `sig_enforce=Y`. Reason:
+`CONFIG_MODULE_SIG_FORCE=y`. The parameter does not override the compile-time force.
 
-### 4.3 `ipv6.disable=1` — единственный барьер
+### 4.3 `ipv6.disable=1` is the only barrier
 
-`CONFIG_IPV6=y`; если убрать `ipv6.disable=1`, `/proc/sys/net/ipv6` появляется,
-IPv6 работает. То есть IPv6 выключен **только cmdline**, а не сборкой. При
-незащищённом `/boot` это снимается правкой cmdline.
+`CONFIG_IPV6=y`; if `ipv6.disable=1` is removed, `/proc/sys/net/ipv6` appears and
+IPv6 works. So IPv6 is disabled **only by the cmdline**, not by the build. With an
+unprotected `/boot` this is undone by editing the cmdline.
 
-### 4.4 `vsyscall` вырезан из ядра
+### 4.4 `vsyscall` is removed from the kernel
 
-`vsyscall=emulate` попадает в `Unknown kernel command line parameters`.
-Причина: `CONFIG_LEGACY_VSYSCALL_NONE=y`; параметр `vsyscall=` не
-зарегистрирован. Это хорошая новость: вернуть vsyscall нельзя.
+`vsyscall=emulate` lands in `Unknown kernel command line parameters`.
+Reason: `CONFIG_LEGACY_VSYSCALL_NONE=y`; the `vsyscall=` parameter is not
+registered. Good news: vsyscall cannot be brought back.
 
-### 4.5 `pti=off` и `spectre_v2=off` работают
+### 4.5 `pti=off` and `spectre_v2=off` work
 
-- `pti=off` → `meltdown: Vulnerable`.
-- `spectre_v2=off` → `spectre_v2: Vulnerable`, `BHI: Vulnerable`.
+- `pti=off` gives `meltdown: Vulnerable`.
+- `spectre_v2=off` gives `spectre_v2: Vulnerable`, `BHI: Vulnerable`.
 
-Это ожидаемо, но важно для threat model: **кто контролирует cmdline, тот может
-отключить CPU-митигации**. Без verified boot это реальный вектор.
+Expected, but important for the threat model: **whoever controls the cmdline can
+switch off the CPU mitigations**. Without verified boot this is a real vector.
 
-### 4.6 `mitigations=off` не всё отключает
+### 4.6 `mitigations=off` does not switch everything off
 
-`mitigations=off` не убрал PTI и Spectre-митигации, потому что в базе явно
-стоят `pti=on` и `spectre_v2=on` (они имеют приоритет). Зато исчезло
-предупреждение `RETBleed: WARNING`, и probe дал 92/0 — единственный вариант без
-FAIL.
+`mitigations=off` did not remove PTI and the Spectre mitigations, because the base explicitly
+has `pti=on` and `spectre_v2=on` (they take precedence). The
+`RETBleed: WARNING` disappeared, though, and the probe gave 92/0, the only variant without
+a FAIL.
 
 ### 4.7 `audit=0`, `selinux=0`, `zswap`, THP
 
-- `audit=0` → аудит выключен, `auditctl -s` не отвечает.
-- `selinux=0` → LSM без `selinux`, остальное работает.
-- `zswap.enabled=1` → `Y`, `transparent_hugepage=always` → `always`.
-  Оба параметра перекрывают базу, то есть «последний выигрывает».
+- `audit=0`: auditing is off, `auditctl -s` does not answer.
+- `selinux=0`: the LSM stack without `selinux`, the rest works.
+- `zswap.enabled=1` gives `Y`, `transparent_hugepage=always` gives `always`.
+  Both override the base, i.e. "the last one wins".
 
 ### 4.8 `slub_debug=-`, KFENCE
 
-`slub_debug=-` принят (не в списке unknown), но эффект не измерен: в probe нет
-чтения атрибутов `/sys/kernel/slab/*`. KFENCE всё равно инициализируется
-(`kfence: initialized ... 255 objects`), даже при `kfence.sample_interval=0`;
-вопрос, отключает ли 0 сэмплирование, требует отдельной проверки.
+`slub_debug=-` is accepted (not in the unknown list), but the effect was not measured: the probe does not
+read the `/sys/kernel/slab/*` attributes. KFENCE initialises anyway
+(`kfence: initialized ... 255 objects`), even with `kfence.sample_interval=0`;
+whether 0 disables sampling needs a separate check.
 
 ### 4.9 `loglevel=7`
 
-Лог вырос с ~32 KB до ~82 KB, появились строки `audit: enabled`, `SLUB`,
-`kfence`, `SELinux`, но время загрузки не изменилось (~9 s). Полезно для
-разбора, но в production не нужно.
+The log grew from ~32 KB to ~82 KB, lines `audit: enabled`, `SLUB`,
+`kfence`, `SELinux` appeared, but the boot time did not change (~9 s). Useful for
+analysis, not needed in production.
 
 ---
 
-## 5. Аномалии и открытые вопросы
+## 5. Anomalies and open questions
 
-### 5.1 `nokaslr` — «unknown», но это не обязательно отключено
+### 5.1 `nokaslr` is "unknown", which does not necessarily mean KASLR is off
 
-Основное ядро пишет:
+The main kernel prints:
 
 ```
 Unknown kernel command line parameters "nokaslr hwtest=matrix"
 ```
 
-В `vmlinux` нет строки `nokaslr`, но есть `Kernel Offset` и
-`kernel_randomize_memory`. `nokaslr` обрабатывается **decompressor'ом**
-(`arch/x86/boot/compressed`), который в `vmlinux` не входит, поэтому main kernel
-может честно не знать этот параметр.
+`vmlinux` has no `nokaslr` string, but it has `Kernel Offset` and
+`kernel_randomize_memory`. `nokaslr` is handled by the **decompressor**
+(`arch/x86/boot/compressed`), which is not part of `vmlinux`, so the main kernel
+may honestly not know the parameter.
 
-При этом в verbose-логе **нет строки `Kernel Offset`**, хотя строка в бинарнике
-есть. Это означает, что фактическое состояние KASLR нужно проверять отдельно:
-сравнить адрес `_stext`/`startup_64` в двух загрузках при `kptr_restrict=0`.
-Пока это **открытый вопрос**, а не подтверждённый дефект.
+At the same time the verbose log has **no `Kernel Offset` line**, although the string
+is in the binary. So the actual KASLR state has to be checked separately:
+compare the address of `_stext`/`startup_64` across two boots with `kptr_restrict=0`.
+For now this is an **open question**, not a confirmed defect.
 
-### 5.2 `oops=warn` не снял `panic_on_oops`
+### 5.2 `oops=warn` did not clear `panic_on_oops`
 
-`oops=panic` в базе, затем `oops=warn` — runtime `panic_on_oops=1`.
-Либо значение `warn` не поддерживается, либо `oops=panic` имеет приоритет.
-Нужна проверка по `kernel-parameters.txt` для конкретной версии; для
-production это не критично (panic на oops — желаемое поведение).
+`oops=panic` in the base, then `oops=warn`: runtime `panic_on_oops=1`.
+Either the value `warn` is not supported, or `oops=panic` takes precedence.
+Needs a check against `kernel-parameters.txt` of this version; for
+production this is not critical (panic on oops is the wanted behaviour).
 
-### 5.3 `vsyscall=emulate` — ожидаемо unknown
+### 5.3 `vsyscall=emulate`: unknown, as expected
 
-См. 4.4: поддержка vsyscall вырезана, параметр не зарегистрирован.
+See 4.4: vsyscall support is removed, the parameter is not registered.
 
 ### 5.4 `debugfs`/`kexec`/`sysrq`
 
-Их параметры не тестировались отдельно, потому что соответствующие `CONFIG_*`
-выключены; `Unknown` для них ожидаем. В текущей базе этих параметров нет.
+Their parameters were not tested separately because the corresponding `CONFIG_*`
+are off; `Unknown` is expected for them. The current base has none of these parameters.
 
 ---
 
-## 6. Что это значит для защиты
+## 6. What this means for the protection
 
-1. **Compile-time force работает:** lockdown и подпись модулей нельзя ослабить
-   cmdline. Это лучше, чем у большинства hardened-дистрибутивов.
-2. **Cmdline остаётся точкой атаки:** `ipv6.disable`, `pti`, `spectre_v2`,
-   `audit`, `selinux` снимаются правкой cmdline. Без verified boot / подписи
-   cmdline (или UKI) физический атакующий может отключить часть защиты.
-3. **`/boot` открыт** — это главный остаточный риск, а не конфиг ядра. См.
-   `ISOLATION-ROADMAP.md`, раздел про verified boot.
-4. **`vsyscall` и `io_uring` вырезаны** — это реальное сокращение поверхности,
-   а не косметика.
-5. **`nokaslr` требует проверки**: если KASLR действительно выключен, это
-   снижает энтропию для эксплойтов; если включён — параметр просто не нужен.
+1. **Compile-time force works:** lockdown and module signatures cannot be weakened from the
+   cmdline. This is better than most hardened distributions.
+2. **The cmdline stays an attack point:** `ipv6.disable`, `pti`, `spectre_v2`,
+   `audit`, `selinux` are undone by editing the cmdline. Without verified boot / a signed
+   cmdline (or a UKI) a physical attacker can switch off part of the protection.
+3. **`/boot` is open**: this is the main residual risk, not the kernel config. See
+   `ISOLATION-ROADMAP.md`, the section on verified boot.
+4. **`vsyscall` and `io_uring` are removed**: a real reduction of the surface,
+   not cosmetics.
+5. **`nokaslr` needs a check**: if KASLR really is off, this
+   lowers the entropy for exploits; if it is on, the parameter is simply not needed.
 
 ---
 
-## 7. Рекомендации
+## 7. Recommendations
 
-| Приоритет | Что | Зачем |
+| Priority | What | Why |
 |---|---|---|
-| P1 | Проверить KASLR сравнением адресов двух загрузок | Закрыть открытый вопрос 5.1 |
-| P1 | Добавить проверку `/sys/kernel/slab/*` для `slub_debug` и `/sys/module/kfence/parameters/sample_interval` | Понять, работает ли `slub_debug=-`/`kfence...=0` |
-| P2 | Зафиксировать в README, что lockdown форсирован compile-time | Документация сильнее, чем есть |
-| P2 | Добавить в CI boot-матрицу (хотя бы control/nolock/ipv6on/selinux_off) | Ловить регрессии cmdline |
-| P2 | Решить, нужен ли `oops=warn`; если нет — убрать из тестов | Меньше ложных ожиданий |
-| P3 | Для production убрать `loglevel=7` (использовать только для разбора) | Шум и размер лога |
+| P1 | Check KASLR by comparing addresses across two boots | Close open question 5.1 |
+| P1 | Add checks of `/sys/kernel/slab/*` for `slub_debug` and of `/sys/module/kfence/parameters/sample_interval` | Find out whether `slub_debug=-`/`kfence...=0` work |
+| P2 | State in the README that lockdown is forced at compile time | The protection is stronger than documented |
+| P2 | Add a boot matrix to CI (at least control/nolock/ipv6on/selinux_off) | Catch cmdline regressions |
+| P2 | Decide whether `oops=warn` is needed; if not, drop it from the tests | Fewer false expectations |
+| P3 | Drop `loglevel=7` from production (use it for analysis only) | Noise and log size |
 
 ---
 
-## 8. Как воспроизвести
+## 8. How to reproduce
 
 ```sh
-# на build-хосте, из /root/hwtest
+# on the build host, from /root/hwtest
 ./run-cmdline.sh control keep ""
 ./run-cmdline.sh conf conf ""
 ./run-cmdline.sh nolock nolock ""
@@ -221,13 +221,13 @@ production это не критично (panic на oops — желаемое п
 ./run-cmdline.sh selinux_off keep "selinux=0"
 ```
 
-Логи: `/srv/hardarch/logs/cmd-<variant>.log`.  
-Разбор: `/root/hwtest/parse_cmdline.py`, `/root/hwtest/analyze_boot.py`.
+Logs: `/srv/hardarch/logs/cmd-<variant>.log`.  
+Analysis: `/root/hwtest/parse_cmdline.py`, `/root/hwtest/analyze_boot.py`.
 
 ---
 
-## 9. Связанные документы
+## 9. Related documents
 
-- [`TESTPLAN.md`](TESTPLAN.md) — общий план тестов и дефекты.
-- [`ISOLATION-ROADMAP.md`](ISOLATION-ROADMAP.md) — QEMU/Qubes-рекомендации.
-- [`THREAT-MODEL.md`](THREAT-MODEL.md) — модель угроз и остаточные риски.
+- [`TESTPLAN.md`](TESTPLAN.md): the overall test plan and defects.
+- [`ISOLATION-ROADMAP.md`](ISOLATION-ROADMAP.md): QEMU/Qubes recommendations.
+- [`THREAT-MODEL.md`](THREAT-MODEL.md): threat model and residual risks.
