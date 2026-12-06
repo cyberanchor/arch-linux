@@ -1,5 +1,10 @@
 # Network-facing daemons never start programs. An exec from one of them means a
 # remote code execution turned into a shell: deny it.
+#
+# Xephyr (the nested X server of hardarch-browser; its client is the untrusted browser) is the one exception, and only for the
+# shell: libXkb starts "sh -c xkbcomp ..." to compile the keymap at start-up (Popen). With Xephyr in the plain list that exec failed
+# with EPERM and the server died with "XKB: Failed to compile keymap" - the browser never opened (RC1, KI-RC2-xx). The second selector
+# denies every exec of Xephyr except the shell; the shell's own children are not covered by this policy (binary is the shell).
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -13,7 +18,17 @@ spec:
     selectors:
     - matchBinaries:
       - operator: "In"
-        values: ["/usr/bin/sing-box", "/usr/bin/dnscrypt-proxy", "/usr/bin/chronyd", "/usr/bin/Xephyr", "/usr/bin/swtpm", "/usr/bin/aardvark-dns", "/usr/bin/tetragon"]
+        values: ["/usr/bin/sing-box", "/usr/bin/dnscrypt-proxy", "/usr/bin/chronyd", "/usr/bin/swtpm", "/usr/bin/aardvark-dns", "/usr/bin/tetragon"]
+      matchActions:
+      - action: Override
+        argError: -1
+    - matchBinaries:
+      - operator: "In"
+        values: ["/usr/bin/Xephyr"]
+      matchArgs:
+      - index: 0
+        operator: "NotEqual"
+        values: ["/bin/sh", "/usr/bin/sh", "/bin/bash", "/usr/bin/bash"]
       matchActions:
       - action: Override
         argError: -1

@@ -18,12 +18,14 @@ case $SRC in
   *:*)    rsync -rtL --no-owner --no-group -e ssh "$SRC/x86_64" "$NEW/" ;;
   *)      echo "source must be an absolute path or host:/path" >&2; exit 1 ;;
 esac
+# label the copy first: gpg runs confined (gpg_t) and cannot read the generic var_lib_t of a fresh copy; files that come from a
+# stick formatted elsewhere had no label at all (unlabeled_t), the copy gets hardarch_repo_t from the file contexts (KI-FC-013)
+chmod -R a+rX "$NEW"; command -v restorecon >/dev/null && restorecon -RF "$NEW" || true
 db=$NEW/x86_64/hardarch.db.tar.zst
 [ -s "$db" ] && [ -s "$db.sig" ] || { echo "hardarch.db.tar.zst or its signature is missing" >&2; rm -rf "$NEW"; exit 1; }
 st=$(gpg --homedir /etc/pacman.d/gnupg --status-fd 1 --verify "$db.sig" "$db" 2>/dev/null || true)
 grep -q "^\[GNUPG:\] VALIDSIG $PIN " <<<"$st" || { echo "database signature is NOT valid for the repo key $PIN" >&2; rm -rf "$NEW"; exit 1; }
 echo "database signature OK (key $PIN)"
-chmod -R a+rX "$NEW"; command -v restorecon >/dev/null && restorecon -R "$NEW" || true
 rm -rf "$DST.old"; [ -e "$DST" ] && mv "$DST" "$DST.old"; mv "$NEW" "$DST"
 pacman -Syu "$@"
 echo "update finished. Previous repository copy: $DST.old (delete it when the system works)."

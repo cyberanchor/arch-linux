@@ -1,0 +1,16 @@
+#!/bin/bash
+# Run by virtqemud.service (ExecStartPre=-): qemu.conf says sched_core = "full" (core scheduling: vCPU threads of different VMs
+# never share an SMT core). The kernel refuses PR_SCHED_CORE with ENODEV when no core has two online threads (CPU without SMT,
+# a VM with 1 thread per core, or `nosmt` on the command line / smt=off at run time) and virtqemud then does not start at all
+# ("Unable to detect SCHED_CORE: No such device"). So: "full" while SMT is active, "none" while it is not (nothing to isolate).
+conf=${QEMU_CONF:-/etc/libvirt/qemu.conf}
+smt=$(cat /sys/devices/system/cpu/smt/active 2>/dev/null || echo 0)
+want=none; [ "$smt" = 1 ] && want=full
+cur=$(sed -n 's/^sched_core[[:space:]]*=[[:space:]]*"\([a-z]*\)".*/\1/p' "$conf" | tail -1)
+[ "$cur" = "$want" ] && exit 0
+if grep -qE '^#?sched_core[[:space:]]*=' "$conf"; then
+  sed -i -E "s/^#?sched_core[[:space:]]*=.*/sched_core = \"$want\"/" "$conf"
+else
+  printf 'sched_core = "%s"\n' "$want" >> "$conf"
+fi
+echo "hardarch: libvirt sched_core=$want (SMT active=$smt)"

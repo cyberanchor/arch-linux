@@ -4,7 +4,7 @@ policy_module(hardarch_containers, 1.1)
 # start (crun getattr on the /etc/machine-id bind source) nor read any log.
 gen_require(`
 	type container_t, proc_psi_t, podman_t, etc_runtime_t, systemd_journal_t;
-	type auditd_log_t, var_log_t, tetragon_log_t;
+	type auditd_log_t, var_log_t, tetragon_log_t, sudo_log_t;
 	class file { getattr open read map lock ioctl watch };
 	class dir { getattr open read search watch };
 ')
@@ -21,3 +21,8 @@ allow podman_t { etc_runtime_t var_log_t tetragon_log_t auditd_log_t systemd_jou
 allow container_t etc_runtime_t:file { getattr open read };
 allow container_t { systemd_journal_t auditd_log_t var_log_t tetragon_log_t }:dir { getattr open read search watch };
 allow container_t { systemd_journal_t auditd_log_t var_log_t tetragon_log_t }:file { getattr open read map lock ioctl };
+
+# /var/log/sudo.log is labeled sudo_log_t since RC2 (hardarch_sysadm.fc); Alloy ships it like the other logs
+allow container_t sudo_log_t:file { getattr open read map lock ioctl };
+# crun stats the bind-mount source before mounting it (Alloy mounts /var/log/sudo.log)
+allow podman_t sudo_log_t:file getattr;

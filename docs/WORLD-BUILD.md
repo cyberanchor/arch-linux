@@ -147,3 +147,17 @@ No FORTIFY / flex-array abort (`buffer overflow detected`) showed up in any of t
 ### SHSTK
 Every ELF64 of all 29 rebuilt packages (1087 files, scanned again after the build) carries SHSTK and IBT; exceptions are only the three Go binaries
 `usr/bin/dnscrypt-proxy`, `usr/bin/tetragon`, `usr/bin/tetra` (listed in `world/patches/*.shstk-allow`). Per build: `/srv/hardarch/own/shstk/<name>.unmarked`.
+
+### RC2 additions (2026-11-30): 43 pkgbases for sound and maintenance tools
+Side runs `Q=$W/q-rc2*` (one container at a time, `LIGHT_MEM=4g`): pipewire (+wireplumber, pavucontrol, xfce4-pulseaudio-plugin and the
+PipeWire dependency closure: bluez, fftw, lv2/lilv/serd/sord/sratom/zix, libfdk-aac, libldac, liblc3, libfreeaptx, libmysofa, libnice,
+spandsp, sbc, webrtc-audio-processing-1, vmaf, vulkan-icd-loader, xdg-desktop-portal(-gtk), gupnp/gssdp/gupnp-igd, the *mm C++ bindings,
+libkeybinder3, libebur128, libva), patch, inetutils, unzip, htop, tcpdump, ldns, dnssec-anchors. All `ok`, SHSTK unmarked 0.
+| pkgbase | cause | fix |
+|---|---|---|
+| libsigc++-3.0 | podman container names allow no `+` (rc=125) | tools/world-run.sh, world-prefetch.sh: `+` -> `p` in the name |
+| libebur128 | CMake 4: `cmake_minimum_required` < 3.5 removed | `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` (world/patches/libebur128.sh) |
+| serd zix lilv | sphinxygen assertion (Python 3.14 / doxygen) in the API docs | built without docs and without the -docs package (world/patches/_lib-nodocs.sh) |
+| unzip | Fedora rewrote `unzip-zipbomb-switch.patch` on rawhide, pinned sha512 no longer matches | same file at Fedora commit a6d716a (immutable URL), sha512 check stays on; remove a stale `srcdest/unzip-zipbomb-switch.patch` after patching |
+Own packages `selinux-hardarch-local` and `hardarch-config` are arch=any and are built from `pkgbuilds/` by `makepkg` in the hardarch-selinux
+container (PKGBUILD paths /build/overlay, /build/selinux/modules point to the work area: stage a copy and rewrite them for a side tree).

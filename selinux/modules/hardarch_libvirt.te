@@ -1,0 +1,9 @@
+policy_module(hardarch_libvirt, 1.0)
+# libvirt 11+ is split into virtqemud, virtnetworkd, virtstoraged, virtnodedevd, virtsecretd, virtproxyd, virtinterfaced and
+# virtnwfilterd (the units the image enables are virtqemud.socket, virtnetworkd.socket, ...). refpolicy only labels the old
+# monolithic /usr/bin/libvirtd (virtd_exec_t) and virtlogd, so the new daemons were bin_t and ran as initrc_t: not confined as
+# virtd_t, no svirt transitions, and `virsh` from the admin role was denied connectto on the initrc_t socket (KI-FC-005).
+# The .fc file gives them the type of libvirtd; the allow rules of the base policy for virtd_t apply unchanged.
+gen_require(`
+	type virtd_exec_t;
+')

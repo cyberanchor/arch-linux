@@ -1,3 +1,8 @@
-post_install() { semodule -s hardarch -X 300 -i /usr/share/selinux/hardarch/hardarch-local/*.pp; }
+post_install() {
+  semodule -s hardarch -X 300 -i /usr/share/selinux/hardarch/hardarch-local/*.pp
+  # new file contexts (runuser -> su_exec_t, virtqemud & co -> virtd_exec_t) apply to existing files only after a relabel;
+  # a no-op while SELinux is off (image build; the installer's setfiles labels everything then)
+  restorecon -F /usr/bin/runuser /usr/bin/virt{qemu,network,storage,nodedev,secret,proxy,interface,nwfilter}d 2>/dev/null || true
+}
 post_upgrade() { post_install; }
 pre_remove() { for m in /usr/share/selinux/hardarch/hardarch-local/*.pp; do semodule -s hardarch -X 300 -r "$(basename "$m" .pp)" || true; done; }

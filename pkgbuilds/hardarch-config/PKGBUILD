@@ -3,7 +3,7 @@
 # installed root-owned with explicit modes (never copy the overlay with cp -a).
 pkgname=hardarch-config
 pkgver=0.6.0
-pkgrel=4
+pkgrel=5
 pkgdesc='hardarch: hardened system configuration'
 arch=(any)
 license=(MIT)

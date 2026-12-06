@@ -1,5 +1,5 @@
 # XFCE trimmed to the essentials, LightDM, theme and fonts.
-# Not installed on purpose: tumbler (thumbnails), xfce4-goodies, gvfs-smb/-mtp/-afc, sound.
+# Not installed on purpose: tumbler (thumbnails), xfce4-goodies, gvfs-smb/-mtp/-afc.
 xorg-server
 xorg-server-xephyr
 xorg-xauth
@@ -32,3 +32,10 @@ xclip
 # user-requested editors
 nano
 mousepad
+# RC2: sound (KI-FC-012): PipeWire with the PulseAudio and ALSA shims, volume plugin and mixer
+pipewire
+wireplumber
+pipewire-pulse
+pipewire-alsa
+xfce4-pulseaudio-plugin
+pavucontrol

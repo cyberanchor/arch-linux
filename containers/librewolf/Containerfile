@@ -1,14 +1,22 @@
-# LibreWolf from the official LibreWolf Debian repository (apt verifies the repo
-# signature with the LibreWolf key). Runs as an unprivileged user, no sound/GPU.
-FROM docker.io/library/debian:stable-slim
+# LibreWolf from the official LibreWolf Debian repository. apt verifies the repository signature with the LibreWolf key; the key
+# itself is pinned by fingerprint here (it is fetched over TLS, and a changed key must be a conscious decision: update LW_KEY_FPR).
+# Runs as an unprivileged user, no sound/GPU. Base: Debian stable-slim pinned by digest in build.sh (--build-arg BASE=...).
+ARG BASE=docker.io/library/debian:stable-slim
+FROM ${BASE}
+ARG LW_KEY_FPR=662E3CDD6FE329002D0CA5BB40339DD82B12EF16
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gnupg \
- && curl -fsSL https://repo.librewolf.net/pubkey.gpg | gpg --dearmor -o /usr/share/keyrings/librewolf.gpg \
+ && curl -fsSL https://repo.librewolf.net/pubkey.gpg -o /tmp/librewolf.asc \
+ && test "$(gpg --show-keys --with-colons /tmp/librewolf.asc | awk -F: '$1=="fpr"{print $10; exit}')" = "$LW_KEY_FPR" \
+ && gpg --dearmor < /tmp/librewolf.asc > /usr/share/keyrings/librewolf.gpg && rm /tmp/librewolf.asc \
  && echo "deb [signed-by=/usr/share/keyrings/librewolf.gpg] https://repo.librewolf.net librewolf main" > /etc/apt/sources.list.d/librewolf.list \
  && apt-get update && apt-get install -y --no-install-recommends librewolf fonts-dejavu-core fonts-noto-core \
+ && dpkg-query -W -f='librewolf ${Version}\n' librewolf > /usr/share/hardarch-librewolf.version \
  && apt-get purge -y curl gnupg && apt-get autoremove -y && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
 RUN useradd -m -u 1000 -s /usr/sbin/nologin browser
+RUN mkdir -p /home/browser/.librewolf/hardarch   # the profile (browser-run passes --profile); an empty volume is populated from here
 COPY librewolf.overrides.cfg /home/browser/.librewolf/librewolf.overrides.cfg
 RUN chown -R browser:browser /home/browser
 USER browser
-ENV HOME=/home/browser MOZ_DISABLE_CONTENT_SANDBOX=0 MOZ_X11_EGL=0 LIBGL_ALWAYS_SOFTWARE=1
+# MOZ_DISABLE_CONTENT_SANDBOX must NOT be set: Firefox only tests whether it exists, "=0" switched the content sandbox off
+ENV HOME=/home/browser MOZ_X11_EGL=0 LIBGL_ALWAYS_SOFTWARE=1
 ENTRYPOINT ["/usr/bin/librewolf", "--no-remote"]

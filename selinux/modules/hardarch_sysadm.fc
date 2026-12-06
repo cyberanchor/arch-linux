@@ -1,0 +1,10 @@
+# runuser is su without the password: same domain handling (sysadm_su_t, can_change_process_identity), otherwise PAM cannot
+# switch from sysadm_t to another user ("A valid context for USER could not be obtained")
+/usr/bin/runuser	--	gen_context(system_u:object_r:su_exec_t,s0)
+# repository copy of hardarch-update (live, staging and previous generation)
+/var/lib/hardarch-repo(\.new|\.old)?(/.*)?	gen_context(system_u:object_r:hardarch_repo_t,s0)
+# sudo's own log (Defaults logfile=/var/log/sudo.log): sudo_log_t is what the sudo domains may append to; as var_log_t every sudo
+# call of a staff user printed "unable to open log file /var/log/sudo.log: Permission denied" (KI-012)
+/var/log/sudo\.log	--	gen_context(system_u:object_r:sudo_log_t,s0)
+# root helper of hardarch-browser: sudo executes it as bin_t like the other helper scripts (lib_t cannot be executed by staff_sudo_t)
+/usr/lib/hardarch/browser-run	--	gen_context(system_u:object_r:bin_t,s0)

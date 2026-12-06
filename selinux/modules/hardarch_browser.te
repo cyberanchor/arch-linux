@@ -1,0 +1,63 @@
+policy_module(hardarch_browser, 1.0)
+# hardarch-browser: LibreWolf in a rootful podman container (container_t, own MCS categories) attached to a nested X server (Xephyr,
+# staff_t) of the calling user. The launcher (sudo -> browser-run, sysadm_t) starts podman; the container receives only the X socket
+# of its own Xephyr and a throw-away Xauthority cookie. Rules found by running it under enforcing (RC2, KI-FC-014).
+gen_require(`
+	class user_namespace create;
+	type podman_t, container_t, staff_t, xdm_tmp_t, user_tmp_t, xauth_t, security_t;
+	class dir { search getattr };
+	class sock_file { getattr read write ioctl };
+	class file { getattr open read write create setattr lock unlink };
+	class unix_stream_socket connectto;
+')
+
+# xauth makes the cookie file under /run/user/UID (labeled user_tmp_t there)
+gen_require(`type user_runtime_root_t, tmpfs_t; class filesystem getattr;')
+allow xauth_t user_tmp_t:dir { search add_name remove_name write getattr };
+allow xauth_t user_tmp_t:file { create read write open getattr setattr lock unlink rename };
+dontaudit xauth_t tmpfs_t:filesystem getattr;
+
+# podman (run by browser-run as the user's sysadm role) bind-mounts the X socket and the cookie into the container
+allow podman_t user_runtime_root_t:dir search;
+allow podman_t user_tmp_t:dir search;
+allow podman_t user_tmp_t:file { getattr open read write };
+allow podman_t xdm_tmp_t:dir { search getattr };
+allow podman_t xdm_tmp_t:sock_file { getattr ioctl };
+dontaudit podman_t security_t:dir search;
+gen_require(`type sudo_log_t, user_runtime_t; class system module_request; type kernel_t;')
+allow podman_t user_runtime_t:dir search;
+allow podman_t user_runtime_t:file { getattr open read write ioctl };
+allow podman_t tmpfs_t:filesystem getattr;
+allow staff_t user_runtime_t:file { getattr unlink };
+dontaudit podman_t sudo_log_t:file getattr;
+dontaudit container_t kernel_t:system module_request;
+# --userns=auto: crun mounts a fresh sysfs in the container and unmounts the special filesystems it inherited below /sys
+# (tracefs, configfs, pstore ...) inside the container's own mount namespace. The stack containers use UserNS=host and never hit it.
+gen_require(`type tracefs_t, configfs_t, pstore_t, hugetlbfs_t, bpf_t, debugfs_t, sysfs_t, cgroup_t; class filesystem { getattr unmount };')
+allow podman_t { tracefs_t configfs_t pstore_t hugetlbfs_t debugfs_t bpf_t }:filesystem { getattr unmount };
+gen_require(`type random_device_t, podman_conmon_t, lib_t; class chr_file ioctl;')
+allow podman_t random_device_t:chr_file ioctl;
+allow podman_conmon_t user_tmp_t:file write;
+
+# Bridge networking of the browser container (podman network "podman", nft kill switch forces everything through the tunnel):
+# podman_t starts netavark (and its DNS helper aardvark-dns) from /usr/lib/podman (lib_t, no dedicated type in refpolicy). The
+# stack containers use host networking and never ran them. They run in podman_t, which already has the network-admin rights.
+can_exec(podman_t, lib_t)
+
+# The container reaches ONLY the socket of its own Xephyr (bind-mounted as /tmp/.X11-unix/X0) and its cookie; the other stack
+# containers never have that path in their mount namespace. Firefox's content-process user namespace (user_namespace create) is
+# IS allowed (below): without it Firefox's sandbox start fails ("CanCreateUserNamespace() clone() failure: EACCES") and LibreWolf aborts
+# with "Could not find profile folder". It is the price of Firefox's own content-process sandbox on top of container + MCS.
+allow container_t self:user_namespace create;
+allow container_t xdm_tmp_t:dir search;
+allow container_t xdm_tmp_t:sock_file { getattr read write };
+allow container_t staff_t:unix_stream_socket connectto;
+allow container_t { user_tmp_t user_runtime_t }:file { getattr open read };
+allow podman_t user_tmp_t:file ioctl;
+
+# MCS: container_t is mcs_constrained, so it may connect only to a peer whose HIGH level it dominates; the user's own processes carry
+# the full range s0-s0:c0.c1023 and every container category would have to be that wide. Instead hardarch-browser starts Xephyr
+# with `runcon -l LEVEL` and the container with label=level:LEVEL, the same two private categories (c(600+n),c(700+n) per display n):
+# only that container reaches that X server. Needs setexec + a same-domain transition for staff_t (runcon).
+allow staff_t self:process setexec;
+allow staff_t self:process transition;
