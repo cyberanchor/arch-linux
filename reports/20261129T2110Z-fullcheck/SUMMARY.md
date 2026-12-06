@@ -1,38 +1,38 @@
-# Полная функциональная проверка hardarch RC1 (2026-11-29)
+# Full functional check of hardarch RC1 (2026-11-29)
 
-Стенд: RC1 установлен в чистый диск QEMU (`/srv/hardarch/vm/fc`, LUKS, SELinux Enforcing, root-оболочка `sysadm_r:sysadm_t` на ttyS1, рабочий стол XFCE пользователя `tester` в `staff_t`). Скрипты: `test/fullcheck/g01..g14`. Логи: `logs-final/` (после исправлений), `logs-first-pass/` (до исправлений и прогоны с `setenforce 0`/permissive-доменами для выяснения, что скрывает политика). Скриншоты (не в git): `/srv/hardarch/logs/fc/shots/` (список в `screenshots-on-server.txt`).
+Test bench: RC1 installed onto a clean QEMU disk (`/srv/hardarch/vm/fc`, LUKS, SELinux Enforcing, root shell `sysadm_r:sysadm_t` on ttyS1, the XFCE desktop of the user `tester` in `staff_t`). Scripts: `test/fullcheck/g01..g14`. Logs: `logs-final/` (after the fixes), `logs-first-pass/` (before the fixes, plus runs with `setenforce 0`/permissive domains to find out what the policy hides). Screenshots (not in git): `/srv/hardarch/logs/fc/shots/` (list in `screenshots-on-server.txt`).
 
-| Группа | PASS | FAIL | SKIP | Примечание |
+| Group | PASS | FAIL | SKIP | Note |
 |---|---|---|---|---|
-| g01 coreutils/find/grep/sed/awk/diff/patch/file | 109 | 4 | 0 | нет `patch` и `hostname` в образе |
-| g02 архиваторы | 31 | 1 | 5 | нет squashfs-tools, 7z, unzip, lzip, lzop, pigz |
-| g03 пользователи/auth | 38 | 5 | 1 | enforcing; permissive: 40/3/1 |
+| g01 coreutils/find/grep/sed/awk/diff/patch/file | 109 | 4 | 0 | no `patch` and no `hostname` in the image |
+| g02 archivers | 31 | 1 | 5 | no squashfs-tools, 7z, unzip, lzip, lzop, pigz |
+| g03 users/auth | 38 | 5 | 1 | enforcing; permissive: 40/3/1 |
 | g04 systemd | 53 | 6 | 0 | permissive: 56/3/0 |
-| g05 хранилище | 26 | 16 | 3 | enforcing; с permissive fsadm/lvm/mount: 41/2/3 |
-| g06 процессы/отладка | 33 | 3 | 5 | нет htop, gdb, ltrace, perf, bcc |
-| g07 сеть | 36 | 15 | 5 | permissive: 43/9/2 |
-| g08 криптография | 28 | 14 | 4 | gpg у sysadm_t не работает (политика) |
-| g09 pacman | 13 | 7 | 1 | репозиторий-диск: симлинки на неразмеченной ФС (KI-FC-013) |
-| g10 стек безопасности | 33 | 6 | 0 | tetra недоступен для sysadm_t |
-| g11 контейнеры | 28 | 6 | 0 | после исправлений 6 юнитов active |
-| g12 виртуализация | 9 | 11 | 1 | libvirt: SCHED_CORE/нет SMT (окружение) |
-| g13 GUI | ~77 | ~18 | ~5 | 40 .desktop: 28 запускаются, остальное в KI-FC-014 |
-| g14 языки/toolchain | 40 | 0 | 3 | gcc с флагами hardening, FORTIFY abort, SHSTK-нота, tester запрещён |
+| g05 storage | 26 | 16 | 3 | enforcing; with permissive fsadm/lvm/mount: 41/2/3 |
+| g06 processes/debugging | 33 | 3 | 5 | no htop, gdb, ltrace, perf, bcc |
+| g07 network | 36 | 15 | 5 | permissive: 43/9/2 |
+| g08 cryptography | 28 | 14 | 4 | gpg does not work for sysadm_t (policy) |
+| g09 pacman | 13 | 7 | 1 | repository disk: symlinks on an unlabeled filesystem (KI-FC-013) |
+| g10 security stack | 33 | 6 | 0 | tetra not available to sysadm_t |
+| g11 containers | 28 | 6 | 0 | after the fixes 6 units active |
+| g12 virtualisation | 9 | 11 | 1 | libvirt: SCHED_CORE/no SMT (environment) |
+| g13 GUI | ~77 | ~18 | ~5 | 40 .desktop entries: 28 start, the rest in KI-FC-014 |
+| g14 languages/toolchain | 40 | 0 | 3 | gcc with the hardening flags, FORTIFY abort, SHSTK note, tester denied |
 
-## Реальные дефекты (исправлены, по одному коммиту)
+## Real defects (fixed, one commit each)
 
-1. `fix(monitoring)` hmon-* пользователи/группы не создавались (двоеточие в GECOS) и блок 970-979 пересекался с динамическими uid systemd; Alloy без журнала (KI-DET-001: подтверждён на установленной RC1, gid 981/969 против 190/977). Теперь 900-909 + ACL на журнал.
-2. `fix(selinux)` контейнеры стека не могли писать состояние (Prometheus в crash-loop, ~200000 отказов, Alloy не запускался): модуль `hardarch_containers`, фиксированные MCS-уровни.
-3. `fix(installer)` honeyfiles создавали `~/.config`, `~/.ssh`, `~/.local` от root: рабочий стол не стартует у первого пользователя.
-4. `fix(selinux)` сессия XFCE падает в Enforcing сразу после входа (glycin-загрузчик, memfd, активация D-Bus xfconfd): правки `hardarch_desktop.te`.
-5. `fix(selinux)` `/etc/shadow` получает `shadow_history_t` после каждого `passwd`/`chpasswd`: модуль `hardarch_auth`.
+1. `fix(monitoring)` the hmon-* users/groups were never created (a colon in GECOS), and the block 970-979 overlapped systemd's dynamic uids; Alloy without the journal (KI-DET-001: confirmed on the installed RC1, gids 981/969 instead of 190/977). Now 900-909 + an ACL on the journal.
+2. `fix(selinux)` the stack containers could not write their state (Prometheus in a crash loop, ~200000 denials, Alloy did not start): module `hardarch_containers`, fixed MCS levels.
+3. `fix(installer)` honeyfiles created `~/.config`, `~/.ssh`, `~/.local` as root: the desktop did not start for the first user.
+4. `fix(selinux)` the XFCE session died in Enforcing right after login (glycin loader, memfd, D-Bus activation of xfconfd): changes in `hardarch_desktop.te`.
+5. `fix(selinux)` `/etc/shadow` got `shadow_history_t` after every `passwd`/`chpasswd`: module `hardarch_auth`.
 
-Проверено вживую в VM (применено поверх RC1 и перезапущено); пакеты `hardarch-config` (pkgrel 4) и `selinux-hardarch-local` (pkgrel 2) нужно пересобрать и слить репозиторий/ISO вручную (репозиторий для меня read-only).
+Checked live in the VM (applied on top of RC1 and restarted); the packages `hardarch-config` (pkgrel 4) and `selinux-hardarch-local` (pkgrel 2) have to be rebuilt and the repository/ISO assembled by hand (the repository was read-only for me).
 
-## Не исправлено
+## Not fixed
 
-См. `docs/KNOWN-ISSUES.md`, KI-FC-001..014 (отсутствующие пакеты, tetra/sysadm, права на tetragon.log после ротации, libvirt, пробелы sysadm_t, newgrp, podman run от root, шум AVC, звуковой сервер отсутствует, hardarch-update с носителя, список GUI-приложений).
+See `docs/KNOWN-ISSUES.md`, KI-FC-001..014 (missing packages, tetra/sysadm, tetragon.log permissions after rotation, libvirt, sysadm_t gaps, newgrp, podman run as root, AVC noise, no sound server, hardarch-update from a medium, the list of GUI applications).
 
-## Что проверить только на ноутбуке
+## What can only be checked on the laptop
 
-CET/SHSTK, libvirt с SMT и KVM, реальное железо (звук, V4L, Wi-Fi, GPU), `hardarch-update` с FAT-флешки, блокировка экрана с вводом пароля, LibreWolf (образ браузера в этой установке не загружен).
+CET/SHSTK, libvirt with SMT and KVM, real hardware (sound, V4L, Wi-Fi, GPU), `hardarch-update` from a FAT stick, screen lock with password entry, LibreWolf (the browser image was not loaded on this install).
