@@ -1,155 +1,156 @@
-# Мониторинг
+# Monitoring
 
-Локальный стек наблюдения за системой: что запускалось (Tetragon), что загружено в BPF, что писал auditd, что видит Suricata, как загружена машина. Данные не покидают ноутбук.
+A local observation stack for the system: what was executed (Tetragon), what is loaded into BPF, what auditd recorded, what Suricata sees, how loaded the machine is. The data never leaves the laptop.
 
-## Состав и порты
+## Components and ports
 
-| Юнит (quadlet) | Образ | Слушает | Пользователь | MemoryMax |
+| Unit (quadlet) | Image | Listens on | User | MemoryMax |
 |---|---|---|---|---|
 | `hardarch-loki` | grafana/loki 3.7.11 | 127.0.0.1:3100, gRPC 127.0.0.1:9095 | uid 900 | 900M |
 | `hardarch-prometheus` | prometheus 3.16.0 | 127.0.0.1:9090 | uid 901 | 600M |
-| `hardarch-alloy` | grafana/alloy 1.22.0 | 127.0.0.1:12345 | uid 902 (+группа 907 hmon-read) | 450M |
-| `hardarch-grafana` | grafana-oss 13.0.2 | только `/run/hardarch-mon/grafana.sock` | uid 903 | 600M |
+| `hardarch-alloy` | grafana/alloy 1.22.0 | 127.0.0.1:12345 | uid 902 (+ group 907 hmon-read) | 450M |
+| `hardarch-grafana` | grafana-oss 13.0.2 | only `/run/hardarch-mon/grafana.sock` | uid 903 | 600M |
 | `hardarch-node-exporter` | node-exporter 1.13.1 | 127.0.0.1:9100 | uid 906 | 128M |
-| `hardarch-suricata` | suricata 8.0.8 + правила ET Open | нет (af-packet) | root, только NET_RAW/NET_ADMIN/SYS_NICE | 1800M |
+| `hardarch-suricata` | suricata 8.0.8 + ET Open rules | nothing (af-packet) | root, only NET_RAW/NET_ADMIN/SYS_NICE | 1800M |
 
-Все контейнеры в `Network=host`, `UserNS=host`: так uid процесса виден в nftables. Отдельная podman-сеть с `internal=true` не используется — трафик из моста не помечен uid, и правило «только loopback» не сработало бы; зато `127.0.0.1` в конфигах работает как есть. Итого около 4 ГБ образов в ISO (Grafana 1.1 ГБ, Alloy 0.7 ГБ) и до ~3,5 ГБ ОЗУ при полной нагрузке.
+All containers use `Network=host`, `UserNS=host`: this way the process uid is visible to nftables. A separate podman network with `internal=true` is not used: traffic from the bridge carries no uid, so a "loopback only" rule would not work; on the other hand `127.0.0.1` in the configs works as is. In total about 4 GB of images in the ISO (Grafana 1.1 GB, Alloy 0.7 GB) and up to ~3.5 GB of RAM under full load.
 
-Образы закреплены по digest (`containers/monitoring/build.sh`, результат — `/build/work/images-mon/*.tar`, `rootfs/build-rootfs.sh` копирует их в `/usr/share/hardarch/images`). Обновление = новый digest в `build.sh` + пересборка. Правила Suricata вшиты при сборке образа; обновить их можно только пересборкой.
+Images are pinned by digest (`containers/monitoring/build.sh`, output `/build/work/images-mon/*.tar`; `rootfs/build-rootfs.sh` copies them to `/usr/share/hardarch/images`). Updating = a new digest in `build.sh` + rebuild. The Suricata rules are baked in when the image is built; they can only be updated by a rebuild.
 
-## Сеть
+## Network
 
-`/etc/nftables.d/hardarch-mon.nft` (подключён из `hardarch.nft`): пакеты uid 900–909 вне `lo` отбрасываются с префиксом журнала `MON-OUT DROP:`. Те же правила закрывают TCP-порты стека на loopback (3100, 9090, 9095, 9100, 12345): подключаться к ним могут только root и uid 900–909 (иначе любой локальный процесс читал бы логи без аутентификации); префикс журнала `MON-PORT DROP:`. Единственный вход для пользователя — сокет Grafana. Ошибка в файле = ошибка загрузки всего набора правил = fail-closed (drop-all). Suricata работает от root и под это правило не попадает; сетью она не пользуется, а всё, что уходит не через tun, режет kill switch.
+`/etc/nftables.d/hardarch-mon.nft` (included from `hardarch.nft`): packets of uids 900–909 outside `lo` are dropped with the log prefix `MON-OUT DROP:`. The same rules close the stack's TCP ports on loopback (3100, 9090, 9095, 9100, 12345): only root and uids 900–909 may connect to them (otherwise any local process could read the logs without authentication); log prefix `MON-PORT DROP:`. The only entry point for the user is the Grafana socket. An error in the file = the whole rule set fails to load = fail-closed (drop-all). Suricata runs as root and is not covered by this rule; it does not use the network, and everything that does not go through tun is cut by the kill switch.
 
-## Настройка
+## Configuration
 
-- Интерфейсы Suricata: `/etc/hardarch/mon/suricata-interfaces` (по строке на интерфейс; `@uplink` = физический интерфейс маршрута по умолчанию). Затем `systemctl restart hardarch-suricata`. Лимиты памяти и вывод — `suricata-local.yaml`.
-- Какие логи читает Alloy и какие метки ставит — `config.alloy`. Метки только с малой кардинальностью (`source`, `kind`, `policy`, `severity`, `event_type`); остальное парсится в запросе (`| json`).
-- Хранение: Loki 720 ч (`loki.yaml`), Prometheus 30 д / 2 ГБ (аргументы в quadlet).
-- Панели генерирует `tools/gen-mon-dashboards.py` (JSON лежит в `/usr/share/hardarch/mon/dashboards`, правка в интерфейсе отключена).
-- Инвентарь BPF: `hardarch-bpf-inventory.timer` раз в 5 минут пишет `bpftool prog/map show` в `/var/log/hardarch/bpf-inventory.jsonl`.
+- Suricata interfaces: `/etc/hardarch/mon/suricata-interfaces` (one interface per line; `@uplink` = the physical interface of the default route). Then `systemctl restart hardarch-suricata`. Memory limits and output: `suricata-local.yaml`.
+- Which logs Alloy reads and which labels it sets: `config.alloy`. Only low-cardinality labels (`source`, `kind`, `policy`, `severity`, `event_type`); everything else is parsed in the query (`| json`).
+- Retention: Loki 720 h (`loki.yaml`), Prometheus 30 d / 2 GB (arguments in the quadlet).
+- Dashboards are generated by `tools/gen-mon-dashboards.py` (JSON in `/usr/share/hardarch/mon/dashboards`, editing in the UI is disabled).
+- BPF inventory: `hardarch-bpf-inventory.timer` writes `bpftool prog/map show` to `/var/log/hardarch/bpf-inventory.jsonl` every 5 minutes.
 
-## Доступ
+## Access
 
 ```
-sudo usermod -aG hmon-view $USER   # установщик делает это сам; нужен новый вход в систему
-hardarch-dashboard                 # прокси + браузер (BROWSER, xdg-open, librewolf, firefox, chromium)
+sudo usermod -aG hmon-view $USER   # the installer does this; needs a new login
+hardarch-dashboard                 # proxy + browser (BROWSER, xdg-open, librewolf, firefox, chromium)
 hardarch-dashboard --print-password
 ```
 
-Вход: `admin` и случайный пароль из `/var/lib/hardarch-mon/grafana-admin-password` (создаётся при первом запуске, читают только владелец-Grafana и группа `hmon-view`). Прокси принимает соединения только от сокетов вашего uid (проверка по `/proc/net/tcp`). Изолированный LibreWolf (`hardarch-browser`) до 127.0.0.1 хоста не дотянется — у него своя сеть; нужен браузер на хосте.
+Login: `admin` and a random password from `/var/lib/hardarch-mon/grafana-admin-password` (created on first start, readable only by the Grafana owner and the `hmon-view` group). The proxy accepts connections only from sockets of your uid (checked through `/proc/net/tcp`). The isolated LibreWolf (`hardarch-browser`) cannot reach the host's 127.0.0.1, it has its own network; a browser on the host is needed.
 
-## Права на логи
+## Log permissions
 
-Alloy читает только смонтированные read-only файлы: журнал (группа 907 `hmon-read`, ACL на `/var/log/journal`) и `audit`, `tetragon`, `hardarch`, `suricata`, `sudo.log` через ACL группы `hmon-read` (977) из `tmpfiles.d/hardarch-mon.conf` (default-ACL переживают ротацию).
+Alloy reads only files mounted read-only: the journal (group 907 `hmon-read`, ACL on `/var/log/journal`) and `audit`, `tetragon`, `hardarch`, `suricata`, `sudo.log` through ACLs of the `hmon-read` group (977) from `tmpfiles.d/hardarch-mon.conf` (default ACLs survive rotation).
 
-## SELinux: что потребует политики
+## SELinux: what will need policy
 
-В enforcing-режиме с `container_t` часть этого не заработает, пока нет модулей (в `selinux/` пока ничего не добавлено):
-1. Чтение хостовых логов контейнером Alloy: `var_log_t`, `auditd_log_t`, `tetragon` (нестандартный тип), `journal` — типы для `/var/log/{audit,tetragon,hardarch,suricata}`, права `container_t` (или отдельный `hmon_alloy_t`) на `read`/`getattr`/`search` и ACL.
-2. node-exporter: чтение `/proc`, `/sys`, `statfs` всех ФС через bind `/` (`container_t` → `proc_t`, `sysfs_t`, `fs_t`), `hwmon`.
-3. Suricata: `container_t` + `net_raw`, `net_admin`, `sys_nice`, `packet_socket create/bind/setopt`, запись в `/var/log/suricata` (отдельный тип `suricata_log_t`).
-4. Bind-mount `/run/hardarch-mon` и сокет Grafana: `unix_stream_socket` `bind/listen/setattr` для uid 903; доступ клиента `staff_t` к `connectto` для `hardarch-dashboard`.
-5. `/var/lib/hardarch-mon/*` — свой тип данных с `container_file_t` или переход (сейчас `var_lib_t`, нужна метка `:Z`/`container_file_t` через `semanage fcontext`).
-6. `hardarch-bpf-inventory` (`bpftool`, `bpf` syscall, `cap_bpf`) — домен `init_t` скрипта с запретом всего прочего; сам вызов `bpftool` уже разрешён в Tetragon-политике `70-bpf-load`.
-7. Генерация учётной записи/пароля `mon-grafana-password` и `mon-suricata-conf` (запись в `/run/hardarch-mon`).
+In enforcing mode with `container_t`, part of this will not work until there are modules (nothing has been added to `selinux/` yet):
+1. Reading host logs from the Alloy container: `var_log_t`, `auditd_log_t`, `tetragon` (non-standard type), `journal`: types for `/var/log/{audit,tetragon,hardarch,suricata}`, `container_t` (or a dedicated `hmon_alloy_t`) rights for `read`/`getattr`/`search`, and ACLs.
+2. node-exporter: reading `/proc`, `/sys`, `statfs` of all filesystems through a bind of `/` (`container_t` → `proc_t`, `sysfs_t`, `fs_t`), `hwmon`.
+3. Suricata: `container_t` + `net_raw`, `net_admin`, `sys_nice`, `packet_socket create/bind/setopt`, writes to `/var/log/suricata` (a dedicated type `suricata_log_t`).
+4. The bind mount of `/run/hardarch-mon` and the Grafana socket: `unix_stream_socket` `bind/listen/setattr` for uid 903; `connectto` for the `staff_t` client of `hardarch-dashboard`.
+5. `/var/lib/hardarch-mon/*`: its own data type with `container_file_t` or a transition (currently `var_lib_t`; needs a `:Z`/`container_file_t` label through `semanage fcontext`).
+6. `hardarch-bpf-inventory` (`bpftool`, the `bpf` syscall, `cap_bpf`): an `init_t` script domain with everything else denied; the `bpftool` call itself is already allowed in the Tetragon policy `70-bpf-load`.
+7. Generation of the account/password `mon-grafana-password` and `mon-suricata-conf` (writes to `/run/hardarch-mon`).
 
-## Известные ограничения
+## Known limitations
 
-- Suricata с полным набором ET Open занимает около 1,3 ГБ ОЗУ (замер: `mpm-algo: ac-ks`; Hyperscan компилирует правила десятки минут). Для слабых машин отключайте группы правил при сборке образа (`suricata-update disable.conf`).
-- Suricata смотрит `tun0` (открытый трафик до VPN) и uplink (зашифрованный туннель, полезен как контроль утечек); IPS-режима нет.
-- Suricata запускается только при наличии `tun0`: юнит `hardarch-suricata` подтягивается устройством `sys-subsystem-net-devices-tun0.device` (`WantedBy=` в `[Install]`) и привязан к нему через `BindsTo=`. Нет туннеля (VPN выключен, профиля ещё нет) - юнит неактивен, а не перезапускается каждые 20 с с ошибкой `no capture interface available`; пропал `tun0` - Suricata останавливается вместе с ним, вернулся - стартует снова. Uplink без `tun0` она не слушает: мониторинг шифрованного канала без туннеля не имеет смысла.
+- Suricata with the full ET Open set takes about 1.3 GB of RAM (measured with `mpm-algo: ac-ks`; Hyperscan compiles the rules for tens of minutes). On weaker machines disable rule groups when building the image (`suricata-update disable.conf`).
+- Suricata watches `tun0` (cleartext traffic before the VPN) and the uplink (the encrypted tunnel, useful as a leak check); there is no IPS mode.
+- Suricata starts only when `tun0` exists: the `hardarch-suricata` unit is pulled in by the device `sys-subsystem-net-devices-tun0.device` (`WantedBy=` in `[Install]`) and bound to it with `BindsTo=`. No tunnel (VPN off, no profile yet): the unit is inactive instead of restarting every 20 s with `no capture interface available`; `tun0` gone: Suricata stops with it; back: it starts again. Without `tun0` it does not listen on the uplink: watching the encrypted channel without a tunnel makes no sense.
 
-### Tetragon: политики и контейнеры
+### Tetragon: policies and containers
 
-Путь в хуках `security_file_permission` определяется относительно корня процесса. Когда podman распаковывает слой образа (`storage-untar`: повторный запуск `/proc/self/exe` с chroot в каталог слоя), запись в `etc/passwd` слоя выглядит как запись в `/etc/passwd`. Раньше `hardarch-credential-files` убивал такой процесс (`unpacking failed (error: signal: killed)`), `hardarch-images` падал, а Loki, Prometheus, Grafana, Alloy и Suricata не стартовали.
+The path in `security_file_permission` hooks is resolved relative to the process root. When podman unpacks an image layer (`storage-untar`: re-running `/proc/self/exe` with a chroot into the layer directory), a write to the layer's `etc/passwd` looks like a write to `/etc/passwd`. Before, `hardarch-credential-files` killed such a process (`unpacking failed (error: signal: killed)`), `hardarch-images` failed, and Loki, Prometheus, Grafana, Alloy and Suricata did not start.
 
-Важно: `storage-untar` только делает `chroot` в каталог слоя и остаётся в mount namespace родителя (проверено в VM: фильтр «только host_ns» сам по себе не помог, процесс всё равно убивали). Поэтому исправление из двух частей:
+Important: `storage-untar` only does a `chroot` into the layer directory and stays in the parent's mount namespace (checked in a VM: a "host_ns only" filter alone did not help, the process was still killed). So the fix has two parts:
 
-1. `hardarch-images.service` запускается с `PrivateMounts=yes` - загрузчик образов работает в собственном mount namespace (он ничего не монтирует).
-2. `Sigkill` в `20-credential-files.yaml` стоит на селекторе `matchNamespaces: Mnt In host_ns` (процессы в mount namespace хоста); те же записи из любого другого mount namespace (загрузчик образов, контейнеры, песочницы systemd, `unshare -m`) только сообщаются (`Post`, источник `tetragon:hardarch-credential-files`).
+1. `hardarch-images.service` runs with `PrivateMounts=yes`: the image loader works in its own mount namespace (it mounts nothing).
+2. `Sigkill` in `20-credential-files.yaml` sits on a `matchNamespaces: Mnt In host_ns` selector (processes in the host mount namespace); the same writes from any other mount namespace (image loader, containers, systemd sandboxes, `unshare -m`) are only reported (`Post`, source `tetragon:hardarch-credential-files`).
 
-Белого списка по бинарнику нет: любой процесс может запустить сам себя как `/proc/self/exe`. Тот же фильтр `host_ns` добавлен в `90-system-writes` (запись в `/usr/bin/` из chroot слоя давала `critical`-оповещение при каждой первой загрузке). Остаточный риск: root с `CAP_SYS_ADMIN` может создать новый mount namespace (`unshare -m`) и писать в настоящий `/etc/passwd` оттуда - его не убьют, но оповещение будет (`Post`); от этого защищают SELinux (домены без `sys_admin`) и lockdown. Ручной `podman load/pull/build` от root в обычной оболочке по-прежнему убивается политикой: запускайте `systemd-run --wait --pty -p PrivateMounts=yes podman load ...` (не проверялось).
+There is no allow-list by binary: any process can re-run itself as `/proc/self/exe`. The same `host_ns` filter is added to `90-system-writes` (a write to `/usr/bin/` from the layer chroot gave a `critical` alert on every first boot). Residual risk: root with `CAP_SYS_ADMIN` can create a new mount namespace (`unshare -m`) and write to the real `/etc/passwd` from there; it is not killed, but there is an alert (`Post`); SELinux (domains without `sys_admin`) and lockdown protect against this. A manual `podman load/pull/build` as root in a normal shell is still killed by the policy: run `systemd-run --wait --pty -p PrivateMounts=yes podman load ...` (not tested).
 
-Остальные политики: `10`/`11` (Override при exec из `/tmp`, memfd) и `50` (kill при `tcp_connect` из shell/python) смотрят на путь бинарника; в запущенных контейнерах стека (Go-бинарники, Suricata) они не срабатывали; `90-system-writes` - только оповещение, теперь только для host_ns. `40-ptrace-modules` теперь сообщает только о ATTACH-доступе ptrace и о нештатных автозагрузках модулей (см. раздел «Импортированное детектирование»).
-- Правила ET Open обновляются только пересборкой образа.
-- Нет Alertmanager и оповещений Grafana: срабатывания видны на панелях, а рабочий стол уведомляют `hardarch-alertd`, `hardarch-ruler-bridge` (правила Loki ruler, в том числе Sigma) и `hardarch-notify`.
-- Для `hardarch-dashboard` нужен браузер на хосте (см. выше).
+The other policies: `10`/`11` (Override on exec from `/tmp`, memfd) and `50` (kill on `tcp_connect` from shells/python) look at the binary path; they did not fire in the running stack containers (Go binaries, Suricata); `90-system-writes` is alert-only, now for host_ns only. `40-ptrace-modules` now reports only ATTACH-mode ptrace access and unexpected module autoloads (see "Imported detection content").
+- ET Open rules are updated only by rebuilding the image.
+- There is no Alertmanager and no Grafana alerting: hits are visible on the dashboards, and the desktop is notified by `hardarch-alertd`, `hardarch-ruler-bridge` (Loki ruler rules, Sigma included) and `hardarch-notify`.
+- `hardarch-dashboard` needs a browser on the host (see above).
 
-## Импортированное детектирование (Tetragon library + Sigma)
+## Imported detection content (Tetragon library + Sigma)
 
-Владелец одобрил импорт готового содержимого; Falco не используется. Источники, версии и лицензии лежат на образе в `/usr/share/doc/hardarch/detection/` (`SOURCES.md`, `LICENSE-Apache-2.0`, `LICENSE-DRL-1.1`, `NOTICE-sigma`).
+The owner approved importing existing content; Falco is not used. Sources, versions and licenses are on the image in `/usr/share/doc/hardarch/detection/` (`SOURCES.md`, `LICENSE-Apache-2.0`, `LICENSE-DRL-1.1`, `NOTICE-sigma`).
 
-### Tetragon: 15 политик `61`-`76-lib-*.yaml`
+### Tetragon: 15 policies `61`-`76-lib-*.yaml`
 
-Источник: `cilium/tetragon`, тег v1.8.0 (коммит `a5a667837d4b1ecd9018797994bb4e39b98702e1`, совпадает с версией `tetragon-bin`), `examples/policylibrary/` и `examples/tracingpolicy/`, лицензия Apache-2.0. Библиотека мала и универсальна (6 файлов), поэтому из неё взяты хуки и идеи, а селекторы написаны под этот образ; в заголовке каждого файла указан исходный пример. Файлы генерирует `tools/gen-tetragon-lib.py` (все белые списки в одном месте) - править генератор, не YAML.
+Source: `cilium/tetragon`, tag v1.8.0 (commit `a5a667837d4b1ecd9018797994bb4e39b98702e1`, matches the `tetragon-bin` version), `examples/policylibrary/` and `examples/tracingpolicy/`, Apache-2.0 license. The library is small and generic (6 files), so the hooks and ideas were taken from it and the selectors were written for this image; every file header names the upstream example. The files are generated by `tools/gen-tetragon-lib.py` (all allow-lists in one place): edit the generator, not the YAML.
 
-Все политики только `Post` (оповещение, без блокировки), `rateLimit: 1m`; имя политики начинается с `hardarch-lib-`, поэтому `hardarch-alertd` подхватывает их сам (severity `high`) и они попадают в `alerts.jsonl`, уведомления и панели.
+All policies are `Post` only (alert, no blocking), `rateLimit: 1m`; the policy names start with `hardarch-lib-`, so `hardarch-alertd` picks them up by itself (severity `high`) and they reach `alerts.jsonl`, notifications and dashboards.
 
-| Файл | Что ловит |
+| File | What it catches |
 |---|---|
-| `61-lib-setuid-root` | setuid/setgid/setreuid/setresuid в 0 вне login/sudo/su/systemd/runtime |
-| `62-lib-setuid-bit` | chmod/fchmod/fchmodat(2) с битом setuid/setgid вне pacman (только host mount ns) |
-| `63-lib-persistence-writes` | запись в cron/at, профили shell, authorized_keys, udev/modprobe, юниты `.service/.timer/.path/.socket`, `/etc/hardarch`, nftables (кроме pacman) |
-| `64-lib-tamper-writes` | запись в `core_pattern`, `modprobe`, `uevent_helper`, `release_agent`, binfmt_misc, ptrace_scope и др. sysctl, `/sys/fs/selinux/{enforce,disable,load}`, логи audit и Tetragon |
-| `65-lib-process-memory` | `process_vm_writev/readv`, ptrace POKE*/SETREGS (инъекция кода) |
-| `66-lib-secret-reads` | открытие приватных ключей ssh, хранилищ паролей браузера, `.kdbx`, секретов NetworkManager не владельцем |
-| `67-lib-module-load` | чтение модуля вне `/usr/lib/modules`, `init_module`, `delete_module`, `kexec_*` |
-| `68-lib-mount-ops` | `mount/umount/move_mount/pivot_root/chroot` вне systemd, runtime, mount-утилит |
-| `69-lib-namespace-ops` | `unshare` mount/pid/net/ipc/uts/cgroup и `setns` вне systemd и runtime (остаточный риск `unshare -m`) |
-| `71-lib-memfd-create` | `memfd_create` из shell/perl/ruby/php/lua/awk/nc/socat (заготовка fileless-нагрузки; python исключён - libffi/ctypes) |
-| `72-lib-nettools-connect` | `tcp_connect` из nc/ncat/socat/telnet/nmap/ruby/php/lua/node (shell, python, perl, awk убивает `50`) |
-| `73-lib-listen-interpreters` | `listen()` (syscall) из shell/интерпретатора/nc/socat (bind-shell) |
-| `74-lib-bpf-attach` | `bpf()` PROG_ATTACH/DETACH, RAW_TRACEPOINT_OPEN, LINK_CREATE вне Tetragon/systemd (дополняет `70`) |
-| `75-lib-credential-links` | hard/symlink на `/etc/passwd`, `shadow`, `sudoers` |
+| `61-lib-setuid-root` | setuid/setgid/setreuid/setresuid to 0 outside login/sudo/su/systemd/runtime |
+| `62-lib-setuid-bit` | chmod/fchmod/fchmodat(2) with the setuid/setgid bit outside pacman (host mount ns only) |
+| `63-lib-persistence-writes` | writes to cron/at, shell profiles, authorized_keys, udev/modprobe, `.service/.timer/.path/.socket` units, `/etc/hardarch`, nftables (except pacman) |
+| `64-lib-tamper-writes` | writes to `core_pattern`, `modprobe`, `uevent_helper`, `release_agent`, binfmt_misc, ptrace_scope and other sysctls, `/sys/fs/selinux/{enforce,disable,load}`, audit and Tetragon logs |
+| `65-lib-process-memory` | `process_vm_writev/readv`, ptrace POKE*/SETREGS (code injection) |
+| `66-lib-secret-reads` | opening ssh private keys, browser password stores, `.kdbx`, NetworkManager secrets by someone other than the owner |
+| `67-lib-module-load` | reading a module outside `/usr/lib/modules`, `init_module`, `delete_module`, `kexec_*` |
+| `68-lib-mount-ops` | `mount/umount/move_mount/pivot_root/chroot` outside systemd, runtimes and mount utilities |
+| `69-lib-namespace-ops` | `unshare` of mount/pid/net/ipc/uts/cgroup and `setns` outside systemd and runtimes (residual risk `unshare -m`) |
+| `71-lib-memfd-create` | `memfd_create` from shell/perl/ruby/php/lua/awk/nc/socat (staging a fileless payload; python excluded because of libffi/ctypes) |
+| `72-lib-nettools-connect` | `tcp_connect` from nc/ncat/socat/telnet/nmap/ruby/php/lua/node (shell, python, perl and awk are killed by `50`) |
+| `73-lib-listen-interpreters` | `listen()` (syscall) from shells/interpreters/nc/socat (bind shell) |
+| `74-lib-bpf-attach` | `bpf()` PROG_ATTACH/DETACH, RAW_TRACEPOINT_OPEN, LINK_CREATE outside Tetragon/systemd (complements `70`) |
+| `75-lib-credential-links` | hard/symlinks to `/etc/passwd`, `shadow`, `sudoers` |
 | `76-lib-exploit-primitives` | `open_by_handle_at`, `pidfd_getfd`, `userfaultfd` |
 
-Ограничения Tetragon 1.8, на которые наткнулись: не более 5 селекторов на kprobe; `Equal` принимает не более 4 значений (для флагов - один `Mask` с суммой битов); одна запись `matchBinaries` на селектор, `followChildren` только для `In/NotIn`. **Ошибка в любой политике останавливает запуск всего Tetragon** (проверено), поэтому после правки загружайте образ в VM (`tetra tracingpolicy list`, `journalctl -u tetragon`).
+Tetragon 1.8 limits we ran into: at most 5 selectors per kprobe; `Equal` takes at most 4 values (for flags, one `Mask` with the sum of the bits); one `matchBinaries` entry per selector, `followChildren` only for `In/NotIn`. **An error in any policy stops the whole Tetragon from starting** (checked), so after an edit load the image in a VM (`tetra tracingpolicy list`, `journalctl -u tetragon`).
 
-Путь, который видит хук файла, относителен корню процесса (см. раздел выше): `62` и `63` ограничены host mount ns, иначе распаковка слоёв podman даёт шум (проверено: до фильтра 13 срабатываний `62` при первой загрузке).
+The path a file hook sees is relative to the process root (see above): `62` and `63` are limited to the host mount ns, otherwise podman layer unpacking makes noise (checked: before the filter, 13 hits of `62` on first boot).
 
-Что не получилось (проверено в VM): `dup2` сокета на fd 0/1/2 (классический признак reverse shell) не выразить - для `fd`-аргумента Tetragon не отдаёт путь сокета, только права `srwxrwxrwx`, поэтому такая политика была заменена на `71-lib-memfd-create`; `inet_csk_listen_start` на ядре 7.x не срабатывает, `73` повешена на syscall `listen`. **Существующая `11-fileless-exec` не ловит exec из memfd:** в хуке `bprm_check_security` путь memfd пустой, префиксы `/memfd:` и `/proc/self/fd/` не совпадают, и exec проходит (`os.execv("/proc/self/fd/N")` вернул 0). Поэтому добавлено правило Loki `HardarchFilelessExec` (`rules/fake/hardarch-local.yaml`): оно видит событие `process_exec` с binary `/proc/self/fd/N`, `/dev/fd/N`, `/memfd:` и оповещает (severity critical), но не блокирует.
+What did not work (checked in a VM): `dup2` of a socket onto fd 0/1/2 (the classic reverse shell sign) cannot be expressed: for an `fd` argument Tetragon does not give the socket path, only the mode `srwxrwxrwx`, so that policy was replaced by `71-lib-memfd-create`; `inet_csk_listen_start` does not fire on kernel 7.x, so `73` is attached to the `listen` syscall. **The existing `11-fileless-exec` does not catch exec from memfd:** in the `bprm_check_security` hook the memfd path is empty, the `/memfd:` and `/proc/self/fd/` prefixes do not match, and the exec goes through (`os.execv("/proc/self/fd/N")` returned 0). So a Loki rule `HardarchFilelessExec` was added (`rules/fake/hardarch-local.yaml`): it sees a `process_exec` event with binary `/proc/self/fd/N`, `/dev/fd/N`, `/memfd:` and alerts (severity critical), but does not block.
 
-### Настройка `40-ptrace-modules` (шум)
+### Tuning `40-ptrace-modules` (noise)
 
-`security_ptrace_access_check` вызывается при каждом чтении `/proc/<pid>/{stat,environ,fd,exe}` (режим PTRACE_MODE_READ: 1, 9, 13), systemd и journald делают это тысячи раз за загрузку (в RC1 33761 событие на загрузку; в VM 2106 за ~6 минут: journald 1175, systemd 941). Теперь политика срабатывает только при бите ATTACH (0x02): ptrace PTRACE_ATTACH/SEIZE, открытие `/proc/<pid>/mem`, `process_vm_*`. Добавлен `security_ptrace_traceme` (`strace cmd`). Для `security_kernel_module_request` исключены автозагрузки Go runtime и podman (`net-pf-10` - IPv6 отключён в cmdline, `net-pf-2-proto-262` - MPTCP) и `net-pf-40` (AF_VSOCK, `systemd-ssh-generator`); любая другая автозагрузка модуля по-прежнему сообщается.
+`security_ptrace_access_check` is called on every read of `/proc/<pid>/{stat,environ,fd,exe}` (PTRACE_MODE_READ modes 1, 9, 13); systemd and journald do that thousands of times per boot (33761 events per boot in RC1; 2106 in ~6 minutes in a VM: journald 1175, systemd 941). Now the policy fires only on the ATTACH bit (0x02): ptrace PTRACE_ATTACH/SEIZE, opening `/proc/<pid>/mem`, `process_vm_*`. `security_ptrace_traceme` was added (`strace cmd`). For `security_kernel_module_request` the autoloads of the Go runtime and podman are excluded (`net-pf-10`: IPv6 is disabled on the cmdline, `net-pf-2-proto-262`: MPTCP) and `net-pf-40` (AF_VSOCK, `systemd-ssh-generator`); any other module autoload is still reported.
 
-### Sigma -> правила Loki ruler
+### Sigma -> Loki ruler rules
 
-Источник: `SigmaHQ/sigma`, релиз r2026-07-01 (в `tools/sigma-to-loki.py` регулярные выражения Sigma `|re` оборачиваются в `(?s).*(?:...).*`: сопоставление меток LogQL якорное, а `re` ищет подстроку) (коммит `552f3fee420ef232a8e5790c4fae591847e32347`), `rules/linux/`, лицензия DRL 1.1: идентификатор, название и автор каждого правила остаются в метках и аннотациях алерта, список - `NOTICE-sigma`; автор добавляется и в текст оповещения (требование DRL).
+Source: `SigmaHQ/sigma`, release r2026-07-01 (commit `552f3fee420ef232a8e5790c4fae591847e32347`), `rules/linux/`, DRL 1.1 license: the id, title and author of every rule stay in the alert labels and annotations, the list is in `NOTICE-sigma`; the author is also added to the notification text (a DRL requirement). In `tools/sigma-to-loki.py` Sigma `|re` regular expressions are wrapped in `(?s).*(?:...).*`: LogQL label matching is anchored, while `re` searches for a substring.
 
-- Конвертация: `tools/sigma-to-loki.py` (pySigma 2.1.2, pySigma-backend-loki 0.17.0, sigma-cli 4.0.1, версии в `tools/sigma/requirements.txt`; одноразовый venv, `python -I`). Список правил - `tools/sigma/selected.txt` (65 из 122 правил process_creation и 4 из 22 правил builtin; остальные отброшены: ESXi, веб-серверы, apt, ufw, Kaspersky, TeamViewer, «discovery»/low-шум, правила, которые не могут сработать - exec из /tmp блокируется раньше, чем появится событие).
-- Источник событий: process_creation считается по событиям Tetragon `process_exec` (`{source="tetragon", kind="process_exec"} | json`), поля `Image`, `ParentImage`, `CommandLine` (= binary + arguments), `CurrentDirectory` отображены в `tools/sigma/pipeline-tetragon.yml`; ключевые правила журнала - по `{source="journal"}`. Правила `auditd`, `file_event`, `network_connection` не импортированы: в журнале нет execve-аудита и событий создания файлов/соединений в нужном виде.
-- Файлы: `/etc/hardarch/mon/rules/fake/sigma-tetragon.yaml`, `sigma-journal.yaml` и собственное правило `hardarch-local.yaml` (каталог арендатора `fake`, т.к. `auth_enabled: false`); Loki монтирует их в `/etc/loki/rules`, `ruler` в `loki.yaml` (проверка каждые 30 с, окно 2 мин). Alertmanager нет.
-- Доставка: `hardarch-ruler-bridge.service` опрашивает `/prometheus/api/v1/alerts` у Loki (через `curl`: `50-reverse-shell` убивает python при `tcp_connect`) и дописывает новые срабатывания в `alerts.jsonl` (`source: sigma:<правило>` или `loki:<правило>` для собственных, severity из `level` Sigma: critical/high/medium, low и informational -> medium). Дальше - как у остальных: уведомление на рабочем столе, панель `hardarch: alerts` (Sigma по правилам, события библиотечных политик). Задержка до ~1 минуты.
-- Настройка: правило отключается удалением из `tools/sigma/selected.txt` и перегенерацией. На первой загрузке и в обычной сессии VM срабатываний новых правил нет.
+- Conversion: `tools/sigma-to-loki.py` (pySigma 2.1.2, pySigma-backend-loki 0.17.0, sigma-cli 4.0.1, versions in `tools/sigma/requirements.txt`; throwaway venv, `python -I`). The rule list is `tools/sigma/selected.txt` (65 of 122 process_creation rules and 4 of 22 builtin rules; the rest were dropped: ESXi, web servers, apt, ufw, Kaspersky, TeamViewer, "discovery"/low noise, and rules that cannot fire because exec from /tmp is blocked before the event appears).
+- Event source: process_creation is evaluated on Tetragon `process_exec` events (`{source="tetragon", kind="process_exec"} | json`); the fields `Image`, `ParentImage`, `CommandLine` (= binary + arguments), `CurrentDirectory` are mapped in `tools/sigma/pipeline-tetragon.yml`; the journal keyword rules run on `{source="journal"}`. `auditd`, `file_event` and `network_connection` rules are not imported: the journal has no execve auditing and no file/connection creation events in the needed form.
+- Files: `/etc/hardarch/mon/rules/fake/sigma-tetragon.yaml`, `sigma-journal.yaml` and our own rule `hardarch-local.yaml` (tenant directory `fake`, because `auth_enabled: false`); Loki mounts them at `/etc/loki/rules`, `ruler` in `loki.yaml` (evaluation every 30 s, 2 min window). No Alertmanager.
+- Delivery: `hardarch-ruler-bridge.service` polls Loki's `/prometheus/api/v1/alerts` (through `curl`: `50-reverse-shell` kills python on `tcp_connect`) and appends new hits to `alerts.jsonl` (`source: sigma:<rule>`, or `loki:<rule>` for our own; severity from the Sigma `level`: critical/high/medium, low and informational -> medium). From there, as with the rest: desktop notification, the `hardarch: alerts` dashboard (Sigma by rule, events of the library policies). Delay up to ~1 minute.
+- Tuning: a rule is disabled by removing it from `tools/sigma/selected.txt` and regenerating. On first boot and in a normal VM session the new rules do not fire.
 
-### Обновление наборов
+### Updating the sets
 
 ```
-# Tetragon: правка белых списков/политик
-tools/gen-tetragon-lib.py                          # из корня репозитория; затем проверка в VM
-# Sigma: новый релиз
-git clone --depth 1 --branch <тег> https://github.com/SigmaHQ/sigma  /path/sigma
+# Tetragon: edit the allow-lists/policies
+tools/gen-tetragon-lib.py                          # from the repository root; then check in a VM
+# Sigma: a new release
+git clone --depth 1 --branch <tag> https://github.com/SigmaHQ/sigma  /path/sigma
 python3 -m venv /path/venv && /path/venv/bin/python -m pip install -r tools/sigma/requirements.txt
 /path/venv/bin/python -I tools/sigma-to-loki.py /path/sigma /path/out
 cp /path/out/sigma-*.yaml overlay/rootfs/etc/hardarch/mon/rules/fake/; cp /path/out/NOTICE-sigma overlay/rootfs/usr/share/doc/hardarch/detection/
 ```
-Затем обновить версию/коммит в `SOURCES.md` и в этом разделе, поднять `pkgrel` у `hardarch-config` (иначе repo-build не подхватит overlay), прогнать `test/detect-selftest.sh` в тестовом образе.
 
-### Проверка: `test/detect-selftest.sh`
+Then update the version/commit in `SOURCES.md` and in this section, bump the `pkgrel` of `hardarch-config` (otherwise repo-build does not pick up the overlay), and run `test/detect-selftest.sh` in a test image.
 
-Запускается от root внутри тестового образа после загрузки рабочего стола. Часть 1 печатает уже существующие срабатывания нового набора (в обычной сессии - пусто), часть 2 выполняет безвредные симуляции (sudoers.d, cron, systemd timer, reverse shell на 127.0.0.1, exec из /dev/shm, memfd, чтение shadow, ptrace, setuid в /tmp, `unshare -m`, insmod и др.; всё созданное удаляется) и печатает матрицу «симуляция - оповещение - задержка».
+### Check: `test/detect-selftest.sh`
 
-### Замеченные дефекты вне этой задачи
+Runs as root inside a test image after the desktop has started. Part 1 prints existing hits of the new set (empty in a normal session); part 2 runs harmless simulations (sudoers.d, cron, systemd timer, reverse shell to 127.0.0.1, exec from /dev/shm, memfd, reading shadow, ptrace, setuid in /tmp, `unshare -m`, insmod etc.; everything created is removed) and prints a "simulation - alert - delay" matrix.
 
-- Alloy не читал ни журнал, ни файлы: `GroupAdd=190` и `977` в `hardarch-alloy.container` не совпали с реальными gid групп `systemd-journal` (981) и `hmon-read` (969) в тестовом rootfs. Без этого Loki пуст и Sigma не работает; в образе из актуального `hardarch-config` (sysusers `hmon-read 977`) проверьте `getent group`. В тестовом образе gid подставляются при сборке.
-- Tetragon создаёт `tetragon.log` с режимом 0600, ACL-маска скрывает запись `hmon-read`, Alloy не читает событие Tetragon. Добавлена строка tmpfiles `f /var/log/tetragon/tetragon.log 0640` в `hardarch-mon.conf`.
-- При первой загрузке `hardarch-credential-files` по-прежнему сообщает (`Post`) о распаковке слоёв образов podman (`/proc/self/exe`, 12 оповещений `high`): документированное поведение вне host mount ns, но это шум первой загрузки.
-- Ошибка в любой политике Tetragon останавливает его запуск целиком (проверено).
+### Defects noticed outside this task
 
-### Стоимость (замер в тестовой VM, 4 vCPU)
+- Alloy read neither the journal nor the files: `GroupAdd=190` and `977` in `hardarch-alloy.container` did not match the real gids of the `systemd-journal` (981) and `hmon-read` (969) groups in the test rootfs. Without this Loki is empty and Sigma does not work; in an image built from the current `hardarch-config` (sysusers `hmon-read 977`) check `getent group`. In the test image the gids are substituted at build time.
+- Tetragon creates `tetragon.log` with mode 0600, the ACL mask hides the `hmon-read` entry, and Alloy cannot read Tetragon events. A tmpfiles line `f /var/log/tetragon/tetragon.log 0640` was added to `hardarch-mon.conf`.
+- On first boot `hardarch-credential-files` still reports (`Post`) the unpacking of podman image layers (`/proc/self/exe`, 12 `high` alerts): documented behaviour outside the host mount ns, but first-boot noise.
+- An error in any Tetragon policy stops it from starting altogether (checked).
 
-- Tetragon без 15 библиотечных политик / с ними: простой 3 тика CPU за 60 с (0,05 %) в обоих случаях; нагрузка (чтение ~всех файлов + 1500 exec) - 76 тиков в обоих случаях, то есть разница не измерима; RSS 94 МБ -> 153 МБ (+59 МБ).
-- Loki ruler (69 правил, интервал 30 с, окно 2 мин): в простое 1,8 % одного ядра, память Loki ~110 МБ из 900 МБ. После всплеска в ~3000 exec (сборка, массовые скрипты) нагрузка Loki на несколько минут достигает ~65 % одного ядра (KI-DET-005).
-- Задержка оповещения: Tetragon - около 1 с; Sigma/правила Loki - 12-37 с (интервал ruler 30 с + опрос моста 15 с).
+### Cost (measured in a test VM, 4 vCPUs)
+
+- Tetragon without / with the 15 library policies: idle 3 CPU ticks per 60 s (0.05 %) in both cases; load (reading ~all files + 1500 execs): 76 ticks in both cases, i.e. the difference is not measurable; RSS 94 MB -> 153 MB (+59 MB).
+- Loki ruler (69 rules, 30 s interval, 2 min window): 1.8 % of one core when idle, Loki memory ~110 MB of 900 MB. After a burst of ~3000 execs (builds, mass scripts) Loki load reaches ~65 % of one core for a few minutes (KI-DET-005).
+- Alert delay: Tetragon about 1 s; Sigma/Loki rules 12-37 s (ruler interval 30 s + bridge poll 15 s).
