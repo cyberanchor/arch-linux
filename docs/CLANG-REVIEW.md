@@ -1,64 +1,64 @@
-# Clang-сборка: обзор и проверка
+# Clang build: review and check
 
-Дата: **2026-11-28**  
-Артефакты: `vmlinuz-clang`, `initramfs-clang.img`, `test-clang.img` (11:12)  
-Код на момент сборки: `6078581`; текущий HEAD на момент обзора: `11986be` (13:42)  
-Метод: QEMU/KVM + probe, сравнение с GCC-сборкой
-
----
-
-## 1. Коротко
-
-Clang-вариант **работоспособен** и даёт более сильные mitigation'ы, чем GCC:
-`kCFI`, `RANDSTRUCT_FULL`, ThinLTO, BTF. Ядро загружается, LKRG работает, CFI
-не срабатывает на штатных модулях. Но:
-
-- clang-артефакты собраны **до** текущего HEAD (13:42), в них нет свежих фиксов
-  cmdline/sysctl/wallpaper;
-- `MODVERSIONS` + `RANDSTRUCT` делают ABI модулей несовместимым с GCC: все
-  out-of-tree модули нужно пересобирать;
-- в clang-сборке нет `CONFIG_GCC_PLUGIN_LATENT_ENTROPY` (это GCC-плагин), поэтому
-  `extra_latent_entropy` в cmdline, скорее всего, не даёт эффекта;
-- `unprivileged_userns_clone=1` — намеренное изменение rootfs ради GTK/glycin;
-  при SELinux **permissive** это снимает kernel-барьер без MAC-компенсации.
+Date: **2026-11-28**  
+Artifacts: `vmlinuz-clang`, `initramfs-clang.img`, `test-clang.img` (11:12)  
+Code at build time: `6078581`; HEAD at review time: `11986be` (13:42)  
+Method: QEMU/KVM + probe, comparison with the GCC build
 
 ---
 
-## 2. Сборка
+## 1. Summary
 
-| Параметр | Значение |
+The Clang variant **works** and gives stronger mitigations than GCC:
+`kCFI`, `RANDSTRUCT_FULL`, ThinLTO, BTF. The kernel boots, LKRG works, CFI
+does not fire on the stock modules. But:
+
+- the clang artifacts were built **before** the current HEAD (13:42) and lack the latest
+  cmdline/sysctl/wallpaper fixes;
+- `MODVERSIONS` + `RANDSTRUCT` make the module ABI incompatible with GCC: all
+  out-of-tree modules must be rebuilt;
+- the clang build has no `CONFIG_GCC_PLUGIN_LATENT_ENTROPY` (it is a GCC plugin), so
+  `extra_latent_entropy` on the cmdline most likely has no effect;
+- `unprivileged_userns_clone=1` is a deliberate rootfs change for GTK/glycin;
+  with SELinux **permissive** this removes the kernel barrier with no MAC compensation.
+
+---
+
+## 2. Build
+
+| Parameter | Value |
 |---|---|
-| Компилятор | clang 23.1.5, ld.lld 23.1.5 |
-| Оптимизация | `CONFIG_LTO_CLANG_THIN=y` |
-| CFI | `CONFIG_CFI=y`, `CONFIG_CFI_PERMISSIVE` не set, `CONFIG_FINEIBT=y` |
+| Compiler | clang 23.1.5, ld.lld 23.1.5 |
+| Optimisation | `CONFIG_LTO_CLANG_THIN=y` |
+| CFI | `CONFIG_CFI=y`, `CONFIG_CFI_PERMISSIVE` not set, `CONFIG_FINEIBT=y` |
 | RANDSTRUCT | `CONFIG_RANDSTRUCT_FULL=y` |
 | BTF | `CONFIG_DEBUG_INFO_BTF=y` |
-| MODVERSIONS | `CONFIG_MODVERSIONS=y` (у GCC-сборки — нет) |
-| Предупреждения | `0 warning:` в `kernel-build-clang.log` |
-| RANDSTRUCT seed | `scripts/basic/randstruct.seed`, 65 байт, sha256 `f342c16a…`; в git не хранится |
-| Пакет ядра | 21 880 125 B (GCC: 22 078 484 B) |
+| MODVERSIONS | `CONFIG_MODVERSIONS=y` (the GCC build has none) |
+| Warnings | `0 warning:` in `kernel-build-clang.log` |
+| RANDSTRUCT seed | `scripts/basic/randstruct.seed`, 65 bytes, sha256 `f342c16a…`; not stored in git |
+| Kernel package | 21 880 125 B (GCC: 22 078 484 B) |
 | `vmlinuz` | 13 595 136 B (GCC: 14 070 272 B) |
 | initramfs | 21 182 009 B (GCC: 22 061 563 B) |
 
-LKRG пришлось чинить под kCFI (коммит `817f0fa`): релизный Makefile LKRG убирал
-`-fpatchable-function-entry`, а с CALL_PADDING/FineIBT этот флаг задаёт layout
-kCFI-преамбулы. Без него был паник:
+LKRG had to be fixed for kCFI (commit `817f0fa`): LKRG's release Makefile dropped
+`-fpatchable-function-entry`, and with CALL_PADDING/FineIBT this flag defines the layout
+of the kCFI preamble. Without it there was a panic:
 
 ```
 CFI failure at do_one_initcall (target: init_module [lkrg])
 ```
 
-После фикса LKRG собирается с флагом и загружается.
+After the fix LKRG builds with the flag and loads.
 
 ---
 
-## 3. Runtime-проверка
+## 3. Runtime check
 
-Probe на `test-clang.img`:
+Probe on `test-clang.img`:
 
-| Проверка | Результат |
+| Check | Result |
 |---|---|
-| Ядро | `7.3.6-hardened1-1-hardened-custom`, clang 23.1.5 |
+| Kernel | `7.3.6-hardened1-1-hardened-custom`, clang 23.1.5 |
 | Boot | 2.078 s kernel + 2.209 s initrd + 3.151 s userspace = **7.439 s** |
 | Lockdown | `[integrity]` |
 | LSM | `lockdown,capability,landlock,yama,selinux,bpf` |
@@ -67,19 +67,19 @@ Probe на `test-clang.img`:
 | CFI | `SMP alternatives: CFI: Using rehashed retpoline kCFI` |
 | RANDSTRUCT | taint `135168` = OOT + RANDSTRUCT |
 | BTF | 5 379 061 B (GCC: 5 366 326 B) |
-| Модули | 65 загружено / 117 в дереве |
-| LKRG | загружен, pCFI enforce=1; vermagic: `… SMP preempt mod_unload modversions RANDSTRUCT_ca12ee9b…` |
-| CFI failure | нет |
+| Modules | 65 loaded / 117 in the tree |
+| LKRG | loaded, pCFI enforce=1; vermagic: `… SMP preempt mod_unload modversions RANDSTRUCT_ca12ee9b…` |
+| CFI failure | none |
 | Probe | **90 PASS / 2 FAIL / 0 WARN** |
 
-Два FAIL:
+The two FAILs:
 
-1. `unprivileged_userns_clone expected=[0] actual=[1]` — ожидание probe устарело:
-   в новом rootfs значение намеренно 1 (см. ниже).
-2. `RETBleed: WARNING` — артефакт Intel-стенда (как и у GCC).
+1. `unprivileged_userns_clone expected=[0] actual=[1]`: the probe expectation is outdated;
+   in the new rootfs the value is deliberately 1 (see below).
+2. `RETBleed: WARNING`: an artifact of the Intel test host (same as with GCC).
 
-Все остальные проверки (lockdown, LSM, модули, sysctl, LKRG, audit, BTF,
-`/dev/mem`, kexec, sysrq, debugfs, io_uring и т.д.) — PASS.
+All other checks (lockdown, LSM, modules, sysctl, LKRG, audit, BTF,
+`/dev/mem`, kexec, sysrq, debugfs, io_uring etc.) PASS.
 
 ---
 
@@ -87,108 +87,108 @@ Probe на `test-clang.img`:
 
 | | GCC | Clang |
 |---|---|---|
-| Компилятор | GCC 16.2.1 | clang 23.1.5 |
-| CFI | нет | **kCFI + FineIBT** |
-| RANDSTRUCT | нет | **FULL** |
+| Compiler | GCC 16.2.1 | clang 23.1.5 |
+| CFI | none | **kCFI + FineIBT** |
+| RANDSTRUCT | none | **FULL** |
 | LTO | none | **ThinLTO** |
-| MODVERSIONS | нет | **да** |
+| MODVERSIONS | no | **yes** |
 | BTF | 5 366 326 B | 5 379 061 B |
 | Taint | 4096 (OOT) | 135168 (OOT + RANDSTRUCT) |
-| Probe | 91/1/0 | 90/2/0 (2 ожидаемых) |
+| Probe | 91/1/0 | 90/2/0 (2 expected) |
 | Boot | 7.976 s | 7.439 s |
-| Пакет | 22.08 MB | 21.88 MB |
+| Package | 22.08 MB | 21.88 MB |
 
-Boot-времена сравнивать нужно осторожно: GCC-образ старее (rootfs 0.3.0),
-Clang-образ новее (0.5.0), поэтому разница в initrd/userspace не только из-за
-компилятора. Время ядра практически одинаковое (2.09 vs 2.08 s).
+Compare the boot times with care: the GCC image is older (rootfs 0.3.0),
+the Clang image newer (0.5.0), so the initrd/userspace difference is not only the
+compiler. The kernel time is practically the same (2.09 vs 2.08 s).
 
-`kernel-hardening-checker` на production-cmdline: **271 OK / 55 FAIL у обоих**.
-Различия в FAIL — в основном ограничения чекера:
+`kernel-hardening-checker` on the production cmdline: **271 OK / 55 FAIL for both**.
+The differences in the FAILs are mostly limits of the checker:
 
-- GCC: FAIL на `RANDSTRUCT_FULL`, `CFI_CLANG` (у GCC их нет).
-- Clang: FAIL на `CONFIG_GCC_PLUGIN_LATENT_ENTROPY` (это GCC-плагин) и
-  `CFI_CLANG`/`CFI_PERMISSIVE` — чекер ещё не знает, что в 7.x символ
-  называется `CONFIG_CFI`, а `CFI_CLANG` — transitional. Фактически CFI включён.
+- GCC: FAIL on `RANDSTRUCT_FULL`, `CFI_CLANG` (GCC has neither).
+- Clang: FAIL on `CONFIG_GCC_PLUGIN_LATENT_ENTROPY` (a GCC plugin) and
+  `CFI_CLANG`/`CFI_PERMISSIVE`: the checker does not know yet that in 7.x the symbol
+  is called `CONFIG_CFI` and `CFI_CLANG` is transitional. CFI is in fact enabled.
 
 ---
 
-## 5. Проблемы и риски
+## 5. Problems and risks
 
-### 5.1 Clang-артефакты старее HEAD
+### 5.1 The Clang artifacts are older than HEAD
 
-Сборка 11:12, HEAD — `11986be` 13:42. После неё были:
+Build at 11:12, HEAD is `11986be` at 13:42. Since then:
 
-- `4995c36` — убран встроенный `CONFIG_CMDLINE`, единственный источник — файл cmdline;
-- `70a45b2` — убраны sysctl для отсутствующих в ядре `sysrq`/`core_uses_pid`;
-- `70953f2` — обои Arc-Dark под реальные имена мониторов;
-- `2ebf9c4` — selftest toolchain.
+- `4995c36`: the built-in `CONFIG_CMDLINE` removed, the cmdline file is the only source;
+- `70a45b2`: sysctls removed for `sysrq`/`core_uses_pid`, which the kernel does not have;
+- `70953f2`: Arc-Dark wallpaper for the real monitor names;
+- `2ebf9c4`: toolchain selftest.
 
-Эти изменения не входят в проверенный clang-образ. Для релиза нужен пересбор
-ядра/LKRG/образа уже с текущего HEAD.
+These changes are not in the checked clang image. A release needs the
+kernel/LKRG/image rebuilt from the current HEAD.
 
-### 5.2 Несовместимость модулей
+### 5.2 Module incompatibility
 
-`MODVERSIONS=y` + `RANDSTRUCT_FULL` + kCFI означают:
+`MODVERSIONS=y` + `RANDSTRUCT_FULL` + kCFI mean:
 
-- GCC-модули не загрузятся (vermagic/ABI/CFI);
-- LKRG нужно собирать тем же LLVM и с тем же seed (пайплайн это делает);
-- любой сторонний модуль (VirtualBox, NVIDIA, DKMS) потребует CFI-совместимой
-  сборки и пересборки под каждый kernel/RANDSTRUCT seed.
+- GCC modules will not load (vermagic/ABI/CFI);
+- LKRG must be built with the same LLVM and the same seed (the pipeline does this);
+- any third-party module (VirtualBox, NVIDIA, DKMS) needs a CFI-compatible
+  build and a rebuild for every kernel/RANDSTRUCT seed.
 
-Это осознанная цена; её нужно зафиксировать в документации и проверять в CI.
+This is a deliberate price; it has to be documented and checked in CI.
 
-### 5.3 Потеря latent entropy
+### 5.3 Loss of latent entropy
 
-В clang-сборке нет `CONFIG_GCC_PLUGIN_LATENT_ENTROPY`; `extra_latent_entropy`
-в cmdline остаётся, но эффекта плагина нет. Варианты: убрать параметр для clang
-или найти/сделать clang-эквивалент.
+The clang build has no `CONFIG_GCC_PLUGIN_LATENT_ENTROPY`; `extra_latent_entropy`
+stays on the cmdline, but the plugin's effect is gone. Options: drop the parameter for clang
+or find/make a clang equivalent.
 
-### 5.4 `page_alloc.shuffle=1` отсутствует в production-cmdline
+### 5.4 `page_alloc.shuffle=1` is missing from the production cmdline
 
-В `overlay/rootfs/usr/lib/hardarch/cmdline` этого параметра нет; его добавляет
-`test/run-test.sh` (`pti=on page_alloc.shuffle=1`). То есть тест проверяет не то,
-что реально загружается в production. Нужно либо добавить параметр в cmdline,
-либо убрать из теста.
+`overlay/rootfs/usr/lib/hardarch/cmdline` does not have this parameter; it is added by
+`test/run-test.sh` (`pti=on page_alloc.shuffle=1`). So the test checks something other than
+what production really boots. Either add the parameter to the cmdline
+or remove it from the test.
 
-### 5.5 `cfi=kcfi` не указан явно
+### 5.5 `cfi=kcfi` is not set explicitly
 
-`CONFIG_CFI_AUTO_DEFAULT=y`, и CFI фактически включён (dmesg). Чекер всё равно
-ждёт `cfi=kcfi` в cmdline. Явный параметр сделает состояние очевидным и уберёт
-FAIL чекера; проверить, что он не конфликтует с `auto`.
+`CONFIG_CFI_AUTO_DEFAULT=y`, and CFI is in fact enabled (dmesg). The checker still
+expects `cfi=kcfi` on the cmdline. An explicit parameter would make the state obvious and remove
+the checker FAIL; check that it does not conflict with `auto`.
 
 ### 5.6 `unprivileged_userns_clone=1` + SELinux permissive
 
-Коммит `11ec685` включил userns, потому что GTK/glycin запускает каждый
-иконочный loader через bubblewrap; при 0 панель XFCE падала. Идея: «ядро
-разрешает, SELinux решает» — политика разрешает userns только
-`*_bubblewrap_t`, podman/crun и systemd.
+Commit `11ec685` enabled userns because GTK/glycin runs every
+icon loader through bubblewrap; with 0 the XFCE panel crashed. The idea: "the kernel
+allows, SELinux decides"; the policy allows userns only to
+`*_bubblewrap_t`, podman/crun and systemd.
 
-Но в проверенном sysimg SELinux — **Permissive**, а Tetragon-политика
-`hardarch-userns` — `monitor_only`. То есть kernel-барьер снят, MAC-барьера
-фактически нет. Это осознанный компромисс ради GUI, но он должен быть закрыт
-enforcing-политикой до релиза; иначе любой процесс может создавать userns.
+But in the checked sysimg SELinux is **Permissive**, and the Tetragon policy
+`hardarch-userns` is `monitor_only`. So the kernel barrier is gone and the MAC barrier
+is effectively absent. This is a deliberate trade-off for the GUI, but it must be closed by an
+enforcing policy before the release; otherwise any process can create user namespaces.
 
-Плюс: GUI действительно починен — в отчёте 10:38 `xfce4-panel` работает,
-на скриншоте есть панель, меню Applications, часы и трей (см.
+On the plus side, the GUI really is fixed: in the 10:38 report `xfce4-panel` runs,
+the screenshot shows the panel, the Applications menu, the clock and the tray (see
 `reports/20261128T103840Z-sysimg-screen-85.ppm`).
 
 ---
 
-## 6. Вывод
+## 6. Conclusion
 
-Clang-вариант стоит делать основным **после** пересбора с текущего HEAD и
-фиксации правил для модулей. Он даёт реальные kCFI/RANDSTRUCT/ThinLTO, а не
-только флаги в конфиге: CFI активен, RANDSTRUCT отражён в taint и vermagic
-LKRG, BTF отличается от GCC. Цена — сложнее сборка и несовместимость модулей,
-но для hardened-сборки это оправдано.
+The Clang variant is worth making the default **after** a rebuild from the current HEAD and
+fixed rules for modules. It gives real kCFI/RANDSTRUCT/ThinLTO, not
+just flags in the config: CFI is active, RANDSTRUCT shows in the taint and in LKRG's vermagic,
+the BTF differs from GCC. The price is a more complex build and module incompatibility,
+but for a hardened build this is justified.
 
-Перед релизом:
+Before the release:
 
-1. Пересобрать kernel+LKRG+testimg с HEAD `11986be`.
-2. Добавить `page_alloc.shuffle=1` (и, при желании, `cfi=kcfi`) в production-cmdline.
-3. Решить судьбу `extra_latent_entropy` для clang.
-4. Обновить probe: `unprivileged_userns_clone` ожидать 1 (с оговоркой про SELinux).
-5. Довести SELinux до enforcing и проверить политику `hardarch-userns` в
-   режиме deny, а не monitor_only.
-6. Зафиксировать в docs: сторонние модули только с CFI/RANDSTRUCT-совместимой
-   сборкой.
+1. Rebuild kernel+LKRG+testimg from HEAD `11986be`.
+2. Add `page_alloc.shuffle=1` (and, optionally, `cfi=kcfi`) to the production cmdline.
+3. Decide what happens to `extra_latent_entropy` for clang.
+4. Update the probe: expect `unprivileged_userns_clone` = 1 (with the SELinux caveat).
+5. Bring SELinux to enforcing and check the `hardarch-userns` policy in
+   deny mode, not monitor_only.
+6. Document: third-party modules only with a CFI/RANDSTRUCT-compatible
+   build.
