@@ -173,7 +173,9 @@ Owner's decision: updates are manual only. The laptop has a single repository, t
 
 ## Status
 
-**RC1** (2026-11-29, [report](reports/20261129T1148Z-release-candidate.md)): ISO built, repository of 1182 packages with 0 missing. Legacy and UEFI installs with LKRG, the TUI, the system image test and the smoke tests passed. **RC2** is the `rc2` branch, not merged into `main`. Known issues: [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
+**RC1** (2026-11-29, [report](reports/20261129T1148Z-release-candidate.md)): ISO built, repository of 1182 packages with 0 missing. Legacy and UEFI installs with LKRG, the TUI, the system image test and the smoke tests passed.
+
+**RC2** (2026-11-30, merged into `main`): repo, rootfs and ISO built; Legacy and UEFI installs with 0 failed units; the desktop in Enforcing passed on Legacy with 0 AVC (UEFI: every session check passed with 0 AVC, the pactl check hit a harness bug that was fixed afterwards). Not run yet: live enforcing, detect, smoke. Known issues: [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
 
 - [x] Build environment (containers, QEMU)
 - [x] Kernel config: fragments + verification
@@ -187,10 +189,10 @@ Owner's decision: updates are manual only. The laptop has a single repository, t
 - [x] Rootfs: XFCE (minimal, Arc-Dark + Papirus-Dark), LightDM, NetworkManager, nftables, sing-box, dnscrypt-proxy, chrony NTS
 - [x] Monitoring: auditd, Tetragon, AIDE, alerts, `hardarch-status`
 - [x] Local Grafana/Loki/Alloy/Prometheus/Suricata stack
-- [ ] VM profiles (`hardarch-vm`), LibreWolf container (in the `rc2` branch), `vmclip`
+- [ ] VM profiles (`hardarch-vm`), LibreWolf container (starts, but LibreWolf cannot load its profile: KI-RC2-001), `vmclip`
 - [x] TUI installer (disk, cipher, password, user, hostname, RU/EN, time zone; Legacy/UEFI)
 - [x] ISO (archiso), install test in QEMU (Legacy + UEFI); live mode ([docs/LIVE.md](docs/LIVE.md))
-- [ ] RC2: UEFI tests, live enforcing, comparison with RC1, detect, smoke
+- [ ] RC2 tests still to run: live enforcing, detect, smoke; evaluate the fullcheck logs
 
 ## License
 
