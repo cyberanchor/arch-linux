@@ -1,201 +1,215 @@
 # arch-linux
 
-Укреплённая сборка Arch Linux для одного конкретного ноутбука. Это офлайн-ISO с TUI-установщиком.
+A hardened Arch Linux build for one specific laptop: an offline ISO with a TUI installer.
 
-Сама система — KVM-хост. Tails, Debian, Ubuntu и AlmaLinux работают в QEMU-виртуалках, а браузер LibreWolf запускается в контейнере podman. Сеть выходит наружу только через туннель sing-box.
+The system itself is a KVM host. Tails, Debian, Ubuntu and AlmaLinux run in QEMU VMs, and the LibreWolf browser runs in a podman container. The network reaches the outside only through a sing-box tunnel.
 
-Цели сборки: минимальная поверхность атаки, несколько уровней предотвращения атак, обнаружение и алерты прямо в системе. При этом всё нужное ПО должно работать.
+Goals: a minimal attack surface, several layers of attack prevention, and detection with alerts on the machine itself, while all the software that is needed keeps working.
 
-> Статус: **в разработке**. Что готово и что проверено, смотри в разделе [Статус](#статус).
+> Status: **work in progress**. What is done and what is tested: see [Status](#status).
 
 ---
 
-## Целевое железо
+## Target hardware
 
 | | |
 |---|---|
-| Ноутбук | «FLAPTOP r» |
-| CPU / GPU | AMD Ryzen (Cezanne/Barcelo, Zen3), встроенная графика amdgpu, AMD IOMMU, SVM включён |
-| Диск | NVMe (Silicon Motion SM2263) |
-| Сеть | Встроенного Ethernet и Wi-Fi нет. Выход в сеть через USB-модем телефона (`rndis_host`, `cdc_ether`, `cdc_ncm`) |
-| Ввод | Клавиатура i8042, тачпад по I2C-HID (`i2c_hid_acpi`, `hid_multitouch`) |
-| Загрузка | Основная — Legacy BIOS. UEFI поддерживается как второй вариант |
+| Laptop | "FLAPTOP r" |
+| CPU / GPU | AMD Ryzen (Cezanne/Barcelo, Zen 3), integrated amdgpu graphics, AMD IOMMU, SVM enabled |
+| Disk | NVMe (Silicon Motion SM2263) |
+| Network | No built-in Ethernet or Wi-Fi. Network access through phone USB tethering (`rndis_host`, `cdc_ether`, `cdc_ncm`) |
+| Input | i8042 keyboard, I2C-HID touchpad (`i2c_hid_acpi`, `hid_multitouch`) |
+| Boot | Legacy BIOS is the main path. UEFI is supported as the second one |
 
-Конфиг ядра собран из `lsmod` именно этого ноутбука (`kconfig/laptop-lsmod.txt`). На другом железе система может не загрузиться.
+The kernel config is built from the `lsmod` of this very laptop (`kconfig/laptop-lsmod.txt`). On other hardware the system may not boot.
 
-## Архитектура
+## Architecture
 
 ```
-USB-флешка (открытая)               NVMe (выглядит как случайные данные)
+USB stick (unencrypted)             NVMe (looks like random data)
 ┌─────────────────────────┐        ┌──────────────────────────────────┐
-│ GRUB (i386-pc / x86_64-efi)│      │ LUKS2 без заголовка на диске       │
-│ /boot: ядро, initramfs   │ ─────► │  argon2id, aes-xts-512 / serpent  │
-│ LUKS2 detached header    │        │  (dm-integrity по выбору)         │
-│ эталон AIDE              │        │  └─ ext4 (один том)               │
+│ GRUB (i386-pc / x86_64-efi)│      │ LUKS2 with no header on the disk  │
+│ /boot: kernel, initramfs │ ─────► │  argon2id, aes-xts-512 / serpent  │
+│ LUKS2 detached header    │        │  (dm-integrity optional)          │
+│ AIDE baseline            │        │  └─ ext4 (single volume)          │
 └─────────────────────────┘        └──────────────────────────────────┘
 ```
 
-**Уровни защиты:**
+**Layers of protection:**
 
-1. **Ядро `linux-hardened-custom`.** Это linux-hardened 7.3.x с собственным конфигом: 118 модулей вместо 6268 в штатном.
-   - Вырезаны Wi-Fi, Bluetooth, звук, камера, FireWire, Thunderbolt, NFC, IR, SMB, NFS, лишние ФС и протоколы, 32-битная эмуляция, io_uring, kexec, гибернация и сон, KSM, vhost.
-   - Включены lockdown=integrity, обязательная подпись модулей (SHA-512, ключ генерируется для каждой сборки отдельно) и `SCHED_CORE`.
-   - Включены защиты памяти: init_on_alloc/free, KSTACK_ERASE, PAGE_TABLE_CHECK, `zero_call_used_regs`.
-   - В Clang-варианте добавлены `RANDSTRUCT_FULL`, kCFI и ThinLTO.
-2. **LSM-стек** `landlock,lockdown,yama,integrity,selinux,bpf`.
-   - SELinux (refpolicy) в режиме enforcing. Пользователь входит как `staff_u`, `sudo` переводит в `sysadm_r`.
-   - SELinux можно переключать: `setenforce 0/1`, а при загрузке `selinux=0`.
-3. **LKRG.** Проверяет целостность ядра (при нарушении — panic), права процессов и pCFI (нарушителя убивает) и usermode helper. Проверка MSR выключена, потому что KVM-хост сам меняет MSR.
-4. **Загрузка модулей запрещается после старта.** `hardarch-late-lockdown.service` заранее загружает нужные модули, затем ставит `kernel.modules_disabled=1` и `lkrg.block_modules=1`.
-5. **sysctl и cmdline.** Настроены и на защиту, и на скорость: zram, параметры записи на dm-crypt, сеть. См. `overlay/rootfs/etc/sysctl.d/90-hardarch.conf` и `overlay/rootfs/usr/lib/hardarch/cmdline`.
-6. **Обнаружение и алерты (только локально).**
-   - Сенсоры: auditd (правила неизменяемы до перезагрузки, `-e 2`), Tetragon (eBPF, блокировки через BPF-LSM), AIDE, проверка пакетов `pacman -Qkk` по таймеру, журнал LKRG, отказы SELinux (AVC), nft drop, faillock.
-   - Алерты приходят уведомлениями в XFCE, сводку показывает `hardarch-status`.
-7. **Виртуалки.**
-   - Минимум устройств: q35 + SeaBIOS, virtio-gpu только 2D, SPICE через unix-сокет без агента.
-   - Нет звука, USB, общих папок и guest-agent.
-   - Каждая ВМ в своём sVirt-домене со своей MCS-категорией, QEMU в seccomp-песочнице, без vhost.
-   - libvirt собран минимальным.
-   - Сеть: NAT с изоляцией портов, ВМ не видят хост, выход только через туннель sing-box.
-8. **Браузер.** LibreWolf в rootful podman: `container_t` со своей MCS-категорией, `--userns=auto`, без capabilities, без GPU, отдельный X-сервер Xephyr на каждый запуск.
+1. **Kernel `linux-hardened-custom`.** linux-hardened 7.3.x with its own config: 118 modules instead of the stock 6268.
+   - Removed: Wi-Fi, Bluetooth, sound, webcam, FireWire, Thunderbolt, NFC, IR, SMB, NFS, unneeded filesystems and protocols, 32-bit emulation, io_uring, kexec, hibernation and suspend, KSM, vhost.
+   - Enabled: lockdown=integrity, mandatory module signatures (SHA-512, a new key for every build) and `SCHED_CORE`.
+   - Memory protections: init_on_alloc/free, KSTACK_ERASE, PAGE_TABLE_CHECK, `zero_call_used_regs`.
+   - The Clang variant adds `RANDSTRUCT_FULL`, kCFI and ThinLTO.
+2. **LSM stack** `landlock,lockdown,yama,integrity,selinux,bpf`.
+   - SELinux (refpolicy) in enforcing mode. The user logs in as `staff_u`; `sudo` switches to `sysadm_r`.
+   - SELinux can be toggled: `setenforce 0/1`, and `selinux=0` at boot.
+3. **LKRG.** Checks kernel integrity (panic on violation), process credentials and pCFI (kills the offender) and usermode helpers. The MSR check is off because a KVM host changes MSRs itself.
+4. **Module loading is locked after boot.** `hardarch-late-lockdown.service` loads the needed modules in advance, then sets `kernel.modules_disabled=1` and `lkrg.block_modules=1`.
+5. **sysctl and cmdline.** Tuned both for protection and for speed: zram, dm-crypt write parameters, network. See `overlay/rootfs/etc/sysctl.d/90-hardarch.conf` and `overlay/rootfs/usr/lib/hardarch/cmdline`.
+6. **Detection and alerts (local only).**
+   - Sensors: auditd (rules immutable until reboot, `-e 2`), Tetragon (eBPF, enforcement through BPF-LSM), AIDE, `pacman -Qkk` package checks on a timer, the LKRG log, SELinux denials (AVC), nft drops, faillock.
+   - Alerts arrive as XFCE notifications; `hardarch-status` shows a summary.
+7. **Virtual machines.**
+   - Minimal devices: q35 + SeaBIOS, 2D-only virtio-gpu, SPICE over a unix socket without the agent.
+   - No sound, USB, shared folders or guest agent.
+   - Every VM runs in its own sVirt domain with its own MCS category, QEMU in a seccomp sandbox, no vhost.
+   - libvirt is built minimal.
+   - Network: NAT with port isolation; VMs cannot see the host; the only way out is the sing-box tunnel.
+8. **Browser.** LibreWolf in rootful podman: `container_t` with its own MCS category, `--userns=auto`, no capabilities, no GPU, a separate Xephyr X server for every start.
 
-## Чужие наработки, которые учтены
+## Prior work this builds on
 
-| Источник | Что взято |
+| Source | What is used |
 |---|---|
-| linux-hardened (Daniel Micay, Levente Polyak) | основа ядра |
-| GrapheneOS hardened_malloc | аллокатор для системных демонов (NetworkManager, chronyd, polkit, udisks2, auditd, libvirt, logind) через `LD_PRELOAD` в их юнитах. Не глобально: глобальный `ld.so.preload` ломает песочницу загрузчиков картинок GTK (bwrap под `RLIMIT_AS`). Сборка из подписанного тега |
-| Kicksecure security-misc | значения sysctl и параметров загрузки, подход permission-hardener. Файлы не копируются: у проекта лицензия AGPL-3+ |
-| a13xp0p0v kernel-hardening-checker | проверка kconfig, cmdline и sysctl, результаты в `reports/` |
+| linux-hardened (Daniel Micay, Levente Polyak) | kernel base |
+| GrapheneOS hardened_malloc | allocator for system daemons (NetworkManager, chronyd, polkit, udisks2, auditd, libvirt, logind) through `LD_PRELOAD` in their units. Not global: a global `ld.so.preload` breaks the sandbox of the GTK image loaders (bwrap under `RLIMIT_AS`). Built from a signed tag |
+| Kicksecure security-misc | sysctl and boot parameter values, the permission-hardener approach. No files are copied: the project is AGPL-3+ |
+| a13xp0p0v kernel-hardening-checker | checks of kconfig, cmdline and sysctl; results in `reports/` |
 | Openwall | LKRG, passwdqc (pam_passwdqc, pwqcheck), yescrypt |
-| ComplianceAsCode RHEL 9 STIG | чек-лист для `hardarch-audit`. Пункты, противоречащие решениям владельца, помечены как исключения |
+| ComplianceAsCode RHEL 9 STIG | checklist for `hardarch-audit`. Items that contradict the owner's decisions are marked as exceptions |
 
-Подробная модель угроз по каждому компоненту и вытекающие из неё правила: [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
+Per-component threat model and the rules that follow from it: [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
 
-Сборка из собственного подписанного репозитория (без core/extra) и ручные обновления: [docs/REPO.md](docs/REPO.md), [docs/UPDATES.md](docs/UPDATES.md).
+Building from our own signed repository (no core/extra) and manual updates: [docs/REPO.md](docs/REPO.md), [docs/UPDATES.md](docs/UPDATES.md).
 
-## Принятые решения и компромиссы
+## Decisions and trade-offs
 
-| Решение | Почему |
+| Decision | Why |
 |---|---|
-| lockdown=**integrity**, а не confidentiality | В режиме confidentiality eBPF не может читать память ядра, и Tetragon с bpftrace не работают |
-| `ptrace_scope=2`, а не 3 | strace должен работать от root |
-| IPv6 есть в ядре, но выключен `ipv6.disable=1` | Таблицам nftables `inet` (netavark, sing-box) нужен `CONFIG_IPV6` |
-| `SECURITY_SELINUX_DEVELOP=y`, `BOOTPARAM=y` | Требование: SELinux должно быть можно выключать и включать |
-| Без пароля GRUB | Решение владельца. Дальше всё равно без пароля LUKS не пройти |
-| Пароль входа от 4 символов, для LUKS строгая проверка | Вход ограничивает faillock. LUKS можно перебирать офлайн, поэтому к нему требования жёстче |
-| Открытый /boot на флешке | Решение владельца. Подмену флешки ловит AIDE при загрузке, а в UEFI-варианте её предотвращают свои ключи Secure Boot |
-| SMT оставлен | `SCHED_CORE` не даёт vCPU разных ВМ делить одно физическое ядро |
-| Без TRIM на LUKS | Иначе по discard видно, какие блоки заняты, и detached header теряет смысл |
-| Без vhost-net | Пакеты гостя обрабатывает QEMU в песочнице, а не ядро хоста |
-| Без BBR | Решение владельца. CUBIC + fq_codel |
-| `unprivileged_userns_clone=1`, но ограничено SELinux | Иначе не работает песочница загрузчиков картинок GTK (glycin в bubblewrap), и GTK падает на каждой иконке. Создавать user namespace могут только bubblewrap, podman и systemd (класс `user_namespace` в политике). Защита держится на режиме enforcing |
-| Без `TRIM_UNUSED_KSYMS` | LKRG не собирается с ним (`#error` в его исходниках), ему нужны все символы ядра |
-| GCC-вариант без RANDSTRUCT | `DEBUG_INFO_BTF` несовместим с GCC-плагином randstruct, а без BTF не работает Tetragon. В Clang такого конфликта нет |
-| Браузер в контейнере, а не в ВМ | Решение владельца. Контейнер делит ядро с хостом. Встроенная песочница Firefox без непривилегированных userns работает только на seccomp |
-| Без USBGuard | Решение владельца |
+| lockdown=**integrity**, not confidentiality | In confidentiality mode eBPF cannot read kernel memory, and Tetragon and bpftrace stop working |
+| `ptrace_scope=2`, not 3 | strace must work as root |
+| IPv6 is in the kernel but disabled with `ipv6.disable=1` | nftables `inet` tables (netavark, sing-box) need `CONFIG_IPV6` |
+| `SECURITY_SELINUX_DEVELOP=y`, `BOOTPARAM=y` | Requirement: SELinux must be possible to switch off and on |
+| No GRUB password | Owner's decision. Nothing gets past the LUKS password anyway |
+| Login password from 4 characters, strict check for LUKS | Login is limited by faillock. LUKS can be brute-forced offline, so it gets stricter rules |
+| Unencrypted /boot on the USB stick | Owner's decision. AIDE catches a swapped stick at boot; in the UEFI variant our own Secure Boot keys prevent it |
+| SMT kept | `SCHED_CORE` keeps vCPUs of different VMs off the same physical core |
+| No TRIM on LUKS | Otherwise discards reveal which blocks are in use, and the detached header loses its point |
+| No vhost-net | Guest packets are handled by sandboxed QEMU, not by the host kernel |
+| No BBR | Owner's decision. CUBIC + fq_codel |
+| `unprivileged_userns_clone=1`, but restricted by SELinux | Otherwise the GTK image loader sandbox (glycin in bubblewrap) does not work and GTK crashes on every icon. Only bubblewrap, podman and systemd may create user namespaces (the `user_namespace` class in the policy). The protection relies on enforcing mode |
+| No `TRIM_UNUSED_KSYMS` | LKRG does not build with it (`#error` in its sources); it needs all kernel symbols |
+| GCC variant without RANDSTRUCT | `DEBUG_INFO_BTF` is incompatible with the GCC randstruct plugin, and Tetragon does not work without BTF. Clang has no such conflict |
+| Browser in a container, not in a VM | Owner's decision. The container shares the kernel with the host. Without unprivileged userns, Firefox's built-in sandbox relies on seccomp only |
+| No USBGuard | Owner's decision |
 
-## Структура репозитория
+## Repository layout
 
 ```
-Makefile                      инструмент сборки (make help)
+Makefile                      build tool (make help)
 kconfig/
-  laptop-lsmod.txt            модули ноутбука + нужные дополнительно (основа для localmodconfig)
-  10-remove.config            что вырезано из ядра
-  20-hardening.config         что включено для защиты
-  30-required.config          что нужно KVM, podman, LUKS, железу
-  40-clang.config             только для Clang: RANDSTRUCT_FULL, kCFI, ThinLTO
-  apply.sh                    сборка .config и сверка каждого значения из фрагментов
-  generated/final-*.config    итоговые конфиги (хранятся в git, чтобы видеть diff)
+  laptop-lsmod.txt            laptop modules + extra ones that are needed (base for localmodconfig)
+  10-remove.config            what is removed from the kernel
+  20-hardening.config         what is enabled for protection
+  30-required.config          what KVM, podman, LUKS and the hardware need
+  40-clang.config             Clang only: RANDSTRUCT_FULL, kCFI, ThinLTO
+  apply.sh                    builds .config and verifies every value from the fragments
+  generated/final-*.config    resulting configs (kept in git to see the diff)
 pkgbuilds/
-  linux-hardened-custom/      PKGBUILD ядра (на основе Arch linux-hardened, без docs и rust)
-  lkrg-linux-hardened-custom/ LKRG, модуль подписан ключом сборки ядра; политика 01-lkrg.conf
-  hardarch-config/            пакет с настройками системы из overlay/rootfs
-overlay/rootfs/               файлы, которые попадают в систему (sysctl, modprobe, cmdline, юниты)
-containers/monitoring/        образы мониторинга (build.sh, Suricata Containerfile)
-selinux/build_hardarch.sh     сборка пакетов archlinuxhardened/selinux (без GUI, sandbox, cron)
-conf/makepkg-hardening.conf   дополнительные флаги для наших пакетов
-test/                         тестовый образ и загрузка в QEMU с самопроверкой
-tools/                        контейнеры сборки, обзор состояния
-reports/                      отчёты тестов (хранятся в git)
+  linux-hardened-custom/      kernel PKGBUILD (based on Arch linux-hardened, without docs and rust)
+  lkrg-linux-hardened-custom/ LKRG, module signed with the kernel build key; policy 01-lkrg.conf
+  hardarch-config/            package with the system settings from overlay/rootfs
+  ...                         other own packages (SELinux, aide, passwdqc, hardened-malloc, tetragon, libvirt, ...)
+overlay/rootfs/               files that go into the system (sysctl, modprobe, cmdline, units)
+containers/                   monitoring images, LibreWolf
+selinux/                      build of the archlinuxhardened/selinux packages (no GUI, sandbox, cron) + own policy modules
+world/                        world rebuild: container, makepkg flags, per-package patches
+rootfs/, installer/           system image, TUI installer, live layer, ISO
+conf/makepkg-hardening.conf   extra flags for our packages
+test/                         test images, QEMU boot with self-checks, fuzz/stress/perf suites
+tools/                        build containers, world/own/repo builds, status overview
+docs/                         design notes, test plan, known issues
+reports/                      test reports (kept in git)
 ```
 
-Репозиторий лежит в `/opt/arch-linux`, рабочая область сборки — в `/srv/hardarch` (она смонтирована в контейнеры как `/build`). `make sync` копирует файлы репозитория в рабочую область, цели сборки делают это сами.
+The repository lives in `/opt/arch-linux`; the build work area is `/srv/hardarch` (mounted into the containers as `/build`). `make sync` copies the repository files into the work area; the build targets do it themselves.
 
-**Не хранится в git:** исходники (`src/`), собранные пакеты, образы, логи. Также не хранятся **ключ подписи модулей и seed randstruct**: они существуют только в дереве сборки на сервере.
+**Not stored in git:** sources (`src/`), built packages, images, logs. Neither are the **module signing key and the randstruct seed**: they exist only in the build tree on the build host.
 
-## Локальный мониторинг (Grafana + Loki + Alloy + Prometheus + node-exporter + Suricata)
+## Local monitoring (Grafana + Loki + Alloy + Prometheus + node-exporter + Suricata)
 
-Весь стек работает **только локально**: ничего не слушает на внешних адресах, Grafana не имеет TCP-порта вообще (unix-сокет `/run/hardarch-mon/grafana.sock`, группа `hmon-view`). Каждый компонент — контейнер podman (quadlet `hardarch-*.container`) с `DropCapability=all`, `ReadOnly`, `NoNewPrivileges`, фиксированным uid 970–976 и лимитом памяти. Образы лежат в ISO как OCI-архивы и загружаются при первой загрузке (`hardarch-images.service`). nftables (`hardarch-mon.nft`) не выпускает uid 970–979 никуда, кроме `lo`.
+The whole stack is **local only**: nothing listens on external addresses, and Grafana has no TCP port at all (unix socket `/run/hardarch-mon/grafana.sock`, group `hmon-view`). Every component is a podman container (quadlet `hardarch-*.container`) with `DropCapability=all`, `ReadOnly`, `NoNewPrivileges`, a fixed uid in 900–909 and a memory limit. The images are shipped in the ISO as OCI archives and loaded on first boot (`hardarch-images.service`). nftables (`hardarch-mon.nft`) lets uids 900–909 go nowhere but `lo`.
 
-| Компонент | Что делает | Адрес |
+| Component | What it does | Address |
 |---|---|---|
-| Loki | хранит логи 30 суток | 127.0.0.1:3100 |
-| Prometheus | метрики 30 суток | 127.0.0.1:9090 |
-| node-exporter | метрики хоста | 127.0.0.1:9100 |
-| Alloy | читает журнал, audit, Tetragon, alertd, BPF-инвентарь, Suricata, sudo и шлёт в Loki | 127.0.0.1:12345 |
-| Suricata | IDS (только оповещения) на tun0 и uplink-интерфейсе | `/var/log/suricata/eve.json` |
-| Grafana | панели «hardarch: alerts / Tetragon / BPF / auditd / Suricata / node» | unix-сокет |
+| Loki | keeps logs for 30 days | 127.0.0.1:3100 |
+| Prometheus | metrics for 30 days | 127.0.0.1:9090 |
+| node-exporter | host metrics | 127.0.0.1:9100 |
+| Alloy | reads the journal, audit, Tetragon, alertd, BPF inventory, Suricata, sudo and ships them to Loki | 127.0.0.1:12345 |
+| Suricata | IDS (alerts only) on tun0 and the uplink interface | `/var/log/suricata/eve.json` |
+| Grafana | dashboards "hardarch: alerts / Tetragon / BPF / auditd / Suricata / node" | unix socket |
 
-`hardarch-dashboard` открывает Grafana: запускает на 127.0.0.1 прокси «TCP → unix-сокет», доступный только процессам вашего uid, и браузер. Нужна группа `hmon-view` (установщик добавляет её пользователю). Подробности, настройка интерфейсов Suricata и перечень того, что ещё требует политики SELinux — в [docs/MONITORING.md](docs/MONITORING.md).
+`hardarch-dashboard` opens Grafana: it starts a "TCP → unix socket" proxy on 127.0.0.1 that only processes of your uid can use, and a browser. It needs the `hmon-view` group (the installer adds the user to it). Details, Suricata interface setup and what still needs SELinux policy: [docs/MONITORING.md](docs/MONITORING.md).
 
-## Сборка
+## Build
 
-Нужен build-хост: Linux с podman, QEMU и KVM. Сейчас это Ubuntu 24.04, Xeon E-2236, 31 GB RAM. Контейнеры ограничены 12 GB и 10 CPU, чтобы не мешать остальным сервисам на хосте.
+You need a build host: Linux with podman, QEMU and KVM. Currently Ubuntu 24.04, Xeon E-2236, 31 GB RAM. Containers are limited to 12 GB and 10 CPUs so that the other services on the host are not disturbed.
 
-Пути зашиты: репозиторий должен лежать в `/opt/arch-linux`, рабочая область — `/srv/hardarch` (у части скриптов есть переменные `HARDARCH_WORK`, `HARDARCH_KEYDIR`, `W=`, `WT=`). Всё запускается от root.
+Paths are hard-coded: the repository must be in `/opt/arch-linux`, the work area is `/srv/hardarch` (some scripts accept `HARDARCH_WORK`, `HARDARCH_KEYDIR`, `W=`, `WT=`). Everything runs as root.
 
-Порядок полной сборки релиза (так собран RC1):
+Full release build order (how RC1 was built):
 
 ```sh
 cd /opt/arch-linux
-make help                  # список целей
-make containers            # контейнеры сборки (hardarch-builder и др.)
-make sources               # исходники linux-hardened с проверкой PGP
-make kernel                # kconfig + ядро (VARIANT=gcc|clang)
-make lkrg                  # LKRG под это ядро, подпись ключом этой сборки ядра
-# world: пересборка всех pkgbase Arch из образа с нашими флагами, ~19.5 ч на 10 CPU
-#   снимок + PKGBUILD-ы + запуск — docs/WORLD-BUILD.md (tools/world-*.sh)
-tools/own-build.sh         # наши пакеты (pkgbuilds/, SELinux) с теми же флагами
-tools/repo-build.sh        # подписанный репозиторий hardarch; ключ создаётся при первом запуске
+make help                  # list of targets
+make containers            # build containers (hardarch-builder etc.)
+make sources               # linux-hardened sources with PGP verification
+make kernel                # kconfig + kernel (VARIANT=gcc|clang)
+make lkrg                  # LKRG for this kernel, signed with this kernel build's key
+# world: rebuild every Arch pkgbase of the image with our flags, ~19.5 h on 10 CPUs
+#   snapshot + PKGBUILDs + run: docs/WORLD-BUILD.md (tools/world-*.sh)
+tools/own-build.sh         # our packages (pkgbuilds/, SELinux) with the same flags
+tools/repo-build.sh        # signed hardarch repository; the key is created on the first run
 make sync
-podman exec hardarch-builder /build/rootfs/build-rootfs.sh --repo hardarch   # образ системы только из нашего репо
-podman exec hardarch-builder /build/installer/build-iso.sh --repo hardarch   # live-слой, initramfs, ISO
-# тесты: installer/run-install-report.sh, test/run-sysimg.sh, test/rc/, docs/TESTPLAN.md
-make status                # обзор состояния
+podman exec hardarch-builder /build/rootfs/build-rootfs.sh --repo hardarch   # system image from our repo only
+podman exec hardarch-builder /build/installer/build-iso.sh --repo hardarch   # live layer, initramfs, ISO
+# tests: installer/run-install-report.sh, test/run-sysimg.sh, test/rc/, docs/TESTPLAN.md
+make status                # state overview
 ```
 
-Чего нет в git и что создаётся заново при сборке на новом хосте:
+What is not in git and is recreated when building on a new host:
 
-- **Снимок Arch** для world (`/srv/hardarch/world/snap`, 3.5 GB, снят 2026-11-28 13:39 UTC с живого зеркала). Новый снимок даст новые версии пакетов, и часть патчей в `world/patches/` может не подойти. Чтобы быть ближе к исходному снимку, берите базы из Arch Linux Archive за 2026-11-28 или 2026-11-29 (`archive.archlinux.org/repos/2026/11/28/`); точного совпадения со снимком 13:39 UTC архив не гарантирует.
-- **Ключи**: ключ подписи модулей ядра и seed RANDSTRUCT (генерируются при сборке ядра), ключ репозитория (`private/repo-key`, создаёт `tools/repo-build.sh`). Новый ключ репозитория = новый `keys/hardarch-repo.asc`.
-- **Исходники, пакеты, образы** (`/src`, `/pkgs`, `/repo`, `/iso`, `/vm`) — скачиваются и собираются заново.
+- **The Arch snapshot** for world (`/srv/hardarch/world/snap`, 3.5 GB, taken 2026-11-28 13:39 UTC from a live mirror). A new snapshot brings new package versions, and some patches in `world/patches/` may no longer apply. To stay close to the original snapshot, take the databases from the Arch Linux Archive for 2026-11-28 or 2026-11-29 (`archive.archlinux.org/repos/2026/11/28/`); the archive does not guarantee an exact match with the 13:39 UTC snapshot.
+- **Keys**: the kernel module signing key and the RANDSTRUCT seed (generated by the kernel build), the repository key (`private/repo-key`, created by `tools/repo-build.sh`). A new repository key means a new `keys/hardarch-repo.asc`.
+- **Sources, packages, images** (`/src`, `/pkgs`, `/repo`, `/iso`, `/vm`): downloaded and built again.
 
-Сборка с нуля на чистом хосте из свежего клона одной командой не проверялась: релиз собирался по шагам на одном build-хосте.
+A from-scratch build on a clean host from a fresh clone in one go has not been tested: the release was built step by step on one build host.
 
-Каждое изменение — отдельный коммит, который объясняет, что сделано и почему.
+Every change is a separate commit that explains what was done and why.
 
-## Обновления
+## Updates
 
-Решение владельца: обновления только вручную. На ноутбуке один репозиторий — локальный подписанный `hardarch`, без зеркал Arch и сети. Новые версии собираются на build-хосте и переносятся `hardarch-update`. Подробно: [docs/UPDATES.md](docs/UPDATES.md), [docs/REPO.md](docs/REPO.md).
+Owner's decision: updates are manual only. The laptop has a single repository, the local signed `hardarch`, with no Arch mirrors and no network. New versions are built on the build host and carried over with `hardarch-update`. Details: [docs/UPDATES.md](docs/UPDATES.md), [docs/REPO.md](docs/REPO.md).
 
-## Статус
+## Status
 
-**RC1** (2026-11-29, [отчёт](reports/20261129T1148Z-release-candidate.md)): ISO собран, репозиторий 1182 пакета, отсутствующих 0. Установка Legacy и UEFI с LKRG, TUI, тест системного образа и smoke-тесты прошли. **RC2** — ветка `rc2`, в `main` не слита. Известные проблемы: [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
+**RC1** (2026-11-29, [report](reports/20261129T1148Z-release-candidate.md)): ISO built, repository of 1182 packages with 0 missing. Legacy and UEFI installs with LKRG, the TUI, the system image test and the smoke tests passed. **RC2** is the `rc2` branch, not merged into `main`. Known issues: [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
 
-- [x] Окружение сборки (контейнеры, QEMU)
-- [x] Конфиг ядра: фрагменты + сверка
-- [x] Ядро (GCC) собрано, BTF есть
-- [x] LKRG собран и подписан
-- [x] Ядро + LKRG загружаются в QEMU/KVM. Проверено: lockdown=integrity, LSM-стек, LKRG с нашей политикой, `modules_disabled=1`, загрузка нового модуля блокируется, IPv6 выключен (`reports/`)
-- [x] World: все 494 pkgbase пересобраны с нашими флагами (0 fallback, 0 fail), проверка SHSTK-меток
-- [x] Пакеты SELinux и политика refpolicy под staff_u, sVirt, container_t
-- [x] Ядро на Clang (kCFI + RANDSTRUCT + ThinLTO) — экспериментальное; в релизе ядро GCC + LKRG ([docs/CLANG-LKRG.md](docs/CLANG-LKRG.md))
-- [x] libvirt с SELinux, минимальный набор драйверов
-- [x] Rootfs: XFCE (минимум, Arc-Dark + Papirus-Dark), LightDM, NetworkManager, nftables, sing-box, dnscrypt-proxy, chrony NTS
-- [x] Мониторинг: auditd, Tetragon, AIDE, алерты, `hardarch-status`
-- [x] Локальный стек Grafana/Loki/Alloy/Prometheus/Suricata
-- [ ] VM-профили (`hardarch-vm`), контейнер LibreWolf (в ветке `rc2`), `vmclip`
-- [x] TUI-установщик (диск, шифр, пароль, пользователь, hostname, RU/EN, часовой пояс; Legacy/UEFI)
-- [x] ISO (archiso), тест установки в QEMU (Legacy + UEFI); live-режим ([docs/LIVE.md](docs/LIVE.md))
-- [ ] RC2: тесты UEFI, live enforcing, сравнение с RC1, detect, smoke
+- [x] Build environment (containers, QEMU)
+- [x] Kernel config: fragments + verification
+- [x] Kernel (GCC) built, BTF present
+- [x] LKRG built and signed
+- [x] Kernel + LKRG boot in QEMU/KVM. Checked: lockdown=integrity, LSM stack, LKRG with our policy, `modules_disabled=1`, loading a new module is blocked, IPv6 off (`reports/`)
+- [x] World: all 494 pkgbases rebuilt with our flags (0 fallback, 0 failed), SHSTK marking check
+- [x] SELinux packages and the refpolicy policy for staff_u, sVirt, container_t
+- [x] Clang kernel (kCFI + RANDSTRUCT + ThinLTO): experimental; the release uses the GCC kernel + LKRG ([docs/CLANG-LKRG.md](docs/CLANG-LKRG.md))
+- [x] libvirt with SELinux, minimal driver set
+- [x] Rootfs: XFCE (minimal, Arc-Dark + Papirus-Dark), LightDM, NetworkManager, nftables, sing-box, dnscrypt-proxy, chrony NTS
+- [x] Monitoring: auditd, Tetragon, AIDE, alerts, `hardarch-status`
+- [x] Local Grafana/Loki/Alloy/Prometheus/Suricata stack
+- [ ] VM profiles (`hardarch-vm`), LibreWolf container (in the `rc2` branch), `vmclip`
+- [x] TUI installer (disk, cipher, password, user, hostname, RU/EN, time zone; Legacy/UEFI)
+- [x] ISO (archiso), install test in QEMU (Legacy + UEFI); live mode ([docs/LIVE.md](docs/LIVE.md))
+- [ ] RC2: UEFI tests, live enforcing, comparison with RC1, detect, smoke
+
+## License
+
+The code and documentation written for this project are under the [MIT License](LICENSE).
+
+Third-party parts keep their own licenses:
+
+- kernel config and patches, LKRG, SELinux refpolicy-based packages and policy modules: GPL-2.0-only;
+- PKGBUILDs derived from Arch Linux packaging: the license of the original PKGBUILD (Arch packaging is 0BSD); the packaged software keeps its upstream license (see `license=` in each PKGBUILD);
+- Tetragon library policies: Apache-2.0; Sigma rules: Detection Rule License 1.1. Details and license texts: `overlay/rootfs/usr/share/doc/hardarch/detection/`.
