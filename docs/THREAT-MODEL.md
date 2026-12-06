@@ -1,72 +1,72 @@
-# Модель угроз hardarch
+# hardarch threat model
 
-По каждой программе, которая работает на ноутбуке, описано:
-- **Вход:** откуда к ней приходят данные, которые может подсунуть атакующий;
-- **Вектор:** как её обычно эксплуатируют (классы уязвимостей и реальные примеры);
-- **Защита и наблюдение:** что не даёт атаке пройти и что поднимает алерт.
+For every program that runs on the laptop this describes:
+- **Input:** where data an attacker can plant reaches it from;
+- **Vector:** how it is usually exploited (vulnerability classes and real examples);
+- **Protection and monitoring:** what stops the attack and what raises an alert.
 
-Слои, которые работают для всех программ сразу:
-- ядро: минимальный конфиг, lockdown, подписанные модули с запретом загрузки после старта, LKRG;
-- SELinux в режиме enforcing (MCS);
-- изоляция сервисов systemd;
-- kill-switch в nftables;
+Layers that work for all programs at once:
+- kernel: minimal config, lockdown, signed modules with loading locked after boot, LKRG;
+- SELinux in enforcing mode (MCS);
+- systemd service isolation;
+- nftables kill switch;
 - Tetragon;
-- auditd и AIDE;
-- hardened_malloc для системных демонов.
+- auditd and AIDE;
+- hardened_malloc for system daemons.
 
-## 1. Сетевые сервисы (данные приходят из интернета)
+## 1. Network services (data comes from the internet)
 
-| Компонент | Вход | Вектор | Защита и наблюдение |
+| Component | Input | Vector | Protection and monitoring |
 |---|---|---|---|
-| **sing-box** | ответы VPN-серверов, разбор TLS/uTLS/REALITY, QUIC (hysteria2), VLESS, SS-2022 | ошибки памяти и логики в разборщиках протоколов, подмена сервера | Go, статическая musl-сборка в контейнере без оболочки. Отдельный пользователь, только `CAP_NET_ADMIN`, systemd sandbox, seccomp. Tetragon: запуск чего-либо запрещён (`hardarch-daemons-no-exec`). nftables: наружу ходит только uid sing-box и только к VPN-серверам |
-| **dnscrypt-proxy** | DoH-ответы, сертификаты резолверов | разбор DNS и TLS, отравление кэша | статическая сборка в контейнере, слушает только 127.0.0.1, `DynamicUser` и sandbox. DNSSEC, `require_nolog` и `nofilter`. Tetragon: запуск запрещён. Весь DNS гостей принудительно идёт на хост |
-| **chronyd (NTS)** | NTS-KE (TLS) и NTP-пакеты | подмена времени (ломает проверку TLS и журналов), разбор пакетов | только NTS, `minsources 2`, `authselectmode require`, порт управления закрыт (`cmdport 0`). Tetragon: запуск запрещён. auditd: ключ `time_change` |
-| **NetworkManager + DHCP** | DHCP-ответы телефона, состояние USB-модема | известны уязвимости в разборе опций DHCP, исполнение dispatcher-скриптов | NM не управляет DNS, IPv6 и проверкой подключения. Dispatcher — только наш скрипт маршрутов. auditd: ключ `netconf` |
+| **sing-box** | VPN server responses, parsing of TLS/uTLS/REALITY, QUIC (hysteria2), VLESS, SS-2022 | memory and logic bugs in protocol parsers, server spoofing | Go, static musl build in a container without a shell. Own user, only `CAP_NET_ADMIN`, systemd sandbox, seccomp. Tetragon: executing anything is forbidden (`hardarch-daemons-no-exec`). nftables: only the sing-box uid goes out, and only to the VPN servers |
+| **dnscrypt-proxy** | DoH responses, resolver certificates | DNS and TLS parsing, cache poisoning | static build in a container, listens on 127.0.0.1 only, `DynamicUser` and sandbox. DNSSEC, `require_nolog` and `nofilter`. Tetragon: exec forbidden. All guest DNS is forced to the host |
+| **chronyd (NTS)** | NTS-KE (TLS) and NTP packets | time spoofing (breaks TLS and log verification), packet parsing | NTS only, `minsources 2`, `authselectmode require`, control port closed (`cmdport 0`). Tetragon: exec forbidden. auditd: key `time_change` |
+| **NetworkManager + DHCP** | DHCP replies from the phone, USB modem state | known bugs in DHCP option parsing, dispatcher script execution | NM does not manage DNS, IPv6 or connectivity checks. The only dispatcher script is our routing one. auditd: key `netconf` |
 
-## 2. Гипервизор (данные приходят от гостя: Windows, Tails, Debian, Ubuntu)
+## 2. Hypervisor (data comes from the guest: Windows, Tails, Debian, Ubuntu)
 
-| Компонент | Вход | Вектор | Защита и наблюдение |
+| Component | Input | Vector | Protection and monitoring |
 |---|---|---|---|
-| **QEMU, эмуляция устройств** | любое обращение гостя к виртуальному железу | побег из ВМ через устройство: VENOM CVE-2015-3456 (floppy), уязвимости USB и usbredir, virtio-net/vhost | минимум устройств: нет floppy, звука, USB-редиректа, balloon и общих папок. vhost выключен, сеть обрабатывает QEMU в песочнице. sVirt: `svirt_t` со своей MCS-категорией, seccomp (`spawn`/`elevateprivileges` = deny), отдельный mount namespace. Tetragon: QEMU не может ничего запускать, AVC из `svirt_t` даёт алерт |
-| **SPICE-сервер (в QEMU)** | канал агента, курсор, сжатие картинки | уязвимости распаковки (например, CVE-2020-14355 в QUIC-распаковщике) | сжатие картинки выключено, стриминг выключен, GL выключен. Агент нужен только для подгонки экрана. Буфер обмена и передача файлов включаются отдельно для каждой ВМ, по умолчанию выключены, переключение пишется в журнал |
-| **swtpm (только win11)** | команды TPM от гостя | разбор TPM-команд | отдельный процесс под sVirt, Tetragon: запуск запрещён |
-| **libvirt (virtqemud и др.)** | XML ВМ, сокеты для клиентов | повышение прав через API | минимальная сборка (только QEMU, без удалённого доступа), сокеты только локальные, polkit требует пароль админа. auditd: ключ `libvirt` |
-| **dnsmasq (сеть ВМ)** | DHCP и DNS от гостей | известны RCE в DNS и DHCP | слушает только `virbr1`, гости изолированы друг от друга, наружу ничего не уходит |
+| **QEMU device emulation** | any guest access to virtual hardware | VM escape through a device: VENOM CVE-2015-3456 (floppy), USB and usbredir bugs, virtio-net/vhost | minimal devices: no floppy, sound, USB redirection, balloon or shared folders. vhost off, networking handled by sandboxed QEMU. sVirt: `svirt_t` with its own MCS category, seccomp (`spawn`/`elevateprivileges` = deny), separate mount namespace. Tetragon: QEMU cannot execute anything; an AVC from `svirt_t` raises an alert |
+| **SPICE server (in QEMU)** | agent channel, cursor, image compression | decompression bugs (e.g. CVE-2020-14355 in the QUIC decoder) | image compression off, streaming off, GL off. The agent is only needed for screen resizing. Clipboard and file transfer are enabled per VM, off by default, and every switch is logged |
+| **swtpm (win11 only)** | TPM commands from the guest | TPM command parsing | separate process under sVirt, Tetragon: exec forbidden |
+| **libvirt (virtqemud etc.)** | VM XML, client sockets | privilege escalation through the API | minimal build (QEMU only, no remote access), local sockets only, polkit requires the admin password. auditd: key `libvirt` |
+| **dnsmasq (VM network)** | DHCP and DNS from guests | known DNS and DHCP RCEs | listens on `virbr1` only, guests are isolated from each other, nothing goes outside |
 
-## 3. Рабочий стол (данные приходят из файлов, со съёмных носителей, из браузера)
+## 3. Desktop (data comes from files, removable media, the browser)
 
-| Компонент | Вход | Вектор | Защита и наблюдение |
+| Component | Input | Vector | Protection and monitoring |
 |---|---|---|---|
-| **Xorg (запущен от root через LightDM)** | X-протокол от локальных клиентов | множество CVE в расширениях X с повышением до root | X не слушает TCP и абстрактный сокет. Недоверенные программы (браузер в контейнере) получают свой Xephyr, а не основной X. В SELinux Xorg работает в домене `xserver_t` |
-| **LightDM + greeter** | ввод на экране входа | обход аутентификации | без гостя и автологина, faillock. auditd: ключ `logins` |
-| **Thunar, gvfs, udisks2** | файлы и файловые системы на флешках | эксплойты в драйверах ФС ядра (vfat, exfat, iso9660), миниатюры, LPE через udisks (CVE-2025-6019, `allow_active` + loop-setup) | миниатюр нет (tumbler не установлен), монтирование с nosuid, nodev, noexec. polkit: без пароля только mount, eject и power-off, всё остальное в udisks требует пароль админа. Из лишних драйверов ФС в ядре ничего нет |
-| **LibreWolf (контейнер)** | весь веб | эксплойт JS-движка, затем побег из контейнера через ядро | rootful podman, `container_t` со своей MCS-категорией, `--userns=auto`, без capabilities, корень только для чтения, без GPU, свой Xephyr, сеть только через туннель. Tetragon: обратная оболочка и запуск из записываемых каталогов убиваются |
-| **mousepad, nano** | открываемые файлы | разбор кодировок | обычные права пользователя, staff_t |
+| **Xorg (runs as root via LightDM)** | X protocol from local clients | many CVEs in X extensions with escalation to root | X listens on neither TCP nor the abstract socket. Untrusted programs (the browser in a container) get their own Xephyr, not the main X. Under SELinux Xorg runs in the `xserver_t` domain |
+| **LightDM + greeter** | input on the login screen | authentication bypass | no guest and no autologin, faillock. auditd: key `logins` |
+| **Thunar, gvfs, udisks2** | files and filesystems on USB sticks | exploits in kernel filesystem drivers (vfat, exfat, iso9660), thumbnailers, LPE through udisks (CVE-2025-6019, `allow_active` + loop-setup) | no thumbnails (tumbler not installed), mounts with nosuid, nodev, noexec. polkit: only mount, eject and power-off without a password; everything else in udisks needs the admin password. No unneeded filesystem drivers in the kernel |
+| **LibreWolf (container)** | the whole web | JS engine exploit, then container escape through the kernel | rootful podman, `container_t` with its own MCS category, `--userns=auto`, no capabilities, read-only root, no GPU, own Xephyr, network only through the tunnel. Tetragon: reverse shells and execution from writable directories are killed |
+| **mousepad, nano** | opened files | encoding parsing | normal user rights, staff_t |
 
-## 4. Повышение прав локально
+## 4. Local privilege escalation
 
-| Вектор | Защита |
+| Vector | Protection |
 |---|---|
-| SUID-программы (PwnKit CVE-2021-4034 в pkexec, Baron Samedit CVE-2021-3156 в sudo) | SUID оставлен только у sudo, su, passwd, unix_chkpwd и помощника polkit. С pkexec SUID снят. pacman-хук после каждого обновления снова снимает лишние SUID |
-| Ошибки в glibc при запуске SUID (Looney Tunables CVE-2023-4911) | SUID-программ минимум, hardened_malloc, auditd: ключ `setuid_exec` |
-| Эксплойты ядра через user namespaces | ядро их разрешает (без этого не работает песочница загрузчиков картинок GTK), но в SELinux право `user_namespace:create` есть только у bubblewrap, podman/crun и systemd. Пользовательская сессия и демоны создать namespace не могут, любой другой создатель даёт алерт в Tetragon |
-| Эксплойты ядра | минимальный конфиг (около 2000 встроенных опций вместо 3100 в штатном и 118 модулей вместо 6268), без io_uring, userfaultfd, непривилегированных userns и BPF. UBSAN с trap, KFENCE, `slab_debug`, `init_on_free`. LKRG: подмена прав убивает процесс, нарушение целостности ядра вызывает panic |
-| Свой код (сборка эксплойта на машине) | gcc, clang, llvm и binutils установлены (их требуют bpftrace и bcc), но запускать и читать их может только root (права 0700, восстанавливаются после каждого обновления). Остальные компиляторы и системы сборки pacman-хук не даёт установить. Запуск из /home, /tmp, /dev/shm, /run/user и из памяти (memfd) запрещён через Tetragon и noexec |
-| Загрузка руткита | подпись модулей обязательна, после старта загрузка модулей запрещена. Tetragon: алерт на загрузчики BPF, которых нет в списке ожидаемых |
+| SUID programs (PwnKit CVE-2021-4034 in pkexec, Baron Samedit CVE-2021-3156 in sudo) | SUID is kept only on sudo, su, passwd, unix_chkpwd and the polkit helper. pkexec has SUID removed. A pacman hook strips extra SUID bits again after every update |
+| glibc bugs when starting SUID programs (Looney Tunables CVE-2023-4911) | minimal SUID programs, hardened_malloc, auditd: key `setuid_exec` |
+| Kernel exploits through user namespaces | the kernel allows them (the GTK image loader sandbox does not work without them), but in SELinux only bubblewrap, podman/crun and systemd have `user_namespace:create`. The user session and daemons cannot create a namespace; any other creator raises a Tetragon alert |
+| Kernel exploits | minimal config (about 2000 built-in options instead of the stock 3100, and 118 modules instead of 6268), no io_uring, userfaultfd, unprivileged userns or BPF. UBSAN with trap, KFENCE, `slab_debug`, `init_on_free`. LKRG: a credential change kills the process, a kernel integrity violation causes a panic |
+| Own code (building an exploit on the machine) | gcc, clang, llvm and binutils are installed (bpftrace and bcc need them), but only root can run and read them (mode 0700, restored after every update). A pacman hook refuses to install other compilers and build systems. Execution from /home, /tmp, /dev/shm, /run/user and from memory (memfd) is forbidden through Tetragon and noexec |
+| Loading a rootkit | module signatures are mandatory; module loading is forbidden after boot. Tetragon: alert on BPF loaders that are not on the expected list |
 
-## 5. Закрепление в системе и утечка данных
+## 5. Persistence and data exfiltration
 
-| Вектор | Обнаружение и защита |
+| Vector | Detection and protection |
 |---|---|
-| Автозапуск, пользовательские юниты systemd, `.bashrc`, `authorized_keys` | Tetragon `hardarch-user-persistence`: алерт на запись в эти файлы |
-| Подмена системных файлов | Tetragon `hardarch-system-writes`: запись в /usr, /boot, /etc/selinux, юниты, PAM, sudoers не от pacman даёт алерт сразу. AIDE сверяет с эталоном на флешке |
-| Кража учётных данных | запись в shadow и passwd не от shadow-утилит убивает процесс, чтение shadow посторонним даёт алерт |
-| Обратная оболочка (reverse shell) | TCP-соединение от bash, sh, perl, python и awk убивает процесс |
-| Утечка мимо VPN | наружу через физический канал ходит только процесс sing-box и только к VPN-серверам. Established пропускаются только через tun. Если правила nftables не загрузились, загружается аварийный набор «запретить всё». Таблица на уровне интерфейса (netdev egress) ловит сырые пакеты. Сторож по таймеру восстанавливает удалённую таблицу |
+| Autostart, systemd user units, `.bashrc`, `authorized_keys` | Tetragon `hardarch-user-persistence`: alert on writes to these files |
+| Replacing system files | Tetragon `hardarch-system-writes`: a write to /usr, /boot, /etc/selinux, units, PAM or sudoers not by pacman raises an alert at once. AIDE compares against the baseline on the USB stick |
+| Credential theft | a write to shadow or passwd not by the shadow utilities kills the process; a foreign read of shadow raises an alert |
+| Reverse shell | a TCP connection from bash, sh, perl, python or awk kills the process |
+| Leaks past the VPN | only the sing-box process goes out through the physical link, and only to the VPN servers. Established traffic is accepted only through tun. If the nftables rules fail to load, an emergency "deny all" set is loaded. An interface-level table (netdev egress) catches raw packets. A timer watchdog restores a deleted table |
 
-## Что остаётся за пределами защиты
+## Out of scope
 
-- **Злоумышленник с паролем LUKS и физическим доступом.**
-- **Атака на прошивку ноутбука (BIOS/EC).** Пароль на BIOS ставишь ты сам.
-- **Уязвимость ядра в коде, который оставлен** (KVM, сеть, amdgpu). Её частично ловит LKRG.
-- **root, полученный легально через sudo.** Его можно только наблюдать: auditd, Tetragon и алерты.
+- **An attacker with the LUKS password and physical access.**
+- **Attacks on the laptop firmware (BIOS/EC).** The BIOS password is set by the owner.
+- **A kernel bug in code that is kept** (KVM, network, amdgpu). LKRG catches part of it.
+- **root obtained legitimately through sudo.** It can only be observed: auditd, Tetragon and alerts.
