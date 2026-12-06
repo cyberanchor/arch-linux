@@ -1,125 +1,125 @@
-# Shadow stack (SHSTK) в пользовательском пространстве
+# User-space shadow stack (SHSTK)
 
-## Как glibc решает, включать ли shadow stack
+## How glibc decides whether to enable the shadow stack
 
-glibc 2.44 (Arch, `--enable-cet`) включает пользовательский shadow stack для процесса только если
-исполняемый файл И каждая библиотека из `DT_NEEDED` (включая загрузчик) несут свойство
-`GNU_PROPERTY_X86_FEATURE_1_SHSTK` в `.note.gnu.property`. Достаточно одного немаркированного
-объекта, и shadow stack для процесса молча выключается (защита пропадает).
+glibc 2.44 (Arch, `--enable-cet`) enables the user-space shadow stack for a process only if
+the executable AND every library from `DT_NEEDED` (including the loader) carry the
+`GNU_PROPERTY_X86_FEATURE_1_SHSTK` property in `.note.gnu.property`. A single unmarked
+object is enough for the shadow stack to be silently turned off for the process (the protection is gone).
 
-Хуже: если процесс уже работает с shadow stack, а потом делает `dlopen()` немаркированного
-объекта, вызов ЗАВЕРШАЕТСЯ ОШИБКОЙ (`rebuild shared object with SHSTK support enabled`).
-Так ломаются плагины и модули: например `libfreeblpriv3.so` (NSS) загружается из `libsoftokn3.so`,
-GStreamer/Mesa/Xorg грузят плагины и драйверы. Поэтому немаркированные плагины в наборе
-недопустимы, их либо маркируют, либо убирают.
+Worse: if a process already runs with the shadow stack and then calls `dlopen()` on an unmarked
+object, the call FAILS (`rebuild shared object with SHSTK support enabled`).
+This breaks plugins and modules: for example `libfreeblpriv3.so` (NSS) is loaded from `libsoftokn3.so`,
+GStreamer/Mesa/Xorg load plugins and drivers. So unmarked plugins are not acceptable in the set:
+they are either marked or removed.
 
-Ядро: `CONFIG_X86_USER_SHADOW_STACK=y`. Нужен CPU с CET (Zen 3 и новее, Intel 11-го поколения и новее).
+Kernel: `CONFIG_X86_USER_SHADOW_STACK=y`. Needs a CPU with CET (Zen 3 and newer, Intel 11th generation and newer).
 
-## Что маркируется автоматически, что нет
+## What gets marked automatically and what does not
 
-GCC/Clang для C/C++ при `-fcf-protection` (в флагах Arch по умолчанию) ставят метку сами.
-Немаркированный вывод даёт:
+GCC/Clang mark C/C++ output themselves with `-fcf-protection` (on by default in Arch's flags).
+Unmarked output comes from:
 
-- ассемблерные объекты без `.note.gnu.property`;
-- Rust (стандартная библиотека собрана без cf-protection);
-- Fortran без `-fcf-protection`;
-- зависимости вроде libunwind и LLVM.
+- assembler objects without `.note.gnu.property`;
+- Rust (the standard library is built without cf-protection);
+- Fortran without `-fcf-protection`;
+- dependencies such as libunwind and LLVM.
 
-Принудительная метка на этапе линковки: `-Wl,-z,shstk`. Это корректно только для кода с обычными
-`call`/`ret` (листовые SIMD/крипто-функции, обычный Rust). Код, переключающий стеки
-(корутины, `stacker`/`corosensei`, setjmp-подобный asm), так помечать нельзя.
-Размотка стека через libgcc_s shadow stack поддерживает.
+Forcing the mark at link time: `-Wl,-z,shstk`. This is correct only for code with plain
+`call`/`ret` (leaf SIMD/crypto functions, ordinary Rust). Code that switches stacks
+(coroutines, `stacker`/`corosensei`, setjmp-like asm) must not be marked this way.
+Stack unwinding through libgcc_s supports the shadow stack.
 
-## Какие пакеты патчатся (`world/patches/<pkgbase>.sh`)
+## Which packages are patched (`world/patches/<pkgbase>.sh`)
 
-| пакет | причина | решение |
+| package | reason | fix |
 |---|---|---|
-| zstd | `huf_decompress_amd64.S` без метки | `LDFLAGS+=-Wl,-z,shstk` (asm: обычные push/pop/call/ret) |
-| gnutls | cryptogams AES-NI/GHASH/SHA asm | `-Wl,-z,shstk`, аппаратное ускорение остаётся |
-| b3sum (libblake3) | SIMD asm + Rust-бинарник | `-Wl,-z,shstk` для cmake и cargo |
-| glycin, librsvg | Rust | `RUSTFLAGS+=-C link-arg=-Wl,-z,shstk`; в Cargo.lock нет crate-ов со сменой стека |
-| nss | asm в freebl (intel-gcm, mpi, sha) | `LDFLAGS` (gyp/ninja его учитывает) |
-| xorg-server | libunwind не маркирован | `-D libunwind=false`, зависимость убрана |
-| mesa | libLLVM/libclang не маркированы | только пакет `mesa`, без LLVM: radeonsi (ACO) + softpipe, VA-API сохранён; Vulkan, rusticl, прочие драйверы не собираются |
+| zstd | `huf_decompress_amd64.S` unmarked | `LDFLAGS+=-Wl,-z,shstk` (asm: plain push/pop/call/ret) |
+| gnutls | cryptogams AES-NI/GHASH/SHA asm | `-Wl,-z,shstk`, hardware acceleration stays |
+| b3sum (libblake3) | SIMD asm + Rust binary | `-Wl,-z,shstk` for cmake and cargo |
+| glycin, librsvg | Rust | `RUSTFLAGS+=-C link-arg=-Wl,-z,shstk`; Cargo.lock has no stack-switching crates |
+| nss | asm in freebl (intel-gcm, mpi, sha) | `LDFLAGS` (gyp/ninja honours it) |
+| xorg-server | libunwind is unmarked | `-D libunwind=false`, dependency removed |
+| mesa | libLLVM/libclang are unmarked | only the `mesa` package, no LLVM: radeonsi (ACO) + softpipe, VA-API kept; Vulkan, rusticl and other drivers are not built |
 | gstreamer | libunwind/libdw; Rust (gst-ptp-helper) | `libunwind=disabled`, `libdw=disabled`, `RUSTFLAGS` |
-| lapack | Fortran без cf-protection | `-fcf-protection` в `CMAKE_Fortran_FLAGS` для обеих сборок |
-| aom, svt-av1, libvpx | SIMD asm (yasm/nasm) без `.note.gnu.property`, у проектов нет опции CET | `LDFLAGS+=-Wl,-z,shstk` (листовые функции, call/ret) |
-| libdv | `.S` файлы только с `.note.GNU-stack` | `LDFLAGS+=-Wl,-z,shstk` |
-| libimagequant, rav1e, aardvark-dns, netavark, zram-generator, arch-audit | Rust | `RUSTFLAGS+=-C link-arg=-Wl,-z,shstk` в build() И package() (`cargo install`/`make install` пересобирают); в Cargo.lock нет stacker/psm/corosensei/context/generator/may |
-| criu | `plugins/*/Makefile` задают свой `PLUGIN_CFLAGS`, CFLAGS игнорируются | `-fcf-protection=full` в `PLUGIN_CFLAGS` (компилятор ставит метку сам) |
-| libxdp | тестовые программы `usr/share/xdp-tools/tests/libxdp/*` (статическая линковка) | не поставляются |
-| pinentry | `CXXFLAGS="-std=c++17" ./configure` затирает все флаги makepkg | `CXXFLAGS="$CXXFLAGS -std=c++17"` |
-| mkinitcpio-busybox | `!buildflags` и asm SHA1/SHA256 (`*_HWACCEL`) без метки | `-fcf-protection=full` в CFLAGS busybox, `*_HWACCEL` выключены |
-| bpf (linux-tools) | ядерная система сборки игнорирует CFLAGS, bpftool линкует libLLVM | `EXTRA_CFLAGS=-fcf-protection=full`, `SKIP_LLVM=1` (libbfd вместо libLLVM); собирается только пакет bpf |
-| syslinux | `!buildflags`: хост-утилиты без cf-protection | `-fcf-protection=full` в Makefile-ах linux/extlinux/mtools/utils; загрузочные модули (BIOS/EFI) не процессы Linux: `usr/lib/syslinux/*` в allow-list; без efi32 (нет multilib) |
-| grub | в `build()` стоит `unset CFLAGS` (нужно для TARGET), и `HOST_CFLAGS` пустой: 25 хост-утилит (`grub-install`, `grub-mkimage`, `grub-editenv`, `grub-probe`, ...) без метки | `./configure HOST_CFLAGS=-fcf-protection=full` плюс отдельный `make -C grub-core/lib/gnulib CFLAGS=-fcf-protection=full` (встроенный gnulib берёт только `CFLAGS`, а один неразмеченный объект в `libgnu.a` снимает метку со всего бинарника; `CFLAGS` в configure нельзя - попадает в 32-битную TARGET-сборку) (`world/patches/grub.sh`); `usr/lib/grub/i386-pc/kernel.img` (BIOS-образ, TARGET_CFLAGS, не процесс Linux) в `grub.shstk-allow` |
-| python-protobuf (pkgbase protobuf) | `_message.cpython-314*.so` (upb) собирает Bazel (`//python/dist:binary_wheel`) своим тулчейном, CFLAGS/LDFLAGS makepkg он не видит | `bazel_options+=(--copt=-fcf-protection=full)` (`world/patches/protobuf.sh`; Bazel линкует ld.gold, он переносит метки IBT/SHSTK из объектов, `-z shstk` не нужен и gold его не знает) |
-| strace, gperftools | линкуются с libunwind (см. ниже) | `--with-libdw` (elfutils) / `--disable-libunwind` (frame pointers) |
+| lapack | Fortran without cf-protection | `-fcf-protection` in `CMAKE_Fortran_FLAGS` for both builds |
+| aom, svt-av1, libvpx | SIMD asm (yasm/nasm) without `.note.gnu.property`, the projects have no CET option | `LDFLAGS+=-Wl,-z,shstk` (leaf functions, call/ret) |
+| libdv | `.S` files only with `.note.GNU-stack` | `LDFLAGS+=-Wl,-z,shstk` |
+| libimagequant, rav1e, aardvark-dns, netavark, zram-generator, arch-audit | Rust | `RUSTFLAGS+=-C link-arg=-Wl,-z,shstk` in build() AND package() (`cargo install`/`make install` rebuild); Cargo.lock has no stacker/psm/corosensei/context/generator/may |
+| criu | `plugins/*/Makefile` set their own `PLUGIN_CFLAGS`, CFLAGS are ignored | `-fcf-protection=full` in `PLUGIN_CFLAGS` (the compiler marks the output itself) |
+| libxdp | test programs `usr/share/xdp-tools/tests/libxdp/*` (statically linked) | not shipped |
+| pinentry | `CXXFLAGS="-std=c++17" ./configure` wipes all makepkg flags | `CXXFLAGS="$CXXFLAGS -std=c++17"` |
+| mkinitcpio-busybox | `!buildflags` and unmarked SHA1/SHA256 asm (`*_HWACCEL`) | `-fcf-protection=full` in busybox CFLAGS, `*_HWACCEL` off |
+| bpf (linux-tools) | the kernel build system ignores CFLAGS, bpftool links libLLVM | `EXTRA_CFLAGS=-fcf-protection=full`, `SKIP_LLVM=1` (libbfd instead of libLLVM); only the bpf package is built |
+| syslinux | `!buildflags`: host utilities without cf-protection | `-fcf-protection=full` in the linux/extlinux/mtools/utils Makefiles; boot modules (BIOS/EFI) are not Linux processes: `usr/lib/syslinux/*` in the allow-list; no efi32 (no multilib) |
+| grub | `build()` does `unset CFLAGS` (needed for TARGET), and `HOST_CFLAGS` is empty: 25 host utilities (`grub-install`, `grub-mkimage`, `grub-editenv`, `grub-probe`, ...) unmarked | `./configure HOST_CFLAGS=-fcf-protection=full` plus a separate `make -C grub-core/lib/gnulib CFLAGS=-fcf-protection=full` (the bundled gnulib only takes `CFLAGS`, and one unmarked object in `libgnu.a` removes the mark from the whole binary; `CFLAGS` cannot go to configure because it would reach the 32-bit TARGET build) (`world/patches/grub.sh`); `usr/lib/grub/i386-pc/kernel.img` (BIOS image, TARGET_CFLAGS, not a Linux process) in `grub.shstk-allow` |
+| python-protobuf (pkgbase protobuf) | `_message.cpython-314*.so` (upb) is built by Bazel (`//python/dist:binary_wheel`) with its own toolchain and does not see makepkg CFLAGS/LDFLAGS | `bazel_options+=(--copt=-fcf-protection=full)` (`world/patches/protobuf.sh`; Bazel links with ld.gold, which carries the IBT/SHSTK marks over from the objects; `-z shstk` is not needed and gold does not know it) |
+| strace, gperftools | link with libunwind (see below) | `--with-libdw` (elfutils) / `--disable-libunwind` (frame pointers) |
 
-### Проверка IBT и `.shstk-allow`
+### The IBT check and `.shstk-allow`
 
-`world/build-one.sh` требует у каждого ELF И IBT, И SHSTK. Принудительная метка `-z shstk` ставит только SHSTK: IBT
-остаётся только если все входные объекты его несут, а asm без `endbr64` и Rust (std) его не имеют. Linux не
-применяет IBT в пользовательском пространстве, а для glibc решает только SHSTK, поэтому такие файлы перечислены в
+`world/build-one.sh` requires BOTH IBT and SHSTK on every ELF. Forcing the mark with `-z shstk` sets only SHSTK: IBT
+stays only if all input objects carry it, and asm without `endbr64` and Rust (std) do not. Linux does not
+enforce IBT in user space, and for glibc only SHSTK matters, so such files are listed in
 `world/patches/<pkgbase>.shstk-allow` (aom, svt-av1, libvpx, libdv, libimagequant, rav1e, aardvark-dns, netavark,
-zram-generator, arch-audit, gmp, dav1d), а наличие SHSTK проверяется вручную `readelf -n`. Внимание: ранее добавленные
-патчи zstd/gnutls/b3sum/glycin/librsvg/nss используют тот же `-z shstk` и по этой же причине могут показать IBT-only
-расхождение; тогда нужен такой же `.shstk-allow` (или ослабление проверки до одного SHSTK).
+zram-generator, arch-audit, gmp, dav1d), and SHSTK is checked by hand with `readelf -n`. Note: the earlier
+zstd/gnutls/b3sum/glycin/librsvg/nss patches use the same `-z shstk` and for the same reason may show an IBT-only
+mismatch; they then need a `.shstk-allow` too (or the check relaxed to SHSTK only).
 
-После сборки каждый ELF проверяется `readelf -n` на SHSTK. Исключения перечислены в
-`world/patches/<pkgbase>.shstk-allow` (по одному glob на строку, путь внутри пакета).
+After the build every ELF is checked with `readelf -n` for SHSTK. Exceptions are listed in
+`world/patches/<pkgbase>.shstk-allow` (one glob per line, path inside the package).
 
-Последствие для mesa: нет Vulkan (RADV), нет OpenCL, нет llvmpipe. Только iGPU AMD через radeonsi и
-программный softpipe (медленный).
+Consequence for mesa: no Vulkan (RADV), no OpenCL, no llvmpipe. Only the AMD iGPU through radeonsi and
+the software softpipe (slow).
 
-## Что остаётся без метки
+## What stays unmarked
 
-- Go-бинарники (podman, tetragon и т.п.): Go не умеет ставить метку, shadow stack для этих процессов
-  не включится. Это не поломка: процесс просто работает без защиты.
-- Плагины GStreamer, которые линкуются с немаркированными внешними библиотеками (сами плагины
-  помечены): dv (libdv), vpx (libvpx), openh264, x265, aom, svtav1, svthevcenc, onnx
-  (onnxruntime), wpe2 (WPEWebKit), qmlgl (Qt5). Если процесс уже работает с shadow stack, `dlopen`
-  такого плагина завершится ошибкой, и gst-plugin-scanner просто не зарегистрирует плагин
-  (без падения приложения). Если приложение загрузит такой плагин до включения защиты,
-  shadow stack для него не включится.
-- libheif тянет libx265/libaom/libopenh264: загрузчик HEIF в glycin работает без shadow stack.
-- libunwind (nongnu 1.8.3): поддержки shadow stack нет (в исходниках нет `incssp`/`rdssp`), а `unw_resume`,
-  `setcontext` и `libunwind-setjmp` передают управление без парного `ret`, то есть ломают shadow stack. Помечать
-  принудительно нельзя. Чистый обход стека (`unw_step`) безопасен, но сама библиотека остаётся немаркированной, и любой
-  процесс, у которого она в DT_NEEDED, теряет shadow stack. Потребители в мире: strace, gperftools (оба исправлены:
-  libdw / frame pointers), sysprof (GUI-профайлер, в образ не входит; `libsysprof-capture` libunwind не использует),
-  xorg-server и gstreamer (убран раньше). Никто в образе libunwind линковать не должен.
-- `usr/bin/captree` (libcap) - Go: `libcap.shstk-allow`. Go-бинарники tetragon, podman, quadlet, rootlessport - см. выше.
-- gmp и dav1d: SHSTK есть (gmp: `-z shstk` из PKGBUILD, dav1d: нота в x86inc.asm), нет только IBT: `.shstk-allow`.
-- lib32-* (multilib, ELFCLASS32; glibc даёт 280 таких объектов, libtool - lib32-libltdl): пользовательский shadow stack Linux
-  есть только у 64-bit. `tools/shstk-closure.py` пропускает ELF32, `tools/repo-assemble.py` не кладёт `lib32-*` из `world/out`
-  в репозиторий (образам они не нужны); `libtool.shstk-allow` покрывает `usr/lib32/libltdl.so*`, пока проверка в build-one.sh не
-  пропускает ELF32.
-- Всё, что собрано не нами и не входит в список выше.
+- Go binaries (podman, tetragon etc.): Go cannot set the mark, and the shadow stack is not enabled for these processes.
+  This is not a breakage: the process just runs without the protection.
+- GStreamer plugins that link unmarked external libraries (the plugins themselves
+  are marked): dv (libdv), vpx (libvpx), openh264, x265, aom, svtav1, svthevcenc, onnx
+  (onnxruntime), wpe2 (WPEWebKit), qmlgl (Qt5). If a process already runs with the shadow stack, `dlopen`
+  of such a plugin fails, and gst-plugin-scanner simply does not register the plugin
+  (the application does not crash). If an application loads such a plugin before the protection is enabled,
+  the shadow stack is not enabled for it.
+- libheif pulls in libx265/libaom/libopenh264: the HEIF loader in glycin runs without the shadow stack.
+- libunwind (nongnu 1.8.3): no shadow stack support (no `incssp`/`rdssp` in the sources), and `unw_resume`,
+  `setcontext` and `libunwind-setjmp` transfer control without a matching `ret`, i.e. they break the shadow stack. Forcing
+  the mark is not allowed. A plain stack walk (`unw_step`) is safe, but the library itself stays unmarked, and any
+  process that has it in DT_NEEDED loses the shadow stack. Consumers in the world: strace, gperftools (both fixed:
+  libdw / frame pointers), sysprof (GUI profiler, not in the image; `libsysprof-capture` does not use libunwind),
+  xorg-server and gstreamer (removed earlier). Nothing in the image may link libunwind.
+- `usr/bin/captree` (libcap) is Go: `libcap.shstk-allow`. The Go binaries tetragon, podman, quadlet, rootlessport: see above.
+- gmp and dav1d: SHSTK present (gmp: `-z shstk` from the PKGBUILD, dav1d: the note in x86inc.asm), only IBT is missing: `.shstk-allow`.
+- lib32-* (multilib, ELFCLASS32; glibc produces 280 such objects, libtool lib32-libltdl): the Linux user-space shadow stack
+  exists only for 64-bit. `tools/shstk-closure.py` skips ELF32, `tools/repo-assemble.py` does not put `lib32-*` from `world/out`
+  into the repository (the images do not need them); `libtool.shstk-allow` covers `usr/lib32/libltdl.so*` until the check in build-one.sh
+  skips ELF32.
+- Everything not built by us and not in the list above.
 
-## Проверка в рантайме
+## Runtime check
 
-Сервер сборки не имеет CET, поэтому проверить работу можно только на ноутбуке (Ryzen 5000, Zen 3):
+The build server has no CET, so it can only be checked on the laptop (Ryzen 5000, Zen 3):
 
     grep -m1 -o user_shstk /proc/cpuinfo
     cat /proc/<pid>/status | grep -i shstk      # x86_Thread_features: shstk wrss
 
-Признаки проблемы: ошибки `rebuild shared object with SHSTK support enabled` в stderr/journal,
-падение на `dlopen` (NetworkManager, GTK-приложения, Xorg-модули, GStreamer-плагины), `SIGSEGV`
-с `#CP` (control protection) в `dmesg`.
+Signs of trouble: `rebuild shared object with SHSTK support enabled` errors in stderr/journal,
+failures on `dlopen` (NetworkManager, GTK applications, Xorg modules, GStreamer plugins), `SIGSEGV`
+with `#CP` (control protection) in `dmesg`.
 
-## Аварийный выход
+## Escape hatch
 
-Параметр командной строки ядра `clearcpuid=user_shstk` отключает пользовательский shadow stack
-целиком (glibc увидит, что он недоступен, и работает как раньше). Добавляется в загрузчике на один
-запуск без пересборки. Постоянно: в конфиг загрузчика.
+The kernel command line parameter `clearcpuid=user_shstk` turns the user-space shadow stack off
+entirely (glibc sees that it is unavailable and works as before). Add it in the boot loader for one
+boot without a rebuild. Permanently: in the boot loader config.
 
-## Пакеты, добавленные в world для live ISO
+## Packages added to world for the live ISO
 
-dialog, gptfdisk, squashfs-tools, syslinux, bpf (pkgbase linux-tools, остальные подпакеты не собираются: `world/patches/linux-tools.sh`)
-дописаны в `/srv/hardarch/world/bases.txt` (версии снимка; резервная копия `bases.txt.pre-shstk2`), PKGBUILD-репозитории получены
-`tools/world-fetch.sh`, зависимости докачаны `tools/world-snap-download.sh`. Live ISO берёт SELinux-варианты из нашего репозитория
+dialog, gptfdisk, squashfs-tools, syslinux, bpf (pkgbase linux-tools; the other split packages are not built: `world/patches/linux-tools.sh`)
+were appended to `/srv/hardarch/world/bases.txt` (snapshot versions; backup `bases.txt.pre-shstk2`), the PKGBUILD repositories were fetched
+with `tools/world-fetch.sh`, the dependencies downloaded with `tools/world-snap-download.sh`. The live ISO takes the SELinux variants from our repository
 (`installer/iso-packages.txt`: pam, pambase, coreutils, findutils, iproute2, psmisc, shadow, util-linux, systemd, dbus, dbus-broker,
-systemd-libs, systemd-sysvcompat, util-linux-libs), оригиналов Arch в замыкании live больше нет.
-Заметка про dialog: `invisible-mirror.net` отдаёт ботам HTML-страницу "One moment, please..." вместо tgz (7 КБ, попадает в srcdest и
-не проходит sha512); исходник подкладывается в srcdest побайтно идентичным (sha512 из PKGBUILD совпал) с invisible-island.net.
+systemd-libs, systemd-sysvcompat, util-linux-libs); there are no Arch originals left in the live closure.
+Note on dialog: `invisible-mirror.net` serves bots an HTML page "One moment, please..." instead of the tgz (7 KB, it lands in srcdest and
+fails sha512); the source is placed into srcdest byte-identical (the sha512 from the PKGBUILD matched) from invisible-island.net.
