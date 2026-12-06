@@ -10,19 +10,6 @@ Goals: a minimal attack surface, several layers of attack prevention, and detect
 
 ---
 
-## Target hardware
-
-| | |
-|---|---|
-| Laptop | "FLAPTOP r" |
-| CPU / GPU | AMD Ryzen (Cezanne/Barcelo, Zen 3), integrated amdgpu graphics, AMD IOMMU, SVM enabled |
-| Disk | NVMe (Silicon Motion SM2263) |
-| Network | No built-in Ethernet or Wi-Fi. Network access through phone USB tethering (`rndis_host`, `cdc_ether`, `cdc_ncm`) |
-| Input | i8042 keyboard, I2C-HID touchpad (`i2c_hid_acpi`, `hid_multitouch`) |
-| Boot | Legacy BIOS is the main path. UEFI is supported as the second one |
-
-The kernel config is built from the `lsmod` of this very laptop (`kconfig/laptop-lsmod.txt`). On other hardware the system may not boot.
-
 ## Architecture
 
 ```
@@ -38,6 +25,7 @@ USB stick (unencrypted)             NVMe (looks like random data)
 **Layers of protection:**
 
 1. **Kernel `linux-hardened-custom`.** linux-hardened 7.3.x with its own config: 118 modules instead of the stock 6268.
+   - The config is trimmed to the modules of one machine (`kconfig/laptop-lsmod.txt`); on other hardware the system may not boot.
    - Removed: Wi-Fi, Bluetooth, sound, webcam, FireWire, Thunderbolt, NFC, IR, SMB, NFS, unneeded filesystems and protocols, 32-bit emulation, io_uring, kexec, hibernation and suspend, KSM, vhost.
    - Enabled: lockdown=integrity, mandatory module signatures (SHA-512, a new key for every build) and `SCHED_CORE`.
    - Memory protections: init_on_alloc/free, KSTACK_ERASE, PAGE_TABLE_CHECK, `zero_call_used_regs`.

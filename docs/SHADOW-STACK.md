@@ -99,7 +99,7 @@ the software softpipe (slow).
 
 ## Runtime check
 
-The build server has no CET, so it can only be checked on the laptop (Ryzen 5000, Zen 3):
+The build server has no CET, so it can only be checked on the target machine (needs a CPU with CET, see above):
 
     grep -m1 -o user_shstk /proc/cpuinfo
     cat /proc/<pid>/status | grep -i shstk      # x86_Thread_features: shstk wrss
