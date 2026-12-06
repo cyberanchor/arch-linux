@@ -143,39 +143,59 @@ reports/                      отчёты тестов (хранятся в git
 
 Нужен build-хост: Linux с podman, QEMU и KVM. Сейчас это Ubuntu 24.04, Xeon E-2236, 31 GB RAM. Контейнеры ограничены 12 GB и 10 CPU, чтобы не мешать остальным сервисам на хосте.
 
+Пути зашиты: репозиторий должен лежать в `/opt/arch-linux`, рабочая область — `/srv/hardarch` (у части скриптов есть переменные `HARDARCH_WORK`, `HARDARCH_KEYDIR`, `W=`, `WT=`). Всё запускается от root.
+
+Порядок полной сборки релиза (так собран RC1):
+
 ```sh
-cd /opt/arch-linux          # git-репозиторий; рабочая область сборки — /srv/hardarch
+cd /opt/arch-linux
 make help                  # список целей
-make containers            # контейнеры сборки
+make containers            # контейнеры сборки (hardarch-builder и др.)
 make sources               # исходники linux-hardened с проверкой PGP
 make kernel                # kconfig + ядро (VARIANT=gcc|clang)
-make lkrg                  # LKRG под это ядро
-make config-pkg            # пакет hardarch-config
-tmux new -s se 'make selinux'   # пакеты SELinux, идёт несколько часов
-make testimg test          # тестовый образ, загрузка в QEMU/KVM, отчёт в reports/
+make lkrg                  # LKRG под это ядро, подпись ключом этой сборки ядра
+# world: пересборка всех pkgbase Arch из образа с нашими флагами, ~19.5 ч на 10 CPU
+#   снимок + PKGBUILD-ы + запуск — docs/WORLD-BUILD.md (tools/world-*.sh)
+tools/own-build.sh         # наши пакеты (pkgbuilds/, SELinux) с теми же флагами
+tools/repo-build.sh        # подписанный репозиторий hardarch; ключ создаётся при первом запуске
+make sync
+podman exec hardarch-builder /build/rootfs/build-rootfs.sh --repo hardarch   # образ системы только из нашего репо
+podman exec hardarch-builder /build/installer/build-iso.sh --repo hardarch   # live-слой, initramfs, ISO
+# тесты: installer/run-install-report.sh, test/run-sysimg.sh, test/rc/, docs/TESTPLAN.md
 make status                # обзор состояния
 ```
+
+Чего нет в git и что создаётся заново при сборке на новом хосте:
+
+- **Снимок Arch** для world (`/srv/hardarch/world/snap`, 3.5 GB, снят 2026-11-28 13:39 UTC с живого зеркала). Новый снимок даст новые версии пакетов, и часть патчей в `world/patches/` может не подойти. Чтобы быть ближе к исходному снимку, берите базы из Arch Linux Archive за 2026-11-28 или 2026-11-29 (`archive.archlinux.org/repos/2026/11/28/`); точного совпадения со снимком 13:39 UTC архив не гарантирует.
+- **Ключи**: ключ подписи модулей ядра и seed RANDSTRUCT (генерируются при сборке ядра), ключ репозитория (`private/repo-key`, создаёт `tools/repo-build.sh`). Новый ключ репозитория = новый `keys/hardarch-repo.asc`.
+- **Исходники, пакеты, образы** (`/src`, `/pkgs`, `/repo`, `/iso`, `/vm`) — скачиваются и собираются заново.
+
+Сборка с нуля на чистом хосте из свежего клона одной командой не проверялась: релиз собирался по шагам на одном build-хосте.
 
 Каждое изменение — отдельный коммит, который объясняет, что сделано и почему.
 
 ## Обновления
 
-- **Официальные пакеты Arch** обновляются через `pacman -Syu`.
-- **Наши пакеты** пересобираются вручную на build-хосте: ядро, LKRG, SELinux-пакеты, libvirt. Если Arch выпустил новую версию pam, systemd, coreutils и т. п., `pacman` откажется обновлять, пока соответствующий `*-selinux` не пересобран. Это ожидаемо и ничего не ломает.
+Решение владельца: обновления только вручную. На ноутбуке один репозиторий — локальный подписанный `hardarch`, без зеркал Arch и сети. Новые версии собираются на build-хосте и переносятся `hardarch-update`. Подробно: [docs/UPDATES.md](docs/UPDATES.md), [docs/REPO.md](docs/REPO.md).
 
 ## Статус
+
+**RC1** (2026-11-29, [отчёт](reports/20261129T1148Z-release-candidate.md)): ISO собран, репозиторий 1182 пакета, отсутствующих 0. Установка Legacy и UEFI с LKRG, TUI, тест системного образа и smoke-тесты прошли. **RC2** — ветка `rc2`, в `main` не слита. Известные проблемы: [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
 
 - [x] Окружение сборки (контейнеры, QEMU)
 - [x] Конфиг ядра: фрагменты + сверка
 - [x] Ядро (GCC) собрано, BTF есть
 - [x] LKRG собран и подписан
 - [x] Ядро + LKRG загружаются в QEMU/KVM. Проверено: lockdown=integrity, LSM-стек, LKRG с нашей политикой, `modules_disabled=1`, загрузка нового модуля блокируется, IPv6 выключен (`reports/`)
-- [ ] Пакеты SELinux (в процессе) и политика refpolicy под staff_u, sVirt, container_t
-- [ ] Ядро на Clang (kCFI + RANDSTRUCT + ThinLTO) и сравнение с GCC
-- [ ] libvirt с SELinux, минимальный набор драйверов
-- [ ] Rootfs: XFCE (минимум, Arc-Dark + Papirus-Dark), LightDM, NetworkManager, nftables, sing-box, dnscrypt-proxy, chrony NTS
-- [ ] Мониторинг: auditd, Tetragon, AIDE, алерты, `hardarch-status`
-- [ ] Локальный стек Grafana/Loki/Alloy/Prometheus/Suricata (образы собраны, quadlets и панели есть; нужна политика SELinux и тест в образе)
-- [ ] VM-профили (`hardarch-vm`), контейнер LibreWolf, `vmclip`
-- [ ] TUI-установщик (диск, шифр, пароль, пользователь, hostname, RU/EN, часовой пояс; Legacy/UEFI)
-- [ ] ISO (archiso), полный тест установки в QEMU
+- [x] World: все 494 pkgbase пересобраны с нашими флагами (0 fallback, 0 fail), проверка SHSTK-меток
+- [x] Пакеты SELinux и политика refpolicy под staff_u, sVirt, container_t
+- [x] Ядро на Clang (kCFI + RANDSTRUCT + ThinLTO) — экспериментальное; в релизе ядро GCC + LKRG ([docs/CLANG-LKRG.md](docs/CLANG-LKRG.md))
+- [x] libvirt с SELinux, минимальный набор драйверов
+- [x] Rootfs: XFCE (минимум, Arc-Dark + Papirus-Dark), LightDM, NetworkManager, nftables, sing-box, dnscrypt-proxy, chrony NTS
+- [x] Мониторинг: auditd, Tetragon, AIDE, алерты, `hardarch-status`
+- [x] Локальный стек Grafana/Loki/Alloy/Prometheus/Suricata
+- [ ] VM-профили (`hardarch-vm`), контейнер LibreWolf (в ветке `rc2`), `vmclip`
+- [x] TUI-установщик (диск, шифр, пароль, пользователь, hostname, RU/EN, часовой пояс; Legacy/UEFI)
+- [x] ISO (archiso), тест установки в QEMU (Legacy + UEFI); live-режим ([docs/LIVE.md](docs/LIVE.md))
+- [ ] RC2: тесты UEFI, live enforcing, сравнение с RC1, detect, smoke
