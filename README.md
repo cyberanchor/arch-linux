@@ -82,6 +82,7 @@ Building from our own signed repository (no core/extra) and manual updates: [doc
 | GCC variant without RANDSTRUCT | `DEBUG_INFO_BTF` is incompatible with the GCC randstruct plugin, and Tetragon does not work without BTF. Clang has no such conflict |
 | Browser in a container, not in a VM | Owner's decision. The container shares the kernel with the host. Without unprivileged userns, Firefox's built-in sandbox relies on seccomp only |
 | No USBGuard | Owner's decision |
+| QEMU built for x86 only | Owner's decision: the guests are x86_64. Arch builds every architecture (84 packages, ~2 h on the build host); `world/patches/qemu.sh` keeps i386 + x86_64 (one package, `qemu-system-x86`, as in Arch), 56 packages, 15 min |
 
 ## Repository layout
 
