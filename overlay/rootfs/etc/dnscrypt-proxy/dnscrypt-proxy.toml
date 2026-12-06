@@ -4,83 +4,83 @@
 #                                            #
 ##############################################
 
-## Этот файл настроен для использования серверов DoH и DoT из dnscry.pt.
-## Включены только указанные резолверы, DNSCrypt отключён, IPv6 отключён, максимальное логирование.
-## Добавлен cloaking для статического резолвинга доменов.
+## This file is set up to use the DoH and DoT servers of dnscry.pt.
+## Only the listed resolvers are enabled, DNSCrypt off, IPv6 off, maximum logging.
+## Cloaking added for static resolution of domains.
 
 ##################################
-# Блок 1: Основные настройки     #
+# Block 1: Basic settings        #
 ##################################
 
-# Локальный адрес для приёма DNS-запросов
-# Используем только IPv4 для безопасности
+# Local address that accepts DNS queries
+# IPv4 only, for security
 listen_addresses = ['127.0.0.1:53']
 
-# Максимальное количество одновременных клиентов
-# Ограничение до 50 для контроля нагрузки
+# Maximum number of simultaneous clients
+# Limited to 50 to keep the load under control
 max_clients = 250
 
-# Игнорирование системных DNS
-# Предотвращает утечки через настройки ОС
+# Ignore the system DNS
+# Prevents leaks through the OS settings
 ignore_system_dns = true
 
-# Принудительное использование TCP (отключение UDP)
+# Force TCP (UDP off)
 force_tcp = true
 
-# Таймаут ответа от сервера (в миллисекундах)
-# 5 секунд для надёжности
+# Server response timeout (milliseconds)
+# 5 seconds, for reliability
 timeout = 5000
 
-# Время жизни HTTP-соединений (в секундах)
-# 30 секунд для DoH
+# Lifetime of HTTP connections (seconds)
+# 30 seconds for DoH
 keepalive = 30
 
 ##################################
-# Блок 2: Поддержка протоколов   #
+# Block 2: Protocol support      #
 ##################################
 
-# Включение только IPv4-серверов
+# Enable IPv4 servers only
 ipv4_servers = true
 
-# Отключение IPv6-серверов
+# Disable IPv6 servers
 ipv6_servers = false
 
-# Отключение DNSCrypt
+# Disable DNSCrypt
 dnscrypt_servers = false
 
-# Включение DoH для шифрования через HTTPS
+# Enable DoH for encryption over HTTPS
 doh_servers = true
 
-# Отключение Oblivious DoH (не требуется)
+# Disable Oblivious DoH (not needed)
 odoh_servers = false
 
-# Отключение HTTP/3 (экспериментальная функция)
+# Disable HTTP/3 (experimental feature)
 http3 = false
 
-# Требование DNSSEC для проверки подлинности
+# Require DNSSEC for authenticity checks
 require_dnssec = true
 
-# Требование серверов без логов
+# Require no-log servers
 require_nolog = true
 
-# Требование серверов без фильтрации
+# Require non-filtering servers
 require_nofilter = true
 
-# Список игнорируемых серверов
-# Пусто, так как используем только указанные
+# List of ignored servers
+# Empty, since only the listed servers are used
 disabled_server_names = []
 
 tls_cipher_suite = [4865, 4866, 4867, 49195, 49199, 52392, 52393]
 #skip_cert_verification = true
 
 ##################################
-# Блок 3: Логирование и отладка  #
+# Block 3: Logging and debugging #
 ##################################
 
-# Уровень логирования (0 - максимальная детализация)
+# Log level (0 = most detailed)
 log_level = 0
 
-# Файл для записи логов приложения
+# File for the application log
 log_file = '/var/log/dnscrypt-proxy/dnscrypt-proxy.log'
 
 
@@ -88,113 +88,113 @@ use_syslog = false
 
 
 ##################################
-# Блок 4: Фильтры и блокировка   #
+# Block 4: Filters and blocking  #
 ##################################
 
-# Полное блокирование IPv6-запросов
+# Block IPv6 queries completely
 block_ipv6 = true
 
-# Блокировка запросов без домена
+# Block queries without a domain
 block_unqualified = true
 
-# Блокировка запросов к неделегированным зонам
+# Block queries to undelegated zones
 block_undelegated = true
 
-# TTL для заблокированных запросов (в секундах)
+# TTL for blocked queries (seconds)
 reject_ttl = 10
 
 ##################################
-# Блок 5: Кэширование            #
+# Block 5: Caching               #
 ##################################
 
-# Включение кэша для производительности
+# Enable the cache for performance
 cache = true
 
-# Размер кэша (в записях)
+# Cache size (entries)
 cache_size = 4096
 
-# Минимальный TTL кэша (в секундах)
+# Minimum cache TTL (seconds)
 cache_min_ttl = 2400
 
-# Максимальный TTL кэша (в секундах)
+# Maximum cache TTL (seconds)
 cache_max_ttl = 86400
 
-# Минимальный TTL отрицательного кэша (в секундах)
+# Minimum negative cache TTL (seconds)
 cache_neg_min_ttl = 60
 
-# Максимальный TTL отрицательного кэша (в секундах)
+# Maximum negative cache TTL (seconds)
 cache_neg_max_ttl = 600
 
 ##################################
-# Блок 6: Cloaking (маскировка)  #
+# Block 6: Cloaking              #
 ##################################
 
-# Секция для настройки статического резолвинга доменов
-# Путь к файлу с правилами cloaking
-# Указывает, какие домены резолвятся в статические IP
+# Section for static resolution of domains
+# Path to the file with the cloaking rules
+# Says which domains resolve to static IPs
 cloaking_rules = '/etc/dnscrypt-proxy/cloaking-rules.txt'
 
-# TTL для cloaking-записей (в секундах)
-# 3600 секунд (1 час) для стабильности
+# TTL for cloaking records (seconds)
+# 3600 seconds (1 hour), for stability
 cloak_ttl = 3600
 
-# Отключение обратного резолвинга (PTR) для cloaking
+# Disable reverse resolution (PTR) for cloaking
 cloak_ptr = false
 
 
 
 ##################################
-# Блок 8: Bootstrap и сеть       #
+# Block 8: Bootstrap and network #
 ##################################
 
-# Отключение bootstrap-resolvers
-# Исключает внешние DNS-запросы при старте
+# Disable bootstrap_resolvers
+# Rules out external DNS queries at startup
 bootstrap_resolvers = []
 
-# Время ожидания сетевого подключения (в секундах)
+# How long to wait for network connectivity (seconds)
 netprobe_timeout = 30
 
-# Фиктивный адрес для проверки сети
+# Dummy address for the network check
 netprobe_address = '192.0.2.1:53'
 
 ##################################
-# Блок 9: Дополнительные настройки #
+# Block 9: Additional settings   #
 ##################################
 
-# Интервал обновления сертификатов (в минутах)
+# Certificate refresh interval (minutes)
 cert_refresh_delay = 240
 
-# Отключение ephemeral keys (не используется)
+# Disable ephemeral keys (not used)
 dnscrypt_ephemeral_keys = false
 
-# Отключение сессионных билетов TLS для приватности
+# Disable TLS session tickets, for privacy
 tls_disable_session_tickets = true
 
 
 
-# Отключение внешних источников серверов
+# Disable external server sources
 [sources]
-  # Пустая секция, так как используем только [static]
+  # Empty section, since only [static] is used
 
-# Логирование всех запросов клиентов
+# Log all client queries
 [query_log]
   file = '/var/log/dnscrypt-proxy/query.log'
   format = 'tsv'
   ignored_qtypes = []
 
-# Логирование запросов к несуществующим зонам
+# Log queries to nonexistent zones
 [nx_log]
   file = '/var/log/dnscrypt-proxy/nx.log'
   format = 'tsv'
 
 ##################################
-# Блок 7: Ручные серверы         #
+# Block 7: Manual servers        #
 ##################################
 
-# Секция статических серверов
-# Включены указанные резолверы с DoH и DoT
-# Сгенерировано dnscrypt-update.sh из dnscry.pt/resolvers.json
-# Вставить вместо секции [static] в dnscrypt-proxy.toml
+# Static servers section
+# The listed resolvers with DoH and DoT are enabled
+# Generated by dnscrypt-update.sh from dnscry.pt/resolvers.json
+# Paste in place of the [static] section of dnscrypt-proxy.toml
 
 
 [static]
