@@ -23,7 +23,7 @@ iproute2-selinux    selinux/iproute2-selinux
 logrotate-selinux   selinux/logrotate-selinux
 openssh-selinux     selinux/openssh-selinux
 psmisc-selinux      selinux/psmisc-selinux
-shadow-selinux      selinux/shadow-selinux      check
+shadow-selinux      pkgbuilds/shadow-selinux    check
 sudo-selinux        selinux/sudo-selinux        check
 util-linux-selinux  selinux/util-linux-selinux  check mem=8g
 systemd-selinux     selinux/systemd-selinux     mem=10g
