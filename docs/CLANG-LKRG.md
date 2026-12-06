@@ -1,37 +1,37 @@
-# LKRG на Clang-ядре (kCFI, RANDSTRUCT_FULL, ThinLTO): паника `_stext hash changed`
+# LKRG on the Clang kernel (kCFI, RANDSTRUCT_FULL, ThinLTO): `_stext hash changed` panic
 
-Релизный образ по умолчанию: ядро GCC + LKRG (`pkgs/gcc`). Clang-ядро остаётся вторым, экспериментальным вариантом
-(`tools/repo-build.sh --kernel clang`, пакеты в `/srv/hardarch/pkgs/clang`).
+The release image defaults to the GCC kernel + LKRG (`pkgs/gcc`). The Clang kernel stays a second, experimental variant
+(`tools/repo-build.sh --kernel clang`, packages in `/srv/hardarch/pkgs/clang`).
 
-## Симптом
-Образ с Clang-ядром и LKRG паникует через 15-22 с после загрузки: `_stext hash changed unexpectedly`, затем
+## Symptom
+An image with the Clang kernel and LKRG panics 15-22 s after boot: `_stext hash changed unexpectedly`, then
 `Module hash changed unexpectedly, name nf_nat / nf_conntrack`, `Kernel panic - not syncing: Kernel: 7 checksums changed`.
-С `module_blacklist=lkrg` всё работает. Без сетевой карты в QEMU паники нет, с `usb-net` (NetworkManager, nftables) есть.
+With `module_blacklist=lkrg` everything works. Without a network card in QEMU there is no panic; with `usb-net` (NetworkManager, nftables) there is.
 
-## Диагноз
-LKRG пересчитывает хэш `_stext` и текста модулей после каждого законного патча текста, для этого он вешает kretprobe на
-`arch_jump_label_transform_apply()` (пакетное переключение static key / jump label). В ядре 7.3 это функция из двух строк:
+## Diagnosis
+LKRG recomputes the hash of `_stext` and of module text after every legitimate text patch. For that it puts a kretprobe on
+`arch_jump_label_transform_apply()` (batched static key / jump label switching). In kernel 7.3 this is a two-line function:
 
     void arch_jump_label_transform_apply(void) { mutex_lock(&text_mutex); smp_text_poke_batch_finish(); mutex_unlock(&text_mutex); }
 
-ThinLTO встраивает её в `__jump_label_update()` (kernel/jump_label.c, другая единица трансляции; GCC без LTO так не делает).
-`objdump -d vmlinux` Clang-сборки: у отдельной функции `arch_jump_label_transform_apply` нет ни одного вызова,
-`__jump_label_update` вызывает `smp_text_poke_batch_finish` напрямую. Hook не срабатывает, патч текста ядра остаётся
-незамеченным, при первом `static_branch_enable()` (регистрация netfilter-хуков при загрузке nf_nat/nf_conntrack) LKRG на
-ближайшей проверке (раз в `lkrg.interval` = 15 с) видит «изменённый» `_stext` и по `kint_enforce = 2` паникует.
+ThinLTO inlines it into `__jump_label_update()` (kernel/jump_label.c, a different translation unit; GCC without LTO does not do that).
+`objdump -d vmlinux` of the Clang build: the standalone `arch_jump_label_transform_apply` has no callers at all,
+`__jump_label_update` calls `smp_text_poke_batch_finish` directly. The hook never fires, the kernel text patch goes
+unnoticed, and after the first `static_branch_enable()` (netfilter hooks registered when nf_nat/nf_conntrack load) LKRG sees a
+"changed" `_stext` at the next check (every `lkrg.interval` = 15 s) and panics because of `kint_enforce = 2`.
 
-Не причина (проверено в QEMU, образ testfill с Clang-ядром и lkrg 1.0.1-2):
-- FineIBT/kCFI-переписывание: `cfi=kcfi` (без FineIBT) паника остаётся;
-- RANDSTRUCT: раскладка `smp_text_poke_loc` / `smp_text_poke_array` в vmlinux (pahole) совпадает с зеркалом в LKRG;
-- символы: `text_poke_array` в System.map есть без суффикса `.llvm.*`.
+Not the cause (checked in QEMU, testfill image with the Clang kernel and lkrg 1.0.1-2):
+- FineIBT/kCFI rewriting: with `cfi=kcfi` (no FineIBT) the panic stays;
+- RANDSTRUCT: the layout of `smp_text_poke_loc` / `smp_text_poke_array` in vmlinux (pahole) matches the mirror in LKRG;
+- symbols: `text_poke_array` is in System.map without a `.llvm.*` suffix.
 
-## Исправление
-`pkgbuilds/lkrg-linux-hardened-custom/PKGBUILD`: если в `.config` ядра `CONFIG_LTO_CLANG=y`, те же обработчики вешаются
-на `smp_text_poke_batch_finish` (его вызывает обёртка, сам он остаётся отдельной функцией). Проверка: тот же образ,
-тот же QEMU, паники нет (`reports/*-clang-lkrg-hookfix.txt`). Побочный эффект: обработчик срабатывает и на другие вызовы
-`smp_text_poke_batch_finish` (ftrace, kprobes), там он просто пересчитывает хэш после законного патча.
-Альтернатива без изменения LKRG (не проверялась, нужна пересборка ядра): в `prepare()` ядра пометить
-`arch_jump_label_transform_apply` как `noinline`.
+## Fix
+`pkgbuilds/lkrg-linux-hardened-custom/PKGBUILD`: if the kernel `.config` has `CONFIG_LTO_CLANG=y`, the same handlers are attached
+to `smp_text_poke_batch_finish` (the wrapper calls it, and it stays a separate function). Check: same image,
+same QEMU, no panic (`reports/*-clang-lkrg-hookfix.txt`). Side effect: the handler also fires on the other callers of
+`smp_text_poke_batch_finish` (ftrace, kprobes); there it just recomputes the hash after a legitimate patch.
+Alternative without changing LKRG (not tested, needs a kernel rebuild): mark `arch_jump_label_transform_apply` as `noinline`
+in the kernel's `prepare()`.
 
-## Что не проверено
-Длительная работа (часы), kprobes/Tetragon под нагрузкой, ftrace включение/выключение при активном hook.
+## Not tested
+Long runs (hours), kprobes/Tetragon under load, ftrace on/off while the hook is active.

@@ -1,35 +1,35 @@
-# Обновления
+# Updates
 
-Решение владельца: систему обновляют вручную. На ноутбуке нет ни зеркал Arch, ни сетевых репозиториев.
-В `/etc/pacman.conf` один репозиторий:
+Owner's decision: the system is updated manually. The laptop has no Arch mirrors and no network repositories.
+`/etc/pacman.conf` has a single repository:
 
     [hardarch]
     Server = file:///var/lib/hardarch-repo/$arch
     SigLevel = Required DatabaseRequired
 
-В `/etc/pacman.d/gnupg` лежит один ключ: ключ репозитория hardarch (публичная часть в `keys/hardarch-repo.asc`,
-в образе `/usr/share/hardarch/hardarch-repo.asc`). Он добавлен `pacman-key --add` и подписан локально (`--lsign-key`).
-Ключей Arch Linux в образе нет. Пакет без подписи этого ключа pacman не поставит.
+`/etc/pacman.d/gnupg` holds one key: the hardarch repository key (public part in `keys/hardarch-repo.asc`,
+on the image `/usr/share/hardarch/hardarch-repo.asc`). It is added with `pacman-key --add` and locally signed (`--lsign-key`).
+The image has no Arch Linux keys. pacman will not install a package that is not signed by this key.
 
-## Как выглядит обновление
+## What an update looks like
 
-1. На сервере сборки: `tools/repo-build.sh` собирает и подписывает `/srv/hardarch/repo/hardarch/x86_64/`
-   (пакеты `*.pkg.tar.zst` + `*.sig`, `hardarch.db(.sig)`). Каталог переносят на флешку или забирают по ssh.
-2. На ноутбуке: `sudo hardarch-update /run/media/<user>/<флешка>/hardarch` или
-   `sudo hardarch-update build@сервер:/srv/hardarch/repo/hardarch`.
-3. Скрипт копирует репозиторий в `/var/lib/hardarch-repo.new`, проверяет подпись `hardarch.db` на закреплённый отпечаток ключа,
-   подменяет каталог (старый остаётся как `.old`) и запускает `pacman -Syu`. Подпись каждого пакета проверяет сам pacman.
-4. Хуки pacman на время транзакции открывают `/usr` и `/boot` на запись, потом возвращают `ro`. После обновления:
-   `hardarch-aide-update` после просмотра изменений, перезагрузка при смене ядра (модули подписаны ключом именно этой сборки,
-   ядро и LKRG обновляются только вместе).
+1. On the build server: `tools/repo-build.sh` builds and signs `/srv/hardarch/repo/hardarch/x86_64/`
+   (packages `*.pkg.tar.zst` + `*.sig`, `hardarch.db(.sig)`). The directory is carried over on a USB stick or fetched over ssh.
+2. On the laptop: `sudo hardarch-update /run/media/<user>/<stick>/hardarch` or
+   `sudo hardarch-update build@server:/srv/hardarch/repo/hardarch`.
+3. The script copies the repository to `/var/lib/hardarch-repo.new`, checks the signature of `hardarch.db` against the pinned key
+   fingerprint, swaps the directory (the old one stays as `.old`) and runs `pacman -Syu`. pacman itself checks every package signature.
+4. pacman hooks remount `/usr` and `/boot` read-write for the transaction and set them back to `ro`. After the update:
+   `hardarch-aide-update` once the changes are reviewed, and a reboot when the kernel changes (modules are signed with the key of
+   that exact build, so the kernel and LKRG are only updated together).
 
-## Что это не защищает
+## What this does not protect against
 
-- Откат на старый репозиторий (freeze/rollback): подпись старой базы остаётся верной. `pacman -Syu` не понижает версии
-  сам, но владелец должен сверять версию репозитория (дата в `hardarch.db`, список изменений) с ожидаемой.
-- Первое получение ключа. Образ ISO доверяет ключу, который был в нём при сборке. Отпечаток публичного ключа нужно
-  сверить по независимому каналу.
-- Ключ подписи репозитория создан на сервере сборки (`/opt/arch-linux/private/repo-key/`, без пароля). Для настоящего
-  использования его стоит заменить ключом, который хранится офлайн: сгенерировать новый, положить публичную часть в
-  `keys/hardarch-repo.asc`, пересобрать репозиторий (`tools/repo-build.sh` подпишет всё заново) и образ.
-  Смена ключа на уже установленной системе: `pacman-key --add`, `--lsign-key`, затем `--delete` старого.
+- Rollback to an old repository (freeze/rollback): the signature of an old database stays valid. `pacman -Syu` does not downgrade
+  by itself, but the owner must compare the repository version (date in `hardarch.db`, changelog) with the expected one.
+- Getting the key the first time. The ISO trusts the key it was built with. Verify the public key fingerprint over an
+  independent channel.
+- The repository signing key was created on the build server (`/opt/arch-linux/private/repo-key/`, no passphrase). For real use
+  replace it with a key kept offline: generate a new one, put the public part into `keys/hardarch-repo.asc`, rebuild the
+  repository (`tools/repo-build.sh` re-signs everything) and the image.
+  Changing the key on an installed system: `pacman-key --add`, `--lsign-key`, then `--delete` the old one.
