@@ -16,7 +16,7 @@ make sync >/dev/null
 echo "== kernel PKGBUILD with ${#SERIES[@]} hybrid patches"
 rm -rf "${K:?}" "${LK:?}"; mkdir -p $K $LK $OUT
 R=$W/pkgbuilds/linux-hardened-custom
-cp -a $R/PKGBUILD $R/keys $K/
+cp -a $R/PKGBUILD $R/keys $R/config.x86_64 $K/      # release config as a start; replaced by apply.sh hybrid below
 # the sources the release build already downloaded and verified: no second download
 cp -a $R/linux-7.3.6.tar.xz $R/linux-7.3.6.tar.sign $R/linux-hardened-v7.3.6-hardened1.patch $R/linux-hardened-v7.3.6-hardened1.patch.sig $K/
 NAMES=()
