@@ -50,7 +50,7 @@ t() {
     ru:useanyway) echo "Тот, у кого окажется заголовок с флешки, может подбирать пароль офлайн без ограничения числа попыток. Использовать этот пароль?";; en:useanyway) echo "Whoever gets the header from the stick can guess the passphrase offline, with no limit on attempts. Use this passphrase?";;
     ru:emptypw) echo "Пароль не может быть пустым";; en:emptypw) echo "The passphrase must not be empty";;
     ru:user) echo "Имя пользователя (латиница, строчные)";; en:user) echo "User name (lowercase latin)";;
-    ru:upw) echo "Пароль пользователя (от 4 символов)";; en:upw) echo "User password (4+ characters)";;
+    ru:upw) echo "Пароль пользователя";; en:upw) echo "User password";;
     ru:host) echo "Имя компьютера (hostname)";; en:host) echo "Hostname";;
     ru:lang) echo "Язык системы";; en:lang) echo "System language";;
     ru:tz) echo "Часовой пояс";; en:tz) echo "Time zone";;
@@ -63,7 +63,7 @@ t() {
     ru:needtwo) echo "Нужны два диска: диск системы и загрузочная флешка.";; en:needtwo) echo "Two disks are needed: the system disk and the boot USB stick.";;
     ru:baduser) echo "Имя пользователя: латиница, строчные буквы, цифры, _ и -; не более 31 символа.";; en:baduser) echo "User name: lowercase latin letters, digits, _ and -; at most 31 characters.";;
     ru:badhost) echo "Имя компьютера: латиница, строчные буквы, цифры и -; не более 63 символов.";; en:badhost) echo "Hostname: lowercase latin letters, digits and -; at most 63 characters.";;
-    ru:shortpw) echo "Пароль пользователя короче 4 символов.";; en:shortpw) echo "The user password is shorter than 4 characters.";;
+    ru:shortpw) echo "Пароль пользователя не может быть пустым.";; en:shortpw) echo "The user password must not be empty.";;
     ru:fss) echo "Ключ проверки запечатанного журнала (journalctl --verify --verify-key=...). Запишите его отдельно от ноутбука:";; en:fss) echo "Journal sealing verification key (journalctl --verify --verify-key=...). Write it down away from the laptop:";;
   esac
 }
@@ -166,7 +166,7 @@ while :; do
   A1=$("${DLG[@]}" --insecure --passwordbox "$(t upw)" 9 60) || exit 1
   A2=$("${DLG[@]}" --insecure --passwordbox "$(t upw) — $(t again)" 9 60) || exit 1
   if [ "$A1" != "$A2" ]; then "${DLG[@]}" --msgbox "$(t nomatch)" 6 40; continue; fi
-  [ ${#A1} -ge 4 ] && break
+  [ -n "$A1" ] && break                  # any password (owner's decision 2026-12-07)
   "${DLG[@]}" --msgbox "$(t shortpw)" 6 50
 done
 UPW=$A1; unset A1 A2
@@ -305,7 +305,9 @@ mkinitcpio -P || echo "mkinitcpio returned non-zero, checking the image"
 IMG=/boot/initramfs-linux-hardened-custom.img
 [ -s \$IMG ] && lsinitcpio -l \$IMG | grep -q 'cryptsetup' && lsinitcpio -l \$IMG | grep -q 'etc/crypttab'
 C
-printf '%s:%s\n' "$U" "$UPW" | arch-chroot $T chpasswd >&3 2>&1 || die "setting the user password failed"
+# -c YESCRYPT: chpasswd hashes itself and skips PAM, whose pam_passwdqc (min=4, dictionary check) refused passwords the
+# dialog had accepted ("1234", "password"): the install died here, after the disks were wiped
+printf '%s:%s\n' "$U" "$UPW" | arch-chroot $T chpasswd -c YESCRYPT >&3 2>&1 || die "setting the user password failed"
 unset UPW
 
 step 75 "boot loader"
