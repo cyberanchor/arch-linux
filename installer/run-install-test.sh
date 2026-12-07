@@ -7,7 +7,7 @@ set -euo pipefail
 MODE=${1:-legacy}
 export D=${HVM:-/srv/hardarch/vm}/inst; L=${HLOG:-/srv/hardarch/logs}; ISO=${ISO:-$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)}
 mkdir -p $D $L
-LUKS='correct horse battery staple 2026'
+LUKS=${LUKS:-correct horse battery staple 2026}   # any passphrase since 22e30ec; RC4 also installs with a weak one
 UPW='Hq7-Rw2x!m'
 qemu-img create -q -f raw $D/nvme.img 40G
 qemu-img create -q -f raw $D/stick.img 4G

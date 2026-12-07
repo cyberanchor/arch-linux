@@ -2,6 +2,7 @@
 # Interactive TUI test: boots the installer ISO in QEMU WITHOUT answers, drives the dialog
 # screens with QEMU monitor "sendkey" and takes PNG screenshots of every screen.
 # Usage: run-tui-test.sh ru|en [full]   (full = confirm YES and run the install; default stops at the summary)
+# TUI_LUKS=passphrase (default: a strong one); TUI_WEAK=1 when it is weak: the installer warns and Enter (yes) accepts it
 set -euo pipefail
 LANGSEL=${1:-en}; FULL=${2:-}   # FULL=isousb: the ISO sits on a USB disk, booted with copytoram, offered as the boot stick
 D=${HVM:-/srv/hardarch/vm}/tui; L=${HLOG:-/srv/hardarch/logs}/tui-$LANGSEL${FULL:+-$FULL}; ISO=${ISO:-$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)}
@@ -24,7 +25,7 @@ timeout 1500 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 614
   -vga std -display none -monitor unix:/tmp/hardarch-tui.sock,server,nowait -serial file:$L/serial.log < /dev/null &
 QP=$!
 python3 -I - "$LANGSEL" "$L" "$FULL" <<'PY'
-import socket, sys, time
+import os, socket, sys, time
 lang, L, full = sys.argv[1:4]
 s = socket.socket(socket.AF_UNIX); time.sleep(3); s.connect("/tmp/hardarch-tui.sock"); s.settimeout(2)
 def mon(c):
@@ -59,8 +60,11 @@ key("down", "down"); key("ret"); shot("cipher")
 key("ret"); shot("integrity")
 key("ret"); shot("random-fill")
 key("tab"); key("ret"); shot("passphrase")
-typ("correct horse battery staple 2026"); key("ret"); shot("passphrase-again")
-typ("correct horse battery staple 2026"); key("ret"); shot("username")
+luks = os.environ.get("TUI_LUKS", "correct horse battery staple 2026")
+typ(luks); key("ret"); shot("passphrase-again")
+typ(luks); key("ret")
+if os.environ.get("TUI_WEAK") == "1": shot("weak-warning"); key("ret")    # "use this passphrase?" Enter = yes
+shot("username")
 key("ret"); shot("user-password")
 typ("Hq7-Rw2x!m"); key("ret"); shot("user-password-again")
 typ("Hq7-Rw2x!m"); key("ret"); shot("hostname")
