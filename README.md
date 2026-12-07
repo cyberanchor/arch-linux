@@ -180,6 +180,8 @@ Owner's decision: updates are manual only. The laptop has a single repository, t
 
 **RC3** (2026-12-06, [report](reports/20261207T0110Z-release-candidate-rc3.md)): RC2 plus qemu 11.1.4 (x86 targets only), expat 2.11.0, xz 5.8.5, openssl-3 3.5.10, shadow 4.20.4 and libvirt 12.10.0. The CVE scan's "older than the fix" rows drop from 111 to 93, with no CISA KEV hits. Legacy and UEFI installs have 0 failed units. The desktop in Enforcing passes, now with a working AVC query (KI-RC3-003 lists the denials; none breaks the session). The fixed tests found two image defects that RC2 already had: in some boots no container starts (fixed in bac03b3), and dnscrypt-proxy cannot write its logs (fixed in 5a38af1). Both fixes take effect only with the next build. Known issues: [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
 
+**RC4** (2026-12-07, [report](reports/20261207T0845Z-release-candidate-rc4.md)): RC3 plus the fixes its tests found (containers at boot, dnscrypt-proxy logs) and the owner's changes. Live has no password prompt: the user `live` (password `live`) is logged in through the greeter. The BIOS Live entries carry `vga=0x318`: in QEMU, Live of RC2 stopped at the console. The installer takes any LUKS passphrase (a weak one gets a warning) and any user password; RC1-RC3 died at the end of the install on a user password such as `1234`. Live of the release ISO in QEMU (BIOS and UEFI) ends in the XFCE desktop in Enforcing with 0 failed units and all six containers. Legacy and UEFI installs (UEFI with LUKS passphrase and user password `1234`) pass every desktop check, including the new container checks.
+
 - [x] Build environment (containers, QEMU)
 - [x] Kernel config: fragments + verification
 - [x] Kernel (GCC) built, BTF present
@@ -195,8 +197,8 @@ Owner's decision: updates are manual only. The laptop has a single repository, t
 - [ ] VM profiles (`hardarch-vm`), LibreWolf container (starts, but LibreWolf cannot load its profile: KI-RC2-001), `vmclip`
 - [x] TUI installer (disk, cipher, password, user, hostname, RU/EN, time zone; Legacy/UEFI)
 - [x] ISO (archiso), install test in QEMU (Legacy + UEFI); live mode ([docs/LIVE.md](docs/LIVE.md))
-- [ ] RC2 tests still to run: live enforcing, detect, smoke; evaluate the fullcheck logs
-- [ ] RC4: build with the fixes found by the RC3 tests (5a38af1, bac03b3) and rerun the release tests
+- [ ] Still to run: detect, smoke; evaluate the fullcheck logs (live enforcing: done with RC4, QEMU BIOS + UEFI)
+- [x] RC4: the fixes found by the RC3 tests (5a38af1, bac03b3), Live without a password prompt, any installer password; release tests passed
 
 ## License
 

@@ -25,9 +25,9 @@ build time) plus `archisobasedir=arch archisosearchuuid=... hardarch.mode=live|i
   is loaded at boot (`hardarch-images.service` is skipped: no archives in `usr/share/hardarch/images`; it only orders the mount
   for the quadlets). The installed system gets the same files and the same mount.
 * **Live layer.** What exists only in the live session is NOT in the image but in `arch/x86_64/live.sfs` (7 MB), built by
-  `installer/build-live-layer.sh` as the difference of a chroot over an overlay of the image: user `live` (staff_u, groups wheel
-  and hmon-view, password locked until the boot prompt), `/etc/fstab` (tmpfs), volatile journald, LightDM drop-in, the password
-  prompt, the install target, the installer and its tools (dialog, gptfdisk, arch-install-scripts, taken from the signed repo
+  `installer/build-live-layer.sh` as the difference of a chroot over an overlay of the image: user `live` (staff_u, groups wheel,
+  hmon-view and autologin, password `live`), `/etc/fstab` (tmpfs), volatile journald, the LightDM autologin drop-in, the
+  install target, the installer and its tools (dialog, gptfdisk, arch-install-scripts, taken from the signed repo
   with the signature checked, not in the pacman database). The installer copies from the mounted `airootfs.sfs` only, so the
   installed system has none of it.
 * **Why an initramfs hook of our own** (`installer/live/initcpio/hooks/hardarch_live`) and not archiso's: archiso mounts exactly
@@ -40,8 +40,12 @@ build time) plus `archisobasedir=arch archisosearchuuid=... hardarch.mode=live|i
   RAM is used on demand). Size-capped tmpfs for the busy directories: `/var/log/audit` 64 M, `/var/log/tetragon` 128 M,
   `/var/lib/hardarch-mon` 768 M, `/var/lib/containers/storage` 3 G (all mounted by the initramfs hook), `/tmp` 25% (noexec). journald is volatile (96 M),
   AIDE is skipped (`ConditionPathExists=/boot/hardarch/aide.db.gz`, there is no baseline in live).
-* **Login.** At boot `hardarch-live-passwd.service` asks for the password of `live` on the console (once per boot, before LightDM;
-  8+ characters, ru/en text). No account without a password, no autologin, root stays locked, `sudo` uses the live password.
+* **Login.** LightDM logs the user `live` in by itself: the greeter starts and logs `live` in after 2 s
+  (`autologin-user-timeout=2`; with 0 the session died at once, see `95-hardarch-live.conf`). LightDM's autologin PAM service
+  requires the group `autologin`. The password is `live`, for sudo, the screen locker and the greeter after a logout. Root stays
+  locked. Until RC4 the password was asked on the console at every boot (`hardarch-live-passwd.service`); the owner dropped the
+  prompt on 2026-12-07. Consequence: whoever sits at a running live session has root through sudo. sshd is not enabled, so the
+  known password is not reachable over the network.
 
 ## Security properties: live vs installed
 
@@ -52,7 +56,7 @@ build time) plus `archisobasedir=arch archisosearchuuid=... hardarch.mode=live|i
 | SELinux | enforcing | see below |
 | AIDE | baseline on the stick | none |
 | Journal | persistent, sealed | volatile, 96 M |
-| Passwords | chosen at install | chosen at every boot |
+| Passwords | chosen at install | `live`, public; LightDM autologin |
 | Persistence of anything (VPN configs, browser profile) | yes | none: enter VPN configs again every boot |
 
 ## SELinux in live
@@ -91,6 +95,34 @@ cache of the squashfs), upper layer 0.9 MB, `cow_spacesize` limit 2.9 GB (50% of
 4 GB is the practical minimum for Live, 6 GB comfortable, 8 GB or more for copy to RAM. Install mode (console and installer): 2 GB,
 copy to RAM 4 GB. Reports: `reports/live-*.txt`.
 
+## Running Live in QEMU
+
+The packages are built for x86-64-v3, so QEMU needs KVM and `-cpu host`: QEMU's default CPU model has no AVX2 and the other v3
+instructions. RAM: see above, 6 GB. The kernel has no KMS driver for QEMU graphics: X runs on the firmware framebuffer through
+simpledrm, so keep a VGA-compatible display device (`-vga std`, QEMU's default). The UEFI menu (GRUB) hands the framebuffer to the
+kernel, and the BIOS Live entries (syslinux) carry `vga=0x318` since RC4 (KI-LIVE-006).
+
+UEFI (OVMF; Arch: package edk2-ovmf, files below; Debian/Ubuntu: package ovmf, `/usr/share/OVMF/OVMF_CODE_4M.fd` and
+`OVMF_VARS_4M.fd`):
+
+```
+cp /usr/share/edk2/x64/OVMF_VARS.4m.fd /tmp/hardarch-vars.fd
+qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6G \
+  -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd \
+  -drive if=pflash,format=raw,file=/tmp/hardarch-vars.fd \
+  -cdrom hardarch-rc4-2026.12.07-x86_64.iso -vga std
+```
+
+BIOS (SeaBIOS):
+
+```
+qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6G -cdrom hardarch-rc4-2026.12.07-x86_64.iso -vga std
+```
+
+The default entry "hardarch Live" ends in the XFCE desktop of `live` without a question (the greeter shows for 2 s); the password
+is `live`. RC2 and RC3 ask for a password on the console first; in BIOS mode they also need `vga=0x318`: press Tab on the entry
+and append ` vga=0x318`.
+
 ## Persistence (plan, not implemented)
 
 An encrypted persistent partition on the same stick, opened in the initramfs hook (a new step before the overlay is mounted):
@@ -101,7 +133,7 @@ An encrypted persistent partition on the same stick, opened in the initramfs hoo
    `cow_label`), with an own `workdir`; the live layer and the image stay read-only, so updates of the ISO keep the data.
 3. SELinux labels come from xattrs on the ext4 partition; `/home/live`, `/etc/NetworkManager/system-connections` and
    `/etc/sing-box` are the candidates for a narrower bind-mounted persistence instead of the whole upper layer.
-4. No passwordless unlock: the same passphrase may set the live user's password (one prompt instead of two).
+4. No passwordless unlock of the partition; its passphrase may also replace the public `live` password for the session.
 5. Tails-like clean mode stays the default entry; the persistent entry is a separate menu item.
 
 ## Build
