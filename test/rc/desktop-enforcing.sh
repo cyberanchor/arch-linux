@@ -16,7 +16,9 @@
 #     The query itself must work: it runs as sysadm_r:sysadm_t (plain sudo stays in staff_t and cannot read the audit log, KI-ST-004)
 #     and FAILs when it timed out, ran in another domain or ausearch reported an error (RC2 printed "0 AVC" for a query that never ran)
 #   - the guest powers off within 180 s after `systemctl poweroff` (QEMU is killed and the test FAILs otherwise; it used to wait forever)
-# usage: [D=/srv/hardarch/vm/inst] [MODE=legacy|uefi] [WAIT=30] [OUT=/srv/hardarch/logs/rc2] desktop-enforcing.sh
+# usage: [D=/srv/hardarch/vm/inst] [MODE=legacy|uefi] [WAIT=30] [OUT=/srv/hardarch/logs/rc2] [EXTRA_FILE=script] desktop-enforcing.sh
+#   EXTRA_FILE: a sh script run as root in sysadm_t after the checks (e.g. the hybrid kernel checks); its output is printed
+#   as EXTRA lines and is a report, not a verdict
 # output: PASS/FAIL lines, the AVC list, a screendump ($OUT/desktop-enforcing-<mode>.png|ppm); exit 1 when something FAILs.
 set -u
 D=${D:-/srv/hardarch/vm/inst}; MODE=${MODE:-legacy}; WAIT=${WAIT:-30}; OUT=${OUT:-/srv/hardarch/logs/rc2}
@@ -175,6 +177,9 @@ print("INFO AVC denials since the session start: %d lines, %d unique" % (tot, le
 for l in lines: print("AVC", l.strip()[:230])
 core = [l for l in lines if re.search(r"scontext=\S*:(staff_t|staff_systemd_t|xdm_t|lightdm_t)\b.*tclass=(sock_file|unix_stream_socket|process)", l)]
 if core and "UP:xfwm4" not in sh("pgrep -u %s -x xfwm4 >/dev/null && echo UP:xfwm4" % USERN): FAIL("session-core denials with a dead session", str(len(core)))
+xf = os.environ.get("EXTRA_FILE")
+if xf:
+    for l in as_admin(open(xf).read(), 240).splitlines(): print("EXTRA", l.rstrip()[:230], flush=True)
 sh(SA + " systemctl poweroff", 10)
 off, end = False, time.time() + 180        # QEMU (-no-reboot) exits at the guest's power-off: EOF on the serial socket
 while not off and time.time() < end:
