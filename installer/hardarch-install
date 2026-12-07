@@ -256,7 +256,7 @@ cat > $T/etc/fstab <<F
 /dev/mapper/cryptroot  /         ext4   rw,noatime,errors=remount-ro              0 1
 UUID=$BUUID            /boot     ext4   ro,nosuid,nodev,noexec,noatime            0 2
 UUID=$(blkid -s UUID -o value "$EFI")  /boot/efi vfat   ro,noauto,nosuid,nodev,noexec,umask=0077 0 0
-/home                  /home     none   bind,nosuid,nodev                         0 0
+/home                  /home     none   bind,nosuid,nodev,noexec                  0 0
 tmpfs                  /tmp      tmpfs  rw,nosuid,nodev,noexec,size=50%,mode=1777 0 0
 tmpfs                  /dev/shm  tmpfs  rw,nosuid,nodev,noexec                    0 0
 proc                   /proc     proc   rw,nosuid,nodev,noexec,hidepid=invisible,gid=proc 0 0
