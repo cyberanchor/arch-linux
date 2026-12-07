@@ -79,13 +79,14 @@ ok = expect(r"(?i)passphrase", 240); print("luks prompt:", ok); send(luks)
 ok = expect(r"login:", 240); print("login prompt:", ok)
 time.sleep(30)          # let the desktop and services settle
 send("tester"); expect(r"(?i)password:", 30); send(upw); expect(r"\$ ", 60)
-cmds = ["echo ==MARK==; getenforce; id -Z", "systemctl --failed --no-legend",
+cmds = ["echo ==MARK==; getenforce; id -Z", SA + " systemctl --failed --no-legend",   # staff_t: systemd silently skips units it may not see
         "echo ==SUDO-PLAIN==; " + SU + " id -Z",
         SA + " hardarch-status 2>&1 | head -60",
         SA + " sh -c 'echo ==AVC== $(id -Z); echo ausearch-stderr: $(ausearch -m AVC,USER_AVC -ts boot 2>&1 >/dev/null | head -2); echo avc-lines: $(ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:)'",
         SA + " sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE \"denied +\\{[^}]*\\} for .*tclass=[a-z_]+\" | sed -E \"s/pid=[0-9]+ //;s/ino=[0-9]+ //\" | sort | uniq -c | sort -rn | head -80'",
         "lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS", "findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot",
-        "echo lockdown: $(cat /sys/kernel/security/lockdown); echo lkrg-module: $(grep -c '^lkrg ' /proc/modules); echo failed-units: $(systemctl --failed --no-legend | wc -l); echo mmap-min: $(cat /proc/sys/vm/mmap_min_addr)",
+        "echo lockdown: $(cat /sys/kernel/security/lockdown); echo lkrg-module: $(grep -c '^lkrg ' /proc/modules)",
+        SA + " sh -c 'echo failed-units: $(systemctl --failed --no-legend | wc -l); echo mmap-min: $(cat /proc/sys/vm/mmap_min_addr)'",
         SA + " sh -c 'echo ==PACMAN-CONF==; grep -vE \"^(#|$)\" /etc/pacman.conf; echo ==QKK==; pacman -Qkk 2>&1 | grep -vE \" 0 altered files$\" | head -60; echo ==QKK-RC==${PIPESTATUS[0]}; echo ==QKK-END=='",
         "echo ==LIVE-LEFT""OVERS==; getent passwd live; ls -d /usr/lib/hardarch/live /etc/systemd/system/hardarch-live* /etc/systemd/system/hardarch-install* /etc/systemd/journald.conf.d/99-hardarch-live.conf /usr/local/bin/hardarch-install /etc/lightdm/lightdm.conf.d/95-hardarch-live.conf 2>&1 | head; grep -c live /etc/selinux/hardarch/seusers; echo ==LIVE-E""ND==",
         SA + " sh -c 'echo ==IM""G==; ls -la /usr/share/hardarch/containers.sfs; findmnt /var/lib/hardarch/imagestore; podman images --format \"{{.Repository}}:{{.Tag}}\"; systemctl is-active hardarch-images var-lib-hardarch-imagestore.mount; journalctl -b -u hardarch-images --no-pager | tail -3; echo ==IMG-E""ND=='",
