@@ -28,7 +28,9 @@ PodmanArgs=--pids-limit=256 --memory=256m
 LogDriver=journald
 
 [Service]
-ExecStartPre=+/usr/bin/install -d -m 0750 -o 961 -g 961 /var/cache/dnscrypt-proxy /var/log/dnscrypt-proxy
+# tmpfiles (usr/lib/tmpfiles.d/hardarch-containers.conf) creates the directories with their SELinux label;
+# install -d gave them the type of the parent and the container could not write its logs
+ExecStartPre=+/usr/bin/systemd-tmpfiles --create --prefix=/var/cache/dnscrypt-proxy --prefix=/var/log/dnscrypt-proxy
 Restart=always
 RestartSec=2
 

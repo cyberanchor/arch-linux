@@ -29,7 +29,9 @@ PodmanArgs=--pids-limit=512 --memory=768m --ulimit=nofile=65535:65535
 LogDriver=journald
 
 [Service]
-ExecStartPre=+/usr/bin/install -d -m 0750 -o 960 -g 960 /var/lib/sing-box
+# tmpfiles (usr/lib/tmpfiles.d/hardarch-containers.conf) creates the directory with its SELinux label;
+# install -d gave it the type of its parent, which the container cannot write (seen with dnscrypt-proxy's logs)
+ExecStartPre=+/usr/bin/systemd-tmpfiles --create --prefix=/var/lib/sing-box
 ExecStartPre=+/usr/bin/hardarch-vpn-allow
 ExecStartPost=+/bin/sh -c 'for i in $(seq 1 100); do ip link show tun0 >/dev/null 2>&1 && break; sleep 0.2; done; /usr/bin/hardarch-vpn-routes up'
 ExecStopPost=+/usr/bin/hardarch-vpn-routes down
