@@ -9,4 +9,7 @@ mods=(kvm kvm_amd tun bridge veth overlay
 for m in "${mods[@]}"; do modprobe -q "$m" || echo "late-lockdown: could not load $m" >&2; done
 sysctl -q lkrg.block_modules=1 2>/dev/null || echo "late-lockdown: LKRG not loaded" >&2
 sysctl -q kernel.modules_disabled=1
+# no usermode helper for request_module any more: with an empty path the kernel returns -ENOENT instead of starting
+# /sbin/modprobe, which cannot load anything now anyway (kernel-hardening-checker 2026-12-07)
+sysctl -q kernel.modprobe= 2>/dev/null || echo "late-lockdown: could not clear kernel.modprobe" >&2
 logger -t hardarch -p auth.notice "module loading disabled until reboot"
