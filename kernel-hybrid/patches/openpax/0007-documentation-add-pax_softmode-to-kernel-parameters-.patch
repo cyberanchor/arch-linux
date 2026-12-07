@@ -1,0 +1,24 @@
+From 4b4c341ffc927986cc7ea6e3118bdbb49fddecc6 Mon Sep 17 00:00:00 2001
+From: Ariadne Conill <ariadne@ariadne.space>
+Date: Wed, 10 Jul 2024 14:29:45 -0700
+Subject: [PATCH] documentation: add pax_softmode= to kernel parameters doc
+
+Signed-off-by: Ariadne Conill <ariadne@ariadne.space>
+---
+ Documentation/admin-guide/kernel-parameters.txt | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/Documentation/admin-guide/kernel-parameters.txt b/Documentation/admin-guide/kernel-parameters.txt
+index 8b9f5e9..337273a 100644
+--- a/Documentation/admin-guide/kernel-parameters.txt
++++ b/Documentation/admin-guide/kernel-parameters.txt
+@@ -5032,6 +5032,9 @@ Kernel parameters
+ 			from the first 4GB of memory as the bootmem allocator
+ 			passes the memory pages to the buddy allocator.
+ 
++	pax_softmode=<int>
++			Enables OpenPaX soft mode if set to a non-zero value.
++
+ 	pci=option[,option...]	[PCI,EARLY] various PCI subsystem options.
+ 
+ 				Some options herein operate on a specific device

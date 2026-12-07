@@ -1,0 +1,57 @@
+From 81353908e8df6b879094db664a409e4902a98cee Mon Sep 17 00:00:00 2001
+From: Ariadne Conill <ariadne@ariadne.space>
+Date: Fri, 13 Nov 2026 13:45:03 -0800
+Subject: [PATCH] mm: never give the brk area execute permission under OpenPaX
+ MPROTECT
+
+MPROTECT is enforced in map_deny_write_exec(), which mmap_region() and
+mprotect() call, but the brk path never does.  do_brk_flags() ORs in
+VMA_DATA_DEFAULT_FLAGS, which carries VM_EXEC whenever the task's
+personality has READ_IMPLIES_EXEC, and personality(2) lets any task set
+that for itself: the ELF loader only clears it at exec.  So under
+MPROTECT, where mmap(PROT_READ|PROT_WRITE) with READ_IMPLIES_EXEC is
+correctly refused, two syscalls still hand out a fresh writable and
+executable mapping:
+
+	personality(READ_IMPLIES_EXEC);
+	brk(cur + len);	/* new RWX VMA; it does not merge with the RW heap */
+
+Write code there and jump to it.  The same path makes the bss tail of an
+executable PT_LOAD segment RWX, via vm_brk_flags(..., prot & PROT_EXEC)
+in the ELF loader, for the binary and its interpreter.
+
+Original PaX masked VM_EXEC and VM_MAYEXEC in do_brk() for exactly this
+reason.  Do the same in do_brk_flags() when the mm runs under MPROTECT:
+strip the execute bits rather than fail, so brk(2) keeps working for
+such tasks and extensions still merge with the existing heap.
+
+Signed-off-by: Ariadne Conill <ariadne@ariadne.space>
+---
+ mm/vma.c | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/mm/vma.c b/mm/vma.c
+index a9ebcce..4f3b2d2 100644
+--- a/mm/vma.c
++++ b/mm/vma.c
+@@ -3072,6 +3072,20 @@ int do_brk_flags(struct vma_iterator *vmi, struct vm_area_struct *vma,
+ 	vma_flags_set(&vma_flags, VMA_ACCOUNT_BIT);
+ 	vma_flags_set_mask(&vma_flags, mm->def_vma_flags);
+ 
++#ifdef CONFIG_OPENPAX_MPROTECT
++	/*
++	 * Under MPROTECT the brk area is never executable.  Its only routes
++	 * to VM_EXEC are READ_IMPLIES_EXEC, which personality(2) lets any
++	 * task set for itself, and the ELF loader's vm_brk_flags() for the
++	 * bss of an executable segment.  Every other path refuses the
++	 * resulting writable and executable mapping in map_deny_write_exec();
++	 * strip the execute bits here rather than fail, as PaX did, so brk(2)
++	 * keeps working for such tasks.
++	 */
++	if (test_bit(PAXF_MPROTECT, &mm->pax_flags))
++		vma_flags_clear(&vma_flags, VMA_EXEC_BIT, VMA_MAYEXEC_BIT);
++#endif
++
+ 	vma_flags = ksm_vma_flags(mm, NULL, vma_flags);
+ 	if (!may_expand_vm(mm, &vma_flags, len >> PAGE_SHIFT))
+ 		return -ENOMEM;

@@ -1,0 +1,28 @@
+From 2808633454d99e3fff38dea0c710f7ee51805245 Mon Sep 17 00:00:00 2001
+From: Ariadne Conill <ariadne@ariadne.space>
+Date: Sun, 21 Jul 2024 17:38:29 -0700
+Subject: [PATCH] x86: fault: hook up stack trampoline emulator
+
+Signed-off-by: Ariadne Conill <ariadne@ariadne.space>
+---
+ arch/x86/mm/fault.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/arch/x86/mm/fault.c b/arch/x86/mm/fault.c
+index 996e408..7ac4eaa 100644
+--- a/arch/x86/mm/fault.c
++++ b/arch/x86/mm/fault.c
+@@ -1539,6 +1539,13 @@ void do_user_addr_fault(struct pt_regs *regs,
+ 	}
+ #endif
+ 
++#ifdef CONFIG_OPENPAX_EMUTRAMP
++	if (openpax_fault_is_trampoline(error_code, regs, address)) {
++		if (openpax_emulate_trampoline(regs))
++			return;
++	}
++#endif
++
+ 	if (!(flags & FAULT_FLAG_USER))
+ 		goto lock_mmap;
+ 

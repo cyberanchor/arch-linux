@@ -1,2 +1,31 @@
 # Patch series of the experimental hybrid kernel, applied in this order after the linux-hardened patch
 # (paths relative to kernel-hybrid/patches/). Empty lines and comments are ignored. See README.md.
+openpax/0001-security-Add-openpax-configuration-menus.patch
+openpax/0002-xattr-add-support-for-retrieving-PaX-flags-stored-in.patch
+openpax/0003-mm-add-openpax-flags-settable-via-atomics.patch
+openpax/0004-mman-enforce-MPROTECT-when-enabled-for-a-task.patch
+openpax/0005-elf-wire-up-setup-for-PaX-flags.patch
+openpax/0006-security-openpax-add-OPENPAX_SOFTMODE-configuration-.patch
+openpax/0007-documentation-add-pax_softmode-to-kernel-parameters-.patch
+openpax/0008-init-add-pax_softmode-kernel-command-line-option.patch
+openpax/0009-sysctl-wire-up-PaX-softmode-setting.patch
+openpax/0010-elf-only-enable-PaX-features-by-default-if-softmode-.patch
+openpax/0011-elf-enable-PAXF_RANDMMAP-if-randomize_va_space-0.patch
+openpax/0012-elf-use-PAXF_RANDMMAP-to-control-whether-ASLR-is-ena.patch
+openpax/0013-elf-allow-executable-stacks-if-PAXF_EMUTRAMP-is-enab.patch
+openpax/0014-proc-display-PaX-status-in-procfs-status-entries.patch
+openpax/0015-elf-only-test-for-PAXF_RANDMMAP-if-OPENPAX-is-enable.patch
+openpax/0016-security-add-openpax-EMUTRAMP-config-option.patch
+openpax/0017-elf-simplify-executable-stack-logic.patch
+openpax/0018-x86-fault-add-openpax_fault_is_trampoline-to-detect-.patch
+openpax/0019-x86-fault-add-stack-trampoline-emulator.patch
+openpax/0020-x86-fault-hook-up-stack-trampoline-emulator.patch
+openpax/0021-security-openpax-add-OPENPAX_EMUTRAMP_DEFAULT-config.patch
+openpax/0022-elf-enable-EMUTRAMP-by-default-if-CONFIG_OPENPAX_EMU.patch
+openpax/0023-elf-avoid-double-read-of-randomize_va_space-in-OpenP.patch
+openpax/0024-init-provide-pax_softmode-symbol-unconditionally.patch
+openpax/0025-security-openpax-disable-OpenPaX-by-default.patch
+openpax/0026-x86-fault-emulate-trampolines-that-start-with-endbr-.patch
+openpax/0027-mm-never-give-the-brk-area-execute-permission-under-.patch
+openpax/0028-x86-mm-emulate-OpenPaX-trampolines-only-when-the-fau.patch
+openpax/0029-openpax-do-not-enable-trampoline-emulation-for-every.patch

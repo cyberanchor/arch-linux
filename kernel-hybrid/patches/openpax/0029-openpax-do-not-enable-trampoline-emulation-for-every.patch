@@ -1,0 +1,52 @@
+From dc7144819fa1a6d131d01f4c4befa2b2ca650a83 Mon Sep 17 00:00:00 2001
+From: Ariadne Conill <ariadne@ariadne.space>
+Date: Fri, 13 Nov 2026 13:45:04 -0800
+Subject: [PATCH] openpax: do not enable trampoline emulation for every program
+ by default
+
+With OPENPAX_EMUTRAMP_DEFAULT the ELF loader sets PAXF_EMUTRAMP on every
+task.  The emulator then lets any task with a write primitive into some
+readable memory and control of the instruction pointer load chosen
+values into two registers and jump to a chosen address, from the stack,
+the heap, .rodata or a noexec-mount file mapping, without any of that
+memory being executable; a bad target just faults again, so such
+sequences chain.  That weakens PAGEEXEC and MPROTECT for every program
+on the system to help the few that still use stack or heap trampolines.
+
+PaX recommends enabling emulation per binary for this reason.  Default
+the option to n and say so in its help text; the programs that need
+emulation get it with paxmark -E, through the user.pax.flags xattr.
+
+Signed-off-by: Ariadne Conill <ariadne@ariadne.space>
+---
+ security/Kconfig.openpax | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/security/Kconfig.openpax b/security/Kconfig.openpax
+index df65b38..b673c88 100644
+--- a/security/Kconfig.openpax
++++ b/security/Kconfig.openpax
+@@ -76,7 +76,7 @@ config OPENPAX_EMUTRAMP
+ config OPENPAX_EMUTRAMP_DEFAULT
+ 	bool "Enable trampoline emulation by default"
+ 	depends on OPENPAX_EMUTRAMP
+-	default y
++	default n
+ 	help
+ 	  Enabling this option allows programs which require
+ 	  trampolines to be emulated to continue working by default.
+@@ -84,7 +84,12 @@ config OPENPAX_EMUTRAMP_DEFAULT
+ 	  Otherwise, the emulation flag must be enabled in a binary's
+ 	  PaX marking, e.g. with paxmark -E <binary>.
+ 
+-	  If you do not say 'y' here, you will have to manually mark
+-	  all programs which require trampoline emulation.
++	  Trampoline emulation lets a task load fixed values into two
++	  registers and jump to an arbitrary address from any readable
++	  memory, without that memory being executable.  Enabling it
++	  for every program weakens PAGEEXEC and MPROTECT for all of
++	  them, so prefer marking only the programs which need it.
++
++	  If unsure, say 'n'.
+ 
+ endmenu

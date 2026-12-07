@@ -1,0 +1,83 @@
+From a7400161b750f16b27047960c8acc8ee3785d46a Mon Sep 17 00:00:00 2001
+From: Ariadne Conill <ariadne@ariadne.space>
+Date: Fri, 13 Nov 2026 13:45:03 -0800
+Subject: [PATCH] x86/mm: emulate OpenPaX trampolines only when the fault would
+ be SIGSEGV
+
+The trampoline emulator was hooked at the top of do_user_addr_fault(),
+before the VMA lookup, and openpax_fault_is_trampoline() treats any
+instruction fetch fault as a candidate.  So in every PAGEEXEC+EMUTRAMP
+task every instruction fetch fault, including each demand-paged, NUMA
+hinted or userfaultfd fetch of legitimate text, first did up to seven
+get_user() reads of the faulting code, and if that text happened to
+match one of the patterns it was emulated instead of being faulted in.
+
+PaX only ran the emulator from the bad-area path, for a fault that was
+otherwise about to kill the task.  Move the hook to
+__bad_area_nosemaphore(), after the user-mode and X86_PF_USER checks and
+with interrupts enabled, so it runs only for an access the task's
+mappings do not permit: a fetch from non-executable memory.  A fetch
+from executable memory that merely needs its page brought in is handled
+as an ordinary fault and never reaches it.
+
+A fetch from a non-executable page that is not yet populated now takes
+two faults, one to bring the page in and one to be emulated, instead of
+being emulated straight from the first; the result is the same.
+
+Signed-off-by: Ariadne Conill <ariadne@ariadne.space>
+---
+ arch/x86/mm/fault.c | 27 ++++++++++++++++++++-------
+ 1 file changed, 20 insertions(+), 7 deletions(-)
+
+diff --git a/arch/x86/mm/fault.c b/arch/x86/mm/fault.c
+index ba856ed..37719cb 100644
+--- a/arch/x86/mm/fault.c
++++ b/arch/x86/mm/fault.c
+@@ -782,6 +782,13 @@ show_signal_msg(struct pt_regs *regs, unsigned long error_code,
+ 	show_opcodes(regs, loglvl);
+ }
+ 
++#ifdef CONFIG_OPENPAX_EMUTRAMP
++static inline bool openpax_fault_is_trampoline(unsigned long error_code,
++					       struct pt_regs *regs,
++					       unsigned long address);
++static inline bool openpax_emulate_trampoline(struct pt_regs *regs);
++#endif
++
+ static void
+ __bad_area_nosemaphore(struct pt_regs *regs, unsigned long error_code,
+ 		       unsigned long address, u32 pkey, int si_code)
+@@ -806,6 +813,19 @@ __bad_area_nosemaphore(struct pt_regs *regs, unsigned long error_code,
+ 	 */
+ 	local_irq_enable();
+ 
++#ifdef CONFIG_OPENPAX_EMUTRAMP
++	/*
++	 * A trampoline in non-executable memory is an instruction fetch the
++	 * task's mappings do not permit, so it is only here, with the fault
++	 * otherwise about to become SIGSEGV, that one can be emulated.  A
++	 * fetch from executable memory that merely needs its page brought
++	 * in is resolved as an ordinary fault above and never reaches this.
++	 */
++	if (openpax_fault_is_trampoline(error_code, regs, address) &&
++	    openpax_emulate_trampoline(regs))
++		return;
++#endif
++
+ 	/*
+ 	 * Valid to do another page fault here because this one came
+ 	 * from user space:
+@@ -1554,13 +1574,6 @@ void do_user_addr_fault(struct pt_regs *regs,
+ 	}
+ #endif
+ 
+-#ifdef CONFIG_OPENPAX_EMUTRAMP
+-	if (openpax_fault_is_trampoline(error_code, regs, address)) {
+-		if (openpax_emulate_trampoline(regs))
+-			return;
+-	}
+-#endif
+-
+ 	if (!(flags & FAULT_FLAG_USER))
+ 		goto lock_mmap;
+ 

@@ -1,0 +1,29 @@
+From 3f8f74ddf3a4389a44620d3c33c5e97fbe938b80 Mon Sep 17 00:00:00 2001
+From: Ariadne Conill <ariadne@ariadne.space>
+Date: Wed, 10 Jul 2024 17:39:00 -0700
+Subject: [PATCH] elf: enable PAXF_RANDMMAP if randomize_va_space > 0
+
+Signed-off-by: Ariadne Conill <ariadne@ariadne.space>
+---
+ fs/binfmt_elf.c | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/fs/binfmt_elf.c b/fs/binfmt_elf.c
+index 85c5f6f..9d23d36 100644
+--- a/fs/binfmt_elf.c
++++ b/fs/binfmt_elf.c
+@@ -870,10 +870,13 @@ static int openpax_set_flags(struct file * const file)
+ #endif
+ 	current->mm->pax_flags = 0;
+ 
++	if (randomize_va_space) {
++		set_bit(PAXF_RANDMMAP, &current->mm->pax_flags);
++	}
++
+ 	if (!pax_softmode) {
+ 		set_bit(PAXF_PAGEEXEC, &current->mm->pax_flags);
+ 		set_bit(PAXF_MPROTECT, &current->mm->pax_flags);
+-		set_bit(PAXF_RANDMMAP, &current->mm->pax_flags);
+ 	}
+ 
+ #ifdef CONFIG_OPENPAX_XATTR_PAX_FLAGS

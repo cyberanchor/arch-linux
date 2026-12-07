@@ -1,0 +1,24 @@
+From bd2dce0c02d6b5dff33133581399f454e2947534 Mon Sep 17 00:00:00 2001
+From: Ariadne Conill <ariadne@ariadne.space>
+Date: Wed, 10 Jul 2024 17:40:54 -0700
+Subject: [PATCH] elf: allow executable stacks if PAXF_EMUTRAMP is enabled
+
+Signed-off-by: Ariadne Conill <ariadne@ariadne.space>
+---
+ fs/binfmt_elf.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/fs/binfmt_elf.c b/fs/binfmt_elf.c
+index 8be8f02..ecaadd8 100644
+--- a/fs/binfmt_elf.c
++++ b/fs/binfmt_elf.c
+@@ -1082,6 +1082,9 @@ static int load_elf_binary(struct linux_binprm *bprm)
+ 	retval = openpax_set_flags(bprm->file);
+ 	if (retval)
+ 		goto out_free_dentry;
++
++	if (!test_bit(PAXF_EMUTRAMP, &current->mm->pax_flags))
++		executable_stack = EXSTACK_DISABLE_X;
+ #endif
+ 
+ 	if (elf_read_implies_exec(*elf_ex, executable_stack)) {
