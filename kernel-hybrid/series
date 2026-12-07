@@ -1,0 +1,2 @@
+# Patch series of the experimental hybrid kernel, applied in this order after the linux-hardened patch
+# (paths relative to kernel-hybrid/patches/). Empty lines and comments are ignored. See README.md.

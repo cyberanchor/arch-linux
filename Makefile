@@ -15,7 +15,7 @@ KPKG    := pkgbuilds/linux-hardened-custom
 LPKG    := pkgbuilds/lkrg-linux-hardened-custom
 CPKG    := pkgbuilds/hardarch-config
 
-.PHONY: iso images help sync containers sources kconfig kernel lkrg config-pkg selinux pkgs repo rootfs testimg test sysimg systest status
+.PHONY: iso images help sync containers sources kconfig kernel hybrid lkrg config-pkg selinux pkgs repo rootfs testimg test sysimg systest status
 .DEFAULT_GOAL := help
 
 help: ## show targets
@@ -46,6 +46,10 @@ kernel: kconfig ## build the kernel package (VARIANT=gcc|clang)
 	$(B) -w /build/$(KPKG) -e MAKEFLAGS=-j10 $(if $(filter clang,$(VARIANT)),-e LLVM=1) hardarch-builder \
 	  makepkg -s -f --noconfirm > $(LOG)/kernel-build-$(VARIANT).log 2>&1
 	@tail -2 $(LOG)/kernel-build-$(VARIANT).log
+
+hybrid: ## build the experimental hybrid kernel + LKRG into /srv/hardarch/pkgs/hybrid (kernel-hybrid/README.md)
+	tools/hybrid-build.sh > $(LOG)/hybrid-build.log 2>&1 || { tail -30 $(LOG)/hybrid-build.log; exit 1; }
+	@tail -4 $(LOG)/hybrid-build.log
 
 lkrg: sync ## build LKRG against the kernel tree and sign it with that build's key
 	$(B) -w /build/$(LPKG) -e MAKEFLAGS=-j10 $(if $(filter clang,$(VARIANT)),-e LLVM=1) hardarch-builder \

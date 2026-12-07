@@ -5,6 +5,10 @@ V=${1:-gcc}
 R=/build/repo/x86_64
 [ -f $R/hardarch.db ] || { echo "run make repo first" >&2; exit 1; }
 sed -e '/^NoExtract/d' -e '/^\[core\]/i [hardarch]\nSigLevel = Optional TrustAll\nServer = file:///build/repo/$arch\n' /etc/pacman.conf > /tmp/pacman-test.conf
+# a variant with a repo of its own (tools/hybrid-build.sh: /build/pkgs/hybrid) is listed first, so its kernel and LKRG win
+if [ -f /build/pkgs/$V/$V.db ]; then
+  sed -i "0,/^\[hardarch\]/s//[$V]\nSigLevel = Optional TrustAll\nServer = file:\/\/\/build\/pkgs\/$V\n\n[hardarch]/" /tmp/pacman-test.conf
+fi
 IMG=/build/vm/test-$V.img; MNT=/mnt/test-$V
 rm -f $IMG; truncate -s 6G $IMG; mkfs.ext4 -q -F -L testroot $IMG
 mkdir -p $MNT; mount -o loop $IMG $MNT
@@ -32,6 +36,9 @@ modprobe -n -v loop 2>&1; modprobe dummy 2>&1 | head -2
 echo "--- sysctl errors"; journalctl -b -u systemd-sysctl --no-pager -o cat | tail -15
 echo "--- late-lockdown"; journalctl -b -u hardarch-late-lockdown --no-pager -o cat | tail -15
 echo "--- ipv6"; ls /proc/sys/net/ipv6 2>&1 | head -2
+echo "--- hybrid features (kernel-hybrid/README.md; empty on the release kernel)"
+grep -E '^PaX' /proc/self/status; ls /sys/kernel/security/ipe 2>/dev/null | tr '\n' ' '; echo
+dmesg | grep -iE 'slab.?virtual|openpax|PaX:|ipe:' | head -10
 echo "=====SELFTEST-END====="
 systemctl poweroff
 T
