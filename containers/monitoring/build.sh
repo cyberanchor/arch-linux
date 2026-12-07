@@ -9,6 +9,10 @@ if [ -n "${MON_STORAGE:-}" ]; then  # private podman storage (not the host's)
   podman() { command nice -n 10 podman --root "$MON_STORAGE/storage" --runroot "$MON_STORAGE/run" "$@"; }
 fi
 mkdir -p "$OUT" "$W"
+# podman 6 in hardarch-builder (2026-12-07): the build puts an overlay over its context directory, and its upper dir cannot live on
+# the container's own overlay /var/tmp ("invalid argument"); the RUN step (suricata-update) in a nested bridge network cannot resolve names. So:
+# temporary files under $W, and the RUN steps use the network of hardarch-builder.
+export TMPDIR=$W/tmp; mkdir -p "$TMPDIR"
 mon() { # source-image(by digest) local-name version
   podman pull -q "$1" >/dev/null
   podman tag "$1" "localhost/hardarch-$2:$3"
@@ -24,7 +28,7 @@ mon quay.io/prometheus/node-exporter@sha256:011e2d12c5bff759b90804bda642664775d7
 # Suricata 8.0.8 with the ET Open rules baked in (works offline; rule updates = rebuild)
 podman pull -q docker.io/jasonish/suricata@sha256:a8277a84662969927de6bf6fd1848f64f353e47dd498d1b7d11f75b89096be1f >/dev/null
 rm -rf "$W/suricata"; cp -r "$SRC/monitoring/suricata" "$W/suricata"
-podman build -q --pull=never -t localhost/hardarch-suricata:8.0.8 "$W/suricata"
+podman build -q --pull=never --network host -t localhost/hardarch-suricata:8.0.8 "$W/suricata"
 podman save --format oci-archive -o "$OUT/hardarch-suricata.tar" localhost/hardarch-suricata:8.0.8
 echo "suricata 8.0.8 $(podman image inspect localhost/hardarch-suricata:8.0.8 --format '{{.Id}}')" >> "$OUT/monitoring-digests.txt"
 ls -la "$OUT"

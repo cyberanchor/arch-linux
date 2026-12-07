@@ -11,12 +11,16 @@ if [ -n "${LW_STORAGE:-}" ]; then
   podman() { command nice -n 10 podman --root "$LW_STORAGE/storage" --runroot "$LW_STORAGE/run" "$@"; }
 fi
 mkdir -p "$OUT" "$W"; rm -rf "$W/lw"; cp -r "$SRC/librewolf" "$W/lw"
+# podman 6 in hardarch-builder (2026-12-07): the build puts an overlay over its context directory, and its upper dir cannot live on
+# the container's own overlay /var/tmp ("invalid argument"); RUN steps in a nested bridge network cannot resolve names. So:
+# temporary files under $W, and the RUN steps use the network of hardarch-builder.
+export TMPDIR=$W/tmp; mkdir -p "$TMPDIR"
 base=docker.io/library/debian:stable-slim
 if [ -n "$BASE_DIGEST" ]; then base=docker.io/library/debian@$BASE_DIGEST; fi
 podman pull -q "$base" >/dev/null
 echo "base $(podman image inspect "$base" --format '{{.Digest}}')" > "$OUT/hardarch-librewolf.version"
-podman build -q --pull=never --build-arg "BASE=$base" -t localhost/hardarch-librewolf:latest "$W/lw" >/dev/null
-podman run --rm --entrypoint cat localhost/hardarch-librewolf:latest /usr/share/hardarch-librewolf.version >> "$OUT/hardarch-librewolf.version"
+podman build -q --pull=never --network host --build-arg "BASE=$base" -t localhost/hardarch-librewolf:latest "$W/lw" >/dev/null
+podman run --rm --network none --entrypoint cat localhost/hardarch-librewolf:latest /usr/share/hardarch-librewolf.version >> "$OUT/hardarch-librewolf.version"
 podman save --format oci-archive -o "$OUT/hardarch-librewolf.tar" localhost/hardarch-librewolf:latest
 # the PaX flag of the Containerfile must be in the saved layers: without it the hybrid kernel kills LibreWolf at start
 python3 -I - "$OUT/hardarch-librewolf.tar" <<'PY'
