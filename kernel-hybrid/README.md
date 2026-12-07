@@ -26,6 +26,22 @@ promoted piece by piece once it passes.
 
 KFENCE is off in this variant: SLAB_VIRTUAL depends on !KFENCE.
 
+## Status (2026-12-07)
+
+The full-system test passed ([report](../reports/20261207T1430Z-hybrid-kernel.md)). Live through BIOS and UEFI, the Legacy and
+UEFI installs and the desktop test in Enforcing behave as with the release kernel, with no new kind of AVC denial and a clean
+kernel log. OpenPaX is enforced for every binary (`kernel.pax.softmode` 0). Because `OPENPAX_SOFTMODE=y`, `pax_softmode=1`
+still switches it to opt-in. Every program of the image ran without an exception except LibreWolf, whose image now carries
+`user.pax.flags=m` (7408a69). The kernel's W^X denial and the `m` exception were both checked in every boot.
+
+Next:
+
+- KVM guests under libvirt, the laptop's main use (QEMU with KVM should not need writable and executable memory, TCG would).
+- The laptop itself: SLAB_VIRTUAL with amdgpu DMA, suspend and hibernate.
+- A Tetragon watch on writes to `kernel.pax.softmode`: while `OPENPAX_SOFTMODE=y`, root can switch the enforcement off at run
+  time.
+- IPE with a dm-verity Live image.
+
 ## Not in it, and why
 
 - RANDSTRUCT with GCC: in 7.3.6 `DEBUG_INFO_BTF` depends on `!GCC_PLUGIN_RANDSTRUCT`, and Tetragon needs BTF. The Clang variant

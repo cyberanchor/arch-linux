@@ -182,6 +182,8 @@ Owner's decision: updates are manual only. The laptop has a single repository, t
 
 **RC4** (2026-12-07, [report](reports/20261207T0845Z-release-candidate-rc4.md)): RC3 plus the fixes its tests found (containers at boot, dnscrypt-proxy logs) and the owner's changes. Live has no password prompt: the user `live` (password `live`) is logged in through the greeter. The BIOS Live entries carry `vga=0x318`: in QEMU, Live of RC2 stopped at the console. The installer takes any LUKS passphrase (a weak one gets a warning) and any user password; RC1-RC3 died at the end of the install on a user password such as `1234`. Live of the release ISO in QEMU (BIOS and UEFI) ends in the XFCE desktop in Enforcing with 0 failed units and all six containers. Legacy and UEFI installs (UEFI with LUKS passphrase and user password `1234`) pass every desktop check, including the new container checks.
 
+**Hybrid kernel** (experimental, 2026-12-07, [report](reports/20261207T1430Z-hybrid-kernel.md)): the release kernel plus SLAB_VIRTUAL, OpenPaX (enforced for every binary) and IPE, built with `make hybrid` ([kernel-hybrid/README.md](kernel-hybrid/README.md)). In a full image of the release package set, Live (BIOS and UEFI), the Legacy and UEFI installs and the desktop test in Enforcing pass. Only LibreWolf needed an exception, `user.pax.flags=m` in its image. It is not part of a release.
+
 - [x] Build environment (containers, QEMU)
 - [x] Kernel config: fragments + verification
 - [x] Kernel (GCC) built, BTF present
@@ -194,7 +196,7 @@ Owner's decision: updates are manual only. The laptop has a single repository, t
 - [x] Rootfs: XFCE (minimal, Arc-Dark + Papirus-Dark), LightDM, NetworkManager, nftables, sing-box, dnscrypt-proxy, chrony NTS
 - [x] Monitoring: auditd, Tetragon, AIDE, alerts, `hardarch-status`
 - [x] Local Grafana/Loki/Alloy/Prometheus/Suricata stack
-- [ ] VM profiles (`hardarch-vm`), LibreWolf container (starts, but LibreWolf cannot load its profile: KI-RC2-001), `vmclip`
+- [ ] VM profiles (`hardarch-vm`), LibreWolf container (in Enforcing its container does not start: KI-RC4-001; LibreWolf cannot load its profile: KI-RC2-001), `vmclip`
 - [x] TUI installer (disk, cipher, password, user, hostname, RU/EN, time zone; Legacy/UEFI)
 - [x] ISO (archiso), install test in QEMU (Legacy + UEFI); live mode ([docs/LIVE.md](docs/LIVE.md))
 - [ ] Still to run: detect, smoke; evaluate the fullcheck logs (live enforcing: done with RC4, QEMU BIOS + UEFI)
