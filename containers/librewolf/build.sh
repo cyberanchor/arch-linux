@@ -18,4 +18,21 @@ echo "base $(podman image inspect "$base" --format '{{.Digest}}')" > "$OUT/harda
 podman build -q --pull=never --build-arg "BASE=$base" -t localhost/hardarch-librewolf:latest "$W/lw" >/dev/null
 podman run --rm --entrypoint cat localhost/hardarch-librewolf:latest /usr/share/hardarch-librewolf.version >> "$OUT/hardarch-librewolf.version"
 podman save --format oci-archive -o "$OUT/hardarch-librewolf.tar" localhost/hardarch-librewolf:latest
+# the PaX flag of the Containerfile must be in the saved layers: without it the hybrid kernel kills LibreWolf at start
+python3 -I - "$OUT/hardarch-librewolf.tar" <<'PY'
+import sys, tarfile
+want, found = {"usr/share/librewolf/librewolf", "usr/share/librewolf/librewolf-bin"}, {}
+with tarfile.open(sys.argv[1]) as outer:
+    for m in outer.getmembers():
+        if not m.name.startswith("blobs/sha256/"): continue
+        try:
+            with tarfile.open(fileobj=outer.extractfile(m), mode="r|*") as layer:
+                for e in layer:
+                    n = e.name[2:] if e.name.startswith("./") else e.name
+                    if n in want: found[n] = e.pax_headers.get("SCHILY.xattr.user.pax.flags")
+        except tarfile.ReadError: pass       # config and manifest blobs
+bad = sorted(f for f in want if found.get(f) != "m")
+if bad: sys.exit("user.pax.flags=m missing in the saved image: " + ", ".join(bad))
+print("user.pax.flags=m on " + ", ".join(sorted(want)))
+PY
 cat "$OUT/hardarch-librewolf.version"; ls -la "$OUT/hardarch-librewolf.tar"

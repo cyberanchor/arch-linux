@@ -4,14 +4,18 @@
 ARG BASE=docker.io/library/debian:stable-slim
 FROM ${BASE}
 ARG LW_KEY_FPR=662E3CDD6FE329002D0CA5BB40339DD82B12EF16
+# user.pax.flags=m: the hybrid kernel's OpenPaX MPROTECT forbids the RW->RX switch of SpiderMonkey's JIT, and LibreWolf
+# died at start (exit 11). "m" turns MPROTECT off for these two binaries only (the content processes run the same file).
+# The layer keeps the attribute; the release kernel ignores it.
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gnupg \
  && curl -fsSL https://repo.librewolf.net/pubkey.gpg -o /tmp/librewolf.asc \
  && test "$(gpg --show-keys --with-colons /tmp/librewolf.asc | awk -F: '$1=="fpr"{print $10; exit}')" = "$LW_KEY_FPR" \
  && gpg --dearmor < /tmp/librewolf.asc > /usr/share/keyrings/librewolf.gpg && rm /tmp/librewolf.asc \
  && echo "deb [signed-by=/usr/share/keyrings/librewolf.gpg] https://repo.librewolf.net librewolf main" > /etc/apt/sources.list.d/librewolf.list \
- && apt-get update && apt-get install -y --no-install-recommends librewolf fonts-dejavu-core fonts-noto-core \
+ && apt-get update && apt-get install -y --no-install-recommends librewolf fonts-dejavu-core fonts-noto-core attr \
  && dpkg-query -W -f='librewolf ${Version}\n' librewolf > /usr/share/hardarch-librewolf.version \
- && apt-get purge -y curl gnupg && apt-get autoremove -y && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
+ && setfattr -n user.pax.flags -v m /usr/share/librewolf/librewolf /usr/share/librewolf/librewolf-bin \
+ && apt-get purge -y curl gnupg attr && apt-get autoremove -y && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
 RUN useradd -m -u 1000 -s /usr/sbin/nologin browser
 RUN mkdir -p /home/browser/.librewolf/hardarch   # the profile (browser-run passes --profile); an empty volume is populated from here
 COPY librewolf.overrides.cfg /home/browser/.librewolf/librewolf.overrides.cfg
