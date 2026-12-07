@@ -3,7 +3,7 @@
 pkgname=lkrg-linux-hardened-custom
 _commit=0ec24e87897d84c6141ddc100fa63f96179b8104
 pkgver=1.0.1.r0ec24e8
-pkgrel=3
+pkgrel=4
 pkgdesc='Linux Kernel Runtime Guard for linux-hardened-custom (signed module)'
 arch=(x86_64)
 url='https://lkrg.org'
@@ -22,6 +22,12 @@ _kver() { cat "${_ksrc}/version"; }
 
 prepare() {
   cd lkrg
+  # The kernel starts its reboot_cmd "/sbin/reboot" as a usermode helper for orderly_reboot() (hardware protection), but
+  # LKRG's allow-list (linear search) has "/sbin/poweroff" and no "/sbin/reboot": with umh_validate=1 that reboot would be
+  # blocked. Found by the kernel-hardening research of 2026-12-07 in the source, not triggered.
+  local umh=src/modules/exploit_detection/syscalls/p_call_usermodehelper/p_call_usermodehelper.c
+  grep -q '"/sbin/reboot",' "$umh" || sed -i 's|^\( *\)"/sbin/poweroff",$|&\n\1"/sbin/reboot",|' "$umh"
+  grep -q '^ *"/sbin/reboot",$' "$umh" || { echo 'LKRG usermode-helper allow-list: /sbin/reboot not added' >&2; return 1; }
   if grep -q '^CONFIG_CFI=y' "${_ksrc}/.config"; then
     # kCFI kernel (Clang): LKRG's release build strips -fpatchable-function-entry
     # to keep ftrace off its functions. With CALL_PADDING/FineIBT that flag also
