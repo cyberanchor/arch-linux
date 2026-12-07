@@ -95,9 +95,12 @@ mkdir -p -m 0755 $ROOT/var/lib/hardarch/imagestore $ROOT/usr/share/hardarch/imag
 # of its own and not one inside the root: a live root is an overlayfs, and the overlay layers (with their whiteout files) of a
 # store on it would be seen through that overlay; a separate squashfs is mounted as it is.
 IS=$W/imagestore${REPO:+-$REPO}
-rm -rf "${IS:?}"; mkdir -p $IS/storage $IS/run
+rm -rf "${IS:?}"; mkdir -p $IS/storage $IS/run $IS/tmp
 printf '[storage]\ndriver = "overlay"\n' > $IS/storage.conf
-PM() { CONTAINERS_STORAGE_CONF=$IS/storage.conf podman --root $IS/storage --runroot $IS/run --storage-driver overlay "$@"; }
+# --tmpdir: libpod keeps its runtime state, with the boot ID it checks, in the store wiped above. The default (/run/libpod
+# of the long-lived builder container) outlives a reboot of the build host, and podman then refuses every command
+# ("current system boot ID differs from cached boot ID", KI-RC3-003).
+PM() { CONTAINERS_STORAGE_CONF=$IS/storage.conf podman --root $IS/storage --runroot $IS/run --tmpdir $IS/tmp --storage-driver overlay "$@"; }
 n=0; IFS=: read -ra IDIRS <<< "$HIMG"
 : > $HL/rootfs-images${REPO:+-$REPO}.log
 for d in "${IDIRS[@]}"; do for a in "$d"/*.tar; do
