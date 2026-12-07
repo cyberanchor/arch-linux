@@ -2,7 +2,8 @@
 # Interactive TUI test: boots the installer ISO in QEMU WITHOUT answers, drives the dialog
 # screens with QEMU monitor "sendkey" and takes PNG screenshots of every screen.
 # Usage: run-tui-test.sh ru|en [full]   (full = confirm YES and run the install; default stops at the summary)
-# TUI_LUKS=passphrase (default: a strong one); TUI_WEAK=1 when it is weak: the installer warns and Enter (yes) accepts it
+# TUI_LUKS=passphrase (default: a strong one); TUI_WEAK=1 when it is weak: the installer warns and Enter (yes) accepts it;
+# TUI_UPW=user password (default: Hq7-Rw2x!m; any non-empty one is accepted since d8fb564)
 set -euo pipefail
 LANGSEL=${1:-en}; FULL=${2:-}   # FULL=isousb: the ISO sits on a USB disk, booted with copytoram, offered as the boot stick
 D=${HVM:-/srv/hardarch/vm}/tui; L=${HLOG:-/srv/hardarch/logs}/tui-$LANGSEL${FULL:+-$FULL}; ISO=${ISO:-$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)}
@@ -66,8 +67,9 @@ typ(luks); key("ret")
 if os.environ.get("TUI_WEAK") == "1": shot("weak-warning"); key("ret")    # "use this passphrase?" Enter = yes
 shot("username")
 key("ret"); shot("user-password")
-typ("Hq7-Rw2x!m"); key("ret"); shot("user-password-again")
-typ("Hq7-Rw2x!m"); key("ret"); shot("hostname")
+upw = os.environ.get("TUI_UPW", "Hq7-Rw2x!m")
+typ(upw); key("ret"); shot("user-password-again")
+typ(upw); key("ret"); shot("hostname")
 typ("tuibox"); key("ret"); shot("language-choice")
 if lang == "en": key("down")
 key("ret"); shot("tz-region")
