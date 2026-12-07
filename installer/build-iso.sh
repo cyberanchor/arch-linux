@@ -69,13 +69,16 @@ ENTRIES=(
 python3 - "$P" "$BASE" "$MED" "$TESTX" "${ENTRIES[@]}" <<'PY'
 import sys, re
 P, base, med, testx = sys.argv[1:5]; entries = [e.split("|", 2) for e in sys.argv[5:]]
-def params(extra):
-    # test build: the last console= is /dev/console: the screen for live (password prompt), the serial line for install
+def params(extra, bios=False):
+    # test build: the last console= is /dev/console: the screen for live, the serial line for install
     # (the installer reports on /dev/console in the unattended mode)
     tx = testx
     if tx and "hardarch.mode=install" in extra: tx = "console=tty0 console=ttyS0,115200"
-    # (vga=0x318: QEMU has no KMS driver in this kernel, X uses the firmware framebuffer through simpledrm)
-    return " ".join(x for x in (base, med, extra, tx) if x)
+    # vga=0x318 (VESA 1024x768, 24 bit) on the BIOS Live entries: syslinux starts the kernel in VGA text mode, so without it
+    # there is no framebuffer for simpledrm, and the kernel has no KMS driver for QEMU/VM graphics: X did not start and the
+    # Live session stopped at the console (KI-LIVE-006). GRUB (UEFI) hands over the GOP framebuffer (gfxpayload=keep).
+    vga = "vga=0x318" if bios and "hardarch.mode=live" in extra and "vga=" not in tx else ""
+    return " ".join(x for x in (base, med, extra, vga, tx) if x)
 g = open(P + "/grub/grub.cfg").read()
 head = g[:g.index("# Menu entries")]
 head = re.sub(r"default=\S+", "default=live", head); head = re.sub(r"timeout=\d+", "timeout=10", head)
@@ -104,7 +107,7 @@ open(P + "/grub/grub.cfg", "w").write(out)
 s = ""
 for i, (eid, title, extra) in enumerate(entries):
     s += ("LABEL %s\nMENU LABEL %s (%%ARCH%%, BIOS)\nLINUX /%%INSTALL_DIR%%/boot/%%ARCH%%/vmlinuz-linux-hardened-custom\n"
-          "INITRD /%%INSTALL_DIR%%/boot/%%ARCH%%/initramfs-linux-hardened-custom.img\nAPPEND %s\n\n") % (eid, title, params(extra))
+          "INITRD /%%INSTALL_DIR%%/boot/%%ARCH%%/initramfs-linux-hardened-custom.img\nAPPEND %s\n\n") % (eid, title, params(extra, True))
 open(P + "/syslinux/archiso_sys-linux.cfg", "w").write(s)
 import glob
 for f in [P + "/syslinux/archiso_sys.cfg"]:

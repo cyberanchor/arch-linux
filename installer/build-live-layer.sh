@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build the live-only layer of the ISO from the system image directory (inside hardarch-builder, root).
 # The live layer is what the live session has and the installed system must NOT have:
-#   the user "live" (staff_u), the password prompt service, volatile journald, live fstab (tmpfs), the installer and its
+#   the user "live" (staff_u, password "live", LightDM autologin), volatile journald, live fstab (tmpfs), the installer and its
 #   tools (dialog, gptfdisk, arch-install-scripts), the install target. It is captured as the upper directory of an overlayfs
 #   whose lower layer is the system image directory: every command below runs in a chroot of that overlay, so the result is
 #   exactly the difference to the image (including whiteouts), packed as live.sfs and stacked over airootfs.sfs at boot.
@@ -38,20 +38,20 @@ echo "== layer files"
 # owner root, files 644/755, new directories 755; directories that exist in the image keep their own metadata
 tar -C $HB/installer/live/layer --owner=0 --group=0 --numeric-owner --mode='u=rwX,go=rX' -cf - . | tar -C $M -xf - --no-overwrite-dir --no-same-owner
 install -Dm755 $HB/installer/hardarch-install $M/usr/local/bin/hardarch-install
-if [ "${ISO_TEST:-0}" = 1 ]; then   # test build only: QEMU has no GPU, glamor would need execmem in Xorg (as test/mk-sysimg.sh)
-  mkdir -p $M/etc/X11/xorg.conf.d
-  printf 'Section "Device"\n  Identifier "qemu"\n  Driver "modesetting"\n  Option "AccelMethod" "none"\nEndSection\n' > $M/etc/X11/xorg.conf.d/99-test-noaccel.conf
-fi
 echo hardarch-live > $M/etc/hostname
 printf '127.0.0.1 localhost\n127.0.1.1 hardarch-live\n' > $M/etc/hosts
 
-echo "== live user (staff_u), root stays locked"
+echo "== live user (staff_u, password \"live\", autologin), root stays locked"
 arch-chroot $M env LIVE_DEBUG_DONTAUDIT=${LIVE_DEBUG_DONTAUDIT:-0} /bin/bash -e <<'C'
 getent group proc >/dev/null || groupadd -r proc
 # mount points of the tmpfs in /etc/fstab (created here, labelled with the layer: systemd's own mkdir at boot gets a wrong label and the mount is refused)
 mkdir -p -m 0750 /var/log/tetragon /var/log/audit; mkdir -p /var/lib/containers/storage /var/lib/hardarch-mon
-useradd -m -u 1000 -U -G wheel,hmon-view -s /bin/bash -c 'hardarch live session' live
-passwd -l live >/dev/null
+# password "live", no prompt at boot (owner's decision 2026-12-07). The hash is set directly: chpasswd goes through PAM, and
+# pam_passwdqc refuses such a password. Group autologin: LightDM's autologin PAM service lets only its members in.
+getent group autologin >/dev/null || groupadd -r autologin
+useradd -m -u 1000 -U -G wheel,hmon-view,autologin -s /bin/bash -c 'hardarch live session' live
+usermod -p "$(openssl passwd -6 live)" live
+passwd -S live | grep -q '^live P ' || { echo "live user has no usable password" >&2; exit 1; }
 semanage login -a -s staff_u -r s0-s0:c0.c1023 live
 if [ "${LIVE_DEBUG_DONTAUDIT:-0}" = 1 ]; then   # debug builds only: log the denials that dontaudit rules hide, report on the console
   semodule -DB
@@ -76,7 +76,7 @@ D
   printf '[Unit]\nDescription=live debug\nDefaultDependencies=no\nAfter=systemd-journald.socket\nBefore=local-fs.target\n[Service]\nType=oneshot\nExecStart=/usr/lib/hardarch/live/debug\n[Install]\nWantedBy=local-fs.target\n' > /etc/systemd/system/hardarch-live-debug.service
   systemctl enable hardarch-live-debug.service
 fi
-systemctl enable hardarch-usr-ro.service hardarch-live-prep.service hardarch-live-passwd.service
+systemctl enable hardarch-usr-ro.service hardarch-live-prep.service
 ldconfig
 C
 

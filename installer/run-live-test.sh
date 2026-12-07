@@ -1,12 +1,12 @@
 #!/bin/bash
-# Boot the live ISO in QEMU through its real boot loader (BIOS = syslinux, UEFI = GRUB), pick a menu entry, set the live password
-# at the prompt, log in on the LightDM greeter, then check the system on the serial console (login as live).
+# Boot the live ISO in QEMU through its real boot loader (BIOS = syslinux, UEFI = GRUB), pick a menu entry, wait for the desktop
+# (LightDM logs the user "live" in by itself), then check the system on the serial console (login live, password live).
 # Usage: ISO=/path/x.iso run-live-test.sh bios|uefi [live|liveram]   (needs an ISO built with ISO_TEST=1: console=ttyS0 + tty0)
 # Output: $OUT/<mode>-<entry>/{serial.log,*.png,report.txt}.  Own state dir; one VM at a time.
 set -uo pipefail
 FW=${1:-bios}; ENTRY=${2:-live}
 ISO=${ISO:?}; OUT=${OUT:-/srv/hardarch/live/vm/results}/$FW-$ENTRY; D=/srv/hardarch/live/vm/$FW-$ENTRY
-RAM=${RAM:-6144}; PW='Live-pass-2026!x'
+RAM=${RAM:-6144}; PW=live
 mkdir -p $OUT $D; rm -f $OUT/* /tmp/live-mon.sock /tmp/live-ser.sock
 FWA=(); [ $FW = uefi ] && { cp /usr/share/OVMF/OVMF_VARS_4M.fd $D/vars.fd; FWA=(-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=$D/vars.fd); }
 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m $RAM -no-reboot "${FWA[@]}" \
@@ -55,18 +55,8 @@ time.sleep(12); shot("menu")
 down = order.index(entry)
 for _ in range(down): key("down", d=0.3)
 shot("menu-selected"); key("ret")
-# the password prompt is on the VGA console (tty0 is the last console=)
-time.sleep(60 if entry != "liveram" else 150); shot("prompt-wait")
-t0 = time.time()
-for _ in range(60):
-    time.sleep(5)
-    shot("p");
-    r = subprocess.run(["pnmtopng", out + "/p.ppm"], capture_output=True)
-    if time.time() - t0 > 60: break
-typ(pw); key("ret", d=1); typ(pw); key("ret", d=3); shot("after-password")
-time.sleep(50); shot("greeter")
-typ(pw); key("ret", d=1); shot("greeter-typed")
-time.sleep(60); shot("desktop")
+# no password prompt and no greeter: LightDM logs "live" in (autologin)
+time.sleep(120 if entry != "liveram" else 210); shot("desktop")
 # serial: login as live
 send(""); ok = expect(r"login:", 30); print("serial login prompt:", ok)
 send("live"); expect(r"(?i)password:", 15); send(pw); okk = expect(r"\$ ", 40); print("serial shell:", okk)
