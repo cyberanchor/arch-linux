@@ -1,0 +1,24 @@
+From 108f2ac13deeb4aa3c8ea1b433b7be832a247b48 Mon Sep 17 00:00:00 2001
+From: Matteo Rizzo <matteorizzo@google.com>
+Date: Sun, 2 Aug 2026 22:27:58 +0000
+Subject: [PATCH] mm/slub: reintroduce guard pages for SLAB_VIRTUAL
+
+Signed-off-by: Matteo Rizzo <matteorizzo@google.com>
+(cherry picked from commit f1b185c9b367917bbec67ea6b891fd0f1618f00b)
+---
+ mm/slub.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/mm/slub.c b/mm/slub.c
+index aa36d14731b5..90c1ecb438dc 100644
+--- a/mm/slub.c
++++ b/mm/slub.c
+@@ -3677,7 +3677,7 @@ static struct slab *alloc_slab_meta(unsigned int order, gfp_t gfp_flags)
+ 	 * relaxed based on the alignment requirements of the objects being
+ 	 * allocated, but for now, we behave like the page allocator would.
+ 	 */
+-	data_range_start = ALIGN(old_base, alloc_size);
++	data_range_start = ALIGN(old_base + PAGE_SIZE, alloc_size);
+ 	data_range_end = data_range_start + alloc_size;
+ 
+ 	valid_start = data_range_start >= SLAB_DATA_BASE_ADDR &&

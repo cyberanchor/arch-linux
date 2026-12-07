@@ -1,0 +1,241 @@
+From 521c26b66356c5f867058cbd9891f3cbd02c2610 Mon Sep 17 00:00:00 2001
+From: Jann Horn <jannh@google.com>
+Date: Sun, 2 Aug 2026 22:34:03 +0000
+Subject: [PATCH] mm/slab_common: Add CONFIG_KMALLOC_SPLIT_VARSIZE
+
+Split kmalloc allocations with compile-time-provably fixed size into
+separate caches, to prevent memory safety bugs in them being combined
+with elastic objects.
+
+Also adapt kmalloc cache naming macros to accept prefix and index offset
+arguments so that partitioned caches and dynamic variable-size caches
+are correctly initialized.
+
+Signed-off-by: Jann Horn <jannh@google.com>
+Co-developed-by: Matteo Rizzo <matteorizzo@google.com>
+Signed-off-by: Matteo Rizzo <matteorizzo@google.com>
+(cherry picked from commit 6cd35973d685e1d0ff5f4a98da94251855afc211)
+---
+ include/linux/slab.h       | 14 +++++-
+ mm/slab.h                  |  2 +-
+ mm/slab_common.c           | 99 +++++++++++++++++++++++++-------------
+ security/Kconfig.hardening |  8 +++
+ 4 files changed, 87 insertions(+), 36 deletions(-)
+
+diff --git a/include/linux/slab.h b/include/linux/slab.h
+index 2e2d4496e1ce..430874d1411c 100644
+--- a/include/linux/slab.h
++++ b/include/linux/slab.h
+@@ -741,9 +741,21 @@ enum kmalloc_cache_type {
+ #ifdef CONFIG_SLAB_OBJ_EXT
+ 	KMALLOC_NO_OBJ_EXT,
+ #endif
+-	NR_KMALLOC_TYPES
++	NR_KMALLOC_TYPES_BASE,
+ };
+ 
++#ifdef CONFIG_KMALLOC_SPLIT_VARSIZE
++/*
++ * Each type exists twice:
++ * Once for fixed-size allocations, once for variably-size allocations
++ */
++#define NR_KMALLOC_TYPES (2 * NR_KMALLOC_TYPES_BASE)
++#define KMALLOC_VARSIZE_OFFSET NR_KMALLOC_TYPES_BASE
++#else
++#define NR_KMALLOC_TYPES NR_KMALLOC_TYPES_BASE
++#define KMALLOC_VARSIZE_OFFSET 0
++#endif
++
+ typedef struct kmem_cache * kmem_buckets[KMALLOC_SHIFT_HIGH + 1];
+ 
+ extern kmem_buckets kmalloc_caches[NR_KMALLOC_TYPES];
+diff --git a/mm/slab.h b/mm/slab.h
+index c00b50453a49..a8be5c67da55 100644
+--- a/mm/slab.h
++++ b/mm/slab.h
+@@ -587,7 +587,7 @@ kmalloc_slab(size_t size, kmem_buckets *b, gfp_t flags, kmalloc_token_t token,
+ 		type = KMALLOC_NO_OBJ_EXT;
+ 
+ 	if (!b)
+-		b = &kmalloc_caches[type];
++		b = &kmalloc_caches[type + KMALLOC_VARSIZE_OFFSET];
+ 	if (size <= 192)
+ 		index = kmalloc_size_index[size_index_elem(size)];
+ 	else
+diff --git a/mm/slab_common.c b/mm/slab_common.c
+index 4a5b536dc46b..87ba584014b5 100644
+--- a/mm/slab_common.c
++++ b/mm/slab_common.c
+@@ -824,60 +824,74 @@ size_t kmalloc_size_roundup(size_t size)
+ EXPORT_SYMBOL(kmalloc_size_roundup);
+ 
+ #ifdef CONFIG_ZONE_DMA
+-#define KMALLOC_DMA_NAME(sz)	.name[KMALLOC_DMA] = "dma-kmalloc-" #sz,
++#define KMALLOC_DMA_NAME(prefix, off, sz)	.name[off + KMALLOC_DMA] = prefix "dma-kmalloc-" #sz,
+ #else
+-#define KMALLOC_DMA_NAME(sz)
++#define KMALLOC_DMA_NAME(prefix, off, sz)
+ #endif
+ 
+ #ifdef CONFIG_KMALLOC_PARTITION_CACHES
+ #define __KMALLOC_PARTITION_CONCAT(a, b) a ## b
+-#define KMALLOC_PARTITION_NAME(N, sz, base, type) __KMALLOC_PARTITION_CONCAT(KMA_PART_, N)(sz, base, type)
+-#define KMA_PART_1(sz, base, type)                        .name[base +  1] = "kmalloc-" type "01-" #sz,
+-#define KMA_PART_2(sz, base, type)  KMA_PART_1(sz, base, type)  .name[base +  2] = "kmalloc-" type "02-" #sz,
+-#define KMA_PART_3(sz, base, type)  KMA_PART_2(sz, base, type)  .name[base +  3] = "kmalloc-" type "03-" #sz,
+-#define KMA_PART_4(sz, base, type)  KMA_PART_3(sz, base, type)  .name[base +  4] = "kmalloc-" type "04-" #sz,
+-#define KMA_PART_5(sz, base, type)  KMA_PART_4(sz, base, type)  .name[base +  5] = "kmalloc-" type "05-" #sz,
+-#define KMA_PART_6(sz, base, type)  KMA_PART_5(sz, base, type)  .name[base +  6] = "kmalloc-" type "06-" #sz,
+-#define KMA_PART_7(sz, base, type)  KMA_PART_6(sz, base, type)  .name[base +  7] = "kmalloc-" type "07-" #sz,
+-#define KMA_PART_8(sz, base, type)  KMA_PART_7(sz, base, type)  .name[base +  8] = "kmalloc-" type "08-" #sz,
+-#define KMA_PART_9(sz, base, type)  KMA_PART_8(sz, base, type)  .name[base +  9] = "kmalloc-" type "09-" #sz,
+-#define KMA_PART_10(sz, base, type) KMA_PART_9(sz, base, type)  .name[base + 10] = "kmalloc-" type "10-" #sz,
+-#define KMA_PART_11(sz, base, type) KMA_PART_10(sz, base, type) .name[base + 11] = "kmalloc-" type "11-" #sz,
+-#define KMA_PART_12(sz, base, type) KMA_PART_11(sz, base, type) .name[base + 12] = "kmalloc-" type "12-" #sz,
+-#define KMA_PART_13(sz, base, type) KMA_PART_12(sz, base, type) .name[base + 13] = "kmalloc-" type "13-" #sz,
+-#define KMA_PART_14(sz, base, type) KMA_PART_13(sz, base, type) .name[base + 14] = "kmalloc-" type "14-" #sz,
+-#define KMA_PART_15(sz, base, type) KMA_PART_14(sz, base, type) .name[base + 15] = "kmalloc-" type "15-" #sz,
++#define KMALLOC_PARTITION_NAME(prefix, N, sz, base, off, type) __KMALLOC_PARTITION_CONCAT(KMA_PART_, N)(prefix, sz, base, off, type)
++#define KMA_PART_1(prefix, sz, base, off, type)                        .name[base + off +  1] = prefix "kmalloc-" type "01-" #sz,
++#define KMA_PART_2(prefix, sz, base, off, type)  KMA_PART_1(prefix, sz, base, off, type)  .name[base + off +  2] = prefix "kmalloc-" type "02-" #sz,
++#define KMA_PART_3(prefix, sz, base, off, type)  KMA_PART_2(prefix, sz, base, off, type)  .name[base + off +  3] = prefix "kmalloc-" type "03-" #sz,
++#define KMA_PART_4(prefix, sz, base, off, type)  KMA_PART_3(prefix, sz, base, off, type)  .name[base + off +  4] = prefix "kmalloc-" type "04-" #sz,
++#define KMA_PART_5(prefix, sz, base, off, type)  KMA_PART_4(prefix, sz, base, off, type)  .name[base + off +  5] = prefix "kmalloc-" type "05-" #sz,
++#define KMA_PART_6(prefix, sz, base, off, type)  KMA_PART_5(prefix, sz, base, off, type)  .name[base + off +  6] = prefix "kmalloc-" type "06-" #sz,
++#define KMA_PART_7(prefix, sz, base, off, type)  KMA_PART_6(prefix, sz, base, off, type)  .name[base + off +  7] = prefix "kmalloc-" type "07-" #sz,
++#define KMA_PART_8(prefix, sz, base, off, type)  KMA_PART_7(prefix, sz, base, off, type)  .name[base + off +  8] = prefix "kmalloc-" type "08-" #sz,
++#define KMA_PART_9(prefix, sz, base, off, type)  KMA_PART_8(prefix, sz, base, off, type)  .name[base + off +  9] = prefix "kmalloc-" type "09-" #sz,
++#define KMA_PART_10(prefix, sz, base, off, type) KMA_PART_9(prefix, sz, base, off, type)  .name[base + off + 10] = prefix "kmalloc-" type "10-" #sz,
++#define KMA_PART_11(prefix, sz, base, off, type) KMA_PART_10(prefix, sz, base, off, type) .name[base + off + 11] = prefix "kmalloc-" type "11-" #sz,
++#define KMA_PART_12(prefix, sz, base, off, type) KMA_PART_11(prefix, sz, base, off, type) .name[base + off + 12] = prefix "kmalloc-" type "12-" #sz,
++#define KMA_PART_13(prefix, sz, base, off, type) KMA_PART_12(prefix, sz, base, off, type) .name[base + off + 13] = prefix "kmalloc-" type "13-" #sz,
++#define KMA_PART_14(prefix, sz, base, off, type) KMA_PART_13(prefix, sz, base, off, type) .name[base + off + 14] = prefix "kmalloc-" type "14-" #sz,
++#define KMA_PART_15(prefix, sz, base, off, type) KMA_PART_14(prefix, sz, base, off, type) .name[base + off + 15] = prefix "kmalloc-" type "15-" #sz,
+ #else // CONFIG_KMALLOC_PARTITION_CACHES
+-#define KMALLOC_PARTITION_NAME(N, sz, base, type)
++#define KMALLOC_PARTITION_NAME(prefix, N, sz, base, off, type)
+ #endif
+ 
+ #ifdef CONFIG_MEMCG
+-#define KMALLOC_CGROUP_NAME(sz)	.name[KMALLOC_CGROUP] = "kmalloc-cg-" #sz, \
+-	KMALLOC_PARTITION_NAME(KMALLOC_PARTITION_CACHES_NR, sz, KMALLOC_CGROUP_PARTITION_START, "cg-part-")
++#define KMALLOC_CGROUP_NAME(prefix, off, sz)	.name[off + KMALLOC_CGROUP] = prefix "kmalloc-cg-" #sz, \
++	KMALLOC_PARTITION_NAME(prefix, KMALLOC_PARTITION_CACHES_NR, sz, KMALLOC_CGROUP_PARTITION_START, off, "cg-part-")
+ #else
+-#define KMALLOC_CGROUP_NAME(sz)
++#define KMALLOC_CGROUP_NAME(prefix, off, sz)
+ #endif
+ 
+ #ifndef CONFIG_SLUB_TINY
+-#define KMALLOC_RCL_NAME(sz)	.name[KMALLOC_RECLAIM] = "kmalloc-rcl-" #sz,
++#define KMALLOC_RCL_NAME(prefix, off, sz)	.name[off + KMALLOC_RECLAIM] = prefix "kmalloc-rcl-" #sz,
+ #else
+-#define KMALLOC_RCL_NAME(sz)
++#define KMALLOC_RCL_NAME(prefix, off, sz)
+ #endif
+ 
+ #ifdef CONFIG_SLAB_OBJ_EXT
+-#define KMALLOC_NO_OBJ_EXT_NAME(sz) .name[KMALLOC_NO_OBJ_EXT] = "kmalloc-no-objext-" #sz,
++#define KMALLOC_NO_OBJ_EXT_NAME(prefix, off, sz) .name[off + KMALLOC_NO_OBJ_EXT] = prefix "kmalloc-no-objext-" #sz,
+ #else
+-#define KMALLOC_NO_OBJ_EXT_NAME(sz)
++#define KMALLOC_NO_OBJ_EXT_NAME(prefix, off, sz)
++#endif
++
++#define KMALLOC_NORMAL_NAME(prefix, off, sz) \
++	.name[off + KMALLOC_NORMAL]  = prefix "kmalloc-" #sz, \
++	KMALLOC_PARTITION_NAME(prefix, KMALLOC_PARTITION_CACHES_NR, sz, KMALLOC_PARTITION_START, off, "part-")
++
++#define KMALLOC_ALL_NAMES(prefix, off, sz)	\
++	KMALLOC_NORMAL_NAME(prefix, off, sz)	\
++	KMALLOC_RCL_NAME(prefix, off, sz)	\
++	KMALLOC_CGROUP_NAME(prefix, off, sz)	\
++	KMALLOC_DMA_NAME(prefix, off, sz)	\
++	KMALLOC_NO_OBJ_EXT_NAME(prefix, off, sz)
++
++#ifdef CONFIG_KMALLOC_SPLIT_VARSIZE
++#define KMALLOC_VARSIZE_NAMES(sz) \
++	KMALLOC_ALL_NAMES("dyn-", KMALLOC_VARSIZE_OFFSET, sz)
++#else
++#define KMALLOC_VARSIZE_NAMES(sz)
+ #endif
+ 
+ #define INIT_KMALLOC_INFO(__size, __short_size)			\
+ {								\
+-	.name[KMALLOC_NORMAL]  = "kmalloc-" #__short_size,	\
+-	KMALLOC_RCL_NAME(__short_size)				\
+-	KMALLOC_CGROUP_NAME(__short_size)			\
+-	KMALLOC_DMA_NAME(__short_size)				\
+-	KMALLOC_PARTITION_NAME(KMALLOC_PARTITION_CACHES_NR, __short_size, KMALLOC_PARTITION_START, "part-")	\
+-	KMALLOC_NO_OBJ_EXT_NAME(__short_size)			\
++	KMALLOC_ALL_NAMES("", 0, __short_size)			\
++	KMALLOC_VARSIZE_NAMES(__short_size)			\
+ 	.size = __size,						\
+ }
+ 
+@@ -984,12 +998,18 @@ new_kmalloc_cache(int idx, enum kmalloc_cache_type type)
+ 		if (mem_cgroup_kmem_disabled()) {
+ 			int offset = type - KMALLOC_CGROUP_PARTITION_START;
+ 			kmalloc_caches[type][idx] = kmalloc_caches[KMALLOC_NORMAL + offset][idx];
++			if (IS_ENABLED(CONFIG_KMALLOC_SPLIT_VARSIZE))
++				kmalloc_caches[type + KMALLOC_VARSIZE_OFFSET][idx] =
++					kmalloc_caches[KMALLOC_NORMAL + offset + KMALLOC_VARSIZE_OFFSET][idx];
+ 			return;
+ 		}
+ 		flags |= SLAB_ACCOUNT;
+ 	} else if (IS_ENABLED(CONFIG_SLAB_OBJ_EXT) && type == KMALLOC_NO_OBJ_EXT) {
+ 		if (!need_kmalloc_no_objext()) {
+ 			kmalloc_caches[type][idx] = kmalloc_caches[KMALLOC_NORMAL][idx];
++			if (IS_ENABLED(CONFIG_KMALLOC_SPLIT_VARSIZE))
++				kmalloc_caches[type + KMALLOC_VARSIZE_OFFSET][idx] =
++					kmalloc_caches[KMALLOC_NORMAL + KMALLOC_VARSIZE_OFFSET][idx];
+ 			return;
+ 		}
+ 		flags |= SLAB_NO_OBJ_EXT | SLAB_NO_MERGE;
+@@ -1028,8 +1048,19 @@ new_kmalloc_cache(int idx, enum kmalloc_cache_type type)
+ 		kmalloc_caches[type][aligned_idx] = create_kmalloc_cache(
+ 					kmalloc_info[aligned_idx].name[type],
+ 					aligned_size, flags);
+-	if (idx != aligned_idx)
++
++	if (IS_ENABLED(CONFIG_KMALLOC_SPLIT_VARSIZE))
++		kmalloc_caches[type + KMALLOC_VARSIZE_OFFSET][aligned_idx] =
++			create_kmalloc_cache(
++				kmalloc_info[aligned_idx].name[type + KMALLOC_VARSIZE_OFFSET],
++				aligned_size, flags);
++
++	if (idx != aligned_idx) {
+ 		kmalloc_caches[type][idx] = kmalloc_caches[type][aligned_idx];
++		if (IS_ENABLED(CONFIG_KMALLOC_SPLIT_VARSIZE))
++			kmalloc_caches[type + KMALLOC_VARSIZE_OFFSET][idx] =
++				kmalloc_caches[type + KMALLOC_VARSIZE_OFFSET][aligned_idx];
++	}
+ }
+ 
+ /*
+@@ -1045,7 +1076,7 @@ void __init create_kmalloc_caches(void)
+ 	/*
+ 	 * Including KMALLOC_CGROUP if CONFIG_MEMCG defined
+ 	 */
+-	for (type = KMALLOC_NORMAL; type < NR_KMALLOC_TYPES; type++) {
++	for (type = KMALLOC_NORMAL; type < NR_KMALLOC_TYPES_BASE; type++) {
+ 		/* Caches that are NOT of the two-to-the-power-of size. */
+ 		if (KMALLOC_MIN_SIZE <= 32)
+ 			new_kmalloc_cache(1, type);
+diff --git a/security/Kconfig.hardening b/security/Kconfig.hardening
+index c0a37987f4b5..9cd256461e3e 100644
+--- a/security/Kconfig.hardening
++++ b/security/Kconfig.hardening
+@@ -386,4 +386,12 @@ config SLAB_VIRTUAL
+ 	  virtual memory used as a slab cache is never reused to store
+ 	  objects from other slab caches or non-slab data.
+ 
++config KMALLOC_SPLIT_VARSIZE
++	bool "Split kmalloc caches for fixed-size and variable-size allocations"
++	default y
++	depends on !SLUB_TINY
++	help
++	  Separate kmalloc caches for allocations whose size is a compile-time
++	  constant from those where the size is variable.
++
+ endmenu

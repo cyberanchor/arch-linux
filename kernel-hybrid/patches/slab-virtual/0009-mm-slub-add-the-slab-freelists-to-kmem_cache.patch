@@ -1,0 +1,105 @@
+From 1561d842066b3c5a1638ad4231087757d749f186 Mon Sep 17 00:00:00 2001
+From: Jann Horn <jannh@google.com>
+Date: Sun, 2 Aug 2026 21:16:41 +0000
+Subject: [PATCH] mm/slub: add the slab freelists to kmem_cache
+
+With SLAB_VIRTUAL enabled, unused slabs which still have virtual memory
+allocated to them but no physical memory are kept in a per-cache list so
+that they can be reused later if the cache needs to grow again.
+
+Signed-off-by: Jann Horn <jannh@google.com>
+Co-developed-by: Matteo Rizzo <matteorizzo@google.com>
+Signed-off-by: Matteo Rizzo <matteorizzo@google.com>
+(cherry picked from commit c2bb38e92d7d0bacc8821ba034a09493933eb3e4)
+---
+ mm/slab.h | 15 +++++++++++++++
+ mm/slub.c | 22 ++++++++++++++++++++++
+ 2 files changed, 37 insertions(+)
+
+diff --git a/mm/slab.h b/mm/slab.h
+index 4c1ec54123f9..cee92a7a40dc 100644
+--- a/mm/slab.h
++++ b/mm/slab.h
+@@ -260,6 +260,20 @@ struct kmem_cache_per_node_ptrs {
+ /*
+  * Slab cache management.
+  */
++struct kmem_cache_virtual {
++#ifdef CONFIG_SLAB_VIRTUAL
++	/* Protects freed_slabs and freed_slabs_min */
++	spinlock_t freed_slabs_lock;
++	/*
++	 * Slabs on this list have virtual memory of size oo allocated to them
++	 * but no physical memory
++	 */
++	struct list_head freed_slabs;
++	/* Same as freed_slabs but with memory of size min */
++	struct list_head freed_slabs_min;
++#endif
++};
++
+ struct kmem_cache {
+ 	struct slub_percpu_sheaves __percpu *cpu_sheaves;
+ 	/* Used for retrieving partial slabs, etc. */
+@@ -274,6 +288,7 @@ struct kmem_cache {
+ 
+ 	/* Allocation and freeing of slabs */
+ 	struct kmem_cache_order_objects min;
++	struct kmem_cache_virtual virtual;
+ 	gfp_t allocflags;		/* gfp flags to use on each alloc */
+ 	int refcount;			/* Refcount for slab cache destroy */
+ 	void (*ctor)(void *object);	/* Object constructor */
+diff --git a/mm/slub.c b/mm/slub.c
+index ffe8a4122683..31e0178558f4 100644
+--- a/mm/slub.c
++++ b/mm/slub.c
+@@ -8210,6 +8210,16 @@ static unsigned int calculate_sheaf_capacity(struct kmem_cache *s,
+ 	return max(capacity, args->sheaf_capacity);
+ }
+ 
++static inline void slab_virtual_open(struct kmem_cache *s)
++{
++#ifdef CONFIG_SLAB_VIRTUAL
++	/* WARNING: this stuff will be relocated in bootstrap()! */
++	spin_lock_init(&s->virtual.freed_slabs_lock);
++	INIT_LIST_HEAD(&s->virtual.freed_slabs);
++	INIT_LIST_HEAD(&s->virtual.freed_slabs_min);
++#endif
++}
++
+ /*
+  * calculate_sizes() determines the order and the distribution of data within
+  * a slab object.
+@@ -8845,6 +8855,16 @@ static int slab_memory_callback(struct notifier_block *self,
+  * that may be pointing to the wrong kmem_cache structure.
+  */
+ 
++static inline void slab_virtual_bootstrap(struct kmem_cache *s, struct kmem_cache *static_cache)
++{
++	slab_virtual_open(s);
++
++#ifdef CONFIG_SLAB_VIRTUAL
++	list_splice(&static_cache->virtual.freed_slabs, &s->virtual.freed_slabs);
++	list_splice(&static_cache->virtual.freed_slabs_min, &s->virtual.freed_slabs_min);
++#endif
++}
++
+ static struct kmem_cache * __init bootstrap(struct kmem_cache *static_cache)
+ {
+ 	int node;
+@@ -8852,6 +8872,7 @@ static struct kmem_cache * __init bootstrap(struct kmem_cache *static_cache)
+ 	struct kmem_cache_node *n;
+ 
+ 	memcpy(s, static_cache, kmem_cache->object_size);
++	slab_virtual_bootstrap(s, static_cache);
+ 
+ 	for_each_kmem_cache_node(s, node, n) {
+ 		struct slab *p;
+@@ -9024,6 +9045,7 @@ int do_kmem_cache_create(struct kmem_cache *s, const char *name,
+ 
+ 	s->name = name;
+ 	s->size = s->object_size = size;
++	slab_virtual_open(s);
+ 
+ 	s->flags = kmem_cache_flags(flags, s->name);
+ #ifdef CONFIG_SLAB_FREELIST_HARDENED

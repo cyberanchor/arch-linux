@@ -1,0 +1,188 @@
+From d81bd3761df639c54772b173147aca23349fc3b9 Mon Sep 17 00:00:00 2001
+From: Matteo Rizzo <matteorizzo@google.com>
+Date: Sun, 2 Aug 2026 20:20:51 +0000
+Subject: [PATCH] mm/slub: randomize the cgroup kmalloc caches
+
+This commit introduces kmalloc-cg-rnd-01..15 caches which are used by
+memcg_kmem calls. This is similar to the existing random kmalloc caches
+which are enabled by CONFIG_RANDOM_KMALLOC_CACHES.
+
+Also ensure KMALLOC_PARTITION_START and KMALLOC_PARTITION_END are defined
+unconditionally of CONFIG_MEMCG so non-memcg configurations compile cleanly.
+
+Signed-off-by: Matteo Rizzo <matteorizzo@google.com>
+(cherry picked from commit bc0708f5006afdd222eb4854579c5045b4fe6d3c)
+---
+ include/linux/slab.h | 31 +++++++++++++++--------
+ mm/slab_common.c     | 58 +++++++++++++++++++++++---------------------
+ 2 files changed, 52 insertions(+), 37 deletions(-)
+
+diff --git a/include/linux/slab.h b/include/linux/slab.h
+index cda126def67a..2555763188ff 100644
+--- a/include/linux/slab.h
++++ b/include/linux/slab.h
+@@ -721,6 +721,10 @@ enum kmalloc_cache_type {
+ #endif
+ 	KMALLOC_PARTITION_START = KMALLOC_NORMAL,
+ 	KMALLOC_PARTITION_END = KMALLOC_PARTITION_START + KMALLOC_PARTITION_CACHES_NR,
++#ifndef CONFIG_MEMCG
++	KMALLOC_CGROUP_PARTITION_START = KMALLOC_NORMAL,
++	KMALLOC_CGROUP_PARTITION_END = KMALLOC_PARTITION_END,
++#endif
+ #ifdef CONFIG_SLUB_TINY
+ 	KMALLOC_RECLAIM = KMALLOC_NORMAL,
+ #else
+@@ -731,6 +735,8 @@ enum kmalloc_cache_type {
+ #endif
+ #ifdef CONFIG_MEMCG
+ 	KMALLOC_CGROUP,
++	KMALLOC_CGROUP_PARTITION_START = KMALLOC_CGROUP,
++	KMALLOC_CGROUP_PARTITION_END = KMALLOC_CGROUP_PARTITION_START + KMALLOC_PARTITION_CACHES_NR,
+ #endif
+ #ifdef CONFIG_SLAB_OBJ_EXT
+ 	KMALLOC_NO_OBJ_EXT,
+@@ -750,6 +756,19 @@ extern kmem_buckets kmalloc_caches[NR_KMALLOC_TYPES];
+ 	(IS_ENABLED(CONFIG_ZONE_DMA)   ? __GFP_DMA : 0) |	\
+ 	(IS_ENABLED(CONFIG_MEMCG) ? __GFP_ACCOUNT : 0))
+ 
++static __always_inline enum kmalloc_cache_type kmalloc_partition_cache(enum kmalloc_cache_type base, kmalloc_token_t token)
++{
++#ifdef CONFIG_KMALLOC_PARTITION_RANDOM
++	/* KMALLOC_PARTITION_CACHES_NR (=15) copies + the base */
++	return base + hash_64(token.v ^ random_kmalloc_seed,
++			      ilog2(KMALLOC_PARTITION_CACHES_NR + 1));
++#elif defined(CONFIG_KMALLOC_PARTITION_TYPED)
++	return base + token.v;
++#else
++	return base;
++#endif
++}
++
+ static __always_inline enum kmalloc_cache_type kmalloc_type(gfp_t flags, kmalloc_token_t token)
+ {
+ 	/*
+@@ -757,15 +776,7 @@ static __always_inline enum kmalloc_cache_type kmalloc_type(gfp_t flags, kmalloc
+ 	 * with a single branch for all the relevant flags.
+ 	 */
+ 	if (likely((flags & KMALLOC_NOT_NORMAL_BITS) == 0))
+-#ifdef CONFIG_KMALLOC_PARTITION_RANDOM
+-		/* KMALLOC_PARTITION_CACHES_NR (=15) copies + the KMALLOC_NORMAL */
+-		return KMALLOC_PARTITION_START + hash_64(token.v ^ random_kmalloc_seed,
+-							 ilog2(KMALLOC_PARTITION_CACHES_NR + 1));
+-#elif defined(CONFIG_KMALLOC_PARTITION_TYPED)
+-		return KMALLOC_PARTITION_START + token.v;
+-#else
+-		return KMALLOC_NORMAL;
+-#endif
++		return kmalloc_partition_cache(KMALLOC_PARTITION_START, token);
+ 
+ 	/*
+ 	 * At least one of the flags has to be set. Their priorities in
+@@ -779,7 +790,7 @@ static __always_inline enum kmalloc_cache_type kmalloc_type(gfp_t flags, kmalloc
+ 	if (!IS_ENABLED(CONFIG_MEMCG) || (flags & __GFP_RECLAIMABLE))
+ 		return KMALLOC_RECLAIM;
+ 	else
+-		return KMALLOC_CGROUP;
++		return kmalloc_partition_cache(KMALLOC_CGROUP_PARTITION_START, token);
+ }
+ 
+ /*
+diff --git a/mm/slab_common.c b/mm/slab_common.c
+index c072c1ff9046..4a5b536dc46b 100644
+--- a/mm/slab_common.c
++++ b/mm/slab_common.c
+@@ -829,8 +829,31 @@ EXPORT_SYMBOL(kmalloc_size_roundup);
+ #define KMALLOC_DMA_NAME(sz)
+ #endif
+ 
++#ifdef CONFIG_KMALLOC_PARTITION_CACHES
++#define __KMALLOC_PARTITION_CONCAT(a, b) a ## b
++#define KMALLOC_PARTITION_NAME(N, sz, base, type) __KMALLOC_PARTITION_CONCAT(KMA_PART_, N)(sz, base, type)
++#define KMA_PART_1(sz, base, type)                        .name[base +  1] = "kmalloc-" type "01-" #sz,
++#define KMA_PART_2(sz, base, type)  KMA_PART_1(sz, base, type)  .name[base +  2] = "kmalloc-" type "02-" #sz,
++#define KMA_PART_3(sz, base, type)  KMA_PART_2(sz, base, type)  .name[base +  3] = "kmalloc-" type "03-" #sz,
++#define KMA_PART_4(sz, base, type)  KMA_PART_3(sz, base, type)  .name[base +  4] = "kmalloc-" type "04-" #sz,
++#define KMA_PART_5(sz, base, type)  KMA_PART_4(sz, base, type)  .name[base +  5] = "kmalloc-" type "05-" #sz,
++#define KMA_PART_6(sz, base, type)  KMA_PART_5(sz, base, type)  .name[base +  6] = "kmalloc-" type "06-" #sz,
++#define KMA_PART_7(sz, base, type)  KMA_PART_6(sz, base, type)  .name[base +  7] = "kmalloc-" type "07-" #sz,
++#define KMA_PART_8(sz, base, type)  KMA_PART_7(sz, base, type)  .name[base +  8] = "kmalloc-" type "08-" #sz,
++#define KMA_PART_9(sz, base, type)  KMA_PART_8(sz, base, type)  .name[base +  9] = "kmalloc-" type "09-" #sz,
++#define KMA_PART_10(sz, base, type) KMA_PART_9(sz, base, type)  .name[base + 10] = "kmalloc-" type "10-" #sz,
++#define KMA_PART_11(sz, base, type) KMA_PART_10(sz, base, type) .name[base + 11] = "kmalloc-" type "11-" #sz,
++#define KMA_PART_12(sz, base, type) KMA_PART_11(sz, base, type) .name[base + 12] = "kmalloc-" type "12-" #sz,
++#define KMA_PART_13(sz, base, type) KMA_PART_12(sz, base, type) .name[base + 13] = "kmalloc-" type "13-" #sz,
++#define KMA_PART_14(sz, base, type) KMA_PART_13(sz, base, type) .name[base + 14] = "kmalloc-" type "14-" #sz,
++#define KMA_PART_15(sz, base, type) KMA_PART_14(sz, base, type) .name[base + 15] = "kmalloc-" type "15-" #sz,
++#else // CONFIG_KMALLOC_PARTITION_CACHES
++#define KMALLOC_PARTITION_NAME(N, sz, base, type)
++#endif
++
+ #ifdef CONFIG_MEMCG
+-#define KMALLOC_CGROUP_NAME(sz)	.name[KMALLOC_CGROUP] = "kmalloc-cg-" #sz,
++#define KMALLOC_CGROUP_NAME(sz)	.name[KMALLOC_CGROUP] = "kmalloc-cg-" #sz, \
++	KMALLOC_PARTITION_NAME(KMALLOC_PARTITION_CACHES_NR, sz, KMALLOC_CGROUP_PARTITION_START, "cg-part-")
+ #else
+ #define KMALLOC_CGROUP_NAME(sz)
+ #endif
+@@ -841,28 +864,6 @@ EXPORT_SYMBOL(kmalloc_size_roundup);
+ #define KMALLOC_RCL_NAME(sz)
+ #endif
+ 
+-#ifdef CONFIG_KMALLOC_PARTITION_CACHES
+-#define __KMALLOC_PARTITION_CONCAT(a, b) a ## b
+-#define KMALLOC_PARTITION_NAME(N, sz) __KMALLOC_PARTITION_CONCAT(KMA_PART_, N)(sz)
+-#define KMA_PART_1(sz)                  .name[KMALLOC_PARTITION_START +  1] = "kmalloc-part-01-" #sz,
+-#define KMA_PART_2(sz)  KMA_PART_1(sz)  .name[KMALLOC_PARTITION_START +  2] = "kmalloc-part-02-" #sz,
+-#define KMA_PART_3(sz)  KMA_PART_2(sz)  .name[KMALLOC_PARTITION_START +  3] = "kmalloc-part-03-" #sz,
+-#define KMA_PART_4(sz)  KMA_PART_3(sz)  .name[KMALLOC_PARTITION_START +  4] = "kmalloc-part-04-" #sz,
+-#define KMA_PART_5(sz)  KMA_PART_4(sz)  .name[KMALLOC_PARTITION_START +  5] = "kmalloc-part-05-" #sz,
+-#define KMA_PART_6(sz)  KMA_PART_5(sz)  .name[KMALLOC_PARTITION_START +  6] = "kmalloc-part-06-" #sz,
+-#define KMA_PART_7(sz)  KMA_PART_6(sz)  .name[KMALLOC_PARTITION_START +  7] = "kmalloc-part-07-" #sz,
+-#define KMA_PART_8(sz)  KMA_PART_7(sz)  .name[KMALLOC_PARTITION_START +  8] = "kmalloc-part-08-" #sz,
+-#define KMA_PART_9(sz)  KMA_PART_8(sz)  .name[KMALLOC_PARTITION_START +  9] = "kmalloc-part-09-" #sz,
+-#define KMA_PART_10(sz) KMA_PART_9(sz)  .name[KMALLOC_PARTITION_START + 10] = "kmalloc-part-10-" #sz,
+-#define KMA_PART_11(sz) KMA_PART_10(sz) .name[KMALLOC_PARTITION_START + 11] = "kmalloc-part-11-" #sz,
+-#define KMA_PART_12(sz) KMA_PART_11(sz) .name[KMALLOC_PARTITION_START + 12] = "kmalloc-part-12-" #sz,
+-#define KMA_PART_13(sz) KMA_PART_12(sz) .name[KMALLOC_PARTITION_START + 13] = "kmalloc-part-13-" #sz,
+-#define KMA_PART_14(sz) KMA_PART_13(sz) .name[KMALLOC_PARTITION_START + 14] = "kmalloc-part-14-" #sz,
+-#define KMA_PART_15(sz) KMA_PART_14(sz) .name[KMALLOC_PARTITION_START + 15] = "kmalloc-part-15-" #sz,
+-#else // CONFIG_KMALLOC_PARTITION_CACHES
+-#define KMALLOC_PARTITION_NAME(N, sz)
+-#endif
+-
+ #ifdef CONFIG_SLAB_OBJ_EXT
+ #define KMALLOC_NO_OBJ_EXT_NAME(sz) .name[KMALLOC_NO_OBJ_EXT] = "kmalloc-no-objext-" #sz,
+ #else
+@@ -875,7 +876,7 @@ EXPORT_SYMBOL(kmalloc_size_roundup);
+ 	KMALLOC_RCL_NAME(__short_size)				\
+ 	KMALLOC_CGROUP_NAME(__short_size)			\
+ 	KMALLOC_DMA_NAME(__short_size)				\
+-	KMALLOC_PARTITION_NAME(KMALLOC_PARTITION_CACHES_NR, __short_size)	\
++	KMALLOC_PARTITION_NAME(KMALLOC_PARTITION_CACHES_NR, __short_size, KMALLOC_PARTITION_START, "part-")	\
+ 	KMALLOC_NO_OBJ_EXT_NAME(__short_size)			\
+ 	.size = __size,						\
+ }
+@@ -978,9 +979,11 @@ new_kmalloc_cache(int idx, enum kmalloc_cache_type type)
+ 
+ 	if ((KMALLOC_RECLAIM != KMALLOC_NORMAL) && (type == KMALLOC_RECLAIM)) {
+ 		flags |= SLAB_RECLAIM_ACCOUNT;
+-	} else if (IS_ENABLED(CONFIG_MEMCG) && (type == KMALLOC_CGROUP)) {
++	} else if (IS_ENABLED(CONFIG_MEMCG) &&
++		   (type >= KMALLOC_CGROUP_PARTITION_START && type <= KMALLOC_CGROUP_PARTITION_END)) {
+ 		if (mem_cgroup_kmem_disabled()) {
+-			kmalloc_caches[type][idx] = kmalloc_caches[KMALLOC_NORMAL][idx];
++			int offset = type - KMALLOC_CGROUP_PARTITION_START;
++			kmalloc_caches[type][idx] = kmalloc_caches[KMALLOC_NORMAL + offset][idx];
+ 			return;
+ 		}
+ 		flags |= SLAB_ACCOUNT;
+@@ -995,7 +998,8 @@ new_kmalloc_cache(int idx, enum kmalloc_cache_type type)
+ 	}
+ 
+ #ifdef CONFIG_KMALLOC_PARTITION_CACHES
+-	if (type >= KMALLOC_PARTITION_START && type <= KMALLOC_PARTITION_END)
++	if ((type >= KMALLOC_PARTITION_START && type <= KMALLOC_PARTITION_END) ||
++	    (type >= KMALLOC_CGROUP_PARTITION_START && type <= KMALLOC_CGROUP_PARTITION_END))
+ 		flags |= SLAB_NO_MERGE;
+ #endif
+ 

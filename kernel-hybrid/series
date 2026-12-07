@@ -1,5 +1,23 @@
 # Patch series of the experimental hybrid kernel, applied in this order after the linux-hardened patch
 # (paths relative to kernel-hybrid/patches/). Empty lines and comments are ignored. See README.md.
+# SLAB_VIRTUAL first, then OpenPaX: this order applies cleanly on a fresh tree (checked 2026-12-07)
+slab-virtual/0001-mm-slub-randomize-the-cgroup-kmalloc-caches.patch
+slab-virtual/0002-mm-slub-add-is_slab_addr-is_slab_page-helpers.patch
+slab-virtual/0003-mm-slub-move-kmem_cache_order_objects-to-the-top-of-.patch
+slab-virtual/0004-mm-use-virt_to_slab-instead-of-folio_slab.patch
+slab-virtual/0005-mm-slub-create-folio_set-clear_slab-helpers.patch
+slab-virtual/0006-mm-slub-pass-additional-args-to-alloc_slab_page.patch
+slab-virtual/0007-mm-slub-pass-slab-pointer-to-the-freeptr-decode-help.patch
+slab-virtual/0008-security-introduce-CONFIG_SLAB_VIRTUAL.patch
+slab-virtual/0009-mm-slub-add-the-slab-freelists-to-kmem_cache.patch
+slab-virtual/0010-x86-Create-virtual-memory-region-for-SLUB.patch
+slab-virtual/0011-mm-slub-allocate-slabs-from-virtual-memory.patch
+slab-virtual/0012-mm-slub-introduce-the-deallocated_pages-sysfs-attrib.patch
+slab-virtual/0013-mm-slub-sanity-check-freepointers.patch
+slab-virtual/0014-security-add-documentation-for-SLAB_VIRTUAL.patch
+slab-virtual/0015-mm-slub-reintroduce-guard-pages-for-SLAB_VIRTUAL.patch
+slab-virtual/0016-mm-slab_common-Add-CONFIG_KMALLOC_SPLIT_VARSIZE.patch
+slab-virtual/0017-hardarch-mm-slub-SLAB_VIRTUAL-refuse-slab-allocation.patch
 openpax/0001-security-Add-openpax-configuration-menus.patch
 openpax/0002-xattr-add-support-for-retrieving-PaX-flags-stored-in.patch
 openpax/0003-mm-add-openpax-flags-settable-via-atomics.patch

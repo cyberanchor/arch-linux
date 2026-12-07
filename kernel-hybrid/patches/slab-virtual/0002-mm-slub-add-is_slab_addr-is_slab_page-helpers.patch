@@ -1,0 +1,133 @@
+From 90de2db7121cd10ab0bd2afe37db5bcb6ff8d16a Mon Sep 17 00:00:00 2001
+From: Jann Horn <jannh@google.com>
+Date: Sun, 2 Aug 2026 20:52:32 +0000
+Subject: [PATCH] mm/slub: add is_slab_addr/is_slab_page helpers
+
+Add helpers for determining whether an address or a struct page point to
+slab memory. Currently they are trivial wrappers around
+folio_test_slab(folio) but they will be more complex when SLAB_VIRTUAL
+is enabled.
+
+Signed-off-by: Jann Horn <jannh@google.com>
+Co-developed-by: Matteo Rizzo <matteorizzo@google.com>
+Signed-off-by: Matteo Rizzo <matteorizzo@google.com>
+(cherry picked from commit a64fcc798f2d7849465cf4dd1e1558cf555bdee1)
+---
+ include/linux/slab.h |  1 +
+ kernel/resource.c    |  2 +-
+ mm/slab.h            | 10 ++++++++++
+ mm/slub.c            | 27 +++++++++++++++++----------
+ 4 files changed, 29 insertions(+), 11 deletions(-)
+
+diff --git a/include/linux/slab.h b/include/linux/slab.h
+index 2555763188ff..4eef9fee7996 100644
+--- a/include/linux/slab.h
++++ b/include/linux/slab.h
+@@ -1469,4 +1469,5 @@ size_t kmalloc_size_roundup(size_t size);
+ void __init kmem_cache_init_late(void);
+ void __init kvfree_rcu_init(void);
+ 
++#define is_slab_addr(addr) folio_test_slab(virt_to_folio(addr))
+ #endif	/* _LINUX_SLAB_H */
+diff --git a/kernel/resource.c b/kernel/resource.c
+index a98fd2b29cea..19a0fdc8a0d9 100644
+--- a/kernel/resource.c
++++ b/kernel/resource.c
+@@ -176,7 +176,7 @@ static void free_resource(struct resource *res)
+ 	 * buddy and trying to be smart and reusing them eventually in
+ 	 * alloc_resource() overcomplicates resource handling.
+ 	 */
+-	if (res && PageSlab(virt_to_head_page(res)))
++	if (res && is_slab_addr(res))
+ 		kfree(res);
+ }
+ 
+diff --git a/mm/slab.h b/mm/slab.h
+index ff560e1089ff..f869c7f48fb4 100644
+--- a/mm/slab.h
++++ b/mm/slab.h
+@@ -190,6 +190,16 @@ static inline struct slab *page_slab(const struct page *page)
+  */
+ #define slab_page(s) folio_page(slab_folio(s), 0)
+ 
++/**
++ * is_slab_page - Checks if a page is really a slab page
++ * @s: The slab
++ *
++ * Checks if s points to a slab page.
++ *
++ * Return: true if s points to a slab and false otherwise.
++ */
++#define is_slab_page(s) folio_test_slab(slab_folio(s))
++
+ static inline void *slab_address(const struct slab *slab)
+ {
+ 	return folio_address(slab_folio(slab));
+diff --git a/mm/slub.c b/mm/slub.c
+index 72b2ea8f3542..75f53815438c 100644
+--- a/mm/slub.c
++++ b/mm/slub.c
+@@ -1034,7 +1034,7 @@ static inline void slab_attach_kprobe_locked(void) { }
+  */
+ static inline bool validate_slab_ptr(struct slab *slab)
+ {
+-	return PageSlab(slab_page(slab));
++	return is_slab_page(slab);
+ }
+ 
+ static unsigned long object_map[BITS_TO_LONGS(MAX_OBJS_PER_PAGE)];
+@@ -1908,7 +1908,10 @@ static inline int free_consistency_checks(struct kmem_cache *s,
+ 		return 0;
+ 
+ 	if (unlikely(s != slab->slab_cache)) {
+-		if (!slab->slab_cache) {
++		if (!is_slab_page(slab)) {
++			slab_err(s, slab, "Attempt to free object(0x%p) outside of slab",
++				 object);
++		} else if (!slab->slab_cache) {
+ 			slab_err(NULL, slab, "No slab cache for object 0x%p",
+ 				 object);
+ 		} else {
+@@ -6929,15 +6932,19 @@ static size_t __ksize(const void *object)
+ 	if (unlikely(object == ZERO_SIZE_PTR))
+ 		return 0;
+ 
+-	page = virt_to_page(object);
+-
+-	if (unlikely(PageLargeKmalloc(page)))
++	if (unlikely(!is_slab_addr(object))) {
++		page = virt_to_page(object);
++		if (WARN_ON(page_size(page) <= KMALLOC_MAX_CACHE_SIZE))
++			return 0;
++		if (WARN_ON(object != page_address(page)))
++			return 0;
+ 		return large_kmalloc_size(page);
++	}
+ 
+-	slab = page_slab(page);
++	slab = virt_to_slab(object);
+ 	/* Delete this after we're sure there are no users */
+ 	if (WARN_ON(!slab))
+-		return page_size(page);
++		return 0;
+ 
+ #ifdef CONFIG_SLUB_DEBUG
+ 	skip_orig_size_check(slab->slab_cache, object);
+@@ -7049,14 +7056,14 @@ void kfree(const void *object)
+ 	if (unlikely(ZERO_OR_NULL_PTR(object)))
+ 		return;
+ 
+-	page = virt_to_page(object);
+-	slab = page_slab(page);
+-	if (!slab) {
++	if (unlikely(!is_slab_addr(object))) {
++		page = virt_to_page(object);
+ 		/* kmalloc_nolock() doesn't support large kmalloc */
+ 		free_large_kmalloc(page, (void *)object);
+ 		return;
+ 	}
+ 
++	slab = virt_to_slab(object);
+ 	s = slab->slab_cache;
+ 	slab_free(s, slab, x, _RET_IP_);
+ }

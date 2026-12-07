@@ -1,0 +1,75 @@
+From 7eb62bdb5641800968f561796cd5f4eb369bd8b6 Mon Sep 17 00:00:00 2001
+From: Jann Horn <jannh@google.com>
+Date: Sun, 2 Aug 2026 21:02:33 +0000
+Subject: [PATCH] mm/slub: create folio_set/clear_slab helpers
+
+This is refactoring in preparation for SLAB_VIRTUAL. Extract this code
+to separate functions so that it's not duplicated in the code that
+allocates and frees page with SLAB_VIRTUAL enabled.
+
+Also provide page_set_slab(page, slab) and page_clear_slab(page, slab)
+helpers for call sites operating on struct page.
+
+Signed-off-by: Jann Horn <jannh@google.com>
+Co-developed-by: Matteo Rizzo <matteorizzo@google.com>
+Signed-off-by: Matteo Rizzo <matteorizzo@google.com>
+(cherry picked from commit 9ebf6932ae21337187fe7c20529de14fb5017020)
+---
+ mm/slub.c | 30 +++++++++++++++++++++++-------
+ 1 file changed, 23 insertions(+), 7 deletions(-)
+
+diff --git a/mm/slub.c b/mm/slub.c
+index d1bbb8662c7e..867fd347eb4c 100644
+--- a/mm/slub.c
++++ b/mm/slub.c
+@@ -3479,6 +3479,26 @@ static void barn_shrink(struct kmem_cache *s, struct node_barn *barn)
+ /*
+  * Slab allocation and freeing
+  */
++
++static inline void page_set_slab(struct page *page, struct slab *slab)
++{
++	__SetPageSlab(page);
++	/* Make the flag visible before any changes to page->mapping */
++	smp_wmb();
++
++	if (page_is_pfmemalloc(page))
++		slab_set_pfmemalloc(slab);
++}
++
++static inline void page_clear_slab(struct page *page, struct slab *slab)
++{
++	__slab_clear_pfmemalloc(slab);
++	page->mapping = NULL;
++	/* Make the mapping reset visible before clearing the flag */
++	smp_wmb();
++	__ClearPageSlab(page);
++}
++
+ static inline struct slab *alloc_slab_page(gfp_t flags, int node,
+ 					   struct kmem_cache_order_objects oo,
+ 					   bool allow_spin)
+@@ -3499,10 +3519,8 @@ static inline struct slab *alloc_slab_page(gfp_t flags, int node,
+ 	if (!page)
+ 		return NULL;
+ 
+-	__SetPageSlab(page);
+-	slab = page_slab(page);
+-	if (page_is_pfmemalloc(page))
+-		slab_set_pfmemalloc(slab);
++	slab = (struct slab *)page;
++	page_set_slab(page, slab);
+ 
+ 	return slab;
+ }
+@@ -3668,9 +3686,7 @@ static void __free_slab(struct kmem_cache *s, struct slab *slab, bool allow_spin
+ 	int order = compound_order(page);
+ 	int pages = 1 << order;
+ 
+-	__slab_clear_pfmemalloc(slab);
+-	page->mapping = NULL;
+-	__ClearPageSlab(page);
++	page_clear_slab(page, slab);
+ 	mm_account_reclaimed_pages(pages);
+ 	unaccount_slab(slab, order, s, allow_spin);
+ 	if (allow_spin)

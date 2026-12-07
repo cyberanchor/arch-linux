@@ -1,0 +1,45 @@
+From 738314bbc16f5b0f6663cec51b68280917327f35 Mon Sep 17 00:00:00 2001
+From: hardarch <hardarch@arch-linux.invalid>
+Date: Mon, 7 Dec 2026 11:24:22 +0000
+Subject: [PATCH] hardarch: mm/slub: SLAB_VIRTUAL: refuse slab allocation when
+ !allow_spin
+
+kmalloc_nolock() (BPF, any context incl. NMI / raw spinlock held) reaches
+alloc_slab_page() with allow_spin == false. The SLAB_VIRTUAL variant takes
+slub_valloc_lock / freed_slabs_lock with irqsave (self-deadlock if the
+interrupted context holds them), allocates page tables and metadata pages
+with ordinary gfp flags and uses alloc_pages(). None of this is nolock-safe
+and the 7.2 series predates kmalloc_nolock()/kfree_nolock() in 7.3.
+
+Return NULL for !allow_spin; the *_nolock() API may fail at any time. As a
+consequence free_new_slab_nolock()/__free_slab(.., false) are unreachable
+with SLAB_VIRTUAL. Frees via kfree_nolock() are deferred (irq_work) and
+reach __free_slab() with allow_spin == true, unchanged.
+
+Not part of the original series (hardarch port).
+---
+ mm/slub.c | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/mm/slub.c b/mm/slub.c
+index 90c1ecb438dc..351eb1109ec2 100644
+--- a/mm/slub.c
++++ b/mm/slub.c
+@@ -3816,6 +3816,17 @@ static struct slab *alloc_slab_page(struct kmem_cache *s,
+ 	pte_t *ptep;
+ 	struct list_head *freed_slabs;
+ 
++	/*
++	 * kmalloc_nolock() and friends may run from NMI or with a raw
++	 * spinlock held. Allocating from the slab virtual region takes
++	 * spinlocks (which can be held by the context we interrupted),
++	 * allocates page tables / metadata pages with regular gfp flags and
++	 * uses alloc_pages(). None of that is nolock-safe, so refuse. The
++	 * *_nolock() API is allowed to fail at any time.
++	 */
++	if (unlikely(!allow_spin))
++		return NULL;
++
+ 	if (order == oo_order(s->min))
+ 		freed_slabs = &s->virtual.freed_slabs_min;
+ 	else

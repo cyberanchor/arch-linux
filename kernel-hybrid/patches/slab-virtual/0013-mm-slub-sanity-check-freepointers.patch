@@ -1,0 +1,121 @@
+From 3331f779815950695fc22df0052a553664e67d19 Mon Sep 17 00:00:00 2001
+From: Jann Horn <jannh@google.com>
+Date: Sun, 2 Aug 2026 22:24:44 +0000
+Subject: [PATCH] mm/slub: sanity-check freepointers
+
+Sanity-check that:
+ - non-NULL freepointers point into the slab
+ - freepointers look plausibly aligned
+
+Signed-off-by: Jann Horn <jannh@google.com>
+Co-developed-by: Matteo Rizzo <matteorizzo@google.com>
+Signed-off-by: Matteo Rizzo <matteorizzo@google.com>
+(cherry picked from commit 9d347d5c6f4cb457dc03973f43f9f232816d80a8)
+---
+ lib/tests/slub_kunit.c |  4 ++++
+ mm/slab.h              |  8 ++++++++
+ mm/slub.c              | 43 ++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 55 insertions(+)
+
+diff --git a/lib/tests/slub_kunit.c b/lib/tests/slub_kunit.c
+index e3b63f0338d5..19c1e85d7bc2 100644
+--- a/lib/tests/slub_kunit.c
++++ b/lib/tests/slub_kunit.c
+@@ -49,6 +49,10 @@ static void test_clobber_zone(struct kunit *test)
+ #ifndef CONFIG_KASAN
+ static void test_next_pointer(struct kunit *test)
+ {
++	if (IS_ENABLED(CONFIG_SLAB_VIRTUAL))
++		kunit_skip(test,
++			"incompatible with freepointer corruption detection in CONFIG_SLAB_VIRTUAL");
++
+ 	struct kmem_cache *s = test_kmem_cache_create("TestSlub_next_ptr_free",
+ 							64, SLAB_POISON);
+ 	u8 *p = kmem_cache_alloc(s, GFP_KERNEL);
+diff --git a/mm/slab.h b/mm/slab.h
+index 0fac8aa9c4df..c00b50453a49 100644
+--- a/mm/slab.h
++++ b/mm/slab.h
+@@ -157,6 +157,14 @@ struct slab {
+ 
+ 	struct list_head flush_list_elem;
+ 
++	/*
++	 * Not in kmem_cache because it depends on whether the allocation is
++	 * normal order or fallback order.
++	 * an alternative might be to over-allocate virtual memory for
++	 * fallback-order pages.
++	 */
++	unsigned long align_mask;
++
+ 	/* Replaces the page lock */
+ 	spinlock_t slab_lock;
+ #endif
+diff --git a/mm/slub.c b/mm/slub.c
+index 5f514872755d..aa36d14731b5 100644
+--- a/mm/slub.c
++++ b/mm/slub.c
+@@ -555,6 +555,30 @@ static inline freeptr_t freelist_ptr_encode(const struct kmem_cache *s,
+ 	return (freeptr_t){.v = encoded};
+ }
+ 
++/*
++ * Does some validation of freelist pointers. Without SLAB_VIRTUAL this is
++ * currently a no-op.
++ */
++static inline bool freelist_pointer_corrupted(struct slab *slab, freeptr_t ptr,
++	void *decoded)
++{
++#ifdef CONFIG_SLAB_VIRTUAL
++	/*
++	 * If the freepointer decodes to 0, use 0 as the slab_base so that
++	 * the check below always passes (0 & slab->align_mask == 0).
++	 */
++	unsigned long slab_base = decoded ? (unsigned long)slab_to_virt(slab)
++		: 0;
++
++	return CHECK_DATA_CORRUPTION(
++		((unsigned long)decoded & slab->align_mask) != slab_base, NULL,
++		"bad freeptr (encoded %lx, ptr %p, base %lx, mask %lx",
++		ptr.v, decoded, slab_base, slab->align_mask);
++#else
++	return false;
++#endif
++}
++
+ static inline void *freelist_ptr_decode(const struct kmem_cache *s,
+ 					freeptr_t ptr, unsigned long ptr_addr,
+ 					struct slab *slab)
+@@ -566,6 +590,10 @@ static inline void *freelist_ptr_decode(const struct kmem_cache *s,
+ #else
+ 	decoded = (void *)ptr.v;
+ #endif
++
++	if (unlikely(freelist_pointer_corrupted(slab, ptr, decoded)))
++		return NULL;
++
+ 	return decoded;
+ }
+ 
+@@ -3757,6 +3785,21 @@ static struct slab *get_free_slab(struct kmem_cache *s,
+ 	if (slab == NULL)
+ 		return NULL;
+ 
++	/*
++	 * Bits that must be equal to start-of-slab address for all
++	 * objects inside the slab.
++	 * For compatibility with pointer tagging (like in HWASAN), this would
++	 * need to clear the pointer tag bits from the mask.
++	 */
++	slab->align_mask = ~((PAGE_SIZE << oo_order(oo)) - 1);
++
++	/*
++	 * Object alignment bits (must be zero, which is equal to the bits in
++	 * the start-of-slab address)
++	 */
++	if (s->red_left_pad == 0)
++		slab->align_mask |= (1 << (ffs(s->size) - 1)) - 1;
++
+ 	return slab;
+ }
+ 

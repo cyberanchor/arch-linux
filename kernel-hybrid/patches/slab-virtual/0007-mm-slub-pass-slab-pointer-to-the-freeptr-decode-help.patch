@@ -1,0 +1,158 @@
+From 88cfcc5b1fb395b736de8156fa53e3d48d9331b7 Mon Sep 17 00:00:00 2001
+From: Jann Horn <jannh@google.com>
+Date: Sun, 2 Aug 2026 21:11:31 +0000
+Subject: [PATCH] mm/slub: pass slab pointer to the freeptr decode helper
+
+This is refactoring in preparation for checking freeptrs for corruption
+inside freelist_ptr_decode().
+
+Signed-off-by: Jann Horn <jannh@google.com>
+Co-developed-by: Matteo Rizzo <matteorizzo@google.com>
+Signed-off-by: Matteo Rizzo <matteorizzo@google.com>
+(cherry picked from commit df4f5944192859d12ce114ff1f1b625837d06a39)
+---
+ mm/slub.c | 33 ++++++++++++++++++---------------
+ 1 file changed, 18 insertions(+), 15 deletions(-)
+
+diff --git a/mm/slub.c b/mm/slub.c
+index e1ef7294f203..ffe8a4122683 100644
+--- a/mm/slub.c
++++ b/mm/slub.c
+@@ -547,7 +547,8 @@ static inline freeptr_t freelist_ptr_encode(const struct kmem_cache *s,
+ }
+ 
+ static inline void *freelist_ptr_decode(const struct kmem_cache *s,
+-					freeptr_t ptr, unsigned long ptr_addr)
++					freeptr_t ptr, unsigned long ptr_addr,
++					struct slab *slab)
+ {
+ 	void *decoded;
+ 
+@@ -559,7 +560,8 @@ static inline void *freelist_ptr_decode(const struct kmem_cache *s,
+ 	return decoded;
+ }
+ 
+-static inline void *get_freepointer(struct kmem_cache *s, void *object)
++static inline void *get_freepointer(struct kmem_cache *s, void *object,
++				    struct slab *slab)
+ {
+ 	unsigned long ptr_addr;
+ 	freeptr_t p;
+@@ -567,7 +569,7 @@ static inline void *get_freepointer(struct kmem_cache *s, void *object)
+ 	object = kasan_reset_tag(object);
+ 	ptr_addr = (unsigned long)object + s->offset;
+ 	p = *(freeptr_t *)(ptr_addr);
+-	return freelist_ptr_decode(s, p, ptr_addr);
++	return freelist_ptr_decode(s, p, ptr_addr, slab);
+ }
+ 
+ static inline void set_freepointer(struct kmem_cache *s, void *object, void *fp)
+@@ -1036,7 +1038,7 @@ static void __fill_map(unsigned long *obj_map, struct kmem_cache *s,
+ 
+ 	bitmap_zero(obj_map, slab->objects);
+ 
+-	for (p = slab->freelist; p; p = get_freepointer(s, p))
++	for (p = slab->freelist; p; p = get_freepointer(s, p, slab))
+ 		set_bit(__obj_to_index(s, addr, p), obj_map);
+ }
+ 
+@@ -1291,7 +1293,7 @@ static void print_trailer(struct kmem_cache *s, struct slab *slab, u8 *p)
+ 	print_slab_info(slab);
+ 
+ 	pr_err("Object 0x%p @offset=%tu fp=0x%p\n\n",
+-	       p, p - addr, get_freepointer(s, p));
++	       p, p - addr, get_freepointer(s, p, slab));
+ 
+ 	if (s->flags & SLAB_RED_ZONE)
+ 		print_section(KERN_ERR, "Redzone  ", p - s->red_left_pad,
+@@ -1649,7 +1651,7 @@ static int check_object(struct kmem_cache *s, struct slab *slab,
+ 	 * object and freepointer overlap.
+ 	 */
+ 	if ((freeptr_outside_object(s) || val != SLUB_RED_ACTIVE) &&
+-	    !check_valid_pointer(s, slab, get_freepointer(s, p))) {
++	    !check_valid_pointer(s, slab, get_freepointer(s, p, slab))) {
+ 		object_err(s, slab, p, "Freepointer corrupt");
+ 		/*
+ 		 * No choice but to zap it and thus lose the remainder
+@@ -1723,7 +1725,7 @@ static bool on_freelist(struct kmem_cache *s, struct slab *slab, void *search)
+ 			}
+ 		}
+ 		object = fp;
+-		fp = get_freepointer(s, object);
++		fp = get_freepointer(s, object, slab);
+ 		nr++;
+ 	}
+ 
+@@ -2865,7 +2867,8 @@ bool slab_free_hook(struct kmem_cache *s, void *x, bool init,
+ }
+ 
+ static __fastpath_inline
+-bool slab_free_freelist_hook(struct kmem_cache *s, void **head, void **tail,
++bool slab_free_freelist_hook(struct kmem_cache *s, struct slab *slab,
++			     void **head, void **tail,
+ 			     int *cnt)
+ {
+ 
+@@ -2887,7 +2890,7 @@ bool slab_free_freelist_hook(struct kmem_cache *s, void **head, void **tail,
+ 
+ 	do {
+ 		object = next;
+-		next = get_freepointer(s, object);
++		next = get_freepointer(s, object, slab);
+ 
+ 		/* If object's reuse doesn't have to be delayed */
+ 		if (likely(slab_free_hook(s, object, init, false, true))) {
+@@ -3814,7 +3817,7 @@ static void *alloc_single_from_partial(struct kmem_cache *s,
+ #endif
+ 
+ 	object = slab->freelist;
+-	slab->freelist = get_freepointer(s, object);
++	slab->freelist = get_freepointer(s, object, slab);
+ 	slab->inuse++;
+ 
+ 	if (!alloc_debug_processing(s, slab, object, orig_size)) {
+@@ -4094,7 +4097,7 @@ static void *get_from_partial_node(struct kmem_cache *s,
+ 			old.freelist = slab->freelist;
+ 			old.counters = slab->counters;
+ 
+-			new.freelist = get_freepointer(s, old.freelist);
++			new.freelist = get_freepointer(s, old.freelist, slab);
+ 			new.counters = old.counters;
+ 			new.inuse++;
+ 
+@@ -4474,7 +4477,7 @@ static inline bool free_debug_processing(struct kmem_cache *s,
+ 
+ 	/* Reached end of constructed freelist yet? */
+ 	if (object != tail) {
+-		object = get_freepointer(s, object);
++		object = get_freepointer(s, object, slab);
+ 		goto next_object;
+ 	}
+ 	checks_ok = true;
+@@ -6795,7 +6798,7 @@ void slab_free_bulk(struct kmem_cache *s, struct slab *slab, void *head,
+ 	 * With KASAN enabled slab_free_freelist_hook modifies the freelist
+ 	 * to remove objects, whose reuse must be delayed.
+ 	 */
+-	if (likely(slab_free_freelist_hook(s, &head, &tail, &cnt))) {
++	if (likely(slab_free_freelist_hook(s, slab, &head, &tail, &cnt))) {
+ 		__slab_free(s, slab, head, tail, cnt, addr);
+ 		stat_add(s, FREE_SLOWPATH, cnt);
+ 	}
+@@ -7559,7 +7562,7 @@ __refill_objects_node(struct kmem_cache *s, void **p, gfp_t gfp, unsigned int mi
+ 
+ 		while (count && refilled < max) {
+ 			p[refilled] = object;
+-			object = get_freepointer(s, object);
++			object = get_freepointer(s, object, slab);
+ 			maybe_wipe_obj_freeptr(s, p[refilled]);
+ 
+ 			refilled++;
+@@ -7581,7 +7584,7 @@ __refill_objects_node(struct kmem_cache *s, void **p, gfp_t gfp, unsigned int mi
+ 
+ 			do {
+ 				tail = object;
+-				object = get_freepointer(s, object);
++				object = get_freepointer(s, object, slab);
+ 			} while (object);
+ 			__slab_free(s, slab, head, tail, count, _RET_IP_);
+ 		}

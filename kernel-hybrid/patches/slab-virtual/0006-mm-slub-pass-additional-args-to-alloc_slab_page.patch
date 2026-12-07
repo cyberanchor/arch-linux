@@ -1,0 +1,59 @@
+From 815be9671acb77c61a697816adbf9c5c2965a373 Mon Sep 17 00:00:00 2001
+From: Jann Horn <jannh@google.com>
+Date: Sun, 2 Aug 2026 21:05:21 +0000
+Subject: [PATCH] mm/slub: pass additional args to alloc_slab_page
+
+This is refactoring in preparation for SLAB_VIRTUAL.
+
+The implementation of SLAB_VIRTUAL needs access to struct kmem_cache in
+alloc_slab_page in order to take unused slabs from the slab freelist,
+which is per-cache.
+
+In addition to that it passes two different sets of GFP flags.
+meta_gfp_flags is used for the memory backing the metadata region and
+page tables, and gfp_flags for the data memory.
+
+Signed-off-by: Jann Horn <jannh@google.com>
+Co-developed-by: Matteo Rizzo <matteorizzo@google.com>
+Signed-off-by: Matteo Rizzo <matteorizzo@google.com>
+(cherry picked from commit 6746daf5bcb309de0b72097bfbf68ed506f8e495)
+---
+ mm/slub.c | 11 ++++++-----
+ 1 file changed, 6 insertions(+), 5 deletions(-)
+
+diff --git a/mm/slub.c b/mm/slub.c
+index 867fd347eb4c..e1ef7294f203 100644
+--- a/mm/slub.c
++++ b/mm/slub.c
+@@ -3499,9 +3499,10 @@ static inline void page_clear_slab(struct page *page, struct slab *slab)
+ 	__ClearPageSlab(page);
+ }
+ 
+-static inline struct slab *alloc_slab_page(gfp_t flags, int node,
+-					   struct kmem_cache_order_objects oo,
+-					   bool allow_spin)
++static inline struct slab *alloc_slab_page(struct kmem_cache *s,
++		gfp_t meta_flags, gfp_t flags, int node,
++		struct kmem_cache_order_objects oo,
++		bool allow_spin)
+ {
+ 	struct page *page;
+ 	struct slab *slab;
+@@ -3626,7 +3627,7 @@ static struct slab *allocate_slab(struct kmem_cache *s, gfp_t flags,
+ 	if ((alloc_gfp & __GFP_DIRECT_RECLAIM) && oo_order(oo) > oo_order(s->min))
+ 		alloc_gfp = (alloc_gfp | __GFP_NOMEMALLOC) & ~__GFP_RECLAIM;
+ 
+-	slab = alloc_slab_page(alloc_gfp, node, oo, allow_spin);
++	slab = alloc_slab_page(s, flags, alloc_gfp, node, oo, allow_spin);
+ 	if (unlikely(!slab)) {
+ 		oo = s->min;
+ 		alloc_gfp = flags;
+@@ -3634,7 +3635,7 @@ static struct slab *allocate_slab(struct kmem_cache *s, gfp_t flags,
+ 		 * Allocation may have failed due to fragmentation.
+ 		 * Try a lower order alloc if possible
+ 		 */
+-		slab = alloc_slab_page(alloc_gfp, node, oo, allow_spin);
++		slab = alloc_slab_page(s, flags, alloc_gfp, node, oo, allow_spin);
+ 		if (unlikely(!slab))
+ 			return NULL;
+ 		stat(s, ORDER_FALLBACK);

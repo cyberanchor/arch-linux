@@ -1,0 +1,133 @@
+From c46097116f1dbdf90d665d581878e5bf37aacd0e Mon Sep 17 00:00:00 2001
+From: Jann Horn <jannh@google.com>
+Date: Sun, 2 Aug 2026 20:59:16 +0000
+Subject: [PATCH] mm: use virt_to_slab instead of folio_slab
+
+This is refactoring in preparation for the introduction of SLAB_VIRTUAL
+which does not implement folio_slab.
+
+With SLAB_VIRTUAL there is no longer a 1:1 correspondence between slabs
+and pages of physical memory used by the slab allocator. There is no way
+to look up the slab which corresponds to a specific page of physical
+memory without iterating over all slabs or over the page tables. Instead
+of doing that, we can look up the slab starting from its virtual address
+which can still be performed cheaply with both SLAB_VIRTUAL enabled and
+disabled.
+
+This also converts linear-map struct page/folio assumptions in generic
+reallocation (__do_krealloc), RCU callback freeing (kvfree_rcu_cb), and
+sheaf allocation (alloc_from_sheaf) to use virt_to_slab() and slab_nid()
+so that virtual slab addresses are safely resolved.
+
+Signed-off-by: Jann Horn <jannh@google.com>
+Co-developed-by: Matteo Rizzo <matteorizzo@google.com>
+Signed-off-by: Matteo Rizzo <matteorizzo@google.com>
+(cherry picked from commit 267eab3659aee6720549bc89b68589d60c351a96)
+
+Port to linux 7.3.6 + linux-hardened (hardarch):
+- mm/slub.c kvfree_rcu_cb(): 7.3 rewrote this function around
+  kvmalloc_obj_start_addr(); the SLAB_VIRTUAL hunk (7.2 code) was dropped
+  and the new 7.3 body converted from page_slab(virt_to_page(obj)) to
+  virt_to_slab(obj), with virt_to_page() only on the large-kmalloc path.
+---
+ mm/slub.c | 27 +++++++++++++--------------
+ 1 file changed, 13 insertions(+), 14 deletions(-)
+
+diff --git a/mm/slub.c b/mm/slub.c
+index 198cb1450875..d1bbb8662c7e 100644
+--- a/mm/slub.c
++++ b/mm/slub.c
+@@ -2653,11 +2653,12 @@ bool memcg_slab_post_charge(void *p, gfp_t flags)
+ 	struct page *page;
+ 	struct slab *slab;
+ 
+-	page = virt_to_page(p);
+-	if (PageLargeKmalloc(page)) {
++	slab = virt_to_slab(p);
++	if (!slab) {
+ 		unsigned int order;
+ 		int size;
+ 
++		page = virt_to_page(p);
+ 		if (PageMemcgKmem(page))
+ 			return true;
+ 
+@@ -2676,7 +2677,6 @@ bool memcg_slab_post_charge(void *p, gfp_t flags)
+ 		return true;
+ 	}
+ 
+-	slab = page_slab(page);
+ 	s = slab->slab_cache;
+ 
+ 	/*
+@@ -5012,7 +5012,7 @@ void *alloc_from_pcs(struct kmem_cache *s, gfp_t gfp, unsigned int alloc_flags,
+ 		 * be false because of cpu migration during an unlocked part of
+ 		 * the current allocation or previous freeing process.
+ 		 */
+-		if (page_to_nid(virt_to_page(object)) != node) {
++		if (slab_nid(virt_to_slab(object)) != node) {
+ 			local_unlock(&s->cpu_sheaves->lock);
+ 			stat(s, ALLOC_NODE_MISMATCH);
+ 			return NULL;
+@@ -7016,13 +7016,12 @@ void kvfree_rcu_cb(struct rcu_head *head)
+ 	if (is_vmalloc_addr(obj)) {
+ 		vfree(obj);
+ 	} else {
+-		struct page *page = virt_to_page(obj);
+-		struct slab *slab = page_slab(page);
++		struct slab *slab = virt_to_slab(obj);
+ 
+ 		if (slab)
+ 			slab_free(slab->slab_cache, slab, obj, _RET_IP_);
+ 		else
+-			free_large_kmalloc(page, obj);
++			free_large_kmalloc(virt_to_page(obj), obj);
+ 	}
+ }
+ 
+@@ -7143,10 +7142,10 @@ __do_krealloc(const void *p, size_t new_size, unsigned long align, gfp_t flags,
+ 	if (is_kfence_address(p)) {
+ 		ks = orig_size = kfence_ksize(p);
+ 	} else {
+-		struct page *page = virt_to_page(p);
+-		struct slab *slab = page_slab(page);
++		struct slab *slab = virt_to_slab(p);
+ 
+ 		if (!slab) {
++			struct page *page = virt_to_page(p);
+ 			/* Big kmalloc object */
+ 			ks = page_size(page);
+ 			WARN_ON(ks <= KMALLOC_MAX_CACHE_SIZE);
+@@ -7165,7 +7164,7 @@ __do_krealloc(const void *p, size_t new_size, unsigned long align, gfp_t flags,
+ 	 * allocation on the requested node will be attempted.
+ 	 */
+ 	if (unlikely(flags & __GFP_THISNODE) && nid != NUMA_NO_NODE &&
+-		     nid != page_to_nid(virt_to_page(p)))
++		     nid != (s ? slab_nid(virt_to_slab(p)) : page_to_nid(virt_to_page(p))))
+ 		goto alloc_new;
+ 
+ 	/* If the old object doesn't fit, allocate a bigger one */
+@@ -7413,19 +7412,19 @@ int build_detached_freelist(struct kmem_cache *s, size_t size,
+ 	size_t same;
+ 
+ 	object = p[--size];
+-	page = virt_to_page(object);
+-	slab = page_slab(page);
+ 	if (!s) {
+ 		/* Handle kalloc'ed objects */
+-		if (!slab) {
++		if (unlikely(!is_slab_addr(object))) {
++			page = virt_to_page(object);
+ 			free_large_kmalloc(page, object);
+ 			df->slab = NULL;
+ 			return size;
+ 		}
+-		/* Derive kmem_cache from object */
++		slab = virt_to_slab(object);
+ 		df->slab = slab;
+ 		df->s = slab->slab_cache;
+ 	} else {
++		slab = virt_to_slab(object);
+ 		df->slab = slab;
+ 		df->s = s;
+ 	}
