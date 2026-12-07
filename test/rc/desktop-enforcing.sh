@@ -8,7 +8,10 @@
 #   - nothing of the session crashed (no "Failed to ..." session abort lines, no failed user units)
 #   - pipewire, wireplumber and pipewire-pulse run as user services and `pactl info` answers (when installed)
 #   - the AVC denials since the login are counted and listed (unique scontext/tcontext/class); the list is a report, not a verdict,
-#     except denials of the session core (staff_t/staff_systemd_t/xdm_t on /run/user, X socket) which FAIL when the session is dead
+#     except denials of the session core (staff_t/staff_systemd_t/xdm_t on /run/user, X socket) which FAIL when the session is dead.
+#     The query itself must work: it runs as sysadm_r:sysadm_t (plain sudo stays in staff_t and cannot read the audit log, KI-ST-004)
+#     and FAILs when it timed out, ran in another domain or ausearch reported an error (RC2 printed "0 AVC" for a query that never ran)
+#   - the guest powers off within 180 s after `systemctl poweroff` (QEMU is killed and the test FAILs otherwise; it used to wait forever)
 # usage: [D=/srv/hardarch/vm/inst] [MODE=legacy|uefi] [WAIT=30] [OUT=/srv/hardarch/logs/rc2] desktop-enforcing.sh
 # output: PASS/FAIL lines, the AVC list, a screendump ($OUT/desktop-enforcing-<mode>.png|ppm); exit 1 when something FAILs.
 set -u
@@ -31,7 +34,7 @@ QP=$!
 trap 'kill $QP 2>/dev/null; wait $QP 2>/dev/null' EXIT
 export D MODE WAIT OUT LUKS USERN UPW
 python3 -I - <<'PY'
-import os, socket, sys, time, re
+import base64, os, re, shlex, socket, sys, time
 D, MODE, WAIT, OUT = os.environ["D"], os.environ["MODE"], int(os.environ["WAIT"]), os.environ["OUT"]
 LUKS, USERN, UPW = os.environ["LUKS"], os.environ["USERN"], os.environ["UPW"]
 res = {"fail": 0}
@@ -97,9 +100,13 @@ def sh(cmd, t=40):
     raw = last[0] if ok else buf
     out = re.sub(r"\x1b\]3008;[^\x1b\x07]*(\x1b\\|\x07)?", "", raw.decode(errors="replace").replace("\r", ""))   # systemd OSC 3008 shell integration
     return out if ok else out + "\n[TIMEOUT]"
-sh("stty -echo 2>/dev/null; export TERM=dumb; PS1='$ '")
+sh("set +H; stty -echo 2>/dev/null; export TERM=dumb; PS1='$ '")      # set +H: no history expansion of the '!' in passwords
+SA = "echo %s | sudo -S -p '' -r sysadm_r -t sysadm_t" % shlex.quote(UPW)  # admin role; plain sudo stays in staff_t (KI-ST-004)
+def as_admin(script, t=60):
+    """run a sh script as root in sysadm_r:sysadm_t; base64 keeps quotes and '!' of the script away from the serial shell"""
+    return sh('%s sh -c "$(echo %s | base64 -d)"' % (SA, base64.b64encode(script.encode()).decode()), t)
 print("INFO", sh("getenforce; id -Z").strip().replace("\n", " | "), flush=True)
-mark = sh("date '+%m/%d/%Y %H:%M:%S'").strip().splitlines()[-1].strip()
+mark = sh("date '+%m/%d/%y %H:%M:%S'").strip().splitlines()[-1].strip()   # read back by ausearch -ts in the C locale
 print("INFO session start mark:", mark, flush=True)
 # GUI login on the greeter by key events
 typ(USERN); mon("sendkey ret"); time.sleep(2); typ(UPW); mon("sendkey ret")
@@ -120,18 +127,34 @@ else:
     for p in ("pipewire", "wireplumber", "pipewire-pulse"): (PASS if "UP:" + p in o else FAIL)("%s user service up" % p)
     (PASS if ("Server Name" in o or "Server String" in o) else FAIL)("pactl info answers", o.strip()[-160:].replace("\n", "|"))
 # AVC denials since the session start
-o = sh("echo %s | sudo -S -p '' sh -c \"ausearch -m AVC,USER_AVC -ts %s 2>/dev/null | grep -oE 'denied +\\{[^}]*\\} for .*' | sed -E 's/pid=[0-9]+ //;s/ino=[0-9]+ //;s/dev=\\\"[^\\\"]*\\\" //;s/ comm=\\\"[^\\\"]*\\\"/ /;s/ name=\\\"[^\\\"]*\\\"//;s/ path=\\\"[^\\\"]*\\\"//' | sort | uniq -c | sort -rn | head -80\"" % (UPW, " ".join(mark.split()[:2])), 90)
+AVCQ = r"""export LC_ALL=C
+echo "AVCQ-CTX $(id -Z)"
+echo "AVCQ-ERR $(ausearch -m AVC,USER_AVC -ts @TS@ 2>&1 >/dev/null | grep -v '<no matches>' | head -2 | tr '\n' ' ')"
+ausearch -m AVC,USER_AVC -ts @TS@ 2>/dev/null | grep -oE 'denied +\{[^}]*\} for .*' | sed -E 's/pid=[0-9]+ //;s/ino=[0-9]+ //;s/dev="[^"]*" //;s/ comm="[^"]*"/ /;s/ name="[^"]*"//;s/ path="[^"]*"//' | sort | uniq -c | sort -rn | head -80
+echo AVCQ-DONE
+"""
+o = as_admin(AVCQ.replace("@TS@", " ".join(mark.split()[:2])), 90)
+ctx, err = re.search(r"AVCQ-CTX (\S+)", o), re.search(r"AVCQ-ERR([^\n]*)", o)
+if "AVCQ-DONE" not in o or "[TIMEOUT]" in o: FAIL("AVC query ran", o.strip()[-200:].replace("\n", "|"))
+elif not ctx or ":sysadm_t:" not in ctx.group(1): FAIL("AVC query as sysadm_t", ctx.group(1) if ctx else "no context")
+elif err and err.group(1).strip(): FAIL("AVC query without ausearch errors", err.group(1).strip()[:200])
+else: PASS("AVC query ran as sysadm_t")
 lines = [l for l in o.splitlines() if re.match(r"\s*\d+ denied", l)]
 tot = sum(int(l.split()[0]) for l in lines)
 print("INFO AVC denials since the session start: %d lines, %d unique" % (tot, len(lines)))
 for l in lines: print("AVC", l.strip()[:230])
 core = [l for l in lines if re.search(r"scontext=\S*:(staff_t|staff_systemd_t|xdm_t|lightdm_t)\b.*tclass=(sock_file|unix_stream_socket|process)", l)]
 if core and "UP:xfwm4" not in sh("pgrep -u %s -x xfwm4 >/dev/null && echo UP:xfwm4" % USERN): FAIL("session-core denials with a dead session", str(len(core)))
-sh("echo %s | sudo -S -p '' systemctl poweroff" % UPW, 10)
-time.sleep(5)
+sh(SA + " systemctl poweroff", 10)
+off, end = False, time.time() + 180        # QEMU (-no-reboot) exits at the guest's power-off: EOF on the serial socket
+while not off and time.time() < end:
+    try: off = s.recv(65536) == b""
+    except socket.timeout: pass
+    except OSError: off = True
+(PASS if off else FAIL)("guest powered off within 180 s", "" if off else "QEMU still running, killed")
 print("RESULT", "FAIL" if res["fail"] else "PASS", flush=True)
 sys.exit(1 if res["fail"] else 0)
 PY
 rc=$?
-wait $QP 2>/dev/null; trap - EXIT
+kill $QP 2>/dev/null; wait $QP 2>/dev/null; trap - EXIT     # gone already unless the power-off FAILed above
 exit $rc
