@@ -11,6 +11,9 @@ promoted piece by piece once it passes.
   fragments + `kconfig/50-hybrid.config`), then LKRG against that tree. Kernel release string: `...-hardened-custom-hybrid`.
 - The packages keep the release names and land in /srv/hardarch/pkgs/hybrid, a pacman repo `hybrid` of their own. They never
   enter the release repos. `make testimg VARIANT=hybrid` lists that repo first; `make test VARIANT=hybrid` boots it.
+- Full-system test: `tools/hybrid-iso.sh` builds a signed repo of its own (`tools/repo-build.sh --kernel hybrid` ->
+  /srv/hardarch/repo/hardarch-hybrid), a rootfs and the ISOs in /srv/hardarch/hybrid; the release test scripts
+  (installer/run-install-test.sh, test/rc/desktop-enforcing.sh) run on those ISOs unchanged.
 
 ## What it adds (research of 2026-12-07)
 

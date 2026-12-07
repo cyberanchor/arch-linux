@@ -1,8 +1,9 @@
 #!/bin/bash
 # Assemble and sign the hardarch pacman repository (OUR packages only).
 #
-#   tools/repo-build.sh [--test-fill] [--inventory-only] [--no-sign] [--kernel gcc|clang]
-#   --kernel: kernel+LKRG packages from /srv/hardarch/pkgs/<variant>/ (default gcc = the tested release path)
+#   tools/repo-build.sh [--test-fill] [--inventory-only] [--no-sign] [--kernel gcc|clang|hybrid]
+#   --kernel: kernel+LKRG packages from /srv/hardarch/pkgs/<variant>/ (default gcc = the tested release path);
+#             hybrid (tools/hybrid-build.sh) writes a repo of its own, /srv/hardarch/repo/hardarch-hybrid, never the release repo
 #
 # Output: /srv/hardarch/repo/hardarch/x86_64/            (release: world rebuilds + own pkgbuilds + arch=any of the snapshot)
 #         /srv/hardarch/repo/hardarch-testfill/x86_64/   (--test-fill: additionally unmodified snapshot binaries for everything
@@ -18,12 +19,13 @@ WORK=${HARDARCH_WORK:-/srv/hardarch}
 KEYDIR=${HARDARCH_KEYDIR:-/opt/arch-linux/private/repo-key}
 TESTFILL=0; INVONLY=0; SIGN=1; KVAR=gcc
 while [ $# -gt 0 ]; do a=$1; shift; case $a in
-  --kernel) KVAR=${1:?--kernel needs gcc|clang}; shift ;;
+  --kernel) KVAR=${1:?--kernel needs gcc|clang|hybrid}; shift ;;
   --test-fill) TESTFILL=1 ;; --inventory-only) INVONLY=1 ;; --no-sign) SIGN=0 ;;
   -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
   *) echo "unknown option $a" >&2; exit 2 ;; esac; done
-case $KVAR in gcc|clang) ;; *) echo "--kernel must be gcc or clang" >&2; exit 2 ;; esac
+case $KVAR in gcc|clang|hybrid) ;; *) echo "--kernel must be gcc, clang or hybrid" >&2; exit 2 ;; esac
 OUT=$WORK/repo/hardarch; [ $TESTFILL = 1 ] && OUT=$WORK/repo/hardarch-testfill
+[ $KVAR = hybrid ] && OUT=$WORK/repo/hardarch-hybrid
 if [ $TESTFILL = 1 ]; then
   { echo; echo '################################################################################'
     echo '#  WARNING: --test-fill. Packages that were NOT rebuilt are taken from the frozen  #'

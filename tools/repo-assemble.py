@@ -8,7 +8,7 @@ Collects the packages of OUR repository in a staging directory <out>/x86_64 (har
       /srv/hardarch/src/selinux/*/  (wins over (a); per name the highest version is used)
       EXCEPT the kernel packages (linux-hardened-custom, -headers, lkrg-linux-hardened-custom): those come from
       /srv/hardarch/pkgs/<variant>/ with --kernel gcc (default, the tested release path) or --kernel clang
-      (experimental kCFI/RANDSTRUCT/ThinLTO kernel); the two builds share the package name, so the pkgbuilds
+      (experimental kCFI/RANDSTRUCT/ThinLTO kernel) or --kernel hybrid (kernel-hybrid/README.md); the builds share the package name, so the pkgbuilds
       directory only ever holds whichever was built last and must not be used.
   (c) arch=any packages of the frozen snapshot (until they are rebuilt too)
   (d) only with --test-fill: snapshot x86_64 binaries for everything the images need and (a)-(b) lack
@@ -241,7 +241,7 @@ def main():
     ap.add_argument("--out", required=True, help="repo base dir, e.g. /srv/hardarch/repo/hardarch")
     ap.add_argument("--test-fill", action="store_true")
     ap.add_argument("--inventory-only", action="store_true")
-    ap.add_argument("--kernel", choices=("gcc", "clang"), default="gcc",
+    ap.add_argument("--kernel", choices=("gcc", "clang", "hybrid"), default="gcc",
                     help="kernel variant whose kernel+LKRG packages go into the repo (from /srv/hardarch/pkgs/<variant>/)")
     a = ap.parse_args()
     global KERNEL_VARIANT
