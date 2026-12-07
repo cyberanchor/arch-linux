@@ -5,7 +5,11 @@
 # Usage: [ISO=/path/to.iso] run-install-test.sh [legacy|uefi]   (default ISO: newest iso/hardarch-*.iso)
 set -euo pipefail
 MODE=${1:-legacy}
+# an ISO variable that is set but empty (a glob that matched nothing) is an error: falling back to the default tested an old
+# image of /srv/hardarch/iso instead of the hybrid one (2026-12-07)
+[ "${ISO-unset}" != "" ] || { echo "ISO is set but empty" >&2; exit 2; }
 export D=${HVM:-/srv/hardarch/vm}/inst; L=${HLOG:-/srv/hardarch/logs}; ISO=${ISO:-$(ls -t /srv/hardarch/iso/hardarch-*.iso | head -1)}
+[ -f "$ISO" ] || { echo "no ISO: $ISO" >&2; exit 2; }
 mkdir -p $D $L
 LUKS=${LUKS:-correct horse battery staple 2026}   # any passphrase since 22e30ec; RC4 also installs with a weak one
 UPW=${UPW:-Hq7-Rw2x!m}   # any user password since d8fb564; RC4 also installs with a weak one
