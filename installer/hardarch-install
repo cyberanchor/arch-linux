@@ -46,7 +46,9 @@ t() {
     ru:luks) echo "Пароль шифрования диска (LUKS)";; en:luks) echo "Disk encryption passphrase (LUKS)";;
     ru:again) echo "Ещё раз";; en:again) echo "Again";;
     ru:nomatch) echo "Пароли не совпадают";; en:nomatch) echo "Passphrases do not match";;
-    ru:weak) echo "Слишком слабый пароль для шифрования диска:";; en:weak) echo "Passphrase too weak for disk encryption:";;
+    ru:weak) echo "Слабый пароль для шифрования диска:";; en:weak) echo "Weak disk encryption passphrase:";;
+    ru:useanyway) echo "Тот, у кого окажется заголовок с флешки, может подбирать пароль офлайн без ограничения числа попыток. Использовать этот пароль?";; en:useanyway) echo "Whoever gets the header from the stick can guess the passphrase offline, with no limit on attempts. Use this passphrase?";;
+    ru:emptypw) echo "Пароль не может быть пустым";; en:emptypw) echo "The passphrase must not be empty";;
     ru:user) echo "Имя пользователя (латиница, строчные)";; en:user) echo "User name (lowercase latin)";;
     ru:upw) echo "Пароль пользователя (от 4 символов)";; en:upw) echo "User password (4+ characters)";;
     ru:host) echo "Имя компьютера (hostname)";; en:host) echo "Hostname";;
@@ -151,9 +153,11 @@ while :; do
   P1=$("${DLG[@]}" --insecure --passwordbox "$(t luks)" 9 70) || exit 1
   P2=$("${DLG[@]}" --insecure --passwordbox "$(t luks) — $(t again)" 9 70) || exit 1
   [ "$P1" = "$P2" ] || { "${DLG[@]}" --msgbox "$(t nomatch)" 6 40; continue; }
-  # disk passphrase can be attacked offline: strict policy (12+ mixed or a 3+ word passphrase)
-  if r=$(printf '%s\n' "$P1" | pwqcheck -1 min=disabled,disabled,16,12,12 passphrase=3 max=256 2>&1); then break; fi
-  "${DLG[@]}" --msgbox "$(t weak)\n\n$r" 10 70
+  [ -n "$P1" ] || { "${DLG[@]}" --msgbox "$(t emptypw)" 6 50; continue; }
+  # any passphrase is accepted (owner's decision 2026-12-07). One that fails the old policy (12+ characters of three classes,
+  # or 3+ words and 16+ characters) gets a warning: the disk can be attacked offline with the header from the stick.
+  r=$(printf '%s\n' "$P1" | pwqcheck -1 min=disabled,disabled,16,12,12 passphrase=3 max=256 2>&1) && break
+  "${DLG[@]}" --title "!" --yesno "$(t weak) $r\n\n$(t useanyway)" 10 70 && break
 done
 LUKSPW=$P1; unset P1 P2
 
