@@ -54,8 +54,11 @@ timeout 900 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6144
   -chardev socket,id=s0,path=${D}/s2.sock,server=on,wait=off,logfile=$L/install-stage2.log -serial chardev:s0 < /dev/null &
 QP=$!
 python3 -I - "$LUKS" "$UPW" <<'PY'
-import socket, sys, time, re
+import shlex, socket, sys, time, re
 luks, upw = sys.argv[1], sys.argv[2]
+SU = "echo %s | sudo -S -p ''" % shlex.quote(upw)   # plain sudo: stays in staff_u:staff_r:staff_t (KI-ST-004), shown once
+SA = SU + " -r sysadm_r -t sysadm_t"                # admin role: the checks below need it (staff_t cannot read the audit log,
+                                                      # most of /usr for pacman -Qkk, unit states or the podman store)
 time.sleep(2)
 s = socket.socket(socket.AF_UNIX); s.connect(__import__("os").environ["D"] + "/s2.sock"); s.settimeout(1)
 buf = b""
@@ -77,19 +80,20 @@ ok = expect(r"login:", 240); print("login prompt:", ok)
 time.sleep(30)          # let the desktop and services settle
 send("tester"); expect(r"(?i)password:", 30); send(upw); expect(r"\$ ", 60)
 cmds = ["echo ==MARK==; getenforce; id -Z", "systemctl --failed --no-legend",
-        "echo '%s' | sudo -S -p '' hardarch-status 2>&1 | head -60" % upw,
-        "echo '%s' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:'" % upw,
-        "echo '%s' | sudo -S -p '' sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE \"denied +\\{[^}]*\\} for .*tclass=[a-z_]+\" | sed -E \"s/pid=[0-9]+ //;s/ino=[0-9]+ //\" | sort | uniq -c | sort -rn | head -80'" % upw,
+        "echo ==SUDO-PLAIN==; " + SU + " id -Z",
+        SA + " hardarch-status 2>&1 | head -60",
+        SA + " sh -c 'echo ==AVC== $(id -Z); echo ausearch-stderr: $(ausearch -m AVC,USER_AVC -ts boot 2>&1 >/dev/null | head -2); echo avc-lines: $(ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -c avc:)'",
+        SA + " sh -c 'ausearch -m AVC,USER_AVC -ts boot 2>/dev/null | grep -oE \"denied +\\{[^}]*\\} for .*tclass=[a-z_]+\" | sed -E \"s/pid=[0-9]+ //;s/ino=[0-9]+ //\" | sort | uniq -c | sort -rn | head -80'",
         "lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS", "findmnt -no OPTIONS /usr; findmnt -no OPTIONS /boot",
         "echo lockdown: $(cat /sys/kernel/security/lockdown); echo lkrg-module: $(grep -c '^lkrg ' /proc/modules); echo failed-units: $(systemctl --failed --no-legend | wc -l); echo mmap-min: $(cat /proc/sys/vm/mmap_min_addr)",
-        "echo '%s' | sudo -S -p '' sh -c 'echo ==PACMAN-CONF==; grep -vE \"^(#|$)\" /etc/pacman.conf; echo ==QKK==; pacman -Qkk 2>&1 | grep -vE \" 0 altered files$\" | head -60; echo ==QKK-RC==${PIPESTATUS[0]}; echo ==QKK-END=='" % upw,
+        SA + " sh -c 'echo ==PACMAN-CONF==; grep -vE \"^(#|$)\" /etc/pacman.conf; echo ==QKK==; pacman -Qkk 2>&1 | grep -vE \" 0 altered files$\" | head -60; echo ==QKK-RC==${PIPESTATUS[0]}; echo ==QKK-END=='",
         "echo ==LIVE-LEFT""OVERS==; getent passwd live; ls -d /usr/lib/hardarch/live /etc/systemd/system/hardarch-live* /etc/systemd/system/hardarch-install* /etc/systemd/journald.conf.d/99-hardarch-live.conf /usr/local/bin/hardarch-install /etc/lightdm/lightdm.conf.d/95-hardarch-live.conf 2>&1 | head; grep -c live /etc/selinux/hardarch/seusers; echo ==LIVE-E""ND==",
-        "echo '%s' | sudo -S -p '' sh -c 'echo ==IM""G==; ls -la /usr/share/hardarch/containers.sfs; findmnt /var/lib/hardarch/imagestore; podman images --format \"{{.Repository}}:{{.Tag}}\"; systemctl is-active hardarch-images var-lib-hardarch-imagestore.mount; journalctl -b -u hardarch-images --no-pager | tail -3; echo ==IMG-E""ND=='" % upw,
+        SA + " sh -c 'echo ==IM""G==; ls -la /usr/share/hardarch/containers.sfs; findmnt /var/lib/hardarch/imagestore; podman images --format \"{{.Repository}}:{{.Tag}}\"; systemctl is-active hardarch-images var-lib-hardarch-imagestore.mount; journalctl -b -u hardarch-images --no-pager | tail -3; echo ==IMG-E""ND=='",
         "echo ==EN\"\"D=="]   # the typed line must not contain the marker itself (tty echo arrives before the output of slow commands)
 for c in cmds:
     send(c); time.sleep(4)
 expect(r"==END==\r?\n", 420); time.sleep(3)
-send("echo '%s' | sudo -S -p '' systemctl poweroff" % upw)
+send(SA + " systemctl poweroff")
 time.sleep(5)
 PY
 echo "screendump $L/install-stage2.ppm" | socat - UNIX-CONNECT:${D}/s2mon.sock >/dev/null 2>&1 || true
