@@ -7,6 +7,10 @@
 #   - xfwm4, xfce4-panel, xfdesktop, xfconfd, Thunar (and xfce4-session) of the user are alive
 #   - nothing of the session crashed (no "Failed to ..." session abort lines, no failed user units)
 #   - pipewire, wireplumber and pipewire-pulse run as user services and `pactl info` answers (when installed)
+#   - the six container units that start at boot (dnscrypt-proxy and the monitoring stack) run without restarts, dnscrypt-proxy
+#     wrote its log in this boot, and the directories of dnscrypt-proxy and sing-box have the types of the file contexts. RC3
+#     passed every other check while in some boots no container had started and dnscrypt-proxy could not write its logs
+#     (fixed in bac03b3 and 5a38af1). sing-box starts only with /etc/sing-box/client.json, suricata only with tun0: not here
 #   - the AVC denials since the login are counted and listed (unique scontext/tcontext/class); the list is a report, not a verdict,
 #     except denials of the session core (staff_t/staff_systemd_t/xdm_t on /run/user, X socket) which FAIL when the session is dead.
 #     The query itself must work: it runs as sysadm_r:sysadm_t (plain sudo stays in staff_t and cannot read the audit log, KI-ST-004)
@@ -126,6 +130,32 @@ if "NO-PACTL" in o: print("SKIP sound (pactl not installed)")
 else:
     for p in ("pipewire", "wireplumber", "pipewire-pulse"): (PASS if "UP:" + p in o else FAIL)("%s user service up" % p)
     (PASS if ("Server Name" in o or "Server String" in o) else FAIL)("pactl info answers", o.strip()[-160:].replace("\n", "|"))
+# containers that start at boot (see the header)
+CUNITS = ["dnscrypt-proxy", "hardarch-loki", "hardarch-prometheus", "hardarch-alloy", "hardarch-grafana", "hardarch-node-exporter"]
+CT = r"""export LC_ALL=C
+for u in @UNITS@; do echo "CT-UNIT $u $(systemctl show -p ActiveState -p SubState -p NRestarts $u | tr '\n' ' ')"; done
+b=$(( $(date +%s) - $(cut -d. -f1 /proc/uptime) )); f=/var/log/dnscrypt-proxy/dnscrypt-proxy.log
+if [ -f $f ] && [ "$(stat -c %Y $f)" -ge $b ]; then echo "CT-DNSLOG written"; else echo "CT-DNSLOG missing or older than the boot: $(ls -la $f 2>&1)"; fi
+for d in /var/lib/sing-box /var/cache/dnscrypt-proxy /var/log/dnscrypt-proxy; do echo "CT-LABEL $d $(stat -c %C $d 2>&1) $(matchpathcon -n $d 2>&1)"; done
+echo "CT-PS $(podman ps --format '{{.Names}}={{.Status}}' 2>&1 | sort | tr '\n' ' ')"
+echo CT-DONE
+"""
+o = as_admin(CT.replace("@UNITS@", " ".join(CUNITS)), 90)
+if "CT-DONE" not in o or "[TIMEOUT]" in o: FAIL("container query ran", o.strip()[-200:].replace("\n", "|"))
+else:
+    for u in CUNITS:
+        m = re.search(r"CT-UNIT %s ([^\n]*)" % re.escape(u), o)
+        kv = dict(x.split("=", 1) for x in m.group(1).split() if "=" in x) if m else {}
+        ok = kv.get("ActiveState") == "active" and kv.get("SubState") == "running" and kv.get("NRestarts") == "0"
+        (PASS if ok else FAIL)("container %s running without restarts" % u, m.group(1).strip() if m else "no state")
+    m = re.search(r"CT-DNSLOG ([^\n]*)", o)
+    (PASS if m and m.group(1).strip() == "written" else FAIL)("dnscrypt-proxy wrote its log in this boot", m.group(1)[:160] if m else "no output")
+    for d in ("/var/lib/sing-box", "/var/cache/dnscrypt-proxy", "/var/log/dnscrypt-proxy"):
+        m = re.search(r"CT-LABEL %s (\S+) (\S+)\s*$" % re.escape(d), o, re.M)
+        have, want = (m.group(1).split(":"), m.group(2).split(":")) if m else ([], [])
+        ok = len(have) > 2 and len(want) > 2 and have[2] == want[2]
+        (PASS if ok else FAIL)("%s has the type of its file context" % d, "" if ok else (m.group(0) if m else "no output")[:200])
+    m = re.search(r"CT-PS ([^\n]*)", o); print("INFO podman ps:", m.group(1)[:300] if m else "-", flush=True)
 # AVC denials since the session start
 AVCQ = r"""export LC_ALL=C
 echo "AVCQ-CTX $(id -Z)"
