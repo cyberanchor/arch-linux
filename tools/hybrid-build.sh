@@ -52,6 +52,8 @@ chown 1000:1000 $K/config.x86_64
 "${BU[@]}" -w /build/hybrid/linux-hardened-custom hardarch-builder updpkgsums >/dev/null 2>&1
 
 echo "== kernel build (makepkg, -j10)"
+# fresh tree: makepkg extracts over an existing src/ and the patches that create files then fail (as `make kernel` does)
+rm -rf "${K:?}/src" "${K:?}/pkg"
 "${BU[@]}" -w /build/hybrid/linux-hardened-custom -e MAKEFLAGS=-j10 hardarch-builder makepkg -s -f --noconfirm \
   >$W/logs/hybrid-kernel.log 2>&1 || { tail -40 $W/logs/hybrid-kernel.log; exit 1; }
 
