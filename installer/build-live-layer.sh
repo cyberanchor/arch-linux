@@ -46,11 +46,11 @@ arch-chroot $M env LIVE_DEBUG_DONTAUDIT=${LIVE_DEBUG_DONTAUDIT:-0} /bin/bash -e 
 getent group proc >/dev/null || groupadd -r proc
 # mount points of the tmpfs in /etc/fstab (created here, labelled with the layer: systemd's own mkdir at boot gets a wrong label and the mount is refused)
 mkdir -p -m 0750 /var/log/tetragon /var/log/audit; mkdir -p /var/lib/containers/storage /var/lib/hardarch-mon
-# password "live", no prompt at boot (owner's decision 2026-12-07). The hash is set directly: chpasswd goes through PAM, and
+# password "live", no prompt at boot (owner's decision 2026-12-07). chpasswd -c hashes itself and skips PAM, whose
 # pam_passwdqc refuses such a password. Group autologin: LightDM's autologin PAM service lets only its members in.
 getent group autologin >/dev/null || groupadd -r autologin
 useradd -m -u 1000 -U -G wheel,hmon-view,autologin -s /bin/bash -c 'hardarch live session' live
-usermod -p "$(openssl passwd -6 live)" live
+printf 'live:live\n' | chpasswd -c YESCRYPT
 passwd -S live | grep -q '^live P ' || { echo "live user has no usable password" >&2; exit 1; }
 semanage login -a -s staff_u -r s0-s0:c0.c1023 live
 if [ "${LIVE_DEBUG_DONTAUDIT:-0}" = 1 ]; then   # debug builds only: log the denials that dontaudit rules hide, report on the console
