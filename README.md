@@ -176,7 +176,9 @@ Owner's decision: updates are manual only. The laptop has a single repository, t
 
 **RC1** (2026-11-29, [report](reports/20261129T1148Z-release-candidate.md)): ISO built, repository of 1182 packages with 0 missing. Legacy and UEFI installs with LKRG, the TUI, the system image test and the smoke tests passed.
 
-**RC2** (2026-11-30, merged into `main`): repo, rootfs and ISO built; Legacy and UEFI installs with 0 failed units; the desktop in Enforcing passed on Legacy with 0 AVC (UEFI: every session check passed with 0 AVC, the pactl check hit a harness bug that was fixed afterwards). Not run yet: live enforcing, detect, smoke. Known issues: [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
+**RC2** (2026-11-30, merged into `main`): repo, rootfs and ISO built; Legacy and UEFI installs; the desktop session checks in Enforcing passed on Legacy (UEFI: all but the pactl check, a harness bug fixed afterwards). Two results of these runs were not real: "0 AVC" (the query never ran) and "0 failed units" (counted as `staff_t`, which does not see every unit). The Legacy first boot also had no running container. All three were found with RC3 (see its report). Not run yet: live enforcing, detect, smoke.
+
+**RC3** (2026-12-06, [report](reports/20261207T0110Z-release-candidate-rc3.md)): RC2 plus qemu 11.1.4 (x86 targets only), expat 2.11.0, xz 5.8.5, openssl-3 3.5.10, shadow 4.20.4 and libvirt 12.10.0. The CVE scan's "older than the fix" rows drop from 111 to 93, with no CISA KEV hits. Legacy and UEFI installs have 0 failed units. The desktop in Enforcing passes, now with a working AVC query (KI-RC3-003 lists the denials; none breaks the session). The fixed tests found two image defects that RC2 already had: in some boots no container starts (fixed in bac03b3), and dnscrypt-proxy cannot write its logs (fixed in 5a38af1). Both fixes take effect only with the next build. Known issues: [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
 
 - [x] Build environment (containers, QEMU)
 - [x] Kernel config: fragments + verification
@@ -194,6 +196,7 @@ Owner's decision: updates are manual only. The laptop has a single repository, t
 - [x] TUI installer (disk, cipher, password, user, hostname, RU/EN, time zone; Legacy/UEFI)
 - [x] ISO (archiso), install test in QEMU (Legacy + UEFI); live mode ([docs/LIVE.md](docs/LIVE.md))
 - [ ] RC2 tests still to run: live enforcing, detect, smoke; evaluate the fullcheck logs
+- [ ] RC4: build with the fixes found by the RC3 tests (5a38af1, bac03b3) and rerun the release tests
 
 ## License
 
