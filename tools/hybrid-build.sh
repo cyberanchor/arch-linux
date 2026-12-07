@@ -38,6 +38,8 @@ PY
 chown -R 1000:1000 $H
 
 echo "== sources and patched tree (makepkg -od)"
+# the PGP keys of validpgpkeys (kept in the repo) into the builder keyring: a recreated container starts with an empty one
+"${BU[@]}" hardarch-builder sh -c 'gpg --batch --quiet --import /build/hybrid/linux-hardened-custom/keys/pgp/*.asc' 2>/dev/null
 "${BU[@]}" -w /build/hybrid/linux-hardened-custom hardarch-builder updpkgsums >/dev/null 2>&1
 "${BU[@]}" -w /build/hybrid/linux-hardened-custom hardarch-builder makepkg -od --noconfirm >$W/logs/hybrid-prepare.log 2>&1 \
   || { tail -30 $W/logs/hybrid-prepare.log; exit 1; }

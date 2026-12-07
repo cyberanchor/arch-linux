@@ -33,6 +33,7 @@ containers: ## create the build containers if missing
 	tools/containers.sh
 
 sources: sync ## fetch + PGP-verify linux-hardened sources (pristine tree for kconfig)
+	$(B) hardarch-builder sh -c 'gpg --batch --quiet --import /build/$(KPKG)/keys/pgp/*.asc' 2>/dev/null
 	$(B) -w /build/src/linux-hardened hardarch-builder makepkg -od --noconfirm > $(LOG)/kernel-fetch.log 2>&1
 
 kconfig: sync ## generate kconfig/generated/final-$(VARIANT).config and verify every fragment value
@@ -43,6 +44,7 @@ kconfig: sync ## generate kconfig/generated/final-$(VARIANT).config and verify e
 
 kernel: kconfig ## build the kernel package (VARIANT=gcc|clang)
 	rm -rf $(WORK)/$(KPKG)/src $(WORK)/$(KPKG)/pkg
+	$(B) hardarch-builder sh -c 'gpg --batch --quiet --import /build/$(KPKG)/keys/pgp/*.asc' 2>/dev/null
 	$(B) -w /build/$(KPKG) -e MAKEFLAGS=-j10 $(if $(filter clang,$(VARIANT)),-e LLVM=1) hardarch-builder \
 	  makepkg -s -f --noconfirm > $(LOG)/kernel-build-$(VARIANT).log 2>&1
 	@tail -2 $(LOG)/kernel-build-$(VARIANT).log
