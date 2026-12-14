@@ -1,6 +1,7 @@
 # World rebuild
 
-Rebuild all x86_64 pkgbases of the system image (424 of 486) from Arch's own PKGBUILDs with the hardened flags.
+Rebuild the pkgbases of the system image from Arch's own PKGBUILDs with the hardened flags: all x86_64 ones and, since
+2026-11-29, the arch=any ones (`$W/bases.txt` had 537 on 2026-12-14, 66 of them `any`).
 All state lives in `/srv/hardarch/world` (override with `W=`); scripts run from the `world` worktree.
 
 ## Design
