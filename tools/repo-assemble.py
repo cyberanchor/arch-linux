@@ -201,6 +201,9 @@ def collect_own():
     return out
 
 
+TARGET = "hardarch"
+
+
 def lists(kind):
     def rd(p):
         out = []
@@ -209,9 +212,14 @@ def lists(kind):
             if l:
                 out.append(l.split()[0])
         return out
+    if kind == "live" and TARGET == "archvm":
+        return []  # archvm has no ISO: its image is built by vmimage/build-vmimage.sh from the lists below
     if kind == "system":
         names = []
-        for n in ("base", "security", "network", "virt", "desktop", "selinux"):
+        # archvm: the lists build-vmimage.sh reads for the SELinux debug image (the superset of all flavours)
+        group = ("archvm-base", "archvm-network", "archvm-desktop", "archvm-apps", "archvm-selinux", "archvm-debug") \
+            if TARGET == "archvm" else ("base", "security", "network", "virt", "desktop", "selinux")
+        for n in group:
             names += rd(f"{TOP}/packages/{n}.txt")
         names = sorted(set(names))
         return [n for n in names if n not in SEL_REPLACED]
@@ -241,11 +249,14 @@ def main():
     ap.add_argument("--out", required=True, help="repo base dir, e.g. /srv/hardarch/repo/hardarch")
     ap.add_argument("--test-fill", action="store_true")
     ap.add_argument("--inventory-only", action="store_true")
+    ap.add_argument("--target", choices=("hardarch", "archvm"), default="hardarch",
+                    help="package lists whose closure the repo must cover (archvm: packages/archvm-*.txt, no live ISO set)")
     ap.add_argument("--kernel", choices=("gcc", "clang", "hybrid"), default="gcc",
                     help="kernel variant whose kernel+LKRG packages go into the repo (from /srv/hardarch/pkgs/<variant>/)")
     a = ap.parse_args()
-    global KERNEL_VARIANT
+    global KERNEL_VARIANT, TARGET
     KERNEL_VARIANT = a.kernel
+    TARGET = a.target
     print(f"kernel variant: {a.kernel} ({WORK}/pkgs/{a.kernel})", file=sys.stderr)
     os.makedirs(REPO, exist_ok=True)
 
@@ -303,6 +314,8 @@ def main():
         sys.stderr.write(r.stdout)
 
         def closure(targets):
+            if not targets:
+                return {}, []
             rr = cexec("pacman --config /build/repo/.scratch/pacman.conf -Sp --noconfirm --print-format '%r %n %v' "
                        + " ".join(targets) + " 2>&1")
             res, errs = {}, []
@@ -382,9 +395,10 @@ def main():
     lines.append("")
     lines.append("not required by the images (info): world rebuilds %d, own %d" % (
         len([n for n in world if n not in rows]), len([n for n in own if n not in rows])))
-    open(f"{REPO}/INVENTORY.txt", "w").write("\n".join(lines) + "\n")
+    inv = f"{REPO}/INVENTORY.txt" if TARGET == "hardarch" else f"{REPO}/INVENTORY-{TARGET}.txt"  # never overwrite hardarch's
+    open(inv, "w").write("\n".join(lines) + "\n")
     print("\n".join(lines[:14]))
-    print(f"INVENTORY: {REPO}/INVENTORY.txt")
+    print(f"INVENTORY: {inv}")
 
     ml = [f"{n} {m['s']['ver']} {m['s']['repo']} base={m['s']['base']} | {m['why']}" for n, m in sorted(missing.items())]
     if a.inventory_only:

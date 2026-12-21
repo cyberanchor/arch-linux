@@ -1,9 +1,11 @@
 #!/bin/bash
 # Assemble and sign the hardarch pacman repository (OUR packages only).
 #
-#   tools/repo-build.sh [--test-fill] [--inventory-only] [--no-sign] [--kernel gcc|clang|hybrid]
+#   tools/repo-build.sh [--test-fill] [--inventory-only] [--no-sign] [--kernel gcc|clang|hybrid] [--target hardarch|archvm]
 #   --kernel: kernel+LKRG packages from /srv/hardarch/pkgs/<variant>/ (default gcc = the tested release path);
 #             hybrid (tools/hybrid-build.sh) writes a repo of its own, /srv/hardarch/repo/hardarch-hybrid, never the release repo
+#
+#   --target archvm: closure of packages/archvm-*.txt instead of hardarch's lists; repo dir /srv/hardarch/repo/archvm-<kernel>[-testfill]
 #
 # Output: /srv/hardarch/repo/hardarch/x86_64/            (release: world rebuilds + own pkgbuilds + arch=any of the snapshot)
 #         /srv/hardarch/repo/hardarch-testfill/x86_64/   (--test-fill: additionally unmodified snapshot binaries for everything
@@ -17,15 +19,18 @@ set -euo pipefail
 TOP=$(cd "$(dirname "$0")/.." && pwd)
 WORK=${HARDARCH_WORK:-/srv/hardarch}
 KEYDIR=${HARDARCH_KEYDIR:-/opt/arch-linux/private/repo-key}
-TESTFILL=0; INVONLY=0; SIGN=1; KVAR=gcc
+TESTFILL=0; INVONLY=0; SIGN=1; KVAR=gcc; TARGET=hardarch
 while [ $# -gt 0 ]; do a=$1; shift; case $a in
   --kernel) KVAR=${1:?--kernel needs gcc|clang|hybrid}; shift ;;
+  --target) TARGET=${1:?--target needs hardarch|archvm}; shift ;;
   --test-fill) TESTFILL=1 ;; --inventory-only) INVONLY=1 ;; --no-sign) SIGN=0 ;;
-  -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+  -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
   *) echo "unknown option $a" >&2; exit 2 ;; esac; done
+case $TARGET in hardarch|archvm) ;; *) echo "--target must be hardarch or archvm" >&2; exit 2 ;; esac
 case $KVAR in gcc|clang|hybrid) ;; *) echo "--kernel must be gcc, clang or hybrid" >&2; exit 2 ;; esac
 OUT=$WORK/repo/hardarch; [ $TESTFILL = 1 ] && OUT=$WORK/repo/hardarch-testfill
 [ $KVAR = hybrid ] && OUT=$WORK/repo/hardarch-hybrid
+[ $TARGET = archvm ] && { OUT=$WORK/repo/archvm-$KVAR; [ $TESTFILL = 1 ] && OUT=$OUT-testfill; }
 if [ $TESTFILL = 1 ]; then
   { echo; echo '################################################################################'
     echo '#  WARNING: --test-fill. Packages that were NOT rebuilt are taken from the frozen  #'
@@ -44,7 +49,7 @@ if [ $INVONLY = 0 ] || [ $SIGN = 1 ]; then
   mkdir -p "$TOP/keys"; gpg --export --armor "$FPR" > "$TOP/keys/hardarch-repo.asc"
   echo "repo key fingerprint: $FPR"
 fi
-args=(--out "$OUT" --kernel "$KVAR"); [ $TESTFILL = 1 ] && args+=(--test-fill); [ $INVONLY = 1 ] && args+=(--inventory-only)
+args=(--out "$OUT" --kernel "$KVAR" --target "$TARGET"); [ $TESTFILL = 1 ] && args+=(--test-fill); [ $INVONLY = 1 ] && args+=(--inventory-only)
 nice -n 10 python3 -I "$TOP/tools/repo-assemble.py" "${args[@]}"
 [ $INVONLY = 1 ] && exit 0
 cp "$TOP/keys/hardarch-repo.asc" "$OUT/hardarch-repo.asc"
