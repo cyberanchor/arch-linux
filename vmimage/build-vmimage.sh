@@ -79,7 +79,17 @@ PSFLAG="-K -c"; [ -n "$REPO" ] && PSFLAG=-G
 # shellcheck disable=SC2086
 pacstrap -C "$OUT/pacman.conf" $PSFLAG "$ROOT" "${P[@]}" > "$HL/archvm-pacstrap-$FLAVOUR.log" 2>&1 \
   || { tail -30 "$HL/archvm-pacstrap-$FLAVOUR.log"; exit 1; }
-cp -a --no-preserve=ownership "$HB/overlay-archvm/rootfs/." "$ROOT/"   # files become root:root
+# overlay: explicit modes from overlay-archvm/files.list (a checkout made with umask 027 would otherwise give / and /etc
+# mode 0750 in the image); new parent directories get 0755
+OV=$HB/overlay-archvm
+mapfile -t OVL < <(grep -vE '^\s*(#|$)' "$OV/files.list")
+mapfile -t OVF < <(cd "$OV/rootfs" && find . -type f -printf '%P\n' | sort)
+unlisted=$(comm -23 <(printf '%s\n' "${OVF[@]}") <(printf '%s\n' "${OVL[@]}" | awk '{print $2}' | sort))
+[ -z "$unlisted" ] || { echo "files in overlay-archvm/rootfs missing from files.list: $unlisted" >&2; exit 1; }
+for e in "${OVL[@]}"; do
+  read -r mode path <<< "$e"
+  ( umask 022; install -D -m "$mode" "$OV/rootfs/$path" "$ROOT/$path" )
+done
 cp "$HB/vmimage/customize.sh" "$ROOT/root/customize.sh"
 arch-chroot "$ROOT" /bin/bash /root/customize.sh "$FLAVOUR" "$SEL" > "$HL/archvm-customize-$FLAVOUR.log" 2>&1 \
   || { tail -40 "$HL/archvm-customize-$FLAVOUR.log"; exit 1; }

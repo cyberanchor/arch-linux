@@ -1,0 +1,6 @@
+# Files of overlay-archvm/rootfs and their modes in the image (vmimage/build-vmimage.sh installs them root:root).
+# Modes are set here, not taken from the checkout, whose umask is unknown. Every file under rootfs/ must be listed.
+# Format: mode path (relative to /)
+0644 etc/tor/torrc
+0644 etc/nftables.d/archvm.nft
+0644 etc/ssh/ssh_config.d/50-archvm-tor.conf
