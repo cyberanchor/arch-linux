@@ -94,11 +94,19 @@ cp "$HB/vmimage/customize.sh" "$ROOT/root/customize.sh"
 arch-chroot "$ROOT" /bin/bash /root/customize.sh "$FLAVOUR" "$SEL" > "$HL/archvm-customize-$FLAVOUR.log" 2>&1 \
   || { tail -40 "$HL/archvm-customize-$FLAVOUR.log"; exit 1; }
 rm -f "$ROOT/root/customize.sh"
+# finalise generated files BEFORE the label pass, so that setfiles sees the files the image will carry
+rm -rf "${ROOT:?}"/var/cache/pacman/pkg/* "${ROOT:?}"/var/log/pacman.log "${ROOT:?}"/var/lib/systemd/random-seed
+rm -f "$ROOT/etc/machine-id"; : > "$ROOT/etc/machine-id"
 if [ "$SEL" = 1 ]; then
   arch-chroot "$ROOT" setfiles -F /etc/selinux/hardarch/contexts/files/file_contexts / > "$HL/archvm-setfiles-$FLAVOUR.log" 2>&1 \
     || { tail -5 "$HL/archvm-setfiles-$FLAVOUR.log"; echo "labelling the image failed" >&2; exit 1; }
 fi
 cleanup; trap - EXIT
+# resolv.conf: arch-chroot bind-mounts the builder's file over it, so the pass above labelled that one. Write and label the
+# image's file from outside (as rootfs/build-rootfs.sh does). DNS goes to 127.0.0.1, where nftables sends it to Tor's DNSPort
+# (overlay-archvm torrc/archvm.nft); NetworkManager must leave the file alone (dns=none, P4).
+rm -f "$ROOT/etc/resolv.conf"; printf 'nameserver 127.0.0.1\n' > "$ROOT/etc/resolv.conf"; chmod 0644 "$ROOT/etc/resolv.conf"
+[ "$SEL" = 1 ] && setfattr -n security.selinux -v system_u:object_r:net_conf_t:s0 "$ROOT/etc/resolv.conf"
 
 # --- kernel and squashfs ---------------------------------------------------------------------------------------------
 # the kernel of the package linux-hardened-custom (each Arch kernel writes its pkgbase next to its modules); exactly one
@@ -108,8 +116,6 @@ mapfile -t K < <(for d in "$ROOT"/usr/lib/modules/*/; do
 [ "${#K[@]}" = 1 ] || { echo "expected one $KPKG kernel in the image, found ${#K[@]}: ${K[*]}" >&2; exit 1; }
 cp "$ROOT/usr/lib/modules/${K[0]}/vmlinuz" "$OUT/vmlinuz-$TAG"
 echo "kernel ${K[0]}"
-rm -rf "${ROOT:?}"/var/cache/pacman/pkg/* "${ROOT:?}"/var/log/pacman.log "${ROOT:?}"/var/lib/systemd/random-seed
-: > "$ROOT/etc/machine-id"
 rm -f "$SFS"
 mksquashfs "$ROOT" "$SFS" -comp zstd -Xcompression-level 15 -b 1M -processors 12 -noappend -quiet -xattrs
 pacman -r "$ROOT" -Q > "$OUT/packages-$TAG.txt"

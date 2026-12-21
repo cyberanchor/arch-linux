@@ -43,6 +43,7 @@ pacstrap() {
   fi
 }
 arch-chroot() { echo "$2" >> "$1/steps"; }
+setfattr() { echo "setfattr $4" >> "${5%/etc/resolv.conf}/steps"; }
 pacman() { cat "$2/requested"; }
 source "$HB/vmimage/build-vmimage.sh"
 MODEL
@@ -76,6 +77,8 @@ for flavour in release debug; do
     dest=$tmp/$flavour-$sel
     unsquashfs -no-xattrs -no-progress -d "$dest" "$out/archvm-$flavour.sfs" >/dev/null
     cmp "$dest/etc/tor/torrc" "$HB/overlay-archvm/rootfs/etc/tor/torrc"
+    grep -qx 'nameserver 127.0.0.1' "$dest/etc/resolv.conf"
+    if (( sel )); then grep -qx 'setfattr system_u:object_r:net_conf_t:s0' "$root/steps"; fi
   done
 done
 
