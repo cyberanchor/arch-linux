@@ -1,17 +1,105 @@
 # archvm: final plan (2026-12-21)
 
-archvm is an amnesic, RAM-only live OS that runs only as a QEMU/KVM guest on a hardarch host, routes everything through
-Tor, and carries a fixed set of applications (LibreWolf, Electrum, Monero, Psi+, a Tox client, GPA, a text editor). It is a
+archvm is an amnesic, RAM-only live OS that runs only as a QEMU/KVM guest under stock, unpatched QEMU, routes everything
+through Tor, and carries a fixed set of applications (LibreWolf, Electrum, Monero, Psi+, a Tox client, GPA, a text editor). It is a
 fork of hardarch on the branch `archvm`.
 
 Documents, in the order they were written:
 - [REQUIREMENTS.md](REQUIREMENTS.md): the owner's request.
 - [RESEARCH-TAILS.md](RESEARCH-TAILS.md), [RESEARCH-HARDARCH.md](RESEARCH-HARDARCH.md),
   [RESEARCH-APPS-NET.md](RESEARCH-APPS-NET.md): three research reports.
+- [RESEARCH-TOX.md](RESEARCH-TOX.md): the owner's qTox container setup on Tails, checked against the qTox source.
 - [ROADMAP-DRAFT.md](ROADMAP-DRAFT.md): the merged draft with the decision table D-01..D-35, requirement coverage, phases
   P0-P13, the test plan and 27 risks.
 - This file: the review of the draft and the plan that is implemented. **Where this file and the draft differ, this file
   wins.**
+
+## 0. Owner answers of 2026-12-21
+
+These answers come after the review below. Where an answer and a correction differ, the answer wins.
+
+**A1. Kernel and protections stay as in hardarch; heavy parts go.**
+The guest uses the hardarch kernel package as it is: same config, LKRG, module signing, `modules_disabled=1` after boot,
+SELinux enforcing. The QEMU-only kernel of P1 (`kconfig/15-qemu-guest.config`) is postponed and is built only if the owner
+asks for it.
+
+Dropped because they load a small VM:
+- Tetragon and its policies;
+- AIDE;
+- the `bpf-inventory` and `cve-check` timers;
+- the 30-second poll of `nft-guard`;
+- the monitoring stack;
+- auditd: journald reads the kernel audit stream itself.
+
+Alerts stay event-driven (C7).
+
+**A2. IPv6.** The hardarch kernel keeps `CONFIG_IPV6=y`, so C6 changes:
+- the guest command line gets `ipv6.disable=1`;
+- the kill switch is a `table inet` with an explicit drop of everything IPv6.
+
+**A3. LibreWolf with onion support, an IronFox-style hardening menu, and own patches.**
+1. Tor and `.onion`. LibreWolf uses its own SocksPort with `network.proxy.socks_remote_dns`, and
+   `network.dns.blockDotOnion` is false. Names, `.onion` included, are then resolved inside Tor. The settings are locked
+   through autoconfig.
+2. Hardening menu. IronFox and its desktop counterpart Phoenix ship preference sets of this kind, and archvm offers such
+   sets as launch modes in the Whisker menu, for example Standard and Strict (JIT, WebAssembly, WebGL and more off). The
+   autoconfig file reads the mode from an environment variable (AutoConfig's `getenv()`) and locks the matching set.
+   Preference files taken from those projects keep their MPL-2.0 notice. The exact lists are worked out in P7.
+3. Source patches. LibreWolf gets its own PKGBUILD in `pkgbuilds/`, built by the world pipeline (a Firefox build, about
+   1-2 hours on the build server). The first patch gives each first-party site its own SOCKS credentials, so that Tor puts
+   different sites on different circuits; this closes C8. The other patches are chosen from the IronFox patch set in P7.
+
+**A4. Monero comes from the official Arch packages** `monero` and `monero-gui`. C4 promised a check against the upstream
+`hashes.txt`. That was a mistake: `hashes.txt` lists the upstream release binaries, and a package built from source can
+never match it. The check is dropped.
+
+**A5. The host runs plain stock QEMU: no patches, no libvirt, no host hardening.** This supersedes C2.
+The project ships `tools/archvm-run`, a launcher that builds a conservative QEMU command line:
+- KVM, q35, `-nodefaults`;
+- virtio devices only, no USB, no audio;
+- `-sandbox on,...` when the QEMU build supports it;
+- networking through passt when it is installed, otherwise QEMU user networking;
+- display through GTK, or VNC on a unix socket;
+- the clipboard virtio-serial port;
+- an optional `filter-dump` pcap for the leak check.
+
+The README states the consequence: a guest-to-host escape lands in the host account that runs QEMU. The launcher
+therefore recommends a separate host account.
+
+**A6. A bidirectional clipboard over our own channel.**
+The channel is a virtio-serial port. spice-vdagent and qemu-vdagent are not used, because they parse guest data inside
+QEMU.
+
+One static Go program, `archvm-clip`, runs in host mode and in guest mode:
+- text syncs in both directions while a panel toggle is on;
+- files are sent explicitly, by an action on either side;
+- the size cap is large enough for a Tox backup in base64;
+- every transfer shows a notification.
+
+This replaces the recommendations of O9 and O10.
+
+**A7. Time is set by hand, with no sync.** At boot a dialog shows the clock taken from the QEMU RTC and lets the user
+correct it. Tor starts only after the user confirms. A polkit rule lets the session user set the time and nothing else.
+
+**A8. The release keeps a terminal (xfce4-terminal) and the OpenSSH client.** This changes O11.
+- SSH goes through Tor. `/etc/ssh/ssh_config` sets `ProxyCommand nc -X 5 -x 127.0.0.1:<ssh SocksPort> %h %p`
+  (openbsd-netcat), so host names, `.onion` and IP literals all work.
+- `known_hosts` and keys are lost at shutdown; they are imported through the file channel.
+- With a shell the user can run any binary in the image. That makes IPE (P10: only binaries from the signed squashfs
+  run) and `noexec` on `/home` and `/tmp` more important.
+
+**A9. Tox.** The owner's container design is studied in [RESEARCH-TOX.md](RESEARCH-TOX.md). The recommendation of O1 is
+confirmed, with the changes listed there:
+- the container has `--network none` and reaches Tor through a unix SocksPort;
+- `container_t` labelling;
+- podman's default seccomp profile plus the owner's extra denials;
+- an own Xephyr display;
+- backups stay compatible with the owner's 7z+base64 format.
+
+Still open, and built as recommended unless the owner objects:
+- O4: Monero CLI first;
+- O6: Thunar instead of Nautilus;
+- O7: the no-root model, which now includes a terminal.
 
 ## 1. Review of the draft: corrections
 
@@ -36,7 +124,8 @@ The plan uses three layers:
 So a name always works through Tor, while a hard-coded IP fails closed and raises an alert. Failing loudly on IP literals
 was the point of the "reject" side of D-01.
 
-**C2. The plain QEMU launcher (D-05) gave up the host's protection against guest escapes.**
+**C2. The plain QEMU launcher (D-05) gave up the host's protection against guest escapes.** *Superseded by A5: the
+owner runs stock QEMU without libvirt.*
 A guest-to-host escape of the HostFall class (reviewed on 2026-12-18) would land in the user's own session (`staff_t`),
 with the user's files and keys, instead of an sVirt domain. The draft called the host SELinux type "optional".
 
@@ -73,8 +162,8 @@ The plan:
   get own PKGBUILDs in `pkgbuilds/`.
 - LibreWolf therefore runs natively in `librewolf_t` inside its own Xephyr (C3). This replaces the Debian container image
   and its open KI-RC2-001.
-- Monero: the owner asked for the client from getmonero.org. The Arch package builds the same upstream source. The build
-  pins the version and also checks the upstream `hashes.txt` signed by binaryFate (owner decision O5).
+- Monero: the Arch package builds the same upstream source (A4; the `hashes.txt` check planned here does not apply to a
+  source build and is dropped).
 
 **C5. Branch strategy: do not delete shared infrastructure.**
 The draft's phase 0 deleted or rewrote directories that `main` keeps changing (`kconfig/`, `world/`, `selinux/`,
@@ -88,7 +177,8 @@ The plan:
 - The README is replaced.
 - Hardarch parts that archvm does not use are left out of the archvm build rather than deleted.
 
-**C6. IPv6: compile it out and use `table ip`.**
+**C6. IPv6: compile it out and use `table ip`.** *Superseded by A2: the hardarch kernel is kept, so `ipv6.disable=1`
+and `table inet`.*
 `NF_TABLES_INET` depends on `IPV6` (checked in `net/netfilter/Kconfig`). So "IPv6 compiled out" and "nft inet" cannot both
 hold. The plan sets `CONFIG_IPV6=n`, so the guest has no IPv6 stack at all, and writes the kill switch as `table ip` rules.
 This settles the draft's risk 9.
@@ -99,7 +189,7 @@ The draft's user-level `archvm-alertd` would need read access to the system jour
 - It hands sanitised one-line events to a per-session notifier over a socket.
 - The desktop user gets no journal access.
 
-**C8. LibreWolf has no per-site circuit isolation.**
+**C8. LibreWolf has no per-site circuit isolation.** *A3 adds a patch for it.*
 Tor Browser keeps sites on separate circuits through per-site SOCKS credentials, which is its own patch. LibreWolf sends
 every site through one SOCKS class, so an exit relay can link the sites of a session. This goes into the README next to
 the fingerprint caveat and is part of owner decision O3.
@@ -139,6 +229,9 @@ Not defects:
 
 The recommendation is what gets built if the owner agrees.
 
+Status after the answers of section 0: O1 decided (A9); O2 decided (A1); O3 decided (A3); O5 decided (A4); O8 decided
+(A7); O9 and O10 decided (A6); O11 changed (A8). O4, O6 and O7 are built as recommended unless the owner objects.
+
 | # | Question | Recommendation | Draft ref |
 |---|---|---|---|
 | O1 | Tox client: podman container as asked, or SELinux domain only | Rootful podman system unit started by systemd (no human root, no rootless podman, no setuid helpers), `--network=none` + a unix SocksPort, own Xephyr | D-02, D-13 |
@@ -160,14 +253,14 @@ The phases of ROADMAP-DRAFT.md section 4 apply, with these changes. Exit criteri
 | Phase | Content | Change from the draft |
 |---|---|---|
 | P0 | Branch skeleton: README, KNOWN-ISSUES for archvm, `packages/archvm-*.txt`, `overlay-archvm/`, `Makefile` target `vmimage` | C5: add files, do not delete shared directories |
-| P1 | QEMU-only kernel: `kconfig/15-qemu-guest.config`, `final-archvm.config`, guest cmdline | C6: `CONFIG_IPV6=n` |
+| P1 | Guest kernel: the hardarch kernel package, the guest command line (`ipv6.disable=1`), boot under stock QEMU | A1, A2: no own kernel config for now |
 | P2 | Minimal live image boots in QEMU with SELinux enforcing; global hardened_malloc spike; debug flavour | C10, C11 |
 | P3 | Users and the no-root model; build-time assertion hooks | O7 |
-| P4 | Tor, nftables kill switch, DNS, NetworkManager, time gate | C1, C6 (`table ip`, automap redirect only) |
-| P5 | Host side: `hardarch-vm` `archvm` profile (libvirt); test launcher with pcap; leak checker | C2 |
+| P4 | Tor, nftables kill switch, DNS, NetworkManager, manual time dialog gating Tor | C1, A2 (`table inet`), A7 |
+| P5 | Host side: `tools/archvm-run` for stock QEMU; pcap leak checker | A5 |
 | P6 | Trimmed XFCE: Whisker, RU/EN, dark background, right-click menu, resolution switcher, Xephyr per network program | C3, C9, O6 |
-| P7 | Applications one by one: GPA + editor, Electrum, Monero, LibreWolf, Psi+, Tox | C4: own PKGBUILDs only for qTox, GPA, Psi+, lyrebird |
-| P8 | Clipboard and file channels | O9, O10 |
+| P7 | Applications one by one: terminal + ssh, GPA + editor, Electrum, Monero, LibreWolf (prefs, menu, patches), Psi+, Tox | C4, A3, A4, A8, A9 |
+| P8 | `archvm-clip`: bidirectional clipboard and files | A6 |
 | P9 | Alerts | C7 |
 | P10 | Hybrid kernel features on the archvm kernel: OpenPaX, IPE policy for the squashfs | |
 | P11 | Global hardened_malloc completed | C11 |
@@ -184,6 +277,5 @@ How the work is done:
 ## 4. First steps after approval
 
 1. P0: the skeleton commit on `archvm` (README, package lists, `overlay-archvm/`, `Makefile` target), then a merge of `main`.
-2. P1: `kconfig/15-qemu-guest.config` and a kernel build on the build server; boot under `qemu -kernel` to a shell, with
-   `kconfig/apply.sh` showing no mismatches.
+2. P1: boot the hardarch kernel with the archvm command line under stock QEMU to a shell (A1).
 3. P2: the minimal enforcing live image, so that every later phase has something to test on.
