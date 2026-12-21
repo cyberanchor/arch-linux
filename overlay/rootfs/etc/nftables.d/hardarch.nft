@@ -58,7 +58,7 @@ table inet hardarch {
         ct state invalid drop
         oif lo accept
         oifname "tun*" accept
-        # host -> guests: ssh (vmclip), DHCP/DNS answers, established
+        # host -> guests: ssh (hardarch-vm push/pull; vmclip is planned), DHCP/DNS answers, established
         oifname { "virbr*", "podman*" } ct state established,related accept
         oifname { "virbr*", "podman*" } tcp dport 22 accept
         oifname { "virbr*", "podman*" } udp sport { 53, 67 } accept
