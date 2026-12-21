@@ -1,0 +1,4 @@
+# archvm: added only to the debug flavour (PLAN.md C10). Never in a release image.
+strace
+lsof
+tcpdump

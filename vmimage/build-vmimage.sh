@@ -1,0 +1,92 @@
+#!/bin/bash
+# Build the archvm guest image (inside hardarch-builder, as root). SKELETON (phase P0 of docs/archvm/PLAN.md): the
+# package, overlay, customize, label and squashfs steps are written; the initrd that carries the squashfs into RAM is
+# phase P2 and not written yet. Nothing here has been run yet.
+#
+# Steps: pacstrap packages/archvm-*.txt into $OUT/rootfs, copy overlay-archvm/rootfs over it, run vmimage/customize.sh in
+# the chroot, label for SELinux, pack $OUT/archvm-$FLAVOUR.sfs, copy the kernel next to it.
+# Usage: build-vmimage.sh [--flavour release|debug] [--repo NAME] [--no-selinux]
+#   --repo NAME  pacstrap only from our signed repository $HR/NAME (for archvm: hardarch-hybrid, PLAN.md A10).
+#                That repo does not yet carry the archvm-only packages (docs/archvm/KNOWN-ISSUES.md KI-AV-006).
+#                Without --repo: the local repo $HR/x86_64 plus the Arch repos of the builder (test builds only).
+# Environment: HB source tree, HW work dir, HR repo root, HL log dir (defaults as in rootfs/build-rootfs.sh).
+set -euo pipefail
+HB=${HB:-/build}; HW=${HW:-/build/work}; HR=${HR:-/build/repo}; HL=${HL:-/build/logs}
+FLAVOUR=release; REPO=; SEL=1
+while [ $# -gt 0 ]; do case $1 in
+  --flavour) FLAVOUR=$2; shift ;;
+  --repo) REPO=$2; shift ;;
+  --no-selinux) SEL=0 ;;
+  *) echo "unknown option $1" >&2; exit 2 ;; esac; shift; done
+case $FLAVOUR in release|debug) ;; *) echo "--flavour must be release or debug" >&2; exit 2 ;; esac
+OUT=$HW/archvm; ROOT=$OUT/rootfs-$FLAVOUR; SFS=$OUT/archvm-$FLAVOUR.sfs; LISTS=$HB/packages
+mkdir -p "$OUT" "$HL"
+
+# --- pacman configuration (same two modes as rootfs/build-rootfs.sh) -------------------------------------------------
+if [ -n "$REPO" ]; then
+  RD=$HR/$REPO/x86_64; GNUPG=$OUT/$REPO-gnupg
+  [ -f "$RD/hardarch.db.sig" ] || { echo "signed $RD/hardarch.db missing (tools/repo-build.sh)" >&2; exit 1; }
+  FPR=$(gpg --show-keys --with-colons "$RD/../hardarch-repo.asc" | awk -F: '$1=="fpr"{print $10; exit}')
+  rm -rf "${GNUPG:?}"; mkdir -p "$GNUPG"; chmod 700 "$GNUPG"
+  pacman-key --gpgdir "$GNUPG" --init >/dev/null 2>&1
+  pacman-key --gpgdir "$GNUPG" --add "$RD/../hardarch-repo.asc" >/dev/null 2>&1
+  pacman-key --gpgdir "$GNUPG" --lsign-key "$FPR" >/dev/null 2>&1
+  rm -rf "${OUT:?}/cache"; mkdir -p "$OUT/cache"
+  sed -e "s|@REPO@|$RD|; s|@GPGDIR@|$GNUPG|; s|@CACHEDIR@|$OUT/cache|" "$HB/conf/pacman-pacstrap.conf.in" > "$OUT/pacman.conf"
+else
+  [ -f "$HR/x86_64/hardarch.db" ] || { echo "run make repo first" >&2; exit 1; }
+  sed -e '/^NoExtract/d' -e '/^\[core\]/i [hardarch]\nSigLevel = Optional TrustAll\nServer = file://'"$HR"'/$arch\n' \
+    /etc/pacman.conf > "$OUT/pacman.conf"
+fi
+# see rootfs/build-rootfs.sh: the relabel hook breaks pacstrap on a build host without SELinux; setfiles labels below
+RELABEL_HOOK=usr/share/libalpm/hooks/zzz-relabel-selinux.hook
+sed -i "/^\[options\]/a NoExtract = $RELABEL_HOOK" "$OUT/pacman.conf"
+
+# --- package set -----------------------------------------------------------------------------------------------------
+pkgs() { grep -hvE '^\s*(#|$)' "$@" | awk '{print $1}' | sort -u; }
+lists=("$LISTS/archvm-base.txt" "$LISTS/archvm-network.txt" "$LISTS/archvm-desktop.txt" "$LISTS/archvm-apps.txt")
+[ "$SEL" = 1 ] && lists+=("$LISTS/archvm-selinux.txt")
+[ "$FLAVOUR" = debug ] && lists+=("$LISTS/archvm-debug.txt")
+mapfile -t P < <(pkgs "${lists[@]}")
+if [ "$SEL" = 1 ]; then
+  rep='^(pam|pambase|coreutils|findutils|iproute2|logrotate|openssh|psmisc|shadow|util-linux|systemd|dbus|dbus-broker)$'
+  mapfile -t P < <(printf '%s\n' "${P[@]}" | grep -vE "$rep")
+fi
+if [ "$FLAVOUR" = release ] && printf '%s\n' "${P[@]}" | grep -qxE 'sudo(-selinux)?'; then
+  echo "sudo must not be in a release image (PLAN.md O7)" >&2; exit 1
+fi
+
+# --- pacstrap, overlay, customize ------------------------------------------------------------------------------------
+if mountpoint -q "$ROOT"; then umount -R "$ROOT"; fi
+rm -rf "${ROOT:?}"; mkdir -p "$ROOT"
+cleanup() { for m in $(grep " $ROOT" /proc/mounts | awk '{print $2}' | sort -r); do umount -l "$m" || true; done; }
+trap cleanup EXIT
+echo "pacstrap ${#P[@]} packages (flavour=$FLAVOUR selinux=$SEL repo=${REPO:-local})"
+PSFLAG="-K -c"; [ -n "$REPO" ] && PSFLAG=-G
+# shellcheck disable=SC2086
+pacstrap -C "$OUT/pacman.conf" $PSFLAG "$ROOT" "${P[@]}" > "$HL/archvm-pacstrap-$FLAVOUR.log" 2>&1 \
+  || { tail -30 "$HL/archvm-pacstrap-$FLAVOUR.log"; exit 1; }
+cp -a --no-preserve=ownership "$HB/overlay-archvm/rootfs/." "$ROOT/"   # files become root:root
+cp "$HB/vmimage/customize.sh" "$ROOT/root/customize.sh"
+arch-chroot "$ROOT" /bin/bash /root/customize.sh "$FLAVOUR" "$SEL" > "$HL/archvm-customize-$FLAVOUR.log" 2>&1 \
+  || { tail -40 "$HL/archvm-customize-$FLAVOUR.log"; exit 1; }
+rm -f "$ROOT/root/customize.sh"
+if [ "$SEL" = 1 ]; then
+  arch-chroot "$ROOT" setfiles -F /etc/selinux/hardarch/contexts/files/file_contexts / > "$HL/archvm-setfiles-$FLAVOUR.log" 2>&1 \
+    || { tail -5 "$HL/archvm-setfiles-$FLAVOUR.log"; echo "labelling the image failed" >&2; exit 1; }
+fi
+cleanup; trap - EXIT
+
+# --- kernel and squashfs ---------------------------------------------------------------------------------------------
+kver=$(ls "$ROOT/usr/lib/modules" | head -1)
+cp "$ROOT/usr/lib/modules/$kver/vmlinuz" "$OUT/vmlinuz-$FLAVOUR"
+rm -rf "${ROOT:?}"/var/cache/pacman/pkg/* "${ROOT:?}"/var/log/pacman.log "${ROOT:?}"/var/lib/systemd/random-seed
+: > "$ROOT/etc/machine-id"
+rm -f "$SFS"
+mksquashfs "$ROOT" "$SFS" -comp zstd -Xcompression-level 15 -b 1M -processors 12 -noappend -quiet -xattrs
+pacman -r "$ROOT" -Q > "$OUT/packages-$FLAVOUR.txt"
+du -sh "$SFS"; wc -l < "$OUT/packages-$FLAVOUR.txt"
+
+# --- initrd (P2) -----------------------------------------------------------------------------------------------------
+echo "P2 not written yet: the initrd that unpacks $SFS into RAM (overlay with a tmpfs upper layer) and switches root." >&2
+echo "kernel: $OUT/vmlinuz-$FLAVOUR  image: $SFS"

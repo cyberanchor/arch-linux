@@ -1,0 +1,35 @@
+# archvm kill switch. DRAFT for phase P4 (docs/archvm/PLAN.md C1, A2): not built or tested yet.
+# Only the tor user reaches the network. Other programs reach Tor's local ports; TCP to Tor's virtual addresses is
+# redirected to TransPort; everything else is dropped and logged with an ARCHVM-KS- prefix, which archvm-alertd turns into
+# a desktop alert (C7). IPv6 is off on the kernel command line (ipv6.disable=1) and dropped here as well.
+
+table inet archvm {
+	chain nat_out {
+		type nat hook output priority -100; policy accept;
+		meta skuid "tor" return
+		meta nfproto ipv4 udp dport 53 redirect to :5353
+		meta nfproto ipv4 ip daddr 10.192.0.0/10 meta l4proto tcp redirect to :9040
+	}
+
+	chain output {
+		type filter hook output priority 0; policy drop;
+		oif "lo" accept
+		meta skuid "tor" accept
+		# DHCP of NetworkManager (root) towards the QEMU network
+		meta nfproto ipv4 meta skuid 0 udp sport 68 udp dport 67 accept
+		meta nfproto ipv6 limit rate 10/second log prefix "ARCHVM-KS-V6 " drop
+		limit rate 10/second log prefix "ARCHVM-KS-OUT " drop
+	}
+
+	chain input {
+		type filter hook input priority 0; policy drop;
+		iif "lo" accept
+		ct state established,related accept
+		meta nfproto ipv4 udp sport 67 udp dport 68 accept
+		limit rate 10/second log prefix "ARCHVM-KS-IN " drop
+	}
+
+	chain forward {
+		type filter hook forward priority 0; policy drop;
+	}
+}

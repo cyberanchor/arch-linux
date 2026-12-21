@@ -1,0 +1,7 @@
+# archvm: network. Everything goes through Tor (PLAN.md C1, A2); no time sync (A7).
+networkmanager
+nftables
+tor
+openssh                      # client only (PLAN.md A8); replaced by openssh-selinux in SELinux builds
+openbsd-netcat               # ssh ProxyCommand through Tor's SOCKS port (PLAN.md A8)
+# lyrebird                   # own PKGBUILD (P4, only if bridges are wanted)

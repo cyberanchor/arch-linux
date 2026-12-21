@@ -1,0 +1,29 @@
+# archvm: XFCE trimmed to what the owner asked for (PLAN.md P6).
+# Not installed on purpose: light-locker (no lock screen in the guest, C9), xfce4-power-manager, gvfs, udisks2, tumbler,
+# PipeWire and every other sound part (no sound in the kernel), network-manager-applet (the Tor menu replaces it).
+xorg-server
+xorg-server-xephyr           # one nested X server per network-facing program (PLAN.md C3)
+xorg-xauth
+xf86-input-libinput
+xorg-setxkbmap
+xorg-xrandr                  # resolution switcher in the panel (C9)
+lightdm
+lightdm-gtk-greeter
+xfwm4
+xfce4-panel
+xfce4-session
+xfce4-settings
+xfdesktop
+xfconf
+xfce4-whiskermenu-plugin
+xfce4-xkb-plugin             # RU/EN layout switch
+xfce4-genmon-plugin          # Tor switch menu and clipboard toggle in the panel
+xfce4-notifyd                # alerts (C7)
+xfce4-terminal               # kept in the release (PLAN.md A8)
+thunar                       # O6 open: Thunar instead of Nautilus unless the owner objects
+mousepad                     # the text editor
+polkit
+libnotify
+arc-gtk-theme
+papirus-icon-theme
+ttf-dejavu

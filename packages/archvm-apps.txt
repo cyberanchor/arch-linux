@@ -1,0 +1,13 @@
+# archvm: the applications (PLAN.md P7).
+librewolf                    # official package first; own PKGBUILD with patches later (PLAN.md A3)
+electrum
+monero                       # official Arch package (PLAN.md A4); CLI first (O4)
+monero-gui
+gnupg
+pinentry
+7zip                         # Tox profile backups in the owner's 7z+base64 format (RESEARCH-TOX.md); name to check in P7
+podman                       # Tox container, rootful system unit (PLAN.md A9)
+crun
+# psi-plus                   # own PKGBUILD (C4), P7
+# gpa                        # own PKGBUILD (C4), P7
+# The qTox image is built from an Alpine minirootfs on the build server (RESEARCH-TOX.md section 3), not from this list.

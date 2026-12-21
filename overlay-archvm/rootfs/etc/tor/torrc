@@ -1,0 +1,34 @@
+# archvm Tor configuration. DRAFT for phase P4 (docs/archvm/PLAN.md C1, A2, A7): not built or tested yet.
+#
+# Three layers:
+#  1. programs that speak SOCKS get a port of their own (stream isolation, own SELinux port type later);
+#  2. system DNS: every name, .onion included, is answered with a virtual address from 10.192.0.0/10;
+#  3. nftables redirects TCP to 10.192.0.0/10 (and only that) to TransPort; everything else is dropped.
+# Tor is started only after the user has confirmed the clock (A7), so there is no DisableNetwork switch here.
+
+DataDirectory /var/lib/tor
+ClientUseIPv6 0
+ClientPreferIPv6ORPort 0
+SafeLogging 1
+Log notice syslog
+
+# --- SOCKS ports, one per program -----------------------------------------------------------------------------------
+SocksPort 127.0.0.1:9050 IsolateSOCKSAuth                     # generic: tools in the terminal
+SocksPort 127.0.0.1:9150 IsolateSOCKSAuth                     # LibreWolf (per-site credentials come with the A3 patch)
+SocksPort 127.0.0.1:9152 IsolateSOCKSAuth                     # Electrum
+SocksPort 127.0.0.1:9153 IsolateSOCKSAuth                     # Monero
+SocksPort 127.0.0.1:9154 IsolateSOCKSAuth                     # Psi+
+SocksPort 127.0.0.1:9155 IsolateDestAddr IsolateDestPort      # ssh (ProxyCommand in /etc/ssh/ssh_config.d)
+SocksPort unix:/run/tor/socks-tox.sock GroupWritable RelaxDirModeCheck   # Tox container, bind-mounted (A9)
+
+# --- system DNS and transparent TCP ---------------------------------------------------------------------------------
+DNSPort 127.0.0.1:5353                                        # nftables redirects UDP 53 here
+AutomapHostsOnResolve 1
+AutomapHostsSuffixes .                                        # "." = all names (tor manual)
+VirtualAddrNetworkIPv4 10.192.0.0/10
+TransPort 127.0.0.1:9040 IsolateDestAddr
+
+# --- control: Tor switch menu in the panel (P4/P6) -------------------------------------------------------------------
+ControlSocket /run/tor/control GroupWritable RelaxDirModeCheck
+CookieAuthentication 1
+CookieAuthFileGroupReadable 1

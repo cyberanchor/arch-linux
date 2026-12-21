@@ -19,7 +19,7 @@ CPKG    := pkgbuilds/hardarch-config
 .DEFAULT_GOAL := help
 
 help: ## show targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n",$$1,$$2}'
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n",$$1,$$2}'
 	@echo "  variables: VARIANT=gcc|clang (now: $(VARIANT))"
 
 sync: ## copy repo files into the work area /srv/hardarch
@@ -110,3 +110,6 @@ systest: ## boot the test system to the desktop, save report + screenshot under 
 
 status: ## overview: git, containers, jobs, packages, reports
 	@tools/status.sh
+
+# archvm branch: its own targets
+-include archvm.mk

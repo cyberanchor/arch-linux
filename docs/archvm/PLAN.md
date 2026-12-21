@@ -96,6 +96,18 @@ confirmed, with the changes listed there:
 - an own Xephyr display;
 - backups stay compatible with the owner's 7z+base64 format.
 
+**A10. Kernel: the hybrid kernel, not the release kernel.**
+In hardarch, OpenPaX (MPROTECT, RANDMMAP, `user.pax.flags`), SLAB_VIRTUAL and IPE with dm-verity are only in the hybrid
+kernel (`kernel-hybrid/README.md`). The RC4 release kernel does not have them. The hybrid kernel passed the full-system test
+of 2026-12-07. Its open questions (amdgpu DMA, suspend, hibernate) do not exist in a QEMU guest. archvm therefore takes the
+kernel and LKRG from the hybrid repository (`--repo hardarch-hybrid`). This moves the OpenPaX and IPE part of P10 forward:
+- OpenPaX applies from the first boot, so every program is tested under it in P7;
+- the exceptions that remain are expected: LibreWolf `m` (JIT), and probably Electrum's Python and Monero GUI's QML,
+  which are to be checked;
+- the IPE policy for the squashfs stays in P10.
+
+KFENCE is off in this kernel, because SLAB_VIRTUAL needs that.
+
 Still open, and built as recommended unless the owner objects:
 - O4: Monero CLI first;
 - O6: Thunar instead of Nautilus;
@@ -253,7 +265,7 @@ The phases of ROADMAP-DRAFT.md section 4 apply, with these changes. Exit criteri
 | Phase | Content | Change from the draft |
 |---|---|---|
 | P0 | Branch skeleton: README, KNOWN-ISSUES for archvm, `packages/archvm-*.txt`, `overlay-archvm/`, `Makefile` target `vmimage` | C5: add files, do not delete shared directories |
-| P1 | Guest kernel: the hardarch kernel package, the guest command line (`ipv6.disable=1`), boot under stock QEMU | A1, A2: no own kernel config for now |
+| P1 | Guest kernel: the hardarch hybrid kernel package, the guest command line (`ipv6.disable=1`), boot under stock QEMU | A1, A2, A10: no own kernel config for now |
 | P2 | Minimal live image boots in QEMU with SELinux enforcing; global hardened_malloc spike; debug flavour | C10, C11 |
 | P3 | Users and the no-root model; build-time assertion hooks | O7 |
 | P4 | Tor, nftables kill switch, DNS, NetworkManager, manual time dialog gating Tor | C1, A2 (`table inet`), A7 |

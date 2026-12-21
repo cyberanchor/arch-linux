@@ -1,0 +1,29 @@
+# archvm: SELinux userland, policy and the *-selinux core packages of the hardarch repo.
+# Same as packages/selinux.txt without sudo-selinux (no sudo in archvm, PLAN.md O7).
+# The archvm policy modules (selinux/modules/archvm_*.te) come in P3.
+libsepol
+libselinux
+libsemanage
+checkpolicy
+secilc
+policycoreutils
+semodule-utils
+setools
+selinux-python
+selinux-alpm-hook
+selinux-refpolicy-hardarch
+pambase-selinux
+pam-selinux
+coreutils-selinux
+findutils-selinux
+iproute2-selinux
+logrotate-selinux
+openssh-selinux              # the OpenSSH client stays in the release (PLAN.md A8); sshd is not enabled
+psmisc-selinux
+shadow-selinux
+util-linux-selinux
+systemd-selinux
+dbus-selinux
+dbus-broker-selinux
+selinux-hardarch-local
+util-linux-libs-selinux
