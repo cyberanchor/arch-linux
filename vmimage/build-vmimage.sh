@@ -6,8 +6,8 @@
 # Steps: pacstrap packages/archvm-*.txt into $OUT/rootfs, copy overlay-archvm/rootfs over it, run vmimage/customize.sh in
 # the chroot, label for SELinux, pack $OUT/archvm-$TAG.sfs (TAG: release, debug, or with -local / -testfill when not from a release repo), copy the kernel next to it.
 # Usage: build-vmimage.sh [--flavour release|debug] [--repo NAME] [--no-selinux]
-#   --repo NAME  pacstrap only from our signed repository $HR/NAME (for archvm: hardarch-hybrid, PLAN.md A10).
-#                That repo does not yet carry the archvm-only packages (docs/archvm/KNOWN-ISSUES.md KI-AV-006).
+#   --repo NAME  pacstrap only from our signed repository $HR/NAME (for the guest: archvm-archvm).
+#                Build it with tools/repo-build.sh --target archvm --kernel archvm.
 #                Without --repo: the local repo $HR/x86_64 plus the Arch repos of the builder (test builds only).
 # Environment: HB source tree, HW work dir, HR repo root, HL log dir (defaults as in rootfs/build-rootfs.sh).
 set -euo pipefail

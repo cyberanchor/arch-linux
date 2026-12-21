@@ -11,10 +11,10 @@ umask 022
 tmp=$(mktemp -d /tmp/archvm-model.XXXXXXXX)
 trap 'rm -rf "${tmp:?}"' EXIT
 export HB=$tmp/src HW=$tmp/work HR=$tmp/repo HL=$tmp/logs
-mkdir -p "$HB" "$HR/hardarch-hybrid/x86_64"
+mkdir -p "$HB" "$HR/archvm-archvm/x86_64"
 cp -R packages vmimage overlay-archvm conf "$HB/"
-touch "$HR/hardarch-hybrid/x86_64/hardarch.db.sig"
-echo release > "$HR/hardarch-hybrid/MODE"
+touch "$HR/archvm-archvm/x86_64/hardarch.db.sig"
+echo release > "$HR/archvm-archvm/MODE"
 out=$HW/archvm
 findings=0
 issue() { echo "CHECK $*"; findings=$((findings+1)); }
@@ -23,7 +23,7 @@ issue() { echo "CHECK $*"; findings=$((findings+1)); }
 # Stub repository, package, mount and chroot operations. Keep the actual overlay
 # copy, kernel selection, pacman.conf generation and SquashFS packing.
 build() {
-  bash -s -- --repo hardarch-hybrid "$@" > "$tmp/build.log" 2>&1 <<'MODEL'
+  bash -s -- --repo archvm-archvm "$@" > "$tmp/build.log" 2>&1 <<'MODEL'
 gpg() { echo 'fpr:::::::::fixture:'; }
 pacman-key() { :; }
 mountpoint() { return 1; }
@@ -33,9 +33,9 @@ pacstrap() {
   [[ $1 == -C && $3 == -G && $root == "$HW/archvm/rootfs-$FLAVOUR" ]] || return 1
   shift 4
   printf '%s\n' "$@" > "$root/requested"
-  mkdir -p "$root"/{root,etc/ssh,usr/lib/modules/7-hybrid}
-  echo hybrid > "$root/usr/lib/modules/7-hybrid/vmlinuz"
-  echo linux-hardened-custom > "$root/usr/lib/modules/7-hybrid/pkgbase"
+  mkdir -p "$root"/{root,etc/ssh,usr/lib/modules/7-archvm}
+  echo archvm > "$root/usr/lib/modules/7-archvm/vmlinuz"
+  echo linux-hardened-custom > "$root/usr/lib/modules/7-archvm/pkgbase"
   if [[ ${EXTRA_KERNEL:-0} == 1 ]]; then
     mkdir -p "$root/usr/lib/modules/6-other"
     echo other > "$root/usr/lib/modules/6-other/vmlinuz"
@@ -90,17 +90,17 @@ else
 fi
 mv "$tmp/apps" "$HB/packages/archvm-apps.txt"
 
-echo testfill > "$HR/hardarch-hybrid/MODE"
+echo testfill > "$HR/archvm-archvm/MODE"
 if build; then
   issue "Release build accepted a testfill repository"
 else
   grep -iq testfill "$tmp/build.log"
 fi
-echo release > "$HR/hardarch-hybrid/MODE"
+echo release > "$HR/archvm-archvm/MODE"
 
 if EXTRA_KERNEL=1 build; then
-  if [[ $(<"$out/vmlinuz-release") != hybrid ]]; then
-    issue "Selected $(<"$out/vmlinuz-release") instead of hybrid with two kernels"
+  if [[ $(<"$out/vmlinuz-release") != archvm ]]; then
+    issue "Selected $(<"$out/vmlinuz-release") instead of archvm with two kernels"
   fi
 else
   grep -Eiq 'kernel|vmlinuz' "$tmp/build.log"

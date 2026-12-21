@@ -99,8 +99,8 @@ confirmed, with the changes listed there:
 **A10. Kernel: the hybrid kernel, not the release kernel.**
 In hardarch, OpenPaX (MPROTECT, RANDMMAP, `user.pax.flags`), SLAB_VIRTUAL and IPE with dm-verity are only in the hybrid
 kernel (`kernel-hybrid/README.md`). The RC4 release kernel does not have them. The hybrid kernel passed the full-system test
-of 2026-12-07. Its open questions (amdgpu DMA, suspend, hibernate) do not exist in a QEMU guest. archvm therefore takes the
-kernel and LKRG from the hybrid repository (`--repo hardarch-hybrid`). This moves the OpenPaX and IPE part of P10 forward:
+of 2026-12-07. Its open questions (amdgpu DMA, suspend, hibernate) do not exist in a QEMU guest. archvm uses the guest
+variant of the hybrid kernel and matching LKRG (`--repo archvm-archvm`). This moves the OpenPaX and IPE part of P10 forward:
 - OpenPaX applies from the first boot, so every program is tested under it in P7;
 - the exceptions that remain are expected: LibreWolf `m` (JIT), and probably Electrum's Python and Monero GUI's QML,
   which are to be checked;
@@ -108,15 +108,12 @@ kernel and LKRG from the hybrid repository (`--repo hardarch-hybrid`). This move
 
 KFENCE is off in this kernel, because SLAB_VIRTUAL needs that.
 
-*Correction of 2026-12-21 (P0 review, KI-AV-007):* A1 and A10 assumed the hardarch kernel runs as a QEMU guest. It
-does not as configured. The hardarch configuration starts from the laptop's `localmodconfig`, and it has no guest network
-driver at all (`VIRTIO_NET`, `E1000`, `E1000E` off). It also lacks `VIRTIO_INPUT`, `DRM_VIRTIO_GPU`, `DRM_BOCHS`,
-`HW_RANDOM_VIRTIO` and `VIRTIO_BLK`. Only the virtio PCI bus, the virtio console, simpledrm/VESA, the i8042 keyboard and
-USB HID are there. The proposal, which needs the owner's yes:
-- an archvm kernel variant = the hybrid configuration plus a small fragment (`kconfig/60-archvm-guest.config`) that adds
-  only guest drivers: virtio-net, virtio-input, virtio-gpu, virtio-rng;
-- nothing is removed and no protection changes;
-- it is built like the hybrid kernel, about one hour on the build server.
+*P1 update (KI-AV-007).* The guest variant supersedes the original A1/A10 assumption that the laptop kernel
+could drive the planned virtio devices. `tools/archvm-kernel.sh` applies `kconfig/60-archvm-guest.config` after
+the hybrid fragments. It builds the guest drivers into the kernel, drops laptop devices and builds LKRG separately.
+`tools/repo-build.sh --target archvm` selects the resulting pair from `pkgs/archvm` by default.
+The [P1 test](../../reports/20261221T1905Z-archvm-kernel-boot.md) used a temporary initramfs.
+P2 must verify a real zstd SquashFS mount and the guest SELinux labels with the rebuilt kernel.
 
 **A11. Addressing: DHCP.** Both host backends of A5 (passt and QEMU user networking) hand out an address by DHCP, so the
 guest uses NetworkManager with DHCP and no static profile. The static profile of ROADMAP-DRAFT.md is dropped
@@ -279,7 +276,7 @@ The phases of ROADMAP-DRAFT.md section 4 apply, with these changes. Exit criteri
 | Phase | Content | Change from the draft |
 |---|---|---|
 | P0 | Branch skeleton: README, KNOWN-ISSUES for archvm, `packages/archvm-*.txt`, `overlay-archvm/`, `Makefile` target `vmimage` | C5: add files, do not delete shared directories |
-| P1 | Guest kernel: the hardarch hybrid kernel package, the guest command line (`ipv6.disable=1`), boot under stock QEMU | A1, A2, A10: no own kernel config for now |
+| P1 | Guest kernel: archvm variant of the hybrid kernel, the guest command line (`ipv6.disable=1`), boot under stock QEMU | A2, A10 and the P1 update for KI-AV-007 |
 | P2 | Minimal live image boots in QEMU with SELinux enforcing; global hardened_malloc spike; debug flavour | C10, C11 |
 | P3 | Users and the no-root model; build-time assertion hooks | O7 |
 | P4 | Tor, nftables kill switch, DNS, NetworkManager, manual time dialog gating Tor | C1, A2 (`table inet`), A7 |

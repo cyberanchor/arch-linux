@@ -5,7 +5,8 @@ fixed set of programs: LibreWolf, Electrum, Monero, Psi+, a Tox client in a cont
 the OpenSSH client. archvm is a fork of [hardarch](https://github.com/cyberanchor/arch-linux/tree/main) (hardened Arch Linux)
 and lives on the branch `archvm`.
 
-**Status: plan and skeleton (phase P0).** Nothing boots yet. The plan is [docs/archvm/PLAN.md](docs/archvm/PLAN.md).
+**Status** The [P1 guest kernel boot test](reports/20261221T1905Z-archvm-kernel-boot.md) passed with a temporary
+initramfs. The full RAM image still needs the P2 initrd. The plan is [docs/archvm/PLAN.md](docs/archvm/PLAN.md).
 
 ## What it is meant to be
 
@@ -41,8 +42,14 @@ and lives on the branch `archvm`.
 On the build server, as root, from `/opt/arch-linux`:
 
 ```
-make vmimage FLAVOUR=release REPO=hardarch-hybrid
+tools/archvm-kernel.sh
+tools/repo-build.sh --target archvm --kernel archvm
+make vmimage FLAVOUR=release REPO=archvm-archvm
 ```
+
+The repository name follows `<target>-<kernel>`. The archvm target defaults to the guest kernel and its matching
+LKRG from `/srv/hardarch/pkgs/archvm/`. Check `repo/INVENTORY-archvm.txt` and `repo/archvm-archvm/MISSING.txt`
+under `/srv/hardarch/` for unresolved packages before building the image.
 
 The output goes to `/srv/hardarch/work/archvm/`. `FLAVOUR=debug` builds an image that is clearly marked: it has a root
 console and debug tools.

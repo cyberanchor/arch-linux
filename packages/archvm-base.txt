@@ -2,9 +2,8 @@
 # Not here on purpose: grub, efibootmgr, cryptsetup, firmware, microcode (QEMU guest, direct kernel boot, no disk);
 # sudo (no escalation path, PLAN.md O7); hardarch-config (archvm brings its own overlay-archvm/); zram (RAM only, no swap).
 base
-# Kernel: the hardarch HYBRID kernel (release config + SLAB_VIRTUAL + OpenPaX + IPE/dm-verity, kernel-hybrid/README.md),
-# PLAN.md A1/A10. Same package names as the release kernel; build-vmimage.sh takes them from the hybrid repo
-# (--repo hardarch-hybrid). LKRG is built against that kernel.
+# The archvm guest kernel uses the hybrid patches and kconfig/60-archvm-guest.config.
+# tools/repo-build.sh --target archvm selects both packages from pkgs/archvm.
 linux-hardened-custom
 lkrg-linux-hardened-custom
 mkinitcpio                   # builds the initrd inside the chroot; removed from the image afterwards (P2)

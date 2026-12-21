@@ -1,10 +1,10 @@
 #!/bin/bash
 # Assemble and sign the hardarch pacman repository (OUR packages only).
 #
-#   tools/repo-build.sh [--test-fill] [--inventory-only] [--no-sign] [--kernel gcc|clang|hybrid] [--target hardarch|archvm]
-#   --kernel: kernel+LKRG packages from /srv/hardarch/pkgs/<variant>/ (default gcc = the tested release path);
+#   tools/repo-build.sh [--test-fill] [--inventory-only] [--no-sign] [--kernel gcc|clang|hybrid|archvm] [--target hardarch|archvm]
+#   --kernel: kernel+LKRG packages from /srv/hardarch/pkgs/<variant>/ (default gcc for hardarch, archvm for archvm).
 #             hybrid (tools/hybrid-build.sh) writes a repo of its own, /srv/hardarch/repo/hardarch-hybrid, never the release repo
-#
+#             archvm (tools/archvm-kernel.sh) requires --target archvm.
 #   --target archvm: closure of packages/archvm-*.txt instead of hardarch's lists; repo dir /srv/hardarch/repo/archvm-<kernel>[-testfill]
 #
 # Output: /srv/hardarch/repo/hardarch/x86_64/            (release: world rebuilds + own pkgbuilds + arch=any of the snapshot)
@@ -19,15 +19,22 @@ set -euo pipefail
 TOP=$(cd "$(dirname "$0")/.." && pwd)
 WORK=${HARDARCH_WORK:-/srv/hardarch}
 KEYDIR=${HARDARCH_KEYDIR:-/opt/arch-linux/private/repo-key}
-TESTFILL=0; INVONLY=0; SIGN=1; KVAR=gcc; TARGET=hardarch
+TESTFILL=0; INVONLY=0; SIGN=1; KVAR=; TARGET=hardarch
 while [ $# -gt 0 ]; do a=$1; shift; case $a in
-  --kernel) KVAR=${1:?--kernel needs gcc|clang|hybrid}; shift ;;
+  --kernel) KVAR=${1:?--kernel needs gcc|clang|hybrid|archvm}; shift ;;
   --target) TARGET=${1:?--target needs hardarch|archvm}; shift ;;
   --test-fill) TESTFILL=1 ;; --inventory-only) INVONLY=1 ;; --no-sign) SIGN=0 ;;
   -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
   *) echo "unknown option $a" >&2; exit 2 ;; esac; done
 case $TARGET in hardarch|archvm) ;; *) echo "--target must be hardarch or archvm" >&2; exit 2 ;; esac
-case $KVAR in gcc|clang|hybrid) ;; *) echo "--kernel must be gcc, clang or hybrid" >&2; exit 2 ;; esac
+if [ -z "$KVAR" ]; then
+  if [ "$TARGET" = archvm ]; then KVAR=archvm; else KVAR=gcc; fi
+fi
+case $KVAR in
+  gcc|clang|hybrid) ;;
+  archvm) [ "$TARGET" = archvm ] || { echo "--kernel archvm requires --target archvm" >&2; exit 2; } ;;
+  *) echo "--kernel must be gcc, clang, hybrid or archvm" >&2; exit 2 ;;
+esac
 OUT=$WORK/repo/hardarch; [ $TESTFILL = 1 ] && OUT=$WORK/repo/hardarch-testfill
 [ $KVAR = hybrid ] && OUT=$WORK/repo/hardarch-hybrid
 [ $TARGET = archvm ] && { OUT=$WORK/repo/archvm-$KVAR; [ $TESTFILL = 1 ] && OUT=$OUT-testfill; }

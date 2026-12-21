@@ -7,9 +7,9 @@ Collects the packages of OUR repository in a staging directory <out>/x86_64 (har
       newest version of each name) plus the older stock-flag builds in /srv/hardarch/pkgbuilds/*/ and
       /srv/hardarch/src/selinux/*/  (wins over (a); per name the highest version is used)
       EXCEPT the kernel packages (linux-hardened-custom, -headers, lkrg-linux-hardened-custom): those come from
-      /srv/hardarch/pkgs/<variant>/ with --kernel gcc (default, the tested release path) or --kernel clang
-      (experimental kCFI/RANDSTRUCT/ThinLTO kernel) or --kernel hybrid (kernel-hybrid/README.md); the builds share the package name, so the pkgbuilds
-      directory only ever holds whichever was built last and must not be used.
+      /srv/hardarch/pkgs/<variant>/ with --kernel gcc (hardarch default), --kernel clang
+      (experimental kCFI/RANDSTRUCT/ThinLTO kernel), --kernel hybrid (kernel-hybrid/README.md) or --kernel archvm
+      (archvm default). The variants share package names, so pkgbuilds cannot identify the right pair.
   (c) arch=any packages of the frozen snapshot (until they are rebuilt too)
   (d) only with --test-fill: snapshot x86_64 binaries for everything the images need and (a)-(b) lack
 Then it resolves the dependency closure of the system image and of the live ISO with pacman (scratch db,
@@ -251,9 +251,13 @@ def main():
     ap.add_argument("--inventory-only", action="store_true")
     ap.add_argument("--target", choices=("hardarch", "archvm"), default="hardarch",
                     help="package lists whose closure the repo must cover (archvm: packages/archvm-*.txt, no live ISO set)")
-    ap.add_argument("--kernel", choices=("gcc", "clang", "hybrid"), default="gcc",
+    ap.add_argument("--kernel", choices=("gcc", "clang", "hybrid", "archvm"),
                     help="kernel variant whose kernel+LKRG packages go into the repo (from /srv/hardarch/pkgs/<variant>/)")
     a = ap.parse_args()
+    if a.kernel is None:
+        a.kernel = "archvm" if a.target == "archvm" else "gcc"
+    if a.kernel == "archvm" and a.target != "archvm":
+        ap.error("--kernel archvm requires --target archvm")
     global KERNEL_VARIANT, TARGET
     KERNEL_VARIANT = a.kernel
     TARGET = a.target
