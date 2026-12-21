@@ -47,7 +47,11 @@ pkgs() { grep -hvE '^\s*(#|$)' "$@" | awk '{print $1}' | sort -u; }
 lists=("$LISTS/archvm-base.txt" "$LISTS/archvm-network.txt" "$LISTS/archvm-desktop.txt" "$LISTS/archvm-apps.txt")
 [ "$SEL" = 1 ] && lists+=("$LISTS/archvm-selinux.txt")
 [ "$FLAVOUR" = debug ] && lists+=("$LISTS/archvm-debug.txt")
+for l in "${lists[@]}"; do   # a missing list must stop the build: the reader below runs in a process substitution
+  [ -r "$l" ] || { echo "package list missing or unreadable: $l" >&2; exit 1; }
+done
 mapfile -t P < <(pkgs "${lists[@]}")
+[ "${#P[@]}" -gt 0 ] || { echo "the package lists are empty" >&2; exit 1; }
 if [ "$SEL" = 1 ]; then
   rep='^(pam|pambase|coreutils|findutils|iproute2|logrotate|openssh|psmisc|shadow|util-linux|systemd|dbus|dbus-broker)$'
   mapfile -t P < <(printf '%s\n' "${P[@]}" | grep -vE "$rep")
