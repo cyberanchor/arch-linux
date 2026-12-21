@@ -2,7 +2,7 @@
 # Offline measurement of the P0 image builder. Run as a regular user on Linux.
 # Requires standard GNU utilities and squashfs-tools with zstd.
 # By default report observations. Use --check to fail on build discrepancies.
-set -euo pipefail
+set -Eeuo pipefail   # -E: the ERR trap below must also fire inside build()
 if (( EUID == 0 )); then echo "Run as a regular user." >&2; exit 2; fi
 cd "$(dirname "$0")/.."
 unset EXTRA_KERNEL
