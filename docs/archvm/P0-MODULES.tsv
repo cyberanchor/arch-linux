@@ -1,0 +1,120 @@
+line	symbol	value	planning_group
+441	CONFIG_PERF_EVENTS_INTEL_RAPL	m	review dependencies
+595	CONFIG_ACPI_VIDEO	m	review dependencies
+727	CONFIG_HAVE_KVM_IRQ_BYPASS	m	review dependencies
+736	CONFIG_KVM_X86	m	no planned guest use
+737	CONFIG_KVM	m	no planned guest use
+741	CONFIG_KVM_AMD	m	no planned guest use
+1360	CONFIG_NF_CONNTRACK	m	P4 verify rule dependencies
+1361	CONFIG_NF_LOG_SYSLOG	m	P4 verify rule dependencies
+1381	CONFIG_NF_CT_NETLINK	m	review dependencies
+1383	CONFIG_NF_NAT	m	P4 verify rule dependencies
+1386	CONFIG_NF_TABLES	m	P4 verify rule dependencies
+1389	CONFIG_NFT_NUMGEN	m	review dependencies
+1390	CONFIG_NFT_CT	m	P4 verify rule dependencies
+1393	CONFIG_NFT_LOG	m	P4 verify rule dependencies
+1394	CONFIG_NFT_LIMIT	m	P4 verify rule dependencies
+1395	CONFIG_NFT_MASQ	m	review dependencies
+1396	CONFIG_NFT_REDIR	m	P4 verify rule dependencies
+1397	CONFIG_NFT_NAT	m	P4 verify rule dependencies
+1399	CONFIG_NFT_QUOTA	m	review dependencies
+1400	CONFIG_NFT_REJECT	m	review dependencies
+1401	CONFIG_NFT_REJECT_INET	m	review dependencies
+1403	CONFIG_NFT_FIB	m	review dependencies
+1404	CONFIG_NFT_FIB_INET	m	review dependencies
+1424	CONFIG_NF_DEFRAG_IPV4	m	P4 verify rule dependencies
+1428	CONFIG_NFT_REJECT_IPV4	m	review dependencies
+1430	CONFIG_NFT_FIB_IPV4	m	review dependencies
+1435	CONFIG_NF_REJECT_IPV4	m	review dependencies
+1445	CONFIG_NFT_REJECT_IPV6	m	review dependencies
+1447	CONFIG_NFT_FIB_IPV6	m	review dependencies
+1449	CONFIG_NF_REJECT_IPV6	m	review dependencies
+1454	CONFIG_NF_DEFRAG_IPV6	m	P4 verify rule dependencies
+1462	CONFIG_STP	m	review dependencies
+1463	CONFIG_BRIDGE	m	review dependencies
+1469	CONFIG_LLC	m	review dependencies
+1481	CONFIG_NET_SCH_HTB	m	review dependencies
+1523	CONFIG_NET_CLS_U32	m	review dependencies
+1547	CONFIG_NET_ACT_CSUM	m	review dependencies
+1860	CONFIG_CDROM	m	no planned guest use
+1862	CONFIG_ZRAM	m	no planned guest use
+1880	CONFIG_BLK_DEV_LOOP	m	P2 RAM root
+1894	CONFIG_NVME_KEYRING	m	no planned guest use
+1895	CONFIG_NVME_AUTH	m	no planned guest use
+1896	CONFIG_NVME_CORE	m	no planned guest use
+1897	CONFIG_BLK_DEV_NVME	m	no planned guest use
+1977	CONFIG_BLK_DEV_SR	m	no planned guest use
+2156	CONFIG_BLK_DEV_DM	m	P10 verify storage dependencies
+2158	CONFIG_DM_BUFIO	m	P10 verify storage dependencies
+2162	CONFIG_DM_CRYPT	m	no planned guest use
+2179	CONFIG_DM_VERITY	m	P10 verify storage dependencies
+2186	CONFIG_DM_INTEGRITY	m	no planned guest use
+2205	CONFIG_MAC_EMUMOUSEBTN	m	review dependencies
+2207	CONFIG_MII	m	review dependencies
+2210	CONFIG_DUMMY	m	review dependencies
+2226	CONFIG_TUN	m	review dependencies
+2228	CONFIG_VETH	m	review dependencies
+2472	CONFIG_USB_NET_DRIVERS	m	no planned guest use
+2479	CONFIG_USB_USBNET	m	no planned guest use
+2482	CONFIG_USB_NET_CDCETHER	m	no planned guest use
+2484	CONFIG_USB_NET_CDC_NCM	m	no planned guest use
+2496	CONFIG_USB_NET_RNDIS_HOST	m	no planned guest use
+2508	CONFIG_USB_RTL8153_ECM	m	no planned guest use
+2552	CONFIG_KEYBOARD_GPIO	m	review dependencies
+2713	CONFIG_I2C_MUX	m	review dependencies
+2727	CONFIG_I2C_SMBUS	m	review dependencies
+2728	CONFIG_I2C_ALGOBIT	m	review dependencies
+2748	CONFIG_I2C_PIIX4	m	review dependencies
+3125	CONFIG_SENSORS_K10TEMP	m	review dependencies
+3353	CONFIG_WATCHDOG_PRETIMEOUT_GOV_SEL	m	review dependencies
+3629	CONFIG_CEC_CORE	m	review dependencies
+3696	CONFIG_DRM_DISPLAY_HELPER	m	review dependencies
+3704	CONFIG_DRM_TTM	m	review dependencies
+3705	CONFIG_DRM_EXEC	m	review dependencies
+3706	CONFIG_DRM_BUDDY	m	review dependencies
+3707	CONFIG_DRM_TTM_HELPER	m	review dependencies
+3709	CONFIG_DRM_SUBALLOC_HELPER	m	review dependencies
+3710	CONFIG_DRM_SCHED	m	review dependencies
+3711	CONFIG_DRM_PANEL_BACKLIGHT_QUIRKS	m	review dependencies
+3712	CONFIG_DRM_AMDGPU	m	no planned guest use
+4005	CONFIG_HID_MULTITOUCH	m	review dependencies
+4060	CONFIG_I2C_HID	m	review dependencies
+4061	CONFIG_I2C_HID_ACPI	m	review dependencies
+4063	CONFIG_I2C_HID_CORE	m	review dependencies
+4155	CONFIG_USB_STORAGE	m	no planned guest use
+4170	CONFIG_USB_UAS	m	no planned guest use
+4533	CONFIG_IRQ_BYPASS_MANAGER	m	review dependencies
+4593	CONFIG_WMI_BMOF	m	review dependencies
+4718	CONFIG_ACPI_WMI	m	review dependencies
+4946	CONFIG_INTEL_RAPL_CORE	m	review dependencies
+4947	CONFIG_INTEL_RAPL	m	review dependencies
+4958	CONFIG_AMD_ATL	m	review dependencies
+5058	CONFIG_OVERLAY_FS	m	P2 RAM root
+5075	CONFIG_ISO9660_FS	m	no planned guest use
+5084	CONFIG_FAT_FS	m	no planned guest use
+5086	CONFIG_VFAT_FS	m	no planned guest use
+5090	CONFIG_EXFAT_FS	m	no planned guest use
+5121	CONFIG_EFIVAR_FS	m	review dependencies
+5134	CONFIG_SQUASHFS	m	P2 RAM root
+5365	CONFIG_ASYNC_CORE	m	review dependencies
+5366	CONFIG_ASYNC_XOR	m	review dependencies
+5374	CONFIG_CRYPTO_AEAD	m	review dependencies
+5375	CONFIG_CRYPTO_AEAD2	m	review dependencies
+5395	CONFIG_CRYPTO_CRYPTD	m	review dependencies
+5396	CONFIG_CRYPTO_AUTHENC	m	review dependencies
+5424	CONFIG_CRYPTO_SERPENT	m	review dependencies
+5452	CONFIG_CRYPTO_ESSIV	m	review dependencies
+5488	CONFIG_CRYPTO_LZ4	m	review dependencies
+5507	CONFIG_CRYPTO_USER_API	m	review dependencies
+5508	CONFIG_CRYPTO_USER_API_HASH	m	review dependencies
+5509	CONFIG_CRYPTO_USER_API_SKCIPHER	m	review dependencies
+5518	CONFIG_CRYPTO_AES_NI_INTEL	m	review dependencies
+5525	CONFIG_CRYPTO_SERPENT_SSE2_X86_64	m	review dependencies
+5526	CONFIG_CRYPTO_SERPENT_AVX_X86_64	m	review dependencies
+5527	CONFIG_CRYPTO_SERPENT_AVX2_X86_64	m	review dependencies
+5627	CONFIG_CRYPTO_LIB_GF128MUL	m	review dependencies
+5646	CONFIG_XOR_BLOCKS	m	review dependencies
+5649	CONFIG_842_COMPRESS	m	review dependencies
+5650	CONFIG_842_DECOMPRESS	m	review dependencies
+5655	CONFIG_LZ4_COMPRESS	m	review dependencies
+5656	CONFIG_LZ4HC_COMPRESS	m	review dependencies
