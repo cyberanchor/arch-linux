@@ -26,7 +26,8 @@ echo "kernel $(uname -r)"
 ls /sys/class/net | grep -q '^eth0$' && r virtio-net PASS || r virtio-net FAIL
 ip link set lo up; ip link set eth0 up
 udhcpc -i eth0 -n -q -t 5 -s /bin/true >/tmp/dhcp 2>&1 && grep -q 'lease of' /tmp/dhcp && r dhcp PASS || r dhcp FAIL
-grep -qs 'DRIVER=virtio_gpu' /sys/class/drm/card*/device/uevent && r virtio-gpu PASS || r virtio-gpu FAIL   # card0 may be simpledrm
+# card*/device is the PCI function (driver virtio-pci, id 1af4:1050); the DRM driver itself reports in the kernel log
+grep -qs 'PCI_ID=1AF4:1050' /sys/class/drm/card*/device/uevent && dmesg | grep -q 'Initialized virtio_gpu' && r virtio-gpu PASS || r virtio-gpu FAIL
 grep -q virtio /sys/class/misc/hw_random/rng_available 2>/dev/null && r virtio-rng PASS || r virtio-rng FAIL
 n=$(grep -l -i virtio /sys/class/input/input*/name 2>/dev/null | wc -l); [ "$n" -ge 2 ] && r virtio-input PASS || r virtio-input "FAIL($n)"
 ls /dev/vport* >/dev/null 2>&1 && grep -q org.archvm.clip.0 /sys/class/virtio-ports/*/name && r virtio-serial PASS || r virtio-serial FAIL
