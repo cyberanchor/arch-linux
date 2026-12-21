@@ -19,6 +19,7 @@ SocksPort 127.0.0.1:9152 IsolateSOCKSAuth                     # Electrum
 SocksPort 127.0.0.1:9153 IsolateSOCKSAuth                     # Monero
 SocksPort 127.0.0.1:9154 IsolateSOCKSAuth                     # Psi+
 SocksPort 127.0.0.1:9155 IsolateDestAddr IsolateDestPort      # ssh (ProxyCommand in /etc/ssh/ssh_config.d)
+SocksPort 127.0.0.1:9156 IsolateSOCKSAuth                     # dirmngr: GPA/gpg key lookups (dirmngr.conf in P7)
 SocksPort unix:/run/tor/socks-tox.sock GroupWritable RelaxDirModeCheck   # Tox container, bind-mounted (A9)
 
 # --- system DNS and transparent TCP ---------------------------------------------------------------------------------
