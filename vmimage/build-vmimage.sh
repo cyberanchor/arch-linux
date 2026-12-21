@@ -91,8 +91,13 @@ fi
 cleanup; trap - EXIT
 
 # --- kernel and squashfs ---------------------------------------------------------------------------------------------
-kver=$(ls "$ROOT/usr/lib/modules" | head -1)
-cp "$ROOT/usr/lib/modules/$kver/vmlinuz" "$OUT/vmlinuz-$TAG"
+# the kernel of the package linux-hardened-custom (each Arch kernel writes its pkgbase next to its modules); exactly one
+KPKG=linux-hardened-custom
+mapfile -t K < <(for d in "$ROOT"/usr/lib/modules/*/; do
+  [ "$(cat "$d/pkgbase" 2>/dev/null)" = "$KPKG" ] && [ -f "$d/vmlinuz" ] && basename "$d"; done)
+[ "${#K[@]}" = 1 ] || { echo "expected one $KPKG kernel in the image, found ${#K[@]}: ${K[*]}" >&2; exit 1; }
+cp "$ROOT/usr/lib/modules/${K[0]}/vmlinuz" "$OUT/vmlinuz-$TAG"
+echo "kernel ${K[0]}"
 rm -rf "${ROOT:?}"/var/cache/pacman/pkg/* "${ROOT:?}"/var/log/pacman.log "${ROOT:?}"/var/lib/systemd/random-seed
 : > "$ROOT/etc/machine-id"
 rm -f "$SFS"
