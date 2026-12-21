@@ -3,6 +3,7 @@
 # -> merge fragments -> olddefconfig -> verify every requested value.
 # Usage (inside hardarch-builder as builder): apply.sh [gcc|clang|hybrid]
 # hybrid: the experimental kernel of tools/hybrid-build.sh; KTREE points to its tree (with the kernel-hybrid patches applied)
+# archvm: the hybrid kernel as a QEMU guest (tools/archvm-kernel.sh): guest lsmod (no modules) + 60-archvm-guest.config
 set -euo pipefail
 VARIANT=${1:-gcc}
 K=${KTREE:-/build/src/linux-hardened/src/linux-7.3.6}        # pristine, patched tree from `makepkg -od`
@@ -12,11 +13,13 @@ MK=(make -s)
 FRAGS=("$F/10-remove.config" "$F/20-hardening.config" "$F/30-required.config")
 if [ "$VARIANT" = clang ]; then MK+=(LLVM=1); FRAGS+=("$F/40-clang.config"); fi
 if [ "$VARIANT" = hybrid ]; then FRAGS+=("$F/50-hybrid.config"); fi
+LSMOD=$F/laptop-lsmod.txt
+if [ "$VARIANT" = archvm ]; then FRAGS+=("$F/50-hybrid.config" "$F/60-archvm-guest.config"); LSMOD=$F/archvm-lsmod.txt; fi
 cd "$K"
 cp /build/src/linux-hardened/config.x86_64 .config
 "${MK[@]}" olddefconfig
 cp .config $F/stock.config
-yes '' | "${MK[@]}" LSMOD=$F/laptop-lsmod.txt localmodconfig >/dev/null 2>$F/localmod.err || true
+yes '' | "${MK[@]}" LSMOD=$LSMOD localmodconfig >/dev/null 2>$F/localmod.err || true
 cp .config $F/localmod.config
 scripts/kconfig/merge_config.sh -m .config "${FRAGS[@]}" > $F/merge.log 2>&1
 "${MK[@]}" olddefconfig
