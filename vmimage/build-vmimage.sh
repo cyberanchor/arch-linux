@@ -4,7 +4,7 @@
 # phase P2 and not written yet. Nothing here has been run yet.
 #
 # Steps: pacstrap packages/archvm-*.txt into $OUT/rootfs, copy overlay-archvm/rootfs over it, run vmimage/customize.sh in
-# the chroot, label for SELinux, pack $OUT/archvm-$FLAVOUR.sfs, copy the kernel next to it.
+# the chroot, label for SELinux, pack $OUT/archvm-$TAG.sfs (TAG: release, debug, or with -local / -testfill when not from a release repo), copy the kernel next to it.
 # Usage: build-vmimage.sh [--flavour release|debug] [--repo NAME] [--no-selinux]
 #   --repo NAME  pacstrap only from our signed repository $HR/NAME (for archvm: hardarch-hybrid, PLAN.md A10).
 #                That repo does not yet carry the archvm-only packages (docs/archvm/KNOWN-ISSUES.md KI-AV-006).
@@ -19,13 +19,18 @@ while [ $# -gt 0 ]; do case $1 in
   --no-selinux) SEL=0 ;;
   *) echo "unknown option $1" >&2; exit 2 ;; esac; shift; done
 case $FLAVOUR in release|debug) ;; *) echo "--flavour must be release or debug" >&2; exit 2 ;; esac
-OUT=$HW/archvm; ROOT=$OUT/rootfs-$FLAVOUR; SFS=$OUT/archvm-$FLAVOUR.sfs; LISTS=$HB/packages
+OUT=$HW/archvm; ROOT=$OUT/rootfs-$FLAVOUR; LISTS=$HB/packages
 mkdir -p "$OUT" "$HL"
 
 # --- pacman configuration (same two modes as rootfs/build-rootfs.sh) -------------------------------------------------
 if [ -n "$REPO" ]; then
   RD=$HR/$REPO/x86_64; GNUPG=$OUT/$REPO-gnupg
   [ -f "$RD/hardarch.db.sig" ] || { echo "signed $RD/hardarch.db missing (tools/repo-build.sh)" >&2; exit 1; }
+  # tools/repo-assemble.py writes MODE; a test-fill repo (unmodified snapshot binaries) never makes a release image
+  RMODE=$(cat "$HR/$REPO/MODE" 2>/dev/null || echo missing)
+  if [ "$FLAVOUR" = release ] && [ "$RMODE" != release ]; then
+    echo "a release image needs a release repository: $HR/$REPO/MODE is '$RMODE' (testfill is for tests only)" >&2; exit 1
+  fi
   FPR=$(gpg --show-keys --with-colons "$RD/../hardarch-repo.asc" | awk -F: '$1=="fpr"{print $10; exit}')
   rm -rf "${GNUPG:?}"; mkdir -p "$GNUPG"; chmod 700 "$GNUPG"
   pacman-key --gpgdir "$GNUPG" --init >/dev/null 2>&1
@@ -40,6 +45,10 @@ else
 fi
 # see rootfs/build-rootfs.sh: the relabel hook breaks pacstrap on a build host without SELinux; setfiles labels below
 RELABEL_HOOK=usr/share/libalpm/hooks/zzz-relabel-selinux.hook
+# output names: release/debug only from a release repo; anything else carries its origin in the name
+TAG=$FLAVOUR
+if [ -z "$REPO" ]; then TAG=$FLAVOUR-local; elif [ "$RMODE" != release ]; then TAG=$FLAVOUR-$RMODE; fi
+SFS=$OUT/archvm-$TAG.sfs
 sed -i "/^\[options\]/a NoExtract = $RELABEL_HOOK" "$OUT/pacman.conf"
 
 # --- package set -----------------------------------------------------------------------------------------------------
@@ -83,14 +92,14 @@ cleanup; trap - EXIT
 
 # --- kernel and squashfs ---------------------------------------------------------------------------------------------
 kver=$(ls "$ROOT/usr/lib/modules" | head -1)
-cp "$ROOT/usr/lib/modules/$kver/vmlinuz" "$OUT/vmlinuz-$FLAVOUR"
+cp "$ROOT/usr/lib/modules/$kver/vmlinuz" "$OUT/vmlinuz-$TAG"
 rm -rf "${ROOT:?}"/var/cache/pacman/pkg/* "${ROOT:?}"/var/log/pacman.log "${ROOT:?}"/var/lib/systemd/random-seed
 : > "$ROOT/etc/machine-id"
 rm -f "$SFS"
 mksquashfs "$ROOT" "$SFS" -comp zstd -Xcompression-level 15 -b 1M -processors 12 -noappend -quiet -xattrs
-pacman -r "$ROOT" -Q > "$OUT/packages-$FLAVOUR.txt"
-du -sh "$SFS"; wc -l < "$OUT/packages-$FLAVOUR.txt"
+pacman -r "$ROOT" -Q > "$OUT/packages-$TAG.txt"
+du -sh "$SFS"; wc -l < "$OUT/packages-$TAG.txt"
 
 # --- initrd (P2) -----------------------------------------------------------------------------------------------------
 echo "P2 not written yet: the initrd that unpacks $SFS into RAM (overlay with a tmpfs upper layer) and switches root." >&2
-echo "kernel: $OUT/vmlinuz-$FLAVOUR  image: $SFS"
+echo "kernel: $OUT/vmlinuz-$TAG  image: $SFS"
