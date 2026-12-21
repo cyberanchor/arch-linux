@@ -108,6 +108,20 @@ kernel and LKRG from the hybrid repository (`--repo hardarch-hybrid`). This move
 
 KFENCE is off in this kernel, because SLAB_VIRTUAL needs that.
 
+*Correction of 2026-12-21 (P0 review, KI-AV-007):* A1 and A10 assumed the hardarch kernel runs as a QEMU guest. It
+does not as configured. The hardarch configuration starts from the laptop's `localmodconfig`, and it has no guest network
+driver at all (`VIRTIO_NET`, `E1000`, `E1000E` off). It also lacks `VIRTIO_INPUT`, `DRM_VIRTIO_GPU`, `DRM_BOCHS`,
+`HW_RANDOM_VIRTIO` and `VIRTIO_BLK`. Only the virtio PCI bus, the virtio console, simpledrm/VESA, the i8042 keyboard and
+USB HID are there. The proposal, which needs the owner's yes:
+- an archvm kernel variant = the hybrid configuration plus a small fragment (`kconfig/60-archvm-guest.config`) that adds
+  only guest drivers: virtio-net, virtio-input, virtio-gpu, virtio-rng;
+- nothing is removed and no protection changes;
+- it is built like the hybrid kernel, about one hour on the build server.
+
+**A11. Addressing: DHCP.** Both host backends of A5 (passt and QEMU user networking) hand out an address by DHCP, so the
+guest uses NetworkManager with DHCP and no static profile. The static profile of ROADMAP-DRAFT.md is dropped
+(KI-AV-015).
+
 Still open, and built as recommended unless the owner objects:
 - O4: Monero CLI first;
 - O6: Thunar instead of Nautilus;
