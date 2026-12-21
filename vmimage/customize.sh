@@ -25,7 +25,8 @@ passwd -l root >/dev/null
 log flavour marker
 printf 'ARCHVM_FLAVOUR=%s\n' "$FLAVOUR" > /etc/archvm-release
 if [ "$FLAVOUR" = debug ]; then
-  printf '\n  *** ARCHVM DEBUG BUILD: has a root console and debug tools. NOT FOR REAL USE. ***\n\n' > /etc/issue
+  # P0: only marked and given debug tools; the root console of the debug flavour comes in P2/P3
+  printf '\n  *** ARCHVM DEBUG BUILD: extra debug tools. NOT FOR REAL USE. ***\n\n' > /etc/issue
 fi
 [ "$SEL" = 1 ] && log "selinux: labels are set by build-vmimage.sh (setfiles)"
 log done
