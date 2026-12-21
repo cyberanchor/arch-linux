@@ -24,3 +24,4 @@ build pipeline) stay in `docs/KNOWN-ISSUES.md` of `main`.
 
 See the [P0 defect report](P0-FINDINGS.md) for reproduction and acceptance criteria, and the
 [engineering review](P0-ANALYSIS.md) for the full set of reports and evidence limits.
+| KI-AV-017 | 2026-12-21 | kernel | `CONFIG_DM_UEVENT` is off in the guest kernel (on in hardarch) | reset by localmodconfig like the other dm sub-options | open | decide in P10 with the dm-verity root: set it in 60-archvm-guest.config if udev/veritysetup need dm uevents |

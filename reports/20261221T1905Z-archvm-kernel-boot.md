@@ -24,3 +24,13 @@ LSM order in the guest: `lockdown,capability,landlock,yama,selinux,ipe,bpf`; the
 configuration. The control run on the hybrid kernel shows the gap of KI-AV-007 and that the test detects it.
 The first archvm run reported virtio-gpu FAIL: the test looked for the DRM driver in the uevent of the PCI function
 (driver `virtio-pci`); the kernel log showed `Initialized virtio_gpu 0.1.0` and a `Virtual-1` output. The check was fixed.
+
+## Rebuild after 0eef612 / 60b0f62 / 20da18f (19:20 UTC)
+
+Codex found that `SQUASHFS_ZSTD` and `SQUASHFS_XATTR` were off (0eef612): the archvm image is a zstd squashfs carrying
+SELinux labels as xattrs. The same localmodconfig reset had changed other squashfs, overlay and dm sub-options
+(60b0f62, 20da18f). The boot test now mounts a zstd squashfs in the guest and checks `CONFIG_SQUASHFS_XATTR` in the
+headers package (c5388d0). On the 18:54 kernel both checks failed (`Invalid argument`); on the rebuilt kernel all 16
+checks pass. `kconfig/generated/final-archvm.config` is the regenerated file from the build (no hand edits).
+Remaining sub-option differences from final-hybrid.config: squashfs LZ4/LZO off (the image is zstd),
+`OVERLAY_FS_UNPRIVILEGED` off (deliberate), dm-crypt/integrity/init/debug off, `DM_UEVENT` off (KI-AV-017).
