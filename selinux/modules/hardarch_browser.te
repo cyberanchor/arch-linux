@@ -46,7 +46,7 @@ can_exec(podman_t, lib_t)
 
 # The container reaches ONLY the socket of its own Xephyr (bind-mounted as /tmp/.X11-unix/X0) and its cookie; the other stack
 # containers never have that path in their mount namespace. Firefox's content-process user namespace (user_namespace create) is
-# IS allowed (below): without it Firefox's sandbox start fails ("CanCreateUserNamespace() clone() failure: EACCES") and LibreWolf aborts
+# allowed (below): without it Firefox's sandbox start fails ("CanCreateUserNamespace() clone() failure: EACCES") and LibreWolf aborts
 # with "Could not find profile folder". It is the price of Firefox's own content-process sandbox on top of container + MCS.
 allow container_t self:user_namespace create;
 allow container_t xdm_tmp_t:dir search;
