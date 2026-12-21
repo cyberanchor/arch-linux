@@ -116,9 +116,12 @@ for path in . etc etc/ssh/ssh_config.d/50-archvm-tor.conf; do
   if [[ $mode != "$want" ]]; then issue "Packed $path mode $mode (expected $want)"; fi
 done
 
-echo "Hybrid kernel device support"
-for symbol in VIRTIO_PCI VIRTIO_CONSOLE VIRTIO_NET VIRTIO_INPUT DRM_VIRTIO_GPU DRM_BOCHS; do
-  grep -E "^(CONFIG_$symbol=|# CONFIG_$symbol is not set$)" kconfig/generated/final-hybrid.config
+# The RAM root is a zstd SquashFS with SELinux labels. Filesystem registration
+# alone does not guarantee that the guest can read this image.
+config=kconfig/generated/final-archvm.config
+for symbol in VIRTIO_PCI VIRTIO_CONSOLE VIRTIO_NET VIRTIO_INPUT DRM_VIRTIO_GPU HW_RANDOM_VIRTIO \
+              BLK_DEV_LOOP OVERLAY_FS SQUASHFS SQUASHFS_ZSTD SQUASHFS_XATTR; do
+  grep -qx "CONFIG_$symbol=y" "$config" || issue "Guest kernel needs CONFIG_$symbol=y"
 done
-echo "$findings build discrepancies. Kernel flags are reported separately."
+echo "$findings build discrepancies."
 if [[ ${1:-} == --check && $findings != 0 ]]; then exit 1; fi
