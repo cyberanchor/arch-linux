@@ -173,7 +173,9 @@ INFO_JS = """const n=(performance.getEntriesByType('navigation')||[])[0]||{};
 const b=document.body;
 return {url:location.href, docURI:document.documentURI, title:document.title, ready:document.readyState,
  bodyLen:b?b.innerText.length:0, status:n.responseStatus, proto:n.nextHopProtocol,
- text:b?b.innerText.replace(/\\s+/g,' ').slice(0,300):''};"""
+ text:b?b.innerText.replace(/\\s+/g,' ').slice(0,300):'', errCode:(()=>{try{
+  if (document.getFailedCertSecurityInfo) return document.getFailedCertSecurityInfo().errorCodeString;
+  if (document.getNetErrorInfo) return document.getNetErrorInfo().errorCodeString;}catch(e){return 'unavailable: '+e} return null})()};"""
 
 
 PREFS_JS = """const P=Services.prefs, r={};
@@ -224,7 +226,7 @@ def classify(r):
     doc = i.get("docURI") or ""
     text = ((i.get("text") or "") + " " + (i.get("title") or "")).lower().replace("\u2019", "'")
     if r.get("crashed") or doc.startswith("about:tabcrashed"): return "crash", doc
-    if doc.startswith("about:certerror"): return "cert-error", doc[:160]
+    if doc.startswith("about:certerror"): return "cert-error", "%s %s" % (i.get("errCode") or "?", doc[:120])
     if doc.startswith("about:neterror"): return "network-error", doc[:160]
     if doc.startswith("about:httpsonly"): return "librewolf-https-only", doc[:160]
     if r.get("nav_error") and "timeout" in r["nav_error"].lower(): return "timeout", r["nav_error"][:160]
