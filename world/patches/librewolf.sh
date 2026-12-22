@@ -17,6 +17,12 @@ grep -q -- '--disable-jemalloc' "$f" && exit 0
 [ "$(grep -cx '  ffmpeg' "$f")" = 1 ] || { echo "librewolf.sh: depends entry 'ffmpeg' not found exactly once" >&2; exit 1; }
 sed -i '/^  ffmpeg$/d' "$f"
 
+# LibreWolf's own mozconfig (in the source tarball) sets --enable-replace-malloc and --enable-jemalloc; configure refuses
+# --enable-replace-malloc together with --disable-jemalloc ("not available in this configuration", 2026-12-22 build).
+# Drop both right after prepare() moves that file to ../mozconfig.
+[ "$(grep -cx '  mv mozconfig ../mozconfig' "$f")" = 1 ] || { echo "librewolf.sh: 'mv mozconfig' anchor not found" >&2; exit 1; }
+sed -i 's|^  mv mozconfig ../mozconfig$|&\n  # archvm: no mozjemalloc/replace-malloc (world/patches/librewolf.sh)\n  grep -qx "ac_add_options --enable-replace-malloc" ../mozconfig \&\& grep -qx "ac_add_options --enable-jemalloc" ../mozconfig \|\| { echo "librewolf: malloc lines not in mozconfig" >\&2; return 1; }\n  sed -i -e "/^ac_add_options --enable-replace-malloc$/d" -e "/^ac_add_options --enable-jemalloc$/d" ../mozconfig|' "$f"
+
 [ "$(grep -cx 'ac_add_options --disable-updater' "$f")" = 1 ] || { echo "librewolf.sh: mozconfig anchor not found" >&2; exit 1; }
 sed -i 's/^ac_add_options --disable-updater$/ac_add_options --disable-updater\n\n# archvm: system malloc (hardened_malloc) instead of mozjemalloc\nac_add_options --disable-jemalloc/' "$f"
 
@@ -26,6 +32,6 @@ sed -i 's|^pref("spellchecker.dictionary_path", "/usr/share/hunspell");$|&\n\n//
 [ "$(grep -cx 'exec /usr/lib/$pkgname/librewolf "\\$@"' "$f")" = 1 ] || { echo "librewolf.sh: wrapper anchor not found" >&2; exit 1; }
 sed -i 's|^exec /usr/lib/$pkgname/librewolf "\\$@"$|# archvm: hardened_malloc (also in /etc/ld.so.preload on archvm; loading it twice is a no-op)\nexport LD_PRELOAD=/usr/lib/libhardened_malloc.so\\${LD_PRELOAD:+:\\$LD_PRELOAD}\n&|' "$f"
 
-grep -q -- '--disable-jemalloc' "$f" && ! grep -qx '  ffmpeg' "$f" \
+grep -q -- '--disable-jemalloc' "$f" && ! grep -qx '  ffmpeg' "$f" && grep -q 'enable-replace-malloc\$/d' "$f" \
   && grep -q 'media.ffmpeg.enabled' "$f" && grep -q 'export LD_PRELOAD=/usr/lib/libhardened_malloc.so' "$f" \
   || { echo "librewolf.sh: edit check failed" >&2; exit 1; }
