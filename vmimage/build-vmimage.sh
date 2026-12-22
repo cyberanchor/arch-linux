@@ -60,6 +60,12 @@ for l in "${lists[@]}"; do   # a missing list must stop the build: the reader be
 done
 mapfile -t P < <(pkgs "${lists[@]}")
 [ "${#P[@]}" -gt 0 ] || { echo "the package lists are empty" >&2; exit 1; }
+# ARCHVM_SKIP_PKGS="a b": leave these packages out (a package that is listed but not yet in the signed repository, e.g. while
+# its phase is still being built); the image then lacks it, which build-vmimage.sh prints
+if [ -n "${ARCHVM_SKIP_PKGS:-}" ]; then
+  mapfile -t P < <(printf '%s\n' "${P[@]}" | grep -vxF -f <(printf '%s\n' $ARCHVM_SKIP_PKGS))
+  echo "WARNING: image built WITHOUT: $ARCHVM_SKIP_PKGS"
+fi
 if [ "$SEL" = 1 ]; then
   rep='^(pam|pambase|coreutils|findutils|iproute2|logrotate|openssh|psmisc|shadow|util-linux|systemd|dbus|dbus-broker)$'
   mapfile -t P < <(printf '%s\n' "${P[@]}" | grep -vE "$rep")
