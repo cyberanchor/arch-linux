@@ -38,10 +38,11 @@ Alerts stay event-driven (C7).
 - the kill switch is a `table inet` with an explicit drop of everything IPv6.
 
 **A3. LibreWolf with onion support, an IronFox-style hardening menu, and own patches.**
-1. Tor and `.onion`. LibreWolf uses its own SocksPort (9150) with `network.proxy.socks_remote_dns`, local DNS is
-   disabled (`network.dns.disabled`) and DNS over HTTPS is off. Names, `.onion` included, are then resolved inside Tor.
-   `network.dns.blockDotOnion` stays true: with remote DNS onions still load (tested 2026-12-22), and no `.onion` name
-   can reach a local resolver. The settings are locked through autoconfig and policies (KI-AV-027).
+1. Tor and `.onion`. LibreWolf sends hostnames to its own SOCKS5 listener (9150). In version 161 the locked
+   Proxy policy sets `network.proxy.socks5_remote_dns=true` for SOCKS5 and `network.proxy.socks_remote_dns=true`
+   for SOCKS4. Keep local DNS disabled, DNS over HTTPS off and `network.dns.blockDotOnion=true` for the local
+   resolver. The candidate settings passed pre-build tests. See the [hardening checklist](BROWSER-HARDENING.md)
+   for the remaining package and guest tests (KI-AV-027) and the proposed JS and Wasm controls.
 2. Hardening menu. IronFox and its desktop counterpart Phoenix ship preference sets of this kind, and archvm offers such
    sets as launch modes in the Whisker menu, for example Standard and Strict (JIT, WebAssembly, WebGL and more off). The
    autoconfig file reads the mode from an environment variable (AutoConfig's `getenv()`) and locks the matching set.
