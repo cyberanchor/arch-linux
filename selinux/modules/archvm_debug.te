@@ -9,5 +9,8 @@ gen_require(`
 	class dir read;
 ')
 allow sysadm_t user_t:unix_stream_socket connectto;
+# the console's range is s0-s0:c0.c1023, the session's s0: the MLS constraint on connectto needs this attribute too
+mls_socket_write_all_levels(sysadm_t)
+mls_socket_read_all_levels(sysadm_t)
 allow chkpwd_t tty_device_t:chr_file { read write };
 allow local_login_t lastlog_t:dir read;
