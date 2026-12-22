@@ -17,7 +17,7 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${OUT:-/srv/hardarch/archvm/test/p3p4p6-$(basename "$ISO" .iso)}
 D=$(mktemp -d /tmp/archvm-p346.XXXXXX); trap 'kill $QP 2>/dev/null; rm -rf "${D:?}"' EXIT
 rm -rf "${OUT:?}"; mkdir -p "$OUT"
-ARCHVM_NO_SANDBOX=${ARCHVM_NO_SANDBOX:-0} "$HERE/tools/archvm-run" --display none --ram 3072 --net user --pcap "$OUT/guest.pcap" \
+ARCHVM_NO_SANDBOX=${ARCHVM_NO_SANDBOX:-0} "$HERE/tools/archvm-run" --display none --ram 3072 --net user --pcap "$OUT/guest.pcap" --clip-socket "$D/clip.sock" \
   --qmp "$D/qmp.sock" --serial-socket "$D/ser.sock" --serial-log "$OUT/serial.log" "$ISO" < /dev/null > "$OUT/qemu.out" 2>&1 &
 QP=$!
 python3 -I - "$D" "$OUT" "$TMO" "$QP" "$HERE" "$ROOTFS" "$PERM" <<'PY'
@@ -210,6 +210,9 @@ r("pcap-only-dhcp-arp-and-tcp-to-relays", rc == 0, " | ".join(rl)[:300])
 # ---- P6: desktop
 rc, o = u("desktop facts", "xfconf-query -c xfce4-panel -l | grep -c plugin; xfconf-query -c xfce4-panel -p /plugins/plugin-1; setxkbmap -query; xrandr | head -8; xfconf-query -c xsettings -p /Net/ThemeName; xfconf-query -c xfce4-desktop -lv | head -5; ls /etc/xdg/menus; pgrep -a xfsettingsd | head -1")
 r("panel-whisker-xkb", "whiskermenu" in o or "plugin" in o, "")
+rc, o = u("clip genmon in the panel", "xfconf-query -c xfce4-panel -p /plugins/plugin-14; xfconf-query -c xfce4-panel -p /plugins/plugin-14/command; xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids | tr '\\n' ' '")
+r("panel-has-archvm-clip-genmon", "genmon" in o and "/usr/bin/archvm-clip genmon" in o and re.search(r"\b14\b", o.split("genmon")[-1]) is not None, o.replace("\n", " ")[:120])
+r("clip-socket-listening-under-qemu-sandbox", os.path.exists(D + "/clip.sock") and "clip.sock" in open("/proc/%d/cmdline" % qp).read().replace("\0", " "), "QEMU (-sandbox on) created " + D + "/clip.sock")
 r("layouts-us-ru-alt-shift", re.search(r"layout:\s+us,ru", o) is not None and "grp:alt_shift_toggle" in o, "")
 r("dark-theme", "Arc-Dark" in o, "")
 r("resolution-modes-available", len(re.findall(r"^\s+\d+x\d+", o, re.M)) >= 2, "")
