@@ -44,9 +44,10 @@ awk -v s="    $TL_SYS" -v t="    $TL_STATIC" '
   $0=="    --enable-linux-user" { print t }' "$f" > "$f.new" && mv "$f.new" "$f"
 [ "$(grep -c -- "$TL_SYS" "$f")" = 1 ] && [ "$(grep -c -- "$TL_STATIC" "$f")" = 1 ] || die "target-list insertion failed"
 
-# --- C. package_qemu-common: delete the files of the removed packages instead of picking them (expect 57 lines)
+# --- C. package_qemu-common: delete the files of the removed packages instead of picking them (expect 55 lines, 57 before qemu 11.2.0)
 n=$(awk -v r=" $REMOVED " '$1=="_pick" && index(r, " " $2 " ") { c++ } END { print c+0 }' "$f")
-[ "$n" = 57 ] || die "expected 57 _pick lines of removed packages, found $n (Arch PKGBUILD changed?)"
+# 57 up to 11.1.x; Arch dropped the 2 qemu-system-arm-firmware edk2-arm picks in 11.2.0 (edk2 removed 32-bit ARM)
+case "$n" in 55|57) ;; *) die "expected 55 or 57 _pick lines of removed packages, found $n (Arch PKGBUILD changed?)";; esac
 awk -v r=" $REMOVED " '
   $1=="_pick" && index(r, " " $2 " ") { line=$0; sub(/_pick [^ ]+ /, "rm -frv ", line); print line; next }
   { print }' "$f" > "$f.new" && mv "$f.new" "$f"
