@@ -4,3 +4,6 @@
 0644 etc/tor/torrc
 0644 etc/nftables.d/archvm.nft
 0644 etc/ssh/ssh_config.d/50-archvm-tor.conf
+0644 etc/ld.so.preload
+0644 etc/sysctl.d/60-archvm-malloc.conf
+0644 etc/environment

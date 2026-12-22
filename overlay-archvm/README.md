@@ -6,3 +6,7 @@ Files copied over the archvm guest image by `vmimage/build-vmimage.sh`, with the
 
 Every file says in its header which phase of `docs/archvm/PLAN.md` it belongs to and whether it has been tested.
 The files marked **draft** have not been built or booted yet.
+
+`etc/ld.so.preload` has no header because ld.so does not read comments in it. It belongs to PLAN.md A13 (P2, draft): it
+loads hardened_malloc into every dynamically linked process. Its companions are `etc/sysctl.d/60-archvm-malloc.conf` and
+`etc/environment` (`PYTHONMALLOC=malloc`).

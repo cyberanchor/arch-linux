@@ -1,0 +1,4 @@
+# archvm P2, draft (not booted yet).
+# pam_env: every PAM session (console, display manager, su)
+# Python's pymalloc takes small objects from its own mmap arenas, past hardened_malloc (PLAN.md A13): use malloc
+PYTHONMALLOC=malloc
