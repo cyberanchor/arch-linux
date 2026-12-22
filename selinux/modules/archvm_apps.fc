@@ -1,3 +1,3 @@
-/etc/systemd/system/archvm-tox\.service		--	gen_context(system_u:object_r:archvm_tox_unit_t,s0)
+/usr/lib/systemd/system/archvm-tox\.service		--	gen_context(system_u:object_r:archvm_tox_unit_t,s0)
 /usr/lib/containers/storage(/.*)?			gen_context(system_u:object_r:container_var_lib_t,s0)
 /run/archvm/containers(/.*)?				gen_context(system_u:object_r:container_var_lib_t,s0)
