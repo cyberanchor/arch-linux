@@ -162,7 +162,7 @@ if MODE == "noport":
     r("no-port-device", "No such file" in o, "")
 else:
     r("module-loaded", "archvm_clip" in o, "")
-    r("port-node-label-owner-mode", re.search(r"crw-------\.? 1 user root\s+\S*:object_r:archvm_clip_device_t:s0.*/dev/vport", o) is not None or re.search(r"crw-------\.? 1 user root .*archvm_clip_device_t", o) is not None, " ".join(o.split("\n")[1:2])[:160])
+    r("port-node-label-owner-mode", re.search(r"^crw-------\.? 1 user root \S*:object_r:archvm_clip_device_t:s0 .*/dev/vport\d+p\d+$", o, re.M) is not None, " ".join(l for l in o.split("\n") if l.startswith("crw"))[:160])
     r("port-name", "org.archvm.clip.0" in o, "")
 rc, o = sh("daemon", "ps -eZ | grep archvm-clip; ps -o user,uid,args -C archvm-clip")
 r("guest-daemon-running-as-user_t", re.search(r"user_u:user_r:user_t\S*\s+\d+ \?\s+\S+\s+archvm-clip", o) is not None, o.split("\n")[0][:100])
@@ -178,7 +178,7 @@ if MODE == "noport":
 elif MODE == "nullport":
     u("guest on", "archvm-clip on")
     r("nullport-guest-connected-but-host-silent", True, "")
-    rc, o = u("guest clipboard", "echo -n guest-text-null | xclip -selection clipboard -i -t UTF8_STRING; sleep 3; archvm-clip status")
+    rc, o = u("guest clipboard", "echo -n guest-text-null | xclip -selection clipboard -i -t UTF8_STRING >/dev/null 2>&1; sleep 3; archvm-clip status")
     rc, o = u("send", "echo hi > /tmp/n.txt; archvm-clip send /tmp/n.txt 2>&1; echo rc=$?", 150)
     r("no-ack-without-host", "rc=1" in o, o.replace("\n", " ")[:120])
     r("nothing-reaches-a-host", not os.path.exists(FROMGUEST) or not os.listdir(FROMGUEST), "")
@@ -189,7 +189,7 @@ else:
     r("host-connected-sync-off", "sync=off" in o and "connected=yes" in o, o)
     # --- toggle off (default): nothing syncs in either direction
     sethostclip("host text while off")
-    u("guest text while off", "echo -n guest-text-while-off | xclip -selection clipboard -i -t UTF8_STRING")
+    u("guest text while off", "echo -n guest-text-while-off | xclip -selection clipboard -i -t UTF8_STRING >/dev/null 2>&1")
     nap(4)
     r("off-host-to-guest-nothing", guestclip() == "guest-text-while-off", "")
     r("off-guest-to-host-nothing", hostclip() == "host text while off", hostclip()[:60])
@@ -199,16 +199,16 @@ else:
     sethostclip("hello from the host ü 中\n second line")
     v = waitfor(lambda: guestclip() == "hello from the host ü 中\n second line", 20)
     r("text-host-to-guest", bool(v), guestclip()[:60])
-    u("guest copies", "echo -n 'from the guest ä' | xclip -selection clipboard -i -t UTF8_STRING")
+    u("guest copies", "echo -n 'from the guest ä' | xclip -selection clipboard -i -t UTF8_STRING >/dev/null 2>&1")
     v = waitfor(lambda: hostclip() == "from the guest ä", 20)
     r("text-guest-to-host", bool(v), hostclip()[:60])
     nap(3); r("no-echo-loop", hostclip() == "from the guest ä" and guestclip() == "from the guest ä", "")
     # --- toggle off on the guest: neither direction
     u("guest off", "archvm-clip off")
-    sethostclip("host while guest off"); u("g", "echo -n guest-while-off | xclip -selection clipboard -i -t UTF8_STRING"); nap(4)
+    sethostclip("host while guest off"); u("g", "echo -n guest-while-off | xclip -selection clipboard -i -t UTF8_STRING >/dev/null 2>&1"); nap(4)
     r("guest-off-blocks-both", guestclip() == "guest-while-off" and hostclip() == "host while guest off", "")
     u("guest on", "archvm-clip on"); host("off", "--ctl", HCTL)
-    sethostclip("host while host off"); u("g", "echo -n guest-while-host-off | xclip -selection clipboard -i -t UTF8_STRING"); nap(4)
+    sethostclip("host while host off"); u("g", "echo -n guest-while-host-off | xclip -selection clipboard -i -t UTF8_STRING >/dev/null 2>&1"); nap(4)
     r("host-off-blocks-both", guestclip() == "guest-while-host-off" and hostclip() == "host while host off", "")
     host("on", "--ctl", HCTL)
     # --- files host -> guest
