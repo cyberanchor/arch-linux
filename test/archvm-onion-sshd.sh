@@ -31,7 +31,7 @@ SocksPort 0
 Log notice file $D/tor/tor.log
 HiddenServiceDir $D/hs
 HiddenServicePort 22 127.0.0.1:2222
-PidFile $D/tor.pid
+PidFile $D/tor/tor.pid
 C
     /usr/sbin/sshd -f "$D/sshd_config" -E "$D/sshd.log"
     tor -f "$D/torrc" --RunAsDaemon 1 >/dev/null
@@ -40,5 +40,5 @@ C
     sleep 40   # descriptor upload
     cat "$D/hs/hostname" ;;
   stop)
-    for p in tor sshd; do [ -f "$D/$p.pid" ] && kill "$(cat "$D/$p.pid")" 2>/dev/null || true; done ;;
+    [ -f "$D/tor/tor.pid" ] && kill "$(cat "$D/tor/tor.pid")" 2>/dev/null; [ -f "$D/sshd.pid" ] && kill "$(cat "$D/sshd.pid")" 2>/dev/null; true ;;
 esac
