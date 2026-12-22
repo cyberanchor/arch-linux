@@ -66,8 +66,8 @@ allow gpg_t { gpg_agent_t dirmngr_t }:process { siginh rlimitinh noatsecure };
 allow user_t gpg_runtime_t:dir getattr;
 allow dirmngr_t gpg_runtime_t:dir watch;
 allow dirmngr_t gpg_secret_t:file { getattr open read };
-# dirmngr looks for its resolver helper, gpg-agent probes udev for smartcards (no hardware in the guest): both work without
-dontaudit dirmngr_t bin_t:dir search;
+# dirmngr must search /usr/bin (the keyserver helpers; "Not enabled" without it), gpg-agent probes udev for smartcards (no hardware in the guest): both work without
+allow dirmngr_t bin_t:dir search;
 dontaudit gpg_agent_t { udev_runtime_t }:dir search;
 dontaudit gpg_agent_t sysfs_t:filesystem getattr;
 dontaudit gpg_agent_t self:netlink_kobject_uevent_socket create;
