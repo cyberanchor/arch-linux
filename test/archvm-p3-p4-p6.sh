@@ -244,6 +244,9 @@ keep = [l for l in o.splitlines() if " denied " in l and not re.search(r'comm="(
         and not re.search(r"\{ (siginh|rlimitinh|noatsecure|net_admin|sys_admin|bpf|mknod|dyntransition) \}", l) and "sysadm_systemd_t" not in l and "chkpwd_t" not in l and "local_login_t" not in l and "getty_t" not in l]
 open(OUT + "/avc-flows.txt", "w").write("\n".join(keep) + "\n")
 r("no-avc-denials-in-the-desktop-tor-flows", not keep, "%d unexpected record(s), see avc-flows.txt: %s" % (len(keep), " | ".join(re.sub(r"^.*avc: +denied +", "", k)[:110] for k in keep[:3])))
+rc, o = sh("tor at the end", "systemctl show tor.service -p ActiveState -p SubState -p NRestarts -p StatusText; journalctl -b -u tor.service --no-pager | grep -v -i 'bootstrapped\\|learned\\|circuit\\|consensus' | tail -8 | cut -c1-200; pgrep -af time-dialog | head -2")
+r("tor-still-active-at-the-end", "ActiveState=active" in o and "NRestarts=0" in o, o.replace("\n", " | ")[:200])
+r("time-dialog-closed-itself-after-tor-was-ready", "python" not in o.split("NRestarts")[-1], "")
 rc, o = sh("failed units", "systemctl --failed --no-legend --plain | cat")
 r("no-failed-units", rc == 0 and not o.strip(), o.strip().replace("\n", "; ")[:300])
 ts = time.time(); qmp("system_powerdown")

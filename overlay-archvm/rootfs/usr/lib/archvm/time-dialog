@@ -81,7 +81,7 @@ class Dialog(QDialog):
         self.status.setText("Tor: %s %s" % (st, kv.get("StatusText", "")))
         if st == "active":
             self.poll.stop(); self.status.setText("Tor is ready.")
-            QTimer.singleShot(1500, QApplication.instance().quit)
+            QTimer.singleShot(1500, lambda: QApplication.exit(0))   # exit(), not quit(): quit() asks the windows to close, and closeEvent refuses
         elif st == "failed":
             self.poll.stop(); self.status.setText("Tor failed to start (a wrong clock is the usual cause). Fix the time and try again.")
             self.ok.setEnabled(True); self.edit.setEnabled(True); self.touched = True
