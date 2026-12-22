@@ -74,7 +74,9 @@ run_c() { # base mode mem swap  -> exit code of container
     [ -f "$WT/world/hgrc-tor" ] && extra+=(-v "$WT/world/hgrc-tor:/etc/mercurial/hgrc.d/zz-tor.rc:ro")   # hg (nss) needs tools/tor-http-bridge.py on 127.0.0.1:8118
     extra+=(--network host -e "ALL_PROXY=$px" -e "all_proxy=$px" -e "HTTPS_PROXY=$px" -e "https_proxy=$px" -e "HTTP_PROXY=$px" -e "http_proxy=$px" -e "NO_PROXY=localhost,127.0.0.1" -e "no_proxy=localhost,127.0.0.1")
     case "$b" in # releases.bazel.build answers 403 to Tor exits: bazelisk takes the same signed release from GitHub; Bazel (Java) wants an HTTP proxy, not SOCKS: tools/tor-http-bridge.py
-      protobuf) extra+=(-e BAZELISK_BASE_URL=https://github.com/bazelbuild/bazel/releases/download -e "https_proxy=http://127.0.0.1:8118" -e "HTTPS_PROXY=http://127.0.0.1:8118");; esac
+      protobuf) extra+=(-e BAZELISK_BASE_URL=https://github.com/bazelbuild/bazel/releases/download -e "https_proxy=http://127.0.0.1:8118" -e "HTTPS_PROXY=http://127.0.0.1:8118");;
+      qemu) extra+=(-e "https_proxy=http://127.0.0.1:8118" -e "HTTPS_PROXY=http://127.0.0.1:8118");;   # configure runs pip (mkvenv: qemu.qmp from PyPI); pip has no SOCKS support without PySocks
+    esac
   fi
   mkdir -p "$W/out/$b"; chmod 777 "$W/out/$b"
   podman run --rm --name "world-${b//+/p}-$mode" --label "worldrun=$$" --security-opt label=disable --memory "$mem" --memory-swap "$swap" \
