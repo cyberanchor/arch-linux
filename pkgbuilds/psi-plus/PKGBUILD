@@ -1,6 +1,7 @@
 # Psi+ (XMPP client), built from the pinned all-in-one snapshot tag of psi-plus/psi-plus-snapshots.
 # archvm P7 (docs/archvm/PLAN.md C4, A12): Qt6, no sound/calls (the guest has no audio, KI-AV-002), no WebEngine, no keychain
 # (the guest is amnesic), no plugins, no spell checker, no OMEMO (libomemo-c is not packaged; KI-AV-040).
+# qt6-multimedia is mandatory for the build; the world builds it without backends (world/patches/qt6-multimedia.sh).
 # Integrity: sha256 of the tag tarball, plus the commit id that GitHub stores in the tarball's pax header (git get-tar-commit-id),
 # which equals the tag's commit from the GitHub API (looked up through Tor on 2026-12-22 from two circuits).
 pkgname=psi-plus
@@ -11,7 +12,7 @@ pkgdesc='Psi+ XMPP client (Qt6, bundled Iris/QCA; no calls, no OMEMO)'
 arch=(x86_64)
 url='https://github.com/psi-plus/psi-plus-snapshots'
 license=(GPL-2.0-or-later)
-depends=(qt6-base qt6-svg openssl zlib libxss libx11 libxcb xcb-util hicolor-icon-theme)
+depends=(qt6-base qt6-svg qt6-multimedia openssl zlib libxss libx11 libxcb xcb-util hicolor-icon-theme)
 makedepends=(cmake ninja git python)
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/$pkgver.tar.gz")
 sha256sums=('bf2276cdaeff0e620c12b428c0c4d25e7667858420b84a39086b00413c37cfec')
