@@ -94,7 +94,7 @@ def onion_v3_ok(url):
 # ---- process check: every librewolf process maps libhardened_malloc once libc is mapped (same rule as the malloc test)
 procs = {}  # pid -> {role, mapped, rss_kb}
 def scan_procs():
-    new, rss = [], 0
+    new, rss, pss = [], 0, 0
     for p in os.listdir("/proc"):
         if not p.isdigit(): continue
         pid = int(p)
@@ -104,6 +104,8 @@ def scan_procs():
             st = open("/proc/%d/status" % pid).read()
             for l in st.splitlines():
                 if l.startswith("VmRSS:"): rss += int(l.split()[1])
+            for l in open("/proc/%d/smaps_rollup" % pid):
+                if l.startswith("Pss:"): pss += int(l.split()[1])
             if pid in procs: continue
             maps = open("/proc/%d/maps" % pid).read()
         except OSError:
@@ -113,9 +115,10 @@ def scan_procs():
             cmd.split()[-1] if " -contentproc " in " " + cmd else ("forkserver" if " -forkserver" in cmd else "parent"))
         procs[pid] = {"role": role, "mapped": "/libhardened_malloc.so" in maps}
         new.append((pid, role, procs[pid]["mapped"]))
-    return new, rss
+    return new, rss, pss
 
 peak_rss = 0
+peak_pss = 0
 
 
 def curl_diag(url):
@@ -147,7 +150,7 @@ def info(m):
 def classify(r):
     i = r.get("info", {})
     doc = i.get("docURI") or ""
-    text = (i.get("text") or "").lower() + " " + (i.get("title") or "").lower()
+    text = ((i.get("text") or "") + " " + (i.get("title") or "")).lower().replace("\u2019", "'")
     if r.get("crashed") or doc.startswith("about:tabcrashed"): return "crash", doc
     if doc.startswith("about:certerror"): return "cert-error", doc[:160]
     if doc.startswith("about:neterror"): return "network-error", doc[:160]
@@ -188,6 +191,7 @@ SITES = [
     ("wikipedia-click", "https://en.wikipedia.org/wiki/Onion_routing", "clearnet", "wiki-click"),
     ("github-repo", "https://github.com/torvalds/linux", "clearnet", ""),
     ("youtube-watch", "https://www.youtube.com/watch?v=jNQXAC9IVRw", "clearnet", "video"),
+    ("youtube-embed", "https://www.youtube-nocookie.com/embed/jNQXAC9IVRw", "clearnet", "video"),
     ("duckduckgo", "https://duckduckgo.com/", "clearnet", ""),
     ("archlinux", "https://archlinux.org/", "clearnet", ""),
     ("hackernews", "https://news.ycombinator.com/", "clearnet", ""),
@@ -195,8 +199,9 @@ SITES = [
     ("bbc", "https://www.bbc.com/", "clearnet", ""),
     ("mozilla", "https://www.mozilla.org/", "clearnet", ""),
     ("commons-webm", "https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm", "clearnet", "video"),
+    ("commons-webm-direct", "https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm", "clearnet", "video-direct"),
     ("ddg-onion", "https://" + DDG_ONION + "/", "onion-https", "ddg-search"),
-    ("facebook-onion", "https://www.facebookwkhpilnemxj7asaniu7vnjjbiltxjqhye3mhbshg7kx5tfyd.onion/", "onion-https", ""),
+    ("facebook-onion", "https://facebookwkhpilnemxj7asaniu7vnjjbiltxjqhye3mhbshg7kx5tfyd.onion/", "onion-https", ""),
     ("nyt-onion", "https://www.nytimesn7cgmftshazwhfgzm37qxb44r64ytbb2dj3x62d2lljsciiyd.onion/", "onion-https", ""),
     ("bbc-onion", "https://www.bbcnewsd73hkzno2ini43t4gblxvycyac5aw4gnv7t2rccijh7745uqd.onion/", "onion-https", ""),
     ("proton-onion", "https://protonmailrmez3lotccipshtkleegetolb73fuirgj7r4o4vfu7ozyd.onion/", "onion-https", ""),
@@ -212,6 +217,10 @@ return {found:true, currentTime:v.currentTime, paused:v.paused, readyState:v.rea
  currentSrc:v.currentSrc.slice(0,200), error:v.error?{code:v.error.code,message:v.error.message}:null,
  width:v.videoWidth, height:v.videoHeight, totalFrames:q.totalVideoFrames, droppedFrames:q.droppedVideoFrames,
  playErr:window.__playErr};"""
+PLAY_CLICK = """const e=document.querySelector('.mw-tmh-play,.vjs-big-play-button,.ytp-large-play-button,button[aria-label*=Play i],[class*=play i][role=button]');
+if(!e) return null; e.click(); return e.outerHTML.slice(0,160);"""
+DOM_DUMP = """const v=document.querySelector('video');
+return {video:v?v.outerHTML.slice(0,400):null, buttons:[...document.querySelectorAll('button,[role=button]')].map(e=>e.outerHTML.slice(0,100)).filter(h=>/play/i.test(h)).slice(0,6)};"""
 CODEC_JS = """const t={VP9:'video/webm; codecs="vp9"',AV1_webm:'video/webm; codecs="av01.0.05M.08"',AV1_mp4:'video/mp4; codecs="av01.0.05M.08"',
 VP8:'video/webm; codecs="vp8"',Opus:'audio/webm; codecs="opus"',Vorbis:'audio/webm; codecs="vorbis"',
 H264:'video/mp4; codecs="avc1.42E01E"',AAC:'audio/mp4; codecs="mp4a.40.2"',MP3:'audio/mpeg'};
@@ -255,9 +264,21 @@ def action(m, name, r, base):
             a["after_url"] = u
             a["after"] = info(m)
             m.shot(base + "-after.png")
-    elif name == "video":
+    elif name in ("video", "video-direct"):
         if SKIP_VIDEO: return a
+        if name == "video-direct":
+            u = m.script("const l=document.querySelector('.fullMedia a'); return l?l.href:null")
+            a["media_url"] = u
+            if not u: return a
+            m.cmd("WebDriver:Navigate", {"url": u})
+            a["media_doc"] = info(m)
         a["start"] = m.script(VIDEO_START)
+        if not a["start"].get("src"):
+            # no source yet: players like Commons' load it on the play button
+            a["clicked_play"] = m.script(PLAY_CLICK)
+            time.sleep(6)
+            a["start"] = m.script(VIDEO_START)
+            if not a["start"].get("src"): a["dom"] = m.script(DOM_DUMP)
         time.sleep(15)
         a["state"] = m.script(VIDEO_STATE)
         m.shot(base + "-playing.png")
@@ -280,9 +301,10 @@ def main():
     except Exception as e: report["wasm"] = {"error": str(e)[:300]}
     try: report["codecs"] = m.script(CODEC_JS)
     except Exception as e: report["codecs"] = {"error": str(e)[:300]}
-    new, rss = scan_procs()
-    global peak_rss
+    new, rss, pss = scan_procs()
+    global peak_rss, peak_pss
     peak_rss = max(peak_rss, rss)
+    peak_pss = max(peak_pss, pss)
     report["procs_at_start"] = [{"pid": p, "role": r_, "mapped": mp} for p, r_, mp in new]
 
     for idx, (name, url, kind, act) in enumerate(SITES):
@@ -305,8 +327,10 @@ def main():
         except Exception as e: r["shot_error"] = str(e)[:200]
         try: r["action"] = action(m, act, r, base)
         except Exception as e: r["action_error"] = "%s: %s" % (type(e).__name__, str(e)[:300])
-        new, rss = scan_procs()
+        new, rss, pss = scan_procs()
         peak_rss = max(peak_rss, rss)
+        peak_pss = max(peak_pss, pss)
+        r["pss_kb"] = pss
         r["new_procs"] = [{"pid": p, "role": r_, "mapped": mp} for p, r_, mp in new]
         r["rss_kb"] = rss
         for p, r_, mp in new:
@@ -320,6 +344,7 @@ def main():
         json.dump(report, open(OUT + "/report.json", "w"), indent=1)
 
     report["peak_rss_kb"] = peak_rss
+    report["peak_pss_kb"] = peak_pss
     try:
         m.cmd("Marionette:Quit", {"flags": ["eAttemptQuit"]})
     except Exception as e:
@@ -327,7 +352,7 @@ def main():
     ct = [s for s in report["sites"] if s["name"] == "check-tor"]
     report["check_tor_ok"] = bool(ct and ct[0].get("action", {}).get("congratulations"))
     json.dump(report, open(OUT + "/report.json", "w"), indent=1)
-    print("peak RSS %d MB, unmapped %s, check-tor %s" % (peak_rss // 1024, report["unmapped"] or "none", report["check_tor_ok"]))
+    print("peak RSS sum %d MB (shared pages counted per process), peak PSS sum %d MB, unmapped %s, check-tor %s" % (peak_rss // 1024, peak_pss // 1024, report["unmapped"] or "none", report["check_tor_ok"]))
 
 
 try:
