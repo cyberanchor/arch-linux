@@ -18,10 +18,15 @@ W=${W:-/srv/hardarch/world}
 IMG=${IMG:-localhost/hardarch-world:$(cat "$W/SNAPSHOT")}
 HM=${HM:-/srv/hardarch/own/out/hardened-malloc}
 
-pk() { ls "$1"/"$2"-[0-9]*.pkg.tar.zst | grep -v -- -debug- | head -1; }
+# exactly one non-debug package per directory (KI-AV-024: the first of two versions used to win silently)
+pk() {
+  local m; m=$(ls "$1"/"$2"-[0-9]*.pkg.tar.zst 2>/dev/null | grep -v -- -debug- || true)
+  [ -n "$m" ] && [ "$(wc -l <<<"$m")" = 1 ] || { echo "need exactly one $2 package in $1, found: ${m:-none}" >&2; exit 2; }
+  echo "$m"
+}
 PKGS=("$(pk "$HM" hardened-malloc)" "$(pk "$OUT/glycin" glycin)" "$(pk "$OUT/bubblewrap" bubblewrap)" "$(pk "$OUT/gdk-pixbuf2" gdk-pixbuf2)")
 for p in "${PKGS[@]}"; do [ -f "$p" ] || { echo "missing package: $p" >&2; exit 2; }; done
-echo "packages: ${PKGS[*]##*/}"
+sha256sum "${PKGS[@]}"
 
 # --privileged: bwrap needs user namespaces inside the container; the test is about malloc, not about the container.
 podman run --rm --privileged --user 0 --network none -v "$W/snap:/snap:ro" \
