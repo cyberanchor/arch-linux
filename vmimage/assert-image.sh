@@ -15,7 +15,7 @@ chk "root has no usable shell in release" '[ "$FLAVOUR" != release ] || grep -q 
 chk "LightDM autologin of user" 'grep -q "^autologin-user=user$" "$R/etc/lightdm/lightdm.conf.d/50-archvm.conf"'
 chk "polkit: only time and tor for the desktop user" 'grep -q "timedate1.set-time" "$R/etc/polkit-1/rules.d/50-archvm.rules"'
 chk "tor.service not enabled (the time dialog starts it)" '! find "$R/etc/systemd/system" "$R/usr/lib/systemd/system" -path "*.wants/tor.service" 2>/dev/null | grep -q .'
-chk "nftables.service and NetworkManager enabled" '[ -e "$R/etc/systemd/system/multi-user.target.wants/nftables.service" ] && [ -e "$R/etc/systemd/system/multi-user.target.wants/NetworkManager.service" ]'
+chk "nftables.service and NetworkManager enabled" '[ -L "$R/etc/systemd/system/multi-user.target.wants/nftables.service" ] && [ -L "$R/etc/systemd/system/multi-user.target.wants/NetworkManager.service" ]'
 chk "kill switch table present in nftables.conf include" 'grep -q "nftables.d/\*.nft" "$R/etc/nftables.conf" && grep -q "table inet archvm" "$R/etc/nftables.d/archvm.nft"'
 chk "userns sysctl on (owner decision KI-AV-033)" 'grep -q "^kernel.unprivileged_userns_clone = 1" "$R/etc/sysctl.d/99-archvm-userns.conf"'
 chk "release: no serial getty, serial-getty masked" '[ "$FLAVOUR" != release ] || [ "$(readlink "$R/etc/systemd/system/serial-getty@ttyS0.service")" = /dev/null ]'
