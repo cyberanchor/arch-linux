@@ -6,6 +6,7 @@ gen_require(`
 	type podman_t, podman_conmon_t, container_t, container_file_t, container_var_lib_t, container_config_t;
 	type tor_t, tor_runtime_t, xserver_t, xserver_tmp_t, bpf_t, sysctl_vm_t, sysctl_fs_t;
 	class process execmem;
+	class capability net_admin;
 	class file { execute getattr open read write create unlink setattr rename };
 	class dir { search getattr open read write add_name remove_name create rmdir };
 	class sock_file { getattr write };
@@ -39,6 +40,10 @@ allow podman_t sysctl_vm_t:file { open read getattr };
 allow podman_t sysctl_fs_t:dir search;
 allow podman_t tor_runtime_t:dir search;
 allow podman_t tor_runtime_t:sock_file getattr;
+
+# podman validates the contexts it uses for :z relabelling; conmon tries to enlarge socket buffers (CAP_NET_ADMIN), which it does without
+selinux_validate_context(podman_t)
+dontaudit podman_conmon_t self:capability net_admin;
 
 # inside the container: socat reaches Tor's unix SocksPort, qTox reaches the X server
 allow container_t tor_runtime_t:sock_file { getattr write };
