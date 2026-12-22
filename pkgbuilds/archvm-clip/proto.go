@@ -38,6 +38,18 @@ var magic = []byte("AVCP")
 // ErrBadFrame marks a frame that was rejected; the stream is still usable (the reader has resynchronised).
 var ErrBadFrame = errors.New("bad frame")
 
+// BadFrame is the concrete error of a rejected frame (errors.Is(err, ErrBadFrame) is true). Type and Sum come from a header that
+// was well-formed except for its length, so the receiver can tell the sender that the frame was refused.
+type BadFrame struct {
+	Reason  string
+	Type    byte
+	Sum     [32]byte
+	HaveSum bool
+}
+
+func (b *BadFrame) Error() string   { return "bad frame: " + b.Reason }
+func (b *BadFrame) Is(t error) bool { return t == ErrBadFrame }
+
 type Frame struct {
 	Type    byte
 	Payload []byte
@@ -120,9 +132,12 @@ func ReadFrame(br *bufio.Reader, maxFile int64) (Frame, error) {
 			bad = fmt.Sprintf("type %d length %d over the limit %d", typ, n, lim)
 		}
 		if bad != "" {
-			br.Discard(1)
-			skipToMagic(br)
-			return Frame{}, fmt.Errorf("%w: %s", ErrBadFrame, bad)
+			bf := &BadFrame{Reason: bad}
+			if hdr[4] == protoVersion && flags == 0 && lim >= 0 {
+				bf.Type, bf.Sum, bf.HaveSum = typ, want, true // only the length was too big
+			}
+			br.Discard(1) // the next call skips to the next magic; returning first lets the caller answer without waiting for more data
+			return Frame{}, bf
 		}
 		br.Discard(headerLen)
 		payload := make([]byte, n)

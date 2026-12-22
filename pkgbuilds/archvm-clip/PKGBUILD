@@ -14,8 +14,8 @@ makedepends=(go)
 options=(!lto)
 source=(go.mod main.go proto.go clipboard.go files.go nofollow_linux.go daemon.go
         proto_test.go files_test.go daemon_test.go
-        LICENSE 70-archvm-clip.rules archvm-clip.desktop archvm-clip-toggle.desktop uca.xml)
-sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+        LICENSE 70-archvm-clip.rules archvm-clip.desktop archvm-clip-toggle.desktop)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
 
 build() {
   export CGO_ENABLED=0 GOFLAGS="-trimpath -mod=readonly -buildmode=pie" GOCACHE="$srcdir/gocache" GOPATH="$srcdir/gopath"
@@ -33,6 +33,5 @@ package() {
   install -Dm644 70-archvm-clip.rules "$pkgdir/usr/lib/udev/rules.d/70-archvm-clip.rules"
   install -Dm644 archvm-clip.desktop "$pkgdir/etc/xdg/autostart/archvm-clip.desktop"
   install -Dm644 archvm-clip-toggle.desktop "$pkgdir/usr/share/applications/archvm-clip-toggle.desktop"
-  install -Dm644 uca.xml "$pkgdir/etc/xdg/Thunar/uca.xml"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

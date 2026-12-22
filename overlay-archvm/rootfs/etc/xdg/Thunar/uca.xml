@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- archvm: replaces the Thunar system default (which had only "Open Terminal Here") with that action plus the archvm-clip file send
+     (P8, docs/archvm/PLAN.md A6). The file belongs to the image overlay because the thunar package owns the same path. -->
+<actions>
+  <action>
+    <icon>utilities-terminal</icon>
+    <patterns>*</patterns>
+    <range/>
+    <name>Open Terminal Here</name>
+    <command>exo-open --working-directory %f --launch TerminalEmulator</command>
+    <description>Open a terminal in this folder</description>
+    <startup-notify/>
+    <directories/>
+  </action>
+  <action>
+    <icon>document-send</icon>
+    <patterns>*</patterns>
+    <range>1-</range>
+    <name>Send to host</name>
+    <unique-id>archvm-clip-send-1</unique-id>
+    <command>/usr/bin/archvm-clip send %F</command>
+    <description>Send the selected files to the QEMU host through the archvm clipboard channel</description>
+    <audio-files/>
+    <image-files/>
+    <other-files/>
+    <text-files/>
+    <video-files/>
+  </action>
+</actions>

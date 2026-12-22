@@ -227,3 +227,22 @@ func TestNoChannel(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPeerLimitKnownFromHello(t *testing.T) {
+	h, g, stop := pair(t)
+	defer stop()
+	h.d.c.MaxFile = 1 << 30 // the host would send anything, the guest side says 1 MiB in its hello
+	waitFor(t, "hello", func() bool { return h.d.peerMax.Load() == 1<<20 })
+	f := filepath.Join(t.TempDir(), "f")
+	os.WriteFile(f, make([]byte, 2<<20), 0o600)
+	if _, err := h.d.SendFile(f); err == nil || !strings.Contains(err.Error(), "accepts at most") {
+		t.Fatalf("sent over the peer limit: %v", err)
+	}
+	// without that knowledge the receiver still answers (no hang for the AckTimeout)
+	h.d.peerMax.Store(0)
+	_ = g
+	start := time.Now()
+	if _, err := h.d.SendFile(f); err == nil || !strings.Contains(err.Error(), "size limit") || time.Since(start) > 2*time.Second {
+		t.Fatalf("oversize frame not answered: %v after %v", err, time.Since(start))
+	}
+}

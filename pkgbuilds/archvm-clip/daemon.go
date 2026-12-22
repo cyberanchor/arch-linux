@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -31,6 +33,8 @@ type Config struct {
 type Daemon struct {
 	c    Config
 	sync atomic.Bool
+
+	peerMax atomic.Int64 // the peer's file limit from its hello (0 = unknown)
 
 	mu       sync.Mutex // guards conn, pending, lastSeen, received
 	conn     io.Writer
@@ -119,6 +123,7 @@ func (d *Daemon) Serve(ctx context.Context, conn io.ReadWriter) error {
 	d.mu.Lock()
 	d.conn = conn
 	d.mu.Unlock()
+	d.peerMax.Store(0)
 	defer func() {
 		d.mu.Lock()
 		d.conn = nil
@@ -132,7 +137,7 @@ func (d *Daemon) Serve(ctx context.Context, conn io.ReadWriter) error {
 	defer cancel()
 	// hello and polling run beside the reader: a peer that is not reading yet must not stall our reading (and vice versa)
 	go func() {
-		if err := d.write(conn, TypeHello, []byte("archvm-clip/1")); err != nil {
+		if err := d.write(conn, TypeHello, []byte(fmt.Sprintf("archvm-clip/1 max-file=%d", d.c.MaxFile))); err != nil {
 			d.c.Logf("cannot send hello: %v", err)
 			cancel()
 			return
@@ -147,6 +152,10 @@ func (d *Daemon) Serve(ctx context.Context, conn io.ReadWriter) error {
 		f, err := ReadFrame(br, d.c.MaxFile)
 		if errors.Is(err, ErrBadFrame) {
 			d.c.Logf("rejected: %v", err)
+			var bf *BadFrame
+			if errors.As(err, &bf) && bf.HaveSum && bf.Type == TypeFile {
+				d.reply(conn, bf.Sum, false, fmt.Sprintf("file over the size limit of the receiving side (%d bytes)", d.c.MaxFile))
+			}
 			continue
 		}
 		if err != nil {
@@ -160,6 +169,11 @@ func (d *Daemon) handle(w io.Writer, f Frame) {
 	switch f.Type {
 	case TypeHello:
 		d.c.Logf("peer: %q", f.Payload)
+		if i := strings.Index(string(f.Payload), " max-file="); i >= 0 {
+			if n, err := strconv.ParseInt(string(f.Payload)[i+10:], 10, 64); err == nil && n > 0 {
+				d.peerMax.Store(n)
+			}
+		}
 	case TypeText:
 		d.recvText(f)
 	case TypeFile:
@@ -313,6 +327,9 @@ func (d *Daemon) SendFile(path string) (string, error) {
 	}
 	if fi.Size() > d.c.MaxFile {
 		return "", fmt.Errorf("file is %d bytes, the limit is %d", fi.Size(), d.c.MaxFile)
+	}
+	if pm := d.peerMax.Load(); pm > 0 && fi.Size() > pm {
+		return "", fmt.Errorf("file is %d bytes, the other side accepts at most %d", fi.Size(), pm)
 	}
 	data, err := io.ReadAll(io.LimitReader(f, d.c.MaxFile+1))
 	if err != nil {
