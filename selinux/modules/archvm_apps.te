@@ -2,7 +2,7 @@ policy_module(archvm_apps, 1.0)
 # archvm P7: the applications (docs/archvm/PLAN.md P7). Every rule comes from a denial seen in test/archvm-p7-apps.sh (enforcing,
 # or permissive to list all of them at once). The desktop applications run in user_t, as the owner decided (no domain of their own).
 gen_require(`
-	type bin_t;
+	type bin_t, user_runtime_t;
 	class dir watch;
 	class netlink_kobject_uevent_socket create;
 	class filesystem getattr;
@@ -15,7 +15,7 @@ gen_require(`
 	class tcp_socket name_connect;
 	class file { execute getattr open read write create unlink setattr rename };
 	class dir { search getattr open read write add_name remove_name create rmdir };
-	class sock_file { getattr write };
+	class sock_file { getattr write create setattr unlink read };
 	class unix_stream_socket connectto;
 	class service { start stop status };
 ')
@@ -71,3 +71,8 @@ dontaudit dirmngr_t bin_t:dir search;
 dontaudit gpg_agent_t { udev_runtime_t }:dir search;
 dontaudit gpg_agent_t sysfs_t:filesystem getattr;
 dontaudit gpg_agent_t self:netlink_kobject_uevent_socket create;
+# the runtime directory of the gnupg sockets is gpg_runtime_t whoever creates it first (gpgconf and gpg-connect-agent run in user_t and
+# made it user_tmp_t, which the gpg domains may not use)
+type_transition user_t user_runtime_t:dir gpg_runtime_t "gnupg";
+allow user_t gpg_runtime_t:dir { create setattr search read write add_name remove_name getattr open rmdir };
+allow user_t gpg_runtime_t:sock_file { create setattr getattr write unlink read };
