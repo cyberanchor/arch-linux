@@ -25,7 +25,7 @@ passwd -l root >/dev/null
 log flavour marker
 printf 'ARCHVM_FLAVOUR=%s\n' "$FLAVOUR" > /etc/archvm-release
 
-log services: LKRG, module lock, LightDM; the graphical target
+log "services: LKRG, module lock, LightDM, graphical target"
 # No network service is enabled here: Tor, the nftables kill switch and NetworkManager come together in P4, so that the guest
 # never has an address before the kill switch exists.
 for u in lkrg archvm-modules-lock lightdm; do systemctl enable "$u" >/dev/null 2>&1 || echo "WARN: cannot enable $u"; done
