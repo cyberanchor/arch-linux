@@ -13,7 +13,8 @@ HERE=$(dirname "$(readlink -f "$0")")
 
 if [ "${1:-}" = --inside ]; then
 shift
-set +e +o pipefail
+set +e +o pipefail +u
+BROWSER_HUNG=
 O=/out
 useradd -m t; useradd -m tr
 sed -i "/^Server = http/d" /etc/pacman.conf
@@ -31,6 +32,7 @@ table inet surf {
     oif "lo" accept
     meta skuid "tr" accept
     meta skuid "t" counter drop comment "leak-t"
+    meta l4proto ipv6-icmp counter drop comment "kernel-icmp6"
     counter drop comment "leak-final"
   }
 }
@@ -91,7 +93,7 @@ find $P -name '*.dmp' -o -name '*.extra' -o -path '*crashes*' -type f 2>/dev/nul
 grep -i -E "fatal allocator|Segmentation|Abort|crash|hardened_malloc" $O/librewolf.log > $O/log-grep.txt
 leak_t=$(sed -n 's/.*counter packets \([0-9]*\) .*comment "leak-t".*/\1/p' $O/nft-after.txt)
 leak_f=$(sed -n 's/.*counter packets \([0-9]*\) .*comment "leak-final".*/\1/p' $O/nft-after.txt)
-echo "leak counters: t=${leak_t:-?} final=${leak_f:-?}"
+echo "leak counters: t=${leak_t:-?} final=${leak_f:-?} (kernel icmp6 RS/ND, not counted as leak: $(sed -n 's/.*counter packets \([0-9]*\) .*comment "kernel-icmp6".*/\1/p' $O/nft-after.txt))"
 echo "minidumps: $(wc -l < $O/minidumps.txt); log-grep lines: $(wc -l < $O/log-grep.txt); tor warn/err lines: $(wc -l < $O/tor-warnings.txt)"
 fail=0
 [ -r $O/report.json ] || { echo "FAIL no report.json"; exit 1; }
