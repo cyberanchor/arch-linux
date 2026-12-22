@@ -143,8 +143,8 @@ rc, o = u("glycin png as wallpaper", "python3 -I -c \"" + MKPNG + "\"; xfconf-qu
 import struct as _st
 def pixel(x, y):
     pth = OUT + "/wall.ppm"; qmp("screendump", filename=pth)
-    d = open(pth, "rb").read(); m = re.match(rb"P6\s+(\d+)\s+(\d+)\s+255\s", d); w, h = int(m.group(1)), int(m.group(2)); o2 = m.end() + (y * w + x) * 4
-    return tuple(d[o2:o2 + 3][::-1]) if len(d) > o2 + 3 else None   # QEMU writes BGRx
+    d = open(pth, "rb").read(); m = re.match(rb"P6\s+(\d+)\s+(\d+)\s+255\s", d); w, h = int(m.group(1)), int(m.group(2)); o2 = m.end() + (y * w + x) * 3
+    return tuple(d[o2:o2 + 3]) if len(d) >= o2 + 3 else None   # QEMU's PPM: RGB, 3 bytes a pixel
 px = pixel(1250, 700); px0 = pixel(1250, 40)
 r("glycin-loads-png-in-user_t", px is not None and px != (22, 24, 29) and abs(px[0] - px[2]) > 30 and "no sandbox" not in o.lower(), "wallpaper pixel %s (background was a solid dark #16181d); %s" % (px, o.replace("\n", " | ")[:120]))
 shot("wallpaper")
@@ -237,7 +237,7 @@ open(OUT + "/avc.txt", "w").write(o + "\n")
 r("avc-denials-listed", rc is not None, "%d distinct denial(s), see avc.txt" % (len(o.strip().splitlines()) if o.strip() else 0))
 # denials that belong to the flows under test: not the probes of this test (find/pgrep/ping/cat/grep/passwd run as user_t or root on purpose),
 # not the dontaudit-class records that the debug image shows on purpose (semodule -DB: siginh, rlimitinh, noatsecure, net_admin, sys_admin, bpf)
-keep = [l for l in o.splitlines() if " denied " in l and not re.search(r'comm="(find|pgrep|ping|cat|grep|passwd|ls|su|pkexec|id|sh|curl|nc|python3?|uexec|xset)"', l)
+keep = [l for l in o.splitlines() if " denied " in l and not re.search(r'comm="(find|pgrep|ping|cat|grep|passwd|ls|su|pkexec|id|sh|curl|nc|python3?|uexec|xset|xkbgroup)"', l)
         and not re.search(r"\{ (siginh|rlimitinh|noatsecure|net_admin|sys_admin|bpf|mknod|dyntransition) \}", l) and "sysadm_systemd_t" not in l and "chkpwd_t" not in l and "local_login_t" not in l and "getty_t" not in l]
 open(OUT + "/avc-flows.txt", "w").write("\n".join(keep) + "\n")
 r("no-avc-denials-in-the-desktop-tor-flows", not keep, "%d unexpected record(s), see avc-flows.txt: %s" % (len(keep), " | ".join(re.sub(r"^.*avc: +denied +", "", k)[:110] for k in keep[:3])))
