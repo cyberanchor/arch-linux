@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LibreWolf (Strict)
+Exec=/usr/local/bin/librewolf-mode strict %u
+Icon=librewolf
+Categories=Network;WebBrowser;
+Terminal=false

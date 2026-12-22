@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LibreWolf (Hardened, WebAssembly on)
+Exec=/usr/local/bin/librewolf-mode hardened-wasm %u
+Icon=librewolf
+Categories=Network;WebBrowser;
+Terminal=false

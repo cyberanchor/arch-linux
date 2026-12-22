@@ -44,7 +44,7 @@ Alerts stay event-driven (C7).
    resolver. The candidate settings passed pre-build tests. See the [hardening checklist](BROWSER-HARDENING.md)
    for the remaining package and guest tests (KI-AV-027) and the proposed JS and Wasm controls.
 2. The menu has three entries: Hardened, Hardened with WebAssembly on, and Strict. Each starts a separate temporary
-   profile, nested Xephyr display and D-Bus session. All three lock the JS compilation tiers, WebGL, WebRTC and HTTP/3
+   profile on the shared desktop (no Xephyr since 2026-12-22: the owner wants one clipboard; KI-AV-029). All three lock the JS compilation tiers, WebGL, WebRTC and HTTP/3
    off. WebAssembly is a switch (owner, 2026-12-22): off in Hardened and Strict, on only in its own entry. Strict also
    disables page JavaScript. See [the candidate report](../../reports/20261222T1444Z-archvm-browser-candidate.md).
    Phoenix (and so IronFox's preference set) is GPL-3.0-or-later and IronFox's scripts are AGPL-3.0, so this MIT
@@ -301,7 +301,7 @@ The phases of ROADMAP-DRAFT.md section 4 apply, with these changes. Exit criteri
 | P3 | Users and the no-root model; build-time assertion hooks | O7 |
 | P4 | Tor, nftables kill switch, DNS, NetworkManager, manual time dialog gating Tor | C1, A2 (`table inet`), A7 |
 | P5 | Host side: `tools/archvm-run` for stock QEMU; pcap leak checker | A5 |
-| P6 | Trimmed XFCE: Whisker, RU/EN, dark background, right-click menu, resolution switcher, Xephyr per network program | C3, C9, O6 |
+| P6 | Trimmed XFCE: Whisker, RU/EN, dark background, right-click menu, resolution switcher. No Xephyr per network program in RC1: one shared desktop and clipboard (owner, 2026-12-22) | C3, C9, O6 |
 | P7 | Applications one by one: terminal + ssh, GPA + editor, Electrum, Monero, LibreWolf (prefs, menu, patches), Psi+, Tox | C4, A3, A4, A8, A9 |
 | P8 | `archvm-clip`: bidirectional clipboard and files | A6 |
 | P9 | Alerts | C7 |

@@ -1,0 +1,24 @@
+#!/bin/bash
+# archvm LibreWolf launcher (RC1). One fresh temporary profile per start, on the shared desktop: the owner chose a
+# common clipboard over one nested Xephyr display per start (2026-12-22). Modes (world/patches/librewolf-archvm.cfg):
+#   hardened       page JS without JIT, no WebAssembly
+#   hardened-wasm  the same with WebAssembly on
+#   strict         no page JS
+# The network lock (Tor only, no DoH, no local DNS) is the same in every mode. This file overrides the Xephyr launcher
+# that the LibreWolf package still installs as /usr/bin/librewolf-mode (KI-AV-029).
+set -euo pipefail
+wasm=0
+case ${1:-} in
+  hardened|strict) mode=$1 ;;
+  hardened-wasm) mode=hardened wasm=1 ;;
+  *) echo "usage: librewolf-mode hardened|hardened-wasm|strict [URL]" >&2; exit 2 ;;
+esac
+[[ $# -le 2 && $EUID != 0 && -n ${DISPLAY:-} ]] || { echo "librewolf-mode: needs a desktop user session" >&2; exit 2; }
+url=${2:-about:blank}
+case $url in about:blank|https://*|http://*|file:///*) ;; *) echo "librewolf-mode: refused URL" >&2; exit 2 ;; esac
+umask 077
+private=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/archvm-browser.XXXXXXXX")
+trap 'rm -rf -- "$private"' EXIT
+trap 'exit 1' HUP INT TERM
+mkdir "$private/profile"
+ARCHVM_BROWSER_MODE=$mode ARCHVM_BROWSER_WASM=$wasm /usr/bin/librewolf --no-remote --profile "$private/profile" "$url"
