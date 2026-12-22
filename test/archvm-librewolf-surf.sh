@@ -34,8 +34,8 @@ table inet surf {
     meta skuid "tr" accept
     meta skuid "t" counter drop comment "leak-t"
     meta l4proto ipv6-icmp counter drop comment "kernel-icmp6"
-    tcp flags & syn == 0 counter drop comment "orphan-tcp-nosyn"
-    counter drop comment "leak-final"
+    tcp flags & syn == 0 counter log prefix "surf-orphan " drop comment "orphan-tcp-nosyn"
+    counter log prefix "surf-final " drop comment "leak-final"
   }
 }
 NFT
@@ -90,6 +90,7 @@ cp /home/t/lw.log $O/librewolf.log
 
 # after the run
 nft list ruleset > $O/nft-after.txt
+dmesg 2>/dev/null | grep -E "surf-(final|orphan)" > $O/nft-dropped-packets.txt   # what the final/orphan rules dropped, if the kernel log is readable here
 cp /home/tr/tor.log $O/tor.log
 grep -E "\[(warn|err)\]" $O/tor.log > $O/tor-warnings.txt
 find $P -name '*.dmp' -o -name '*.extra' -o -path '*crashes*' -type f 2>/dev/null > $O/minidumps.txt
