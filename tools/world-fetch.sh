@@ -3,7 +3,8 @@
 # usage: world-fetch.sh [pkgbase ...]   (default: all missing/failed)
 W=${W:-/srv/hardarch/world}
 JOBS=${JOBS:-8}
-BASES=$W/bases.txt   # lines: pkgbase version arch
+BASES=${BASES:-$W/bases.txt}   # lines: pkgbase version arch
+GITPX=; [ -n "${TORPROXY:-}" ] && GITPX="http.proxy=socks5h://f-$$:x@$TORPROXY"   # all clones through Tor
 mkdir -p "$W/pkg" "$W/fetch"
 : > "$W/fetch/failures.txt.new"
 
@@ -20,7 +21,7 @@ fetch_one() {
   if [ -f "$dir/PKGBUILD" ] && [ "$(cat "$dir/.fetched-version" 2>/dev/null)" = "$ver" ]; then echo "ok $base (cached)"; return 0; fi
   for try in 1 2 3 4; do
     rm -rf "$dir"
-    if git clone -q --depth 1 --branch "$tag" "https://gitlab.archlinux.org/archlinux/packaging/packages/$(proj "$base").git" "$dir" 2>"$W/fetch/$base.err"; then
+    if git ${GITPX:+-c "$GITPX"} clone -q --depth 1 --branch "$tag" "https://gitlab.archlinux.org/archlinux/packaging/packages/$(proj "$base").git" "$dir" 2>"$W/fetch/$base.err"; then
       # verify version
       local e r v
       e=$(sed -n 's/^epoch=\(.*\)/\1/p' "$dir/PKGBUILD" | head -1 | tr -d "\"'")
@@ -38,7 +39,7 @@ fetch_one() {
   echo "$base $ver CLONE-FAILED $(tail -1 "$W/fetch/$base.err")" >> "$W/fetch/failures.txt.new"
   echo "fail $base"; return 1
 }
-export -f fetch_one proj; export W
+export -f fetch_one proj; export W GITPX
 
 if [ $# -gt 0 ]; then
   for b in "$@"; do grep "^$b " "$BASES"; done

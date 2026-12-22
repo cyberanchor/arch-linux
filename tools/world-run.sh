@@ -1,10 +1,14 @@
 #!/bin/bash
 # World rebuild scheduler. Run in tmux session "world":  tmux new -d -s world /opt/arch-linux-wt/world/tools/world-run.sh
 # usage: world-run.sh [pkgbase ...]    (no args = everything in $W/bases.txt not yet ok/fallback for its version)
-# env: HEAVY_MEM/HEAVY_SWAP, LIGHT_MEM/LIGHT_SWAP (RAM and swap size, each with an m/g/t suffix), LIGHT_LANES, NO_HEAVY=1 (skip heavy lane), IMG
+# env: HEAVY_MEM/HEAVY_SWAP, LIGHT_MEM/LIGHT_SWAP (RAM and swap size, each with an m/g/t suffix), LIGHT_LANES, NO_HEAVY=1 (skip heavy lane), IMG,
+#      SNAP (snapshot dir mounted at /snap, default $W/snap), BASES (default $W/bases.txt),
+#      TORPROXY=host:port (build containers use the host network and send all downloads through this SOCKS5 proxy, stream-isolated per build)
 W=${W:-/srv/hardarch/world}
 WT=${WT:-$(cd "$(dirname "$0")/.." && pwd)}
 IMG=${IMG:-localhost/hardarch-world:$(cat "$W/SNAPSHOT")}
+SNAP=${SNAP:-$W/snap}
+BASES=${BASES:-$W/bases.txt}
 HEAVY_MEM=${HEAVY_MEM:-11g}; HEAVY_SWAP=${HEAVY_SWAP:-16g}
 LIGHT_MEM=${LIGHT_MEM:-3g};  LIGHT_SWAP=${LIGHT_SWAP:-6g}
 LIGHT_LANES=${LIGHT_LANES:-2}
@@ -27,7 +31,7 @@ HEAVY=$(echo $HEAVY)
 
 # ---- build queues
 : > "$Q/heavy.q"; : > "$Q/defer.q"; : > "$Q/light.q"
-sel=$(mktemp); if [ $# -gt 0 ]; then for b in "$@"; do grep "^$b " "$W/bases.txt"; done; else cat "$W/bases.txt"; fi > "$sel"
+sel=$(mktemp); if [ $# -gt 0 ]; then for b in "$@"; do grep "^$b " "$BASES"; done; else cat "$BASES"; fi > "$sel"
 declare -A VER
 while read -r b v a; do VER[$b]=$v; done < "$sel"
 todo() { # base ver -> true if still to build
@@ -59,14 +63,18 @@ for v in "$HEAVY_MEM" "$HEAVY_SWAP" "$LIGHT_MEM" "$LIGHT_SWAP"; do to_mib "$v" >
 
 run_c() { # base mode mem swap  -> exit code of container
   # swap is the swap size wanted; podman's --memory-swap is memory + swap in total, so pass the sum (KI-WORLD-001)
-  local b=$1 mode=$2 mem=$3 swap extra=()
+  local b=$1 mode=$2 mem=$3 swap extra=() px
   swap="$(( $(to_mib "$3") + $(to_mib "$4") ))m"
   [ -d "$WT/world/patches" ] && extra+=(-v "$WT/world/patches:/world/patches:ro")
   [ -d /opt/arch-linux/world ] && extra+=(-v /opt/arch-linux/world:/opt/arch-linux/world:ro)
   [ "$mode" = fallback ] && extra+=(-v "$WT/world/makepkg-fallback.conf:/etc/makepkg.conf.d/zz-hardarch.conf:ro")
+  if [ -n "${TORPROXY:-}" ]; then # all downloads of the build through Tor, own circuit per build and mode
+    px="socks5h://w-$b-$mode-$RANDOM:x@$TORPROXY"
+    extra+=(--network host -e "ALL_PROXY=$px" -e "all_proxy=$px" -e "HTTPS_PROXY=$px" -e "https_proxy=$px" -e "HTTP_PROXY=$px" -e "http_proxy=$px" -e "NO_PROXY=localhost,127.0.0.1" -e "no_proxy=localhost,127.0.0.1")
+  fi
   mkdir -p "$W/out/$b"; chmod 777 "$W/out/$b"
   podman run --rm --name "world-${b//+/p}-$mode" --label "worldrun=$$" --security-opt label=disable --memory "$mem" --memory-swap "$swap" \
-    -v "$W/snap:/snap:ro" -v "$W/pkg/$b:/pkgsrc:ro" -v "$W/out/$b:/out" -v "$W/srcdest:/srcdest" -v "$W/shstk:/shstk" \
+    -v "$SNAP:/snap:ro" -v "$W/pkg/$b:/pkgsrc:ro" -v "$W/out/$b:/out" -v "$W/srcdest:/srcdest" -v "$W/shstk:/shstk" \
     -v "$WT/world/build-one.sh:/world/build-one.sh:ro" "${extra[@]}" \
     "$IMG" /world/build-one.sh "$b" "$mode" >> "$W/logs/$b.log" 2>&1 < /dev/null
 }
