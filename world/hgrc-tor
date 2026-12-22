@@ -1,0 +1,3 @@
+# Mercurial through the Tor HTTP bridge (tools/tor-http-bridge.py on the host, container uses the host network)
+[http_proxy]
+host = 127.0.0.1:8118

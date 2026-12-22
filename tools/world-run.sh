@@ -3,7 +3,7 @@
 # usage: world-run.sh [pkgbase ...]    (no args = everything in $W/bases.txt not yet ok/fallback for its version)
 # env: HEAVY_MEM/HEAVY_SWAP, LIGHT_MEM/LIGHT_SWAP (RAM and swap size, each with an m/g/t suffix), LIGHT_LANES, NO_HEAVY=1 (skip heavy lane), IMG,
 #      SNAP (snapshot dir mounted at /snap, default $W/snap), BASES (default $W/bases.txt),
-#      TORPROXY=host:port (build containers use the host network and send all downloads through this SOCKS5 proxy, stream-isolated per build)
+#      TORPROXY=host:port (hg additionally needs tools/tor-http-bridge.py running; build containers use the host network and send all downloads through this SOCKS5 proxy, stream-isolated per build)
 W=${W:-/srv/hardarch/world}
 WT=${WT:-$(cd "$(dirname "$0")/.." && pwd)}
 IMG=${IMG:-localhost/hardarch-world:$(cat "$W/SNAPSHOT")}
@@ -70,6 +70,7 @@ run_c() { # base mode mem swap  -> exit code of container
   [ "$mode" = fallback ] && extra+=(-v "$WT/world/makepkg-fallback.conf:/etc/makepkg.conf.d/zz-hardarch.conf:ro")
   if [ -n "${TORPROXY:-}" ]; then # all downloads of the build through Tor, own circuit per build and mode
     px="socks5h://w-$b-$mode-$RANDOM:x@$TORPROXY"
+    [ -f "$WT/world/hgrc-tor" ] && extra+=(-v "$WT/world/hgrc-tor:/etc/mercurial/hgrc.d/zz-tor.rc:ro")   # hg (nss) needs tools/tor-http-bridge.py on 127.0.0.1:8118
     extra+=(--network host -e "ALL_PROXY=$px" -e "all_proxy=$px" -e "HTTPS_PROXY=$px" -e "https_proxy=$px" -e "HTTP_PROXY=$px" -e "http_proxy=$px" -e "NO_PROXY=localhost,127.0.0.1" -e "no_proxy=localhost,127.0.0.1")
   fi
   mkdir -p "$W/out/$b"; chmod 777 "$W/out/$b"
