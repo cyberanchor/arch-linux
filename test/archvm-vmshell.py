@@ -4,7 +4,7 @@ Server:  archvm-vmshell.py serve [--ram MB] [--net user|none] [--pcap FILE] [--o
 Client:  archvm-vmshell.py [--sock S] r|u|shot|key|quit ARG   r = root console command (sysadm_t), u = command as the desktop user inside
          the session (user_t, through /usr/lib/archvm/uexec), shot NAME = screenshot to OUT/NAME.png, key KEYNAME = QEMU sendkey.
 The socket is OUT/vmshell.sock (default OUT /tmp/archvm-vmshell). Needs tools/archvm-run, a debug ISO, pnmtopng."""
-import json, os, re, socket, subprocess, sys, time, threading
+import base64, json, os, re, socket, subprocess, sys, time, threading
 HERE = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[1:]
 def opt(name, default):
@@ -14,7 +14,8 @@ def opt(name, default):
 OUT = opt("--out", "/tmp/archvm-vmshell"); SOCK = opt("--sock", OUT + "/vmshell.sock")
 if args[:1] != ["serve"]:
     s = socket.socket(socket.AF_UNIX); s.connect(SOCK)
-    s.sendall((args[0] + " " + " ".join(args[1:]) + "\n").encode()); s.shutdown(socket.SHUT_WR)
+    import base64
+    s.sendall((args[0] + " " + base64.b64encode(" ".join(args[1:]).encode()).decode() + "\n").encode()); s.shutdown(socket.SHUT_WR)
     data = b""
     while True:
         d = s.recv(65536)
@@ -74,15 +75,19 @@ time.sleep(1); ser.sendall(b"\r"); time.sleep(1); pump(); buf = b""
 run("stty -echo 2>/dev/null; export TERM=dumb")
 srv = socket.socket(socket.AF_UNIX); srv.bind(SOCK); srv.listen(2)
 print("READY", SOCK, flush=True)
-def default_timeout(): return 300
 while qp.poll() is None:
     srv.settimeout(1)
     try: c, _ = srv.accept()
     except socket.timeout: continue
     line = c.makefile("rb").readline().decode().rstrip("\n"); verb, _, rest = line.partition(" ")
+    rest = base64.b64decode(rest).decode()
     rc, o = 0, ""
-    if verb == "r": rc, o = run(rest, default_timeout())
-    elif verb == "u": rc, o = run("/usr/lib/archvm/uexec '" + rest.replace("'", "'\\''") + "'", default_timeout())
+    if verb in ("r", "u"):
+        # multi-line commands: the script goes to the guest in base64 chunks (a console line is limited to 4096 bytes)
+        b = base64.b64encode(rest.encode()).decode(); run(": > /tmp/.vm.b64")
+        for i in range(0, len(b), 1000): run("printf %%s '%s' >> /tmp/.vm.b64" % b[i:i + 1000])
+        run("base64 -d /tmp/.vm.b64 > /tmp/.vm.sh; chmod 755 /tmp/.vm.sh; rm -f /tmp/.vm.b64")
+        rc, o = run("bash /tmp/.vm.sh" if verb == "r" else "/usr/lib/archvm/uexec 'bash /tmp/.vm.sh'", int(os.environ.get("VM_TIMEOUT", "300")))
     elif verb == "shot":
         p = "%s/%s.ppm" % (OUT, rest); qmp("screendump", filename=p)
         subprocess.run("pnmtopng %s > %s.png && rm -f %s" % (p, p[:-4], p), shell=True); o = p[:-4] + ".png"
