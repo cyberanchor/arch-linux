@@ -2,7 +2,9 @@
 # One private profile, D-Bus session and nested display per launch. This
 # separates normal clients. Same-UID access still needs guest SELinux policy.
 set -euo pipefail
-case ${1:-} in hardened|strict) mode=$1 ;; *) exit 2 ;; esac
+# hardened-wasm is Hardened with WebAssembly on (librewolf-archvm.cfg reads ARCHVM_BROWSER_WASM; owner, 2026-12-22).
+wasm=0
+case ${1:-} in hardened|strict) mode=$1 ;; hardened-wasm) mode=hardened wasm=1 ;; *) exit 2 ;; esac
 [[ $# -le 2 && $EUID != 0 && -n ${DISPLAY:-} ]] || exit 2
 url=${2:-about:blank}
 case $url in about:blank|https://*|http://*|file:///*) ;; *) exit 2 ;; esac
@@ -27,7 +29,7 @@ cookie=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
 printf 'add :0 . %s\n' "$cookie" | xauth -f "$auth" -q
 touch "$private/display"
 Xephyr -displayfd 3 -auth "$auth" -nolisten tcp -no-host-grab -resizeable \
-  -screen 1280x800 -title "LibreWolf ($mode)" -br 3>"$private/display" &
+  -screen 1280x800 -title "LibreWolf ($1)" -br 3>"$private/display" &
 xephyr=$!
 for ((i=0; i<150; i++)); do
   kill -0 "$xephyr" || exit 1
@@ -41,7 +43,7 @@ DISPLAY=:$num XAUTHORITY=$auth xrandr --current >/dev/null
 # Do not inherit the desktop's session bus, accessibility bus or Wayland socket.
 env -i PATH=/usr/bin HOME="$HOME" USER="$(id -un)" LANG="${LANG:-en_US.UTF-8}" \
   XDG_RUNTIME_DIR="$private/run" XDG_CONFIG_HOME="$private/config" XDG_CACHE_HOME="$private/cache" \
-  DISPLAY=:$num XAUTHORITY="$auth" GDK_BACKEND=x11 ARCHVM_BROWSER_MODE="$mode" \
+  DISPLAY=:$num XAUTHORITY="$auth" GDK_BACKEND=x11 ARCHVM_BROWSER_MODE="$mode" ARCHVM_BROWSER_WASM="$wasm" \
   dbus-run-session -- bash -ec '
     xfwm4 --compositor=off >/dev/null 2>&1 &
     exec /usr/bin/librewolf --no-remote --profile "$1" "$2"

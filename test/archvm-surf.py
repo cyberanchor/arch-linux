@@ -189,10 +189,19 @@ return {prefs:r, policies:pol};"""
 def dns_check(m, cfg):
     """Every lockPref of cfg must be locked in the browser with the same value."""
     import re
-    want = {}
+    # The mode switches of librewolf-archvm.cfg; this driver starts the browser without the launcher's variables.
+    mode = os.environ.get("ARCHVM_BROWSER_MODE", "")
+    scripts = mode in ("", "hardened")
+    vars_ = {"archvmScripts": scripts, "archvmWasm": scripts and os.environ.get("ARCHVM_BROWSER_WASM") == "1"}
+    want, unknown = {}, []
     for l in open(cfg, encoding="utf-8"):
         mm = re.match(r'\s*lockPref\("([^"]+)",\s*(.*)\);', l)
-        if mm: want[mm.group(1)] = json.loads(mm.group(2))
+        if not mm: continue
+        v = mm.group(2).strip()
+        if v in vars_: want[mm.group(1)] = vars_[v]
+        else:
+            try: want[mm.group(1)] = json.loads(v)
+            except ValueError: unknown.append("%s: cannot evaluate %r" % (mm.group(1), v))
     res = {"expected": len(want)}
     try:
         m.cmd("Marionette:SetContext", {"value": "chrome"})
@@ -200,7 +209,7 @@ def dns_check(m, cfg):
     finally:
         try: m.cmd("Marionette:SetContext", {"value": "content"})
         except Exception: pass
-    bad = []
+    bad = list(unknown)
     for n, v in sorted(want.items()):
         g = got["prefs"].get(n, {})
         if g.get("v") != v or not g.get("locked"): bad.append("%s want %r locked, got %r locked=%s" % (n, v, g.get("v"), g.get("locked")))

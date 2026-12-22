@@ -2,11 +2,12 @@
 
 22 December 2026 · A3 candidate and release checks · [Offline results](../../reports/20261222T1405Z-archvm-librewolf-dns-js.md)
 
-**Keep LibreWolf as required. Ship one Tor-only network policy across two
-startup modes.** Start with Hardened for ordinary browsing and offer Strict
-for static pages. Both should disable the JS compilation tiers and WebAssembly.
-A separate build experiment should determine whether the JIT backend can be
-removed completely. See the [implementation review](../../reports/20261222T1444Z-archvm-browser-candidate.md)
+**Keep LibreWolf as required. Ship one Tor-only network policy across three
+startup modes.** Start with Hardened for ordinary browsing, offer Hardened with
+WebAssembly on for sites that need it, and Strict for static pages. All lock the
+JS compilation tiers off. WebAssembly is a switch (owner, 2026-12-22), so the JIT
+backend stays in the build and `--disable-jit` is dropped. No per-site circuits
+(owner, 2026-12-22, KI-AV-003). See the [implementation review](../../reports/20261222T1444Z-archvm-browser-candidate.md)
 for the current build and limits. A reset of Tor identity is outside the scope of A3.
 
 ## Scope and differences
@@ -57,15 +58,16 @@ The offline bridge case also disabled `jit_trustedprincipals`.
 
 | Controls | Hardened | Strict | Purpose and cost |
 | --- | --- | --- | --- |
-| `baselinejit`, `ion`, `jithints`, `native_regexp`, `wasm_optimizingjit` | false | false | Disable JS compilation tiers, hint cache, native regex and optimizing Wasm. Expect slower scripts. |
+| `baselinejit`, `ion`, `jithints`, `native_regexp` | false | false | Disable JS compilation tiers, hint cache and native regex. Expect slower scripts. |
 | `jit_trustedprincipals` | false | false | Keep the exception off. Check extensions and browser UI. |
 | `blinterp` | false | false | Disable the separate baseline interpreter for this experiment. Benchmark CPU and responsiveness. |
-| `wasm`, `wasm_baselinejit`, `wasm_trustedprincipals` | false | false | Cover the API, remaining compiler and trusted exception. Test PDF viewing, translations and extensions. |
+| `wasm`, `wasm_baselinejit`, `wasm_optimizingjit` | false (true in the WebAssembly entry) | false | The switch: `ARCHVM_BROWSER_WASM=1` from the launcher. Test PDF viewing, translations and extensions without it. |
+| `wasm_trustedprincipals` | false | false | Keep the trusted exception off in every mode. |
 | `javascript.enabled` | true | false | Dynamic pages remain possible in Hardened. Strict can break navigation and logins. |
 | `webgl.disabled` | true | true | Some interactive maps and graphics will fail. |
 | `media.peerconnection.enabled`, `network.http.http3.enable` | false | false | No browser peer connections or HTTP/3. Check ordinary HTTPS and media. |
 
-Keep JIT, Wasm and network locks identical across modes. Start a separate
+Keep JIT and network locks identical across modes; only WebAssembly and page scripts differ. Start a separate
 process with a fresh temporary profile for a mode change. Prevent accidental
 reuse of a running browser. Reject an unknown mode. Keep the same settings
 for extensions until a documented compatibility decision. Disabling a web API
@@ -108,19 +110,14 @@ can make archvm more distinctive, even when it reduces exposed functionality.
   PDF, fonts, canvas, video, memory, startup time and CPU with stock. Use
   repeated wall-clock measurements outside the page. Inspect WebGL on Xephyr.
   Track compatibility failures separately from security failures.
-- [ ] Build a separate x86_64 candidate with `--disable-jit`. Verify
-  `JS_CODEGEN_NONE` in generated configuration from `js/moz.configure`.
-  Check package build, PGO, startup and the same tests. Review executable
-  memory requirements per process under SELinux before narrowing permissions.
-  Retain the sandbox. A successful preference test cannot certify a JIT-free
-  binary. Record a failed build as a compatibility finding.
+- [x] ~~Build a separate x86_64 candidate with `--disable-jit`.~~ Dropped (owner, 2026-12-22): a JIT-free
+  build has no WebAssembly at all, and WebAssembly is a switch. Review executable memory per process under
+  SELinux for the WebAssembly entry.
 
 ### 3. Separate sites and improve onion diagnostics
 
-- [ ] Test two controlled first parties with a shared subresource. Require
-  separate Tor isolation groups per first party and consistent grouping for
-  its subresources. Check redirects, workers and a new session. Compare
-  isolation identifiers without retaining credentials. Exit IP is inconclusive.
+- [x] ~~Per-first-party Tor isolation groups.~~ Dropped (owner, 2026-12-22, KI-AV-003). The offline test now
+  requires that the browser sends no SOCKS credentials at all.
 - [ ] Verify redirects and shared resources after a browser restart. Keep Tor's
   control socket out of browser content. There is no identity reset command.
 - [ ] For KI-AV-026 coordinate ExtendedErrors on the browser listener with

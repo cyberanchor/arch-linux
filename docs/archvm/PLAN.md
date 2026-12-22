@@ -43,16 +43,17 @@ Alerts stay event-driven (C7).
    for SOCKS4. Keep local DNS disabled, DNS over HTTPS off and `network.dns.blockDotOnion=true` for the local
    resolver. The candidate settings passed pre-build tests. See the [hardening checklist](BROWSER-HARDENING.md)
    for the remaining package and guest tests (KI-AV-027) and the proposed JS and Wasm controls.
-2. The candidate menu entries launch Hardened or Strict in separate temporary profiles, nested Xephyr displays
-   and D-Bus sessions. Both modes disable WebAssembly, JS compilation tiers, WebGL, WebRTC and HTTP/3. Strict
-   also disables page JavaScript. See [the candidate report](../../reports/20261222T1444Z-archvm-browser-candidate.md).
+2. The menu has three entries: Hardened, Hardened with WebAssembly on, and Strict. Each starts a separate temporary
+   profile, nested Xephyr display and D-Bus session. All three lock the JS compilation tiers, WebGL, WebRTC and HTTP/3
+   off. WebAssembly is a switch (owner, 2026-12-22): off in Hardened and Strict, on only in its own entry. Strict also
+   disables page JavaScript. See [the candidate report](../../reports/20261222T1444Z-archvm-browser-candidate.md).
    Phoenix (and so IronFox's preference set) is GPL-3.0-or-later and IronFox's scripts are AGPL-3.0, so this MIT
    repository takes ideas from them, not their files; only IronFox patches whose header says MPL-2.0 or Apache-2.0 may
    be used as files, with that header. Phoenix enables DNS over HTTPS (`network.trr.mode` 3, Quad9), which suits a
    clearnet browser and not Tor-only archvm. The exact lists are worked out in P7.
-3. The world pipeline patches the existing Arch PKGBUILD. It adds per-first-party SOCKS credentials
-   in BrowserGlue and distinct onion error messages. Verify the installed package before closing C8.
-   The separate build with `ARCHVM_NO_JIT=1` requests `--disable-jit` in both PGO stages.
+3. The world pipeline patches the existing Arch PKGBUILD. It adds distinct onion error messages (KI-AV-026). No
+   per-site SOCKS credentials (owner, 2026-12-22): C8 stays a documented limit, as O3 already says. The JIT backend
+   stays in the build, because the WebAssembly switch needs it; the JIT tiers are off by locked preferences.
 
 **A4. Monero comes from the official Arch packages** `monero` and `monero-gui`. C4 promised a check against the upstream
 `hashes.txt`. That was a mistake: `hashes.txt` lists the upstream release binaries, and a package built from source can
@@ -231,7 +232,7 @@ The draft's user-level `archvm-alertd` would need read access to the system jour
 - It hands sanitised one-line events to a per-session notifier over a socket.
 - The desktop user gets no journal access.
 
-**C8. LibreWolf has no per-site circuit isolation.** *A3 adds a patch for it.*
+**C8. LibreWolf has no per-site circuit isolation.** *Kept as a documented limit (owner, 2026-12-22; O3).*
 Tor Browser keeps sites on separate circuits through per-site SOCKS credentials, which is its own patch. LibreWolf sends
 every site through one SOCKS class, so an exit relay can link the sites of a session. This goes into the README next to
 the fingerprint caveat and is part of owner decision O3.

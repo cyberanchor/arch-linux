@@ -56,12 +56,15 @@ PAGE = b"""<!doctype html><title>static</title>
 <img src="http://shared.test/pixel">
 <script>
 const check = () => typeof WebAssembly;
+// (func (export "f") (result i32) i32.const 42): runs only if WebAssembly can compile here.
+const wasm = () => { try { return new WebAssembly.Instance(new WebAssembly.Module(new Uint8Array([0,97,115,109,1,0,0,0,
+  1,5,1,96,0,1,127,3,2,1,0,7,5,1,1,102,0,0,10,6,1,4,0,65,42,11]))).exports.f(); } catch (e) { return 'none'; } };
 const worker = new Worker(URL.createObjectURL(new Blob(['postMessage(('+check+')())'],
   {type:'text/javascript'})));
 document.title='pending';
 worker.onmessage = e => {
  let sum=0; for(let i=0;i<300000;i++)sum+=i%17;
- document.title=[sum, check(), e.data, typeof RTCPeerConnection].join('/');
+ document.title=[sum, check(), e.data, typeof RTCPeerConnection, wasm()].join('/');
  worker.terminate();
 };
 </script>"""
@@ -104,18 +107,20 @@ class Socks(socketserver.StreamRequestHandler):
 def check(m):
     global reply
     mode = os.environ["ARCHVM_BROWSER_MODE"]
+    wasm = os.environ.get("ARCHVM_BROWSER_WASM") == "1"
     overlay = os.environ.get("PREBUILD") == "1"
+    # The two switches of librewolf-archvm.cfg, as the launcher sets them.
+    switches = {"archvmScripts": mode == "hardened", "archvmWasm": mode == "hardened" and wasm}
     m.cmd("Marionette:SetContext", {"value": "chrome"})
     try:
-        if overlay:
-            m.script("const {classes:Cc,interfaces:Ci}=Components;" +
-                     Path("/tmp/isolation").read_text())
         want = {}
         for line in Path("/tmp/lock").read_text().splitlines():
             if line.startswith("lockPref(") and line.endswith(");"):
-                name, val = json.loads("[" + line[9:-2] + "]")
-                want[name] = val
-        want["javascript.enabled"] = mode == "hardened"
+                name, val = line[9:-2].split(",", 1)
+                val = val.strip()
+                want[json.loads(name)] = switches[val] if val in switches else json.loads(val)
+        if not {"javascript.enabled", "javascript.options.wasm"} <= want.keys():
+            raise RuntimeError("lock file lacks the mode switches")
         got = m.script("""const p=Services.prefs;
         return Object.fromEntries(arguments[0].map(k=>[k,[
           ({128:()=>p.getBoolPref(k),64:()=>p.getIntPref(k),32:()=>p.getStringPref(k)})[p.getPrefType(k)]?.(),
@@ -126,7 +131,6 @@ def check(m):
         print(mode, len(want), "locked preferences")
     finally:
         m.cmd("Marionette:SetContext", {"value": "content"})
-    groups = []
     for host in ("a.test", "b.test", "a.test"):
         start = len(events)
         m.cmd("WebDriver:Navigate", {"url": "http://" + host + "/page"})
@@ -136,17 +140,17 @@ def check(m):
                 break
             time.sleep(.1)
         print(host, title, [h for h,_ in events[start:]])
-        expected = "static" if mode == "strict" else "2399992/undefined/undefined/undefined"
+        expected = ("static" if mode == "strict" else
+                    "2399992/object/object/undefined/42" if wasm else "2399992/undefined/undefined/undefined/none")
         if title != expected:
-            raise RuntimeError("page mode or worker failed")
+            raise RuntimeError("page mode, worker or WebAssembly switch failed: want " + expected)
         requests = events[start:]
-        keys = {key for _,key in requests}
-        if {h for h,_ in requests} != {host, "shared.test"} or len(keys) != 1 or None in keys:
-            raise RuntimeError("missing or inconsistent site credentials")
-        groups.append(keys.pop())
-    if groups[0] == groups[1] or groups[0] != groups[2]:
-        raise RuntimeError("first party separation failed")
-    print("PASS A/B/A first-party grouping including third-party image")
+        if {h for h,_ in requests} != {host, "shared.test"}:
+            raise RuntimeError("page or third-party image did not go through the SOCKS proxy")
+        # No per-site circuits (owner, 2026-12-22): the browser must not send SOCKS credentials.
+        if {key for _,key in requests} != {None}:
+            raise RuntimeError("unexpected SOCKS credentials")
+    print("PASS", mode, "wasm" if wasm else "no-wasm", "page, worker and image through SOCKS without credentials")
     if not overlay:
         for reply in [4, *range(240, 248)]:
             start = len(events)

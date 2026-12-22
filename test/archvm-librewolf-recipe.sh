@@ -6,9 +6,8 @@ patcher=$(realpath "$(dirname "$0")/../world/patches/librewolf.sh")
 recipe=$(realpath -e "${1:?expected the pristine LibreWolf PKGBUILD}")
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-for flag in 0 1; do (
-  export ARCHVM_NO_JIT=$flag
-  startdir=$tmp/$flag
+(
+  startdir=$tmp/recipe
   srcdir=$startdir/src
   pkgdir=$startdir/pkg
   mkdir -p "$srcdir" "$pkgdir"
@@ -42,7 +41,10 @@ for flag in 0 1; do (
     usr/lib/librewolf/distribution/policies.json >/dev/null
   test -x usr/bin/librewolf-mode
   grep -Fxq 'Exec=/usr/bin/librewolf-mode hardened %u' usr/share/applications/librewolf.desktop
+  grep -Fxq 'Exec=/usr/bin/librewolf-mode hardened-wasm %u' usr/share/applications/archvm-wasm.desktop
   grep -Fxq 'Exec=/usr/bin/librewolf-mode strict %u' usr/share/applications/archvm-strict.desktop
+  [[ $(grep -l MimeType usr/share/applications/*.desktop) == usr/share/applications/librewolf.desktop ]]
   if usr/bin/librewolf-mode invalid 2>/dev/null; then exit 1; fi
-  echo "PASS recipe and package fixture ARCHVM_NO_JIT=$flag"
-); done
+  if grep -q 'librewolf-isolation\|disable-jit' "$startdir/PKGBUILD"; then echo "isolation or no-JIT left in the recipe" >&2; exit 1; fi
+  echo "PASS recipe and package fixture"
+)

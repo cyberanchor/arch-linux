@@ -45,7 +45,7 @@ def titles(nested):
 
 root = pathlib.Path(os.environ["XDG_RUNTIME_DIR"])
 parent_auth = os.environ["XAUTHORITY"]
-for mode in ("hardened","strict"):
+for mode in ("hardened","hardened-wasm","strict"):
     os.environ["XAUTHORITY"] = parent_auth
     process = subprocess.Popen(["librewolf-mode",mode,"file:///tmp/fixture.html"])
     result = []
@@ -61,7 +61,7 @@ for mode in ("hardened","strict"):
         auth = str(names[0].parent / "Xauthority")
         os.environ["XAUTHORITY"] = auth
         result = titles(nested)
-        marker = "ARCHVM-ACTIVE" if mode == "hardened" else "ARCHVM-STATIC"
+        marker = {"hardened": "ARCHVM-ACTIVE", "hardened-wasm": "ARCHVM-WASM", "strict": "ARCHVM-STATIC"}[mode]
         if _ in (25,65): print("windows",result,flush=True)
         if any(marker in x for x in result):
             break
@@ -81,5 +81,5 @@ for mode in ("hardened","strict"):
     process.wait(timeout=20)
     assert not names[0].parent.exists()
 PY
-echo '<!doctype html><title>ARCHVM-STATIC</title><script>document.title="ARCHVM-ACTIVE"</script>' >/tmp/fixture.html
+echo '<!doctype html><title>ARCHVM-STATIC</title><script>document.title=typeof WebAssembly=="object"?"ARCHVM-WASM":"ARCHVM-ACTIVE"</script>' >/tmp/fixture.html
 su tester -c 'mkdir -m700 /home/tester/run; XDG_RUNTIME_DIR=/home/tester/run xvfb-run -a python3 -I /tmp/window.py'

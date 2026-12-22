@@ -5,8 +5,10 @@ set -euo pipefail
 cd "$(dirname "$(realpath "$0")")/.."
 W=${W:-/srv/hardarch/world}
 base=${OUTBASE:-/srv/hardarch/tmp-av}
-jit=${ARCHVM_NO_JIT:-0}
-case $jit in 0|1) ;; *) exit 2 ;; esac
+# RECIPE: an Arch librewolf packaging checkout (default: the world's). Its source tarball and .sig must be in $W/srcdest.
+recipe=$(realpath -e "${RECIPE:-$W/pkg/librewolf}")
+ver=$(cd "$recipe" && bash -c 'source ./PKGBUILD >/dev/null 2>&1; printf %s "$_pkgver"')
+[[ $ver =~ ^[0-9][0-9.]*-[0-9]+$ ]] || { echo "cannot read _pkgver from $recipe/PKGBUILD" >&2; exit 2; }
 img=localhost/hardarch-world:$(cat "$W/SNAPSHOT")
 run=$(mktemp -d "$base/archvm-browser.XXXXXXXX")
 echo "Candidate directory $run"
@@ -15,8 +17,8 @@ trap 'echo "Exit $?"' EXIT
 date -u
 mkdir "$run"/{sources,out,shstk}
 chown 1000:1000 "$run"/{sources,out,shstk}
-cp --reflink=auto "$W"/srcdest/librewolf-*.source.tar.gz{,.sig} "$run/sources/"
-cp -a "$W/pkg/librewolf" "$run/recipe"
+cp --reflink=auto "$W/srcdest/librewolf-$ver.source.tar.gz"{,.sig} "$run/sources/"
+cp -a "$recipe" "$run/recipe"
 mkdir -p "$run/world/patches" "$run/test"
 cp world/patches/librewolf* "$run/world/patches/"
 cp world/build-one.sh "$run/world/"
@@ -28,7 +30,7 @@ sha256sum recipe/PKGBUILD sources/* world/patches/* world/build-one.sh test/* > 
 cat SHA256SUMS
 podman image inspect "$img" --format '{{.Id}}'
 name=archvm-${run##*/}
-echo "ARCHVM_NO_JIT=$jit"
+echo "LibreWolf $ver from $recipe"
 # Avoid running two Firefox PGO jobs on the same builder.
 if podman container exists world-librewolf-main; then
   echo "Waiting for the active world build"
@@ -40,7 +42,7 @@ podman run --rm --pull=never --network none --name "$name" --memory 24g --memory
   -v "$W/snap:/snap:ro" -v "$run/recipe:/pkgsrc:ro" -v "$run/out:/out" \
   -v "$run/sources:/srcdest" -v "$run/shstk:/shstk" \
   -v "$PWD/world/build-one.sh:/world/build-one.sh:ro" -v "$PWD/world/patches:/world/patches:ro" \
-  -e PIP_NO_INDEX=1 -e ARCHVM_NO_JIT="$jit" "$img" /world/build-one.sh librewolf main >"$run/build.log" 2>&1 || {
+  -e PIP_NO_INDEX=1 "$img" /world/build-one.sh librewolf main >"$run/build.log" 2>&1 || {
     tail -30 "$run/build.log"
     exit 1
   }

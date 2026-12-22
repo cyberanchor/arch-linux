@@ -12,28 +12,25 @@
 # 3. Tor-only DNS (KI-AV-027): librewolf-archvm.cfg (next to this file) is appended to librewolf.cfg in package() and
 #    locks the proxy to Tor (127.0.0.1:9150), local DNS off, DNS over HTTPS off, no prefetch or speculative lookups.
 #    policies.json gets DNSOverHTTPS and Proxy, both Locked, so the settings page shows them greyed out.
-# 4. First-party SOCKS isolation at browser startup and Tor-specific network errors.
-#    ARCHVM_NO_JIT=1 additionally requests a separate build without the JIT backend.
+# 4. Tor's extended SOCKS errors become eight distinct onion error pages (librewolf-onion.patch, KI-AV-026).
+# 5. Launch modes (librewolf-mode): Hardened, Hardened with WebAssembly, Strict, each in its own Xephyr display and
+#    temporary profile. No per-site circuits (owner, 2026-12-22, KI-AV-003). The JIT backend stays in the build:
+#    WebAssembly needs it, and librewolf-archvm.cfg locks the JS JIT tiers off in every mode.
 # All hardening/PGO/LTO options of the PKGBUILD stay as they are.
 set -euo pipefail
 f=PKGBUILD
 here=$(dirname "$(readlink -f "$0")")
 cfg="$here/librewolf-archvm.cfg"
-case ${ARCHVM_NO_JIT:-0} in 0|1) ;; *) echo "invalid ARCHVM_NO_JIT" >&2; exit 1 ;; esac
 [ -r "$cfg" ] || { echo "librewolf.sh: $cfg missing" >&2; exit 1; }
 # All edits present = patched. Used for the final check and for a second run: a recipe that has only some of the edits
 # (for example one patched by an older version of this file, ba266e0) fails instead of passing as done (Codex dbd34f5).
 patched() {
-  for file in librewolf-onion.patch librewolf-isolation.js librewolf-mode; do
+  for file in librewolf-onion.patch librewolf-mode; do
     cmp -s "$file" "$here/$file" || return 1
   done
   grep -Fq 'patch --fuzz=0 -Np1 < "$startdir/librewolf-onion.patch"' "$f" || return 1
-  grep -Fq 'cat "$startdir/librewolf-isolation.js" >> browser/components/BrowserGlue.sys.mjs' "$f" || return 1
   grep -Fq 'install -Dm755 "$startdir/librewolf-mode"' "$f" || return 1
-  [[ $(grep -cx 'ac_add_options --disable-jit' "$f" || :) == "${ARCHVM_NO_JIT:-0}" ]] || return 1
-  if [[ ${ARCHVM_NO_JIT:-0} == 1 ]]; then
-    [[ $(grep -Fc 'grep -Fx "#define JS_CODEGEN_NONE 1"' "$f") == 2 ]] || return 1
-  fi
+  ! grep -q 'librewolf-isolation\|disable-jit' "$f" || return 1
   grep -q -- '--disable-jemalloc' "$f" && ! grep -qx '  ffmpeg' "$f" && grep -q 'enable-replace-malloc\$/d' "$f" \
     && grep -q 'media.ffmpeg.enabled' "$f" && grep -q 'export LD_PRELOAD=/usr/lib/libhardened_malloc.so' "$f" \
     && grep -q 'archvm-lock.cfg' "$f" && grep -q 'policies.DNSOverHTTPS = {"Enabled": false, "Locked": true}' "$f" && cmp -s archvm-lock.cfg "$cfg"
@@ -61,21 +58,14 @@ sed -i 's|^pref("spellchecker.dictionary_path", "/usr/share/hunspell");$|&\n\n//
 [ "$(grep -cx 'exec /usr/lib/$pkgname/librewolf "\\$@"' "$f")" = 1 ] || { echo "librewolf.sh: wrapper anchor not found" >&2; exit 1; }
 sed -i 's|^exec /usr/lib/$pkgname/librewolf "\\$@"$|# archvm: hardened_malloc (also in /etc/ld.so.preload on archvm; loading it twice is a no-op)\nexport LD_PRELOAD=/usr/lib/libhardened_malloc.so\\${LD_PRELOAD:+:\\$LD_PRELOAD}\n&|' "$f"
 
-for file in librewolf-onion.patch librewolf-isolation.js librewolf-mode; do
+for file in librewolf-onion.patch librewolf-mode; do
   cp "$here/$file" "$file"
 done
-if [[ ${ARCHVM_NO_JIT:-0} == 1 ]]; then
-  [[ $(grep -Fxc '  ./mach build --priority normal' "$f") == 2 ]] || { echo "PGO anchors missing" >&2; exit 1; }
-  sed -i '/^ac_add_options --disable-jemalloc$/a ac_add_options --disable-jit' "$f"
-  sed -i '/^  \.\/mach build --priority normal$/a\  grep -Fx "JS_CODEGEN_NONE = 1" obj/config/autoconf.mk || return 1\n  grep -Fx "#define JS_CODEGEN_NONE 1" obj/mozilla-config.h || return 1' "$f"
-fi
 ins=$(mktemp)
 trap 'rm -f "$ins"' EXIT
 cat > "$ins" <<'PKG'
-  # archvm: apply before both PGO stages. Refuse stale or missing source anchors.
+  # archvm: onion error pages (KI-AV-026), applied before both PGO stages. Refuse stale source anchors.
   patch --fuzz=0 -Np1 < "$startdir/librewolf-onion.patch" || return 1
-  grep -q 'function BG__beforeUIStartup' browser/components/BrowserGlue.sys.mjs || return 1
-  cat "$startdir/librewolf-isolation.js" >> browser/components/BrowserGlue.sys.mjs
 PKG
 sed -i '/^  mv mozconfig ..\/mozconfig$/r '"$ins" "$f"
 
@@ -97,14 +87,17 @@ cat > "$ins" <<'PKG'
   install -Dm755 "$startdir/librewolf-mode" "$pkgdir/usr/bin/librewolf-mode"
   # Replace the upstream desktop entry and its direct-binary actions.
   # The Hardened entry retains the original desktop ID for URL handlers.
-  local mode entry
-  for mode in hardened strict; do
-    entry=archvm-strict
-    if [[ $mode == hardened ]]; then entry=librewolf; fi
+  local mode entry name
+  for mode in hardened hardened-wasm strict; do
+    case $mode in
+      hardened) entry=librewolf name=Hardened ;;
+      hardened-wasm) entry=archvm-wasm name="Hardened, WebAssembly on" ;;
+      strict) entry=archvm-strict name=Strict ;;
+    esac
     install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/$entry.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=LibreWolf (${mode^})
+Name=LibreWolf ($name)
 Exec=/usr/bin/librewolf-mode $mode %u
 Icon=librewolf
 Categories=Network;WebBrowser;
