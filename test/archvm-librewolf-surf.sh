@@ -1,0 +1,138 @@
+#!/bin/bash
+# archvm LibreWolf real-browsing test: the package (hardened_malloc preloaded, no ffmpeg, no mozjemalloc) surfs real
+# sites through Tor only, the way archvm does. Needs root podman on the build server and a network for the container.
+# Inside the container: nft (output drop, only user tr = tor may leave, counted drop for the browser user t = leak
+# counter), a private tor under hardened_malloc, a headless LibreWolf profile with SOCKS to that tor, and
+# test/archvm-surf.py driving it over Marionette. Output (report.json, PNGs, logs): $OUTBASE/<UTC timestamp>.
+#
+# usage: test/archvm-librewolf-surf.sh [--only site,site] [--skip-video]     (sites: see SITES in archvm-surf.py)
+# exit 0 = pass, 1 = crash / allocator error / leak / unmapped process / check.torproject failed, 2 = setup error
+# Ordinary site failures (bot wall, captcha, timeout) are reported in report.json, not fatal.
+set -euo pipefail
+HERE=$(dirname "$(readlink -f "$0")")
+
+if [ "${1:-}" = --inside ]; then
+shift
+set +e +o pipefail
+O=/out
+useradd -m t; useradd -m tr
+sed -i "/^Server = http/d" /etc/pacman.conf
+pacman -Sy --noconfirm >/dev/null 2>&1
+pacman -U --noconfirm /pk/*.pkg.tar.zst >$O/pacman.log 2>&1 || { tail -5 $O/pacman.log; exit 2; }
+for p in librewolf hardened-malloc tor; do pacman -Q $p >/dev/null || { echo "setup: $p not installed" >&2; exit 2; }; done
+pacman -Q ffmpeg >/dev/null 2>&1 && echo "NOTE: ffmpeg is installed"
+pacman -Q librewolf tor hardened-malloc | tee $O/versions.txt
+
+# 2. nft before anything networked starts. tr (tor) may leave; t (browser) is counted and dropped; the rest is dropped and counted.
+nft -f - <<'NFT' || { echo "setup: nft failed" >&2; exit 2; }
+table inet surf {
+  chain out {
+    type filter hook output priority 0; policy drop;
+    oif "lo" accept
+    meta skuid "tr" accept
+    meta skuid "t" counter drop comment "leak-t"
+    counter drop comment "leak-final"
+  }
+}
+NFT
+nft list ruleset > $O/nft-before.txt
+
+# 3. tor on hardened_malloc as on archvm
+echo /usr/lib/libhardened_malloc.so > /etc/ld.so.preload
+cat > /home/tr/torrc <<'TORRC'
+SocksPort 127.0.0.1:9050
+DataDirectory /home/tr/data
+Log notice file /home/tr/tor.log
+TORRC
+chown tr:tr /home/tr/torrc
+su tr -c 'mkdir -m 700 -p /home/tr/data; exec tor -f /home/tr/torrc >/home/tr/tor.stdout 2>&1' &
+TORPID=$!
+for i in $(seq 1 300); do grep -q "Bootstrapped 100%" /home/tr/tor.log 2>/dev/null && break; sleep 1; done
+cp /home/tr/tor.log /home/tr/tor.stdout $O/ 2>/dev/null
+grep -q "Bootstrapped 100%" /home/tr/tor.log 2>/dev/null || { echo "setup: tor did not bootstrap in 300 s" >&2; tail -5 /home/tr/tor.log >&2; exit 2; }
+echo "tor bootstrapped after ~${i}s"
+
+# 5. profile
+P=/home/t/prof
+mkdir -p $P
+cat > $P/user.js <<'UJS'
+user_pref("network.proxy.type", 1);
+user_pref("network.proxy.socks", "127.0.0.1");
+user_pref("network.proxy.socks_port", 9050);
+user_pref("network.proxy.socks_version", 5);
+user_pref("network.proxy.socks_remote_dns", true);
+user_pref("network.dns.disabled", true);
+user_pref("network.trr.mode", 5);
+user_pref("devtools.console.stdout.content", true);
+user_pref("media.autoplay.default", 0);
+user_pref("media.autoplay.blocking_policy", 0);
+UJS
+[ -r /home/t/user.extra.js ] && cat /home/t/user.extra.js >> $P/user.js
+chown -R t:t /home/t
+
+# 6. browser
+su t -c "cd /home/t && MOZ_HEADLESS=1 exec librewolf --headless --marionette --no-remote --profile $P about:blank >/home/t/lw.log 2>&1" &
+BG=$!
+
+# 7. driver (runs as root in the same container; talks to 127.0.0.1:2828 only)
+python3 -I /surf.py --out $O "$@" 2>&1 | tee $O/driver.log
+sleep 2
+for i in $(seq 1 30); do kill -0 $BG 2>/dev/null || break; sleep 1; done
+if kill -0 $BG 2>/dev/null; then echo "browser still running 30 s after Marionette:Quit, killing"; pkill -u t; BROWSER_HUNG=1; fi
+wait $BG; LWRC=$?
+echo "browser exit code: $LWRC"
+cp /home/t/lw.log $O/librewolf.log
+
+# after the run
+nft list ruleset > $O/nft-after.txt
+cp /home/tr/tor.log $O/tor.log
+grep -E "\[(warn|err)\]" $O/tor.log > $O/tor-warnings.txt
+find $P -name '*.dmp' -o -name '*.extra' -o -path '*crashes*' -type f 2>/dev/null > $O/minidumps.txt
+grep -i -E "fatal allocator|Segmentation|Abort|crash|hardened_malloc" $O/librewolf.log > $O/log-grep.txt
+leak_t=$(sed -n 's/.*counter packets \([0-9]*\) .*comment "leak-t".*/\1/p' $O/nft-after.txt)
+leak_f=$(sed -n 's/.*counter packets \([0-9]*\) .*comment "leak-final".*/\1/p' $O/nft-after.txt)
+echo "leak counters: t=${leak_t:-?} final=${leak_f:-?}"
+echo "minidumps: $(wc -l < $O/minidumps.txt); log-grep lines: $(wc -l < $O/log-grep.txt); tor warn/err lines: $(wc -l < $O/tor-warnings.txt)"
+fail=0
+[ -r $O/report.json ] || { echo "FAIL no report.json"; exit 1; }
+[ "${leak_t:-1}" = 0 ] || { echo "FAIL leak counter t=${leak_t:-unreadable}"; fail=1; }
+[ "${leak_f:-1}" = 0 ] || { echo "FAIL final drop counter=${leak_f:-unreadable}"; fail=1; }
+[ -s $O/minidumps.txt ] && { echo "FAIL minidumps found"; fail=1; }
+grep -q -i -E "fatal allocator|Segmentation|\bAbort" $O/log-grep.txt && { echo "FAIL allocator error / segfault / abort in the browser log"; fail=1; }
+[ "$LWRC" = 0 ] || { echo "FAIL browser exit code $LWRC"; fail=1; }
+[ -z "$BROWSER_HUNG" ] || { echo "FAIL browser did not exit after Quit"; fail=1; }
+python3 -I - $O/report.json <<'PY' || fail=1
+import json, sys
+r = json.load(open(sys.argv[1])); bad = 0
+if r.get("unmapped"): print("FAIL processes without hardened_malloc:", r["unmapped"]); bad = 1
+if not r.get("check_tor_ok"): print("FAIL check.torproject.org did not say Congratulations"); bad = 1
+for s in r["sites"]:
+    if s["class"] == "crash": print("FAIL crash on", s["name"]); bad = 1
+sys.exit(bad)
+PY
+[ $fail = 0 ] && echo "RESULT: PASS" || echo "RESULT: FAIL"
+exit $fail
+fi
+
+# ---- host part
+W=${W:-/srv/hardarch/world}
+IMG=${IMG:-localhost/hardarch-world:$(cat "$W/SNAPSHOT")}
+HM=${HM:-/srv/hardarch/own/out/hardened-malloc}
+LW=${LW:-$W/out/librewolf}
+TOR=${TOR:-$W/out/tor}
+OUTBASE=${OUTBASE:-/srv/hardarch/tmp-av/surf}
+pk() {
+  local m; m=$(ls "$1"/"$2"-[0-9]*.pkg.tar.zst 2>/dev/null | grep -v -- -debug- || true)
+  [ -n "$m" ] && [ "$(wc -l <<<"$m")" = 1 ] || { echo "need exactly one $2 package in $1, found: ${m:-none}" >&2; exit 2; }
+  echo "$m"
+}
+PKGS=("$(pk "$HM" hardened-malloc)" "$(pk "$LW" librewolf)" "$(pk "$TOR" tor)")
+sha256sum "${PKGS[@]}"
+OUT=$OUTBASE/$(date -u +%Y%m%dT%H%M%SZ)
+mkdir -p "$OUT"
+echo "output: $OUT"
+set +e
+podman run --rm --privileged --user 0 -v "$W/snap:/snap:ro" -v "$OUT:/out" \
+  -v "$HERE/archvm-librewolf-surf.sh:/t.sh:ro" -v "$HERE/archvm-surf.py:/surf.py:ro" \
+  $(for p in "${PKGS[@]}"; do printf -- '-v %s:/pk/%s:ro ' "$p" "${p##*/}"; done) "$IMG" bash /t.sh --inside "$@" 2>&1 | tee "$OUT/run.log"
+exit "${PIPESTATUS[0]}"

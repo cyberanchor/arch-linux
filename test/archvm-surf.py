@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+"""Minimal Marionette client plus the real-browsing scenario for archvm-librewolf-surf.sh (standard library only).
+
+Run as: python3 -I archvm-surf.py --out DIR [--only name,name] [--skip-video]
+Connects to Marionette on 127.0.0.1:2828, visits a list of sites through the browser's Tor SOCKS proxy and writes
+DIR/report.json plus one PNG per site. It also inspects /proc: every librewolf process must map libhardened_malloc.
+"""
+import base64, hashlib, json, os, socket, subprocess, sys, time
+
+D = "/usr/lib/librewolf"
+OUT = "/out"
+ONLY = None
+SKIP_VIDEO = False
+args = sys.argv[1:]
+while args:
+    a = args.pop(0)
+    if a == "--out": OUT = args.pop(0)
+    elif a == "--only": ONLY = set(args.pop(0).split(","))
+    elif a == "--skip-video": SKIP_VIDEO = True
+    else: sys.exit("unknown argument " + a)
+
+
+class MarionetteError(Exception):
+    def __init__(self, err):
+        self.err = err if isinstance(err, dict) else {"error": str(err), "message": ""}
+        super().__init__("%s: %s" % (self.err.get("error"), (self.err.get("message") or "")[:300]))
+
+
+class Marionette:
+    def __init__(self, host="127.0.0.1", port=2828, wait=90):
+        end = time.time() + wait
+        while True:
+            try:
+                self.s = socket.create_connection((host, port), timeout=5)
+                break
+            except OSError:
+                if time.time() > end: raise
+                time.sleep(0.5)
+        self.s.settimeout(200)
+        self.buf = b""
+        self.id = 0
+        self.hello = self._read()
+
+    def _read(self):
+        while b":" not in self.buf:
+            self._fill()
+        n, _, rest = self.buf.partition(b":")
+        n = int(n)
+        self.buf = rest
+        while len(self.buf) < n:
+            self._fill()
+        body, self.buf = self.buf[:n], self.buf[n:]
+        return json.loads(body.decode("utf-8"))
+
+    def _fill(self):
+        d = self.s.recv(65536)
+        if not d: raise ConnectionError("marionette socket closed")
+        self.buf += d
+
+    def cmd(self, name, params=None):
+        self.id += 1
+        msg = json.dumps([0, self.id, name, params or {}]).encode()
+        self.s.sendall(str(len(msg)).encode() + b":" + msg)
+        while True:
+            m = self._read()
+            if m[0] == 1 and m[1] == self.id:
+                if m[2]: raise MarionetteError(m[2])
+                return m[3]
+
+    def script(self, js, a=None):
+        r = self.cmd("WebDriver:ExecuteScript", {"script": js, "args": a or []})
+        return r.get("value") if isinstance(r, dict) else r
+
+    def ascript(self, js, a=None):
+        r = self.cmd("WebDriver:ExecuteAsyncScript", {"script": js, "args": a or []})
+        return r.get("value") if isinstance(r, dict) else r
+
+    def shot(self, path):
+        r = self.cmd("WebDriver:TakeScreenshot", {"full": False, "hash": False, "scroll": False})
+        open(path, "wb").write(base64.b64decode(r["value"]))
+
+
+def onion_v3_ok(url):
+    host = url.split("//", 1)[-1].split("/")[0].split(":")[0]
+    if not host.endswith(".onion"): return None
+    h = host[:-6].split(".")[-1]
+    if len(h) != 56: return False
+    try: raw = base64.b32decode(h.upper())
+    except Exception: return False
+    pk, ck, ver = raw[:32], raw[32:34], raw[34:]
+    return ver == b"\x03" and hashlib.sha3_256(b".onion checksum" + pk + ver).digest()[:2] == ck
+
+
+# ---- process check: every librewolf process maps libhardened_malloc once libc is mapped (same rule as the malloc test)
+procs = {}  # pid -> {role, mapped, rss_kb}
+def scan_procs():
+    new, rss = [], 0
+    for p in os.listdir("/proc"):
+        if not p.isdigit(): continue
+        pid = int(p)
+        try:
+            cmd = open("/proc/%d/cmdline" % pid, "rb").read().replace(b"\0", b" ").decode("utf-8", "replace").strip()
+            if not cmd.startswith(D + "/librewolf"): continue
+            st = open("/proc/%d/status" % pid).read()
+            for l in st.splitlines():
+                if l.startswith("VmRSS:"): rss += int(l.split()[1])
+            if pid in procs: continue
+            maps = open("/proc/%d/maps" % pid).read()
+        except OSError:
+            continue
+        if "/libc.so.6" not in maps: continue
+        role = "tab" if " -contentproc " in " " + cmd and cmd.split()[-1] == "tab" else (
+            cmd.split()[-1] if " -contentproc " in " " + cmd else ("forkserver" if " -forkserver" in cmd else "parent"))
+        procs[pid] = {"role": role, "mapped": "/libhardened_malloc.so" in maps}
+        new.append((pid, role, procs[pid]["mapped"]))
+    return new, rss
+
+peak_rss = 0
+
+
+def curl_diag(url):
+    try:
+        r = subprocess.run(["curl", "-sS", "-I", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "60",
+                            "--socks5-hostname", "127.0.0.1:9050", url], capture_output=True, text=True, timeout=75)
+        return "curl rc=%d http=%s %s" % (r.returncode, r.stdout.strip(), r.stderr.strip()[:200])
+    except Exception as e:
+        return "curl failed: %s" % e
+
+
+INFO_JS = """const n=(performance.getEntriesByType('navigation')||[])[0]||{};
+const b=document.body;
+return {url:location.href, docURI:document.documentURI, title:document.title, ready:document.readyState,
+ bodyLen:b?b.innerText.length:0, status:n.responseStatus, proto:n.nextHopProtocol,
+ text:b?b.innerText.replace(/\\s+/g,' ').slice(0,300):''};"""
+
+
+def info(m):
+    try:
+        return m.script(INFO_JS)
+    except Exception as e:
+        try:
+            return {"url": m.cmd("WebDriver:GetCurrentURL").get("value"), "script_error": str(e)[:200]}
+        except Exception as e2:
+            return {"script_error": str(e)[:200], "url_error": str(e2)[:200]}
+
+
+def classify(r):
+    i = r.get("info", {})
+    doc = i.get("docURI") or ""
+    text = (i.get("text") or "").lower() + " " + (i.get("title") or "").lower()
+    if r.get("crashed") or doc.startswith("about:tabcrashed"): return "crash", doc
+    if doc.startswith("about:certerror"): return "cert-error", doc[:160]
+    if doc.startswith("about:neterror"): return "network-error", doc[:160]
+    if doc.startswith("about:httpsonly"): return "librewolf-https-only", doc[:160]
+    if r.get("nav_error") and "timeout" in r["nav_error"].lower(): return "timeout", r["nav_error"][:160]
+    if r.get("nav_error") and not doc.startswith("http"): return "nav-error", r["nav_error"][:160]
+    for k in ("captcha", "unusual traffic", "verify you are human", "just a moment", "attention required",
+              "access denied", "are you a robot", "not a robot", "confirm you're not a bot", "checking your browser"):
+        if k in text: return "bot-wall", k
+    for k in ("before you continue", "consent", "accept all cookies", "cookie"):
+        if k in text and (i.get("bodyLen") or 0) < 3000: return "consent-page", k
+    st = i.get("status")
+    if isinstance(st, int) and st >= 400: return "http-%d" % st, ""
+    if (i.get("bodyLen") or 0) == 0: return "empty-page", "readyState=%s" % i.get("ready")
+    return "ok", ""
+
+
+def wait_nav(m, old, timeout=60):
+    end = time.time() + timeout
+    time.sleep(1)
+    while time.time() < end:
+        try:
+            u = m.cmd("WebDriver:GetCurrentURL").get("value")
+            rs = m.script("return document.readyState")
+            if u != old and rs == "complete": return u
+        except Exception:
+            pass
+        time.sleep(1)
+    return None
+
+
+# ---- sites
+DDG_ONION = "duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion"
+SITES = [
+    ("check-tor", "https://check.torproject.org/", "clearnet", "tor"),
+    ("wikipedia-article", "https://en.wikipedia.org/wiki/Tor_(network)", "clearnet", ""),
+    ("wikipedia-search", "https://en.wikipedia.org/wiki/Main_Page", "clearnet", "wiki-search"),
+    ("wikipedia-click", "https://en.wikipedia.org/wiki/Onion_routing", "clearnet", "wiki-click"),
+    ("github-repo", "https://github.com/torvalds/linux", "clearnet", ""),
+    ("youtube-watch", "https://www.youtube.com/watch?v=jNQXAC9IVRw", "clearnet", "video"),
+    ("duckduckgo", "https://duckduckgo.com/", "clearnet", ""),
+    ("archlinux", "https://archlinux.org/", "clearnet", ""),
+    ("hackernews", "https://news.ycombinator.com/", "clearnet", ""),
+    ("openstreetmap", "https://www.openstreetmap.org/#map=5/51.5/10", "clearnet", "wait8"),
+    ("bbc", "https://www.bbc.com/", "clearnet", ""),
+    ("mozilla", "https://www.mozilla.org/", "clearnet", ""),
+    ("commons-webm", "https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm", "clearnet", "video"),
+    ("ddg-onion", "https://" + DDG_ONION + "/", "onion-https", "ddg-search"),
+    ("facebook-onion", "https://www.facebookwkhpilnemxj7asaniu7vnjjbiltxjqhye3mhbshg7kx5tfyd.onion/", "onion-https", ""),
+    ("nyt-onion", "https://www.nytimesn7cgmftshazwhfgzm37qxb44r64ytbb2dj3x62d2lljsciiyd.onion/", "onion-https", ""),
+    ("bbc-onion", "https://www.bbcnewsd73hkzno2ini43t4gblxvycyac5aw4gnv7t2rccijh7745uqd.onion/", "onion-https", ""),
+    ("proton-onion", "https://protonmailrmez3lotccipshtkleegetolb73fuirgj7r4o4vfu7ozyd.onion/", "onion-https", ""),
+    ("torproject-onion-http", "http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion/", "onion-http", ""),
+]
+
+VIDEO_START = """const v=document.querySelector('video'); if(!v) return {found:false};
+v.muted=true; window.__playErr=null; try{v.play().catch(e=>{window.__playErr=String(e)});}catch(e){window.__playErr=String(e)}
+return {found:true, src:v.currentSrc.slice(0,120)};"""
+VIDEO_STATE = """const v=document.querySelector('video'); if(!v) return {found:false};
+const q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality():{};
+return {found:true, currentTime:v.currentTime, paused:v.paused, readyState:v.readyState, networkState:v.networkState,
+ currentSrc:v.currentSrc.slice(0,200), error:v.error?{code:v.error.code,message:v.error.message}:null,
+ width:v.videoWidth, height:v.videoHeight, totalFrames:q.totalVideoFrames, droppedFrames:q.droppedVideoFrames,
+ playErr:window.__playErr};"""
+CODEC_JS = """const t={VP9:'video/webm; codecs="vp9"',AV1_webm:'video/webm; codecs="av01.0.05M.08"',AV1_mp4:'video/mp4; codecs="av01.0.05M.08"',
+VP8:'video/webm; codecs="vp8"',Opus:'audio/webm; codecs="opus"',Vorbis:'audio/webm; codecs="vorbis"',
+H264:'video/mp4; codecs="avc1.42E01E"',AAC:'audio/mp4; codecs="mp4a.40.2"',MP3:'audio/mpeg'};
+const v=document.createElement('video'),r={};
+for(const k in t){r[k]={type:t[k],mse:window.MediaSource?MediaSource.isTypeSupported(t[k]):null,canPlayType:v.canPlayType(t[k])||'(empty)'}}
+r._mediaSource=!!window.MediaSource; r._webgl=(()=>{try{return !!document.createElement('canvas').getContext('webgl')}catch(e){return false}})();
+return r;"""
+WASM_JS = """const cb=arguments[arguments.length-1];
+const b=new Uint8Array([0,97,115,109,1,0,0,0,1,7,1,96,2,127,127,1,127,3,2,1,0,7,7,1,3,97,100,100,0,0,10,9,1,7,0,32,0,32,1,106,11]);
+if(typeof WebAssembly==='undefined'){cb({error:'no WebAssembly'});return;}
+WebAssembly.instantiate(b).then(r=>cb({sum:r.instance.exports.add(2,3)}),e=>cb({error:String(e)}));"""
+
+
+def action(m, name, r, base):
+    """Extra steps after the plain load. Returns a dict that goes into the result."""
+    a = {}
+    if name == "tor":
+        t = (r["info"].get("text") or "")
+        a["congratulations"] = "congratulations" in t.lower()
+    elif name == "wait8":
+        time.sleep(8)
+        a["tiles"] = m.script("return document.querySelectorAll('img.leaflet-tile, .leaflet-tile').length")
+    elif name in ("wiki-search", "ddg-search"):
+        old = m.cmd("WebDriver:GetCurrentURL").get("value")
+        q = "onion routing"
+        ok = m.script("const i=document.querySelector('input[name=search],input[name=q]'); if(!i) return false;"
+                      "i.value=arguments[0]; (i.form.requestSubmit?i.form.requestSubmit():i.form.submit()); return true;", [q])
+        a["form_found"] = ok
+        if ok:
+            u = wait_nav(m, old)
+            a["after_url"] = u
+            a["after"] = info(m)
+            m.shot(base + "-after.png")
+    elif name == "wiki-click":
+        old = m.cmd("WebDriver:GetCurrentURL").get("value")
+        href = m.script("const l=document.querySelector('#mw-content-text .mw-parser-output > p a[href^=\"/wiki/\"]:not([href*=\":\"])');"
+                        "if(!l) return null; const h=l.href; l.click(); return h;")
+        a["clicked"] = href
+        if href:
+            u = wait_nav(m, old)
+            a["after_url"] = u
+            a["after"] = info(m)
+            m.shot(base + "-after.png")
+    elif name == "video":
+        if SKIP_VIDEO: return a
+        a["start"] = m.script(VIDEO_START)
+        time.sleep(15)
+        a["state"] = m.script(VIDEO_STATE)
+        m.shot(base + "-playing.png")
+    return a
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    report = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "sites": [], "unmapped": [], "errors": []}
+    m = Marionette()
+    report["hello"] = m.hello
+    report["session"] = m.cmd("WebDriver:NewSession", {"capabilities": {"alwaysMatch": {"acceptInsecureCerts": False}}}).get("capabilities", {})
+    m.cmd("WebDriver:SetTimeouts", {"pageLoad": 90000, "script": 60000})
+    try: m.cmd("WebDriver:SetWindowRect", {"width": 1280, "height": 900})
+    except Exception as e: report["errors"].append("SetWindowRect: %s" % e)
+
+    # about:blank checks: WebAssembly and codecs
+    m.cmd("WebDriver:Navigate", {"url": "about:blank"})
+    try: report["wasm"] = m.ascript(WASM_JS)
+    except Exception as e: report["wasm"] = {"error": str(e)[:300]}
+    try: report["codecs"] = m.script(CODEC_JS)
+    except Exception as e: report["codecs"] = {"error": str(e)[:300]}
+    new, rss = scan_procs()
+    global peak_rss
+    peak_rss = max(peak_rss, rss)
+    report["procs_at_start"] = [{"pid": p, "role": r_, "mapped": mp} for p, r_, mp in new]
+
+    for idx, (name, url, kind, act) in enumerate(SITES):
+        if ONLY and name not in ONLY: continue
+        base = "%s/%02d-%s" % (OUT, idx, name)
+        r = {"name": name, "url": url, "kind": kind}
+        if kind.startswith("onion"): r["onion_v3_checksum_ok"] = onion_v3_ok(url)
+        t0 = time.time()
+        try:
+            m.cmd("WebDriver:Navigate", {"url": url})
+        except MarionetteError as e:
+            r["nav_error"] = str(e)
+        except Exception as e:
+            r["nav_error"] = "%s: %s" % (type(e).__name__, e)
+            r["crashed_or_lost"] = True
+        r["load_seconds"] = round(time.time() - t0, 1)
+        time.sleep(1)
+        r["info"] = info(m)
+        try: m.shot(base + ".png")
+        except Exception as e: r["shot_error"] = str(e)[:200]
+        try: r["action"] = action(m, act, r, base)
+        except Exception as e: r["action_error"] = "%s: %s" % (type(e).__name__, str(e)[:300])
+        new, rss = scan_procs()
+        peak_rss = max(peak_rss, rss)
+        r["new_procs"] = [{"pid": p, "role": r_, "mapped": mp} for p, r_, mp in new]
+        r["rss_kb"] = rss
+        for p, r_, mp in new:
+            if not mp: report["unmapped"].append("%d(%s) after %s" % (p, r_, name))
+        r["class"], r["cause"] = classify(r)
+        if r["class"] != "ok" and kind != "clearnet" or r["class"] in ("network-error", "nav-error", "timeout"):
+            r["curl"] = curl_diag(url)
+        report["sites"].append(r)
+        print("%-24s %-14s %5.1fs %s | %s" % (name, r["class"], r["load_seconds"], r["info"].get("title", "")[:40],
+              r["cause"][:100]), flush=True)
+        json.dump(report, open(OUT + "/report.json", "w"), indent=1)
+
+    report["peak_rss_kb"] = peak_rss
+    try:
+        m.cmd("Marionette:Quit", {"flags": ["eAttemptQuit"]})
+    except Exception as e:
+        report["quit"] = "%s: %s" % (type(e).__name__, str(e)[:200])
+    ct = [s for s in report["sites"] if s["name"] == "check-tor"]
+    report["check_tor_ok"] = bool(ct and ct[0].get("action", {}).get("congratulations"))
+    json.dump(report, open(OUT + "/report.json", "w"), indent=1)
+    print("peak RSS %d MB, unmapped %s, check-tor %s" % (peak_rss // 1024, report["unmapped"] or "none", report["check_tor_ok"]))
+
+
+try:
+    main()
+except Exception as e:
+    print("DRIVER FATAL: %s: %s" % (type(e).__name__, e), file=sys.stderr)
+    sys.exit(3)
