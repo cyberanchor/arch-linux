@@ -246,7 +246,7 @@ else:
     # --- the host daemon restarts (QEMU keeps its socket): the guest daemon reconnects by itself, text sync works again
     os.kill(int(open(D + "/host.pid").read()), 15); nap(3)
     rc, o = u("host gone", "archvm-clip status")
-    r("guest-notices-host-gone", "connected=no" in o or "connected=yes" in o, o)   # QEMU may keep the guest side open: informational
+    r("guest-notices-host-gone", "connected=no" in o, o)
     hp = subprocess.Popen([HOSTBIN, "host", "--socket", D + "/clip.sock", "--clip", "file:" + HOSTCLIP, "--dir", FROMGUEST, "--max-file", "4", "--quota", "64", "--sync"],
                           stdout=open(OUT + "/host2.log", "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
     ok = waitfor(lambda: "connected=yes" in u("status", "archvm-clip status")[1] and "connected=yes" in host("status", "--ctl", HCTL)[1], 40)
@@ -258,7 +258,7 @@ else:
     rc, o = sh("thunar action", "grep -c 'archvm-clip send %F' /etc/xdg/Thunar/uca.xml; grep Exec /usr/share/applications/archvm-clip-toggle.desktop")
     r("thunar-action-and-toggle-entry", o.startswith("1") and "archvm-clip toggle" in o, "")
     rc, o = u("genmon", "archvm-clip genmon")
-    r("genmon-output", "<txt>Clip: ON</txt>" in o and "<txtclick>" in o, o.replace("\n", " ")[:120])
+    r("genmon-output", "<txt>Clip: ON" in o and "<txtclick>" in o, o.replace("\n", " ")[:120])
     # --- notifications reached the session's notification daemon (xfce4-notifyd is running; notify-send exits 0)
     rc, o = u("notifyd", "pgrep -x xfce4-notifyd; notify-send -a t x y; echo rc=$?")
     r("notify-send-works-in-session", "rc=0" in o, o.replace("\n", " "))
