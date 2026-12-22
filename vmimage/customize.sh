@@ -1,6 +1,6 @@
 #!/bin/bash
-# Runs inside the chroot of the archvm image (vmimage/build-vmimage.sh). SKELETON (P0): only what every later phase builds
-# on. Users and the no-root model are phase P3, Tor/nftables/time P4, the desktop P6, the applications P7.
+# Runs inside the chroot of the archvm image (vmimage/build-vmimage.sh). P2: what the image needs to boot. Users and the
+# no-root model are phase P3, Tor/nftables/time P4, the desktop P6, the applications P7.
 # Usage: customize.sh release|debug selinux(1|0)
 set -euo pipefail
 FLAVOUR=${1:?flavour}; SEL=${2:-1}
@@ -24,9 +24,31 @@ passwd -l root >/dev/null
 
 log flavour marker
 printf 'ARCHVM_FLAVOUR=%s\n' "$FLAVOUR" > /etc/archvm-release
+
+log services: LKRG, module lock, LightDM; the graphical target
+# No network service is enabled here: Tor, the nftables kill switch and NetworkManager come together in P4, so that the guest
+# never has an address before the kill switch exists.
+for u in lkrg archvm-modules-lock lightdm; do systemctl enable "$u" >/dev/null 2>&1 || echo "WARN: cannot enable $u"; done
+systemctl mask ctrl-alt-del.target debug-shell.service suspend.target hibernate.target hybrid-sleep.target \
+  suspend-then-hibernate.target sleep.target systemd-coredump.socket systemd-timesyncd.service >/dev/null 2>&1
+systemctl set-default graphical.target >/dev/null
+# the image is RAM only: no swap, no fsck, no disk services, no random seed written back
+systemctl mask systemd-random-seed.service systemd-fsck-root.service systemd-fsck@.service swap.target >/dev/null 2>&1
+
 if [ "$FLAVOUR" = debug ]; then
-  # P0: only marked and given debug tools; the root console of the debug flavour comes in P2/P3
-  printf '\n  *** ARCHVM DEBUG BUILD: extra debug tools. NOT FOR REAL USE. ***\n\n' > /etc/issue
+  log "debug: root console on the serial port (ttyS0), banner"
+  mkdir -p /etc/systemd/system/serial-getty@ttyS0.service.d
+  cat > /etc/systemd/system/serial-getty@ttyS0.service.d/archvm-debug.conf <<'C'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin root --noclear --keep-baud 115200,57600,38400,9600 %I $TERM
+C
+  systemctl enable serial-getty@ttyS0.service >/dev/null 2>&1 || echo "WARN: cannot enable serial-getty@ttyS0"
+  printf '\n  *** ARCHVM DEBUG BUILD: root console on ttyS0, extra tools. NOT FOR REAL USE. ***\n\n' > /etc/issue
+else
+  log "release: no root login of any kind"
+  # (root: locked password and nologin shell above; no serial getty, the VT getty cannot log anybody in: no password exists)
+  systemctl mask serial-getty@ttyS0.service >/dev/null 2>&1
 fi
 [ "$SEL" = 1 ] && log "selinux: labels are set by build-vmimage.sh (setfiles)"
 log done

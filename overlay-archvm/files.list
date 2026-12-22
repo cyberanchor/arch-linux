@@ -11,3 +11,5 @@
 0644 usr/local/share/applications/librewolf.desktop
 0644 usr/local/share/applications/archvm-wasm.desktop
 0644 usr/local/share/applications/archvm-strict.desktop
+0755 usr/lib/archvm/modules-lock
+0644 etc/systemd/system/archvm-modules-lock.service

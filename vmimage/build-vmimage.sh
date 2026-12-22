@@ -1,10 +1,9 @@
 #!/bin/bash
-# Build the archvm guest image (inside hardarch-builder, as root). SKELETON (phase P0 of docs/archvm/PLAN.md): the
-# package, overlay, customize, label and squashfs steps are written; the initrd that carries the squashfs into RAM is
-# phase P2 and not written yet. Nothing here has been run yet.
-#
-# Steps: pacstrap packages/archvm-*.txt into $OUT/rootfs, copy overlay-archvm/rootfs over it, run vmimage/customize.sh in
-# the chroot, label for SELinux, pack $OUT/archvm-$TAG.sfs (TAG: release, debug, or with -local / -testfill when not from a release repo), copy the kernel next to it.
+# Build the archvm guest image (inside hardarch-builder, as root), docs/archvm/PLAN.md phase P2.
+# Steps: pacstrap packages/archvm-*.txt into $OUT/rootfs-$FLAVOUR, copy overlay-archvm/rootfs over it, run vmimage/customize.sh in
+# the chroot, build the initramfs (hook vmimage/initcpio/*/archvm_live: ISO -> RAM -> overlay root), take mkinitcpio out of the
+# image again, label for SELinux, pack $OUT/archvm-$TAG.sfs (TAG: release, debug, or with -local / -testfill when not from a
+# release repo). Output next to it: vmlinuz-$TAG, initrd-$TAG.img, packages-$TAG.txt. vmimage/build-iso.sh makes the ISO of them.
 # Usage: build-vmimage.sh [--flavour release|debug] [--repo NAME] [--no-selinux]
 #   --repo NAME  pacstrap only from our signed repository $HR/NAME (for the guest: archvm-archvm).
 #                Build it with tools/repo-build.sh --target archvm --kernel archvm.
@@ -94,6 +93,39 @@ cp "$HB/vmimage/customize.sh" "$ROOT/root/customize.sh"
 arch-chroot "$ROOT" /bin/bash /root/customize.sh "$FLAVOUR" "$SEL" > "$HL/archvm-customize-$FLAVOUR.log" 2>&1 \
   || { tail -40 "$HL/archvm-customize-$FLAVOUR.log"; exit 1; }
 rm -f "$ROOT/root/customize.sh"
+
+# --- kernel ----------------------------------------------------------------------------------------------------------
+# the kernel of the package linux-hardened-custom (each Arch kernel writes its pkgbase next to its modules); exactly one, and it
+# must be the archvm guest build (release suffix -archvm, tools/archvm-kernel.sh)
+KPKG=linux-hardened-custom
+mapfile -t K < <(for d in "$ROOT"/usr/lib/modules/*/; do
+  [ "$(cat "$d/pkgbase" 2>/dev/null)" = "$KPKG" ] && [ -f "$d/vmlinuz" ] && basename "$d"; done)
+[ "${#K[@]}" = 1 ] || { echo "expected one $KPKG kernel in the image, found ${#K[@]}: ${K[*]}" >&2; exit 1; }
+case ${K[0]} in *-archvm) ;; *) echo "kernel ${K[0]} is not an archvm guest kernel (release suffix -archvm)" >&2; exit 1 ;; esac
+echo "kernel ${K[0]}"
+
+# --- initramfs (P2) --------------------------------------------------------------------------------------------------
+# built in the finished image with its own kernel version, then mkinitcpio and its hooks leave the image (build-time tool; the
+# initramfs is the only copy of the hook, on the ISO). The package manager's own run of mkinitcpio (kernel install hook) left
+# /boot files that nothing uses.
+install -Dm644 "$HB/vmimage/initcpio/install/archvm_live" "$ROOT/usr/lib/initcpio/install/archvm_live"
+install -Dm644 "$HB/vmimage/initcpio/hooks/archvm_live" "$ROOT/usr/lib/initcpio/hooks/archvm_live"
+install -Dm644 "$HB/vmimage/mkinitcpio-archvm.conf" "$ROOT/root/mkinitcpio-archvm.conf"
+arch-chroot "$ROOT" mkinitcpio -c /root/mkinitcpio-archvm.conf -k "${K[0]}" -g /root/initrd.img > "$HL/archvm-mkinitcpio-$FLAVOUR.log" 2>&1 \
+  || echo "mkinitcpio returned non-zero (see $HL/archvm-mkinitcpio-$FLAVOUR.log); checking the image"
+[ -s "$ROOT/root/initrd.img" ] || { tail -30 "$HL/archvm-mkinitcpio-$FLAVOUR.log"; echo "no initramfs" >&2; exit 1; }
+arch-chroot "$ROOT" lsinitcpio -l /root/initrd.img > "$OUT/initrd-$TAG.files"
+for need in archvm_live losetup setfattr blockdev sha512sum; do
+  grep -q "$need" "$OUT/initrd-$TAG.files" || { echo "initramfs lacks $need" >&2; exit 1; }
+done
+mv "$ROOT/root/initrd.img" "$OUT/initrd-$TAG.img"
+cp "$ROOT/usr/lib/modules/${K[0]}/vmlinuz" "$OUT/vmlinuz-$TAG"
+rm -f "$ROOT/root/mkinitcpio-archvm.conf" "$ROOT/usr/lib/initcpio/install/archvm_live" "$ROOT/usr/lib/initcpio/hooks/archvm_live"
+rm -rf "${ROOT:?}"/boot/*
+arch-chroot "$ROOT" pacman -Rdd --noconfirm mkinitcpio > "$HL/archvm-rm-mkinitcpio-$FLAVOUR.log" 2>&1 \
+  || { tail -10 "$HL/archvm-rm-mkinitcpio-$FLAVOUR.log"; echo "cannot remove mkinitcpio" >&2; exit 1; }
+rm -rf "${ROOT:?}"/etc/mkinitcpio* "${ROOT:?}"/usr/lib/initcpio
+
 # finalise generated files BEFORE the label pass, so that setfiles sees the files the image will carry
 rm -rf "${ROOT:?}"/var/cache/pacman/pkg/* "${ROOT:?}"/var/log/pacman.log "${ROOT:?}"/var/lib/systemd/random-seed
 rm -f "$ROOT/etc/machine-id"; : > "$ROOT/etc/machine-id"
@@ -108,19 +140,10 @@ cleanup; trap - EXIT
 rm -f "$ROOT/etc/resolv.conf"; printf 'nameserver 127.0.0.1\n' > "$ROOT/etc/resolv.conf"; chmod 0644 "$ROOT/etc/resolv.conf"
 [ "$SEL" = 1 ] && setfattr -n security.selinux -v system_u:object_r:net_conf_t:s0 "$ROOT/etc/resolv.conf"
 
-# --- kernel and squashfs ---------------------------------------------------------------------------------------------
-# the kernel of the package linux-hardened-custom (each Arch kernel writes its pkgbase next to its modules); exactly one
-KPKG=linux-hardened-custom
-mapfile -t K < <(for d in "$ROOT"/usr/lib/modules/*/; do
-  [ "$(cat "$d/pkgbase" 2>/dev/null)" = "$KPKG" ] && [ -f "$d/vmlinuz" ] && basename "$d"; done)
-[ "${#K[@]}" = 1 ] || { echo "expected one $KPKG kernel in the image, found ${#K[@]}: ${K[*]}" >&2; exit 1; }
-cp "$ROOT/usr/lib/modules/${K[0]}/vmlinuz" "$OUT/vmlinuz-$TAG"
-echo "kernel ${K[0]}"
+# --- squashfs --------------------------------------------------------------------------------------------------------
 rm -f "$SFS"
 mksquashfs "$ROOT" "$SFS" -comp zstd -Xcompression-level 15 -b 1M -processors 12 -noappend -quiet -xattrs
 pacman -r "$ROOT" -Q > "$OUT/packages-$TAG.txt"
 du -sh "$SFS"; wc -l < "$OUT/packages-$TAG.txt"
-
-# --- initrd (P2) -----------------------------------------------------------------------------------------------------
-echo "P2 not written yet: the initrd that unpacks $SFS into RAM (overlay with a tmpfs upper layer) and switches root." >&2
-echo "kernel: $OUT/vmlinuz-$TAG  image: $SFS"
+( cd "$OUT" && sha512sum "archvm-$TAG.sfs" > "archvm-$TAG.sha512" )
+echo "kernel: $OUT/vmlinuz-$TAG  initrd: $OUT/initrd-$TAG.img  image: $SFS"

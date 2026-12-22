@@ -1,0 +1,9 @@
+#!/bin/bash
+# archvm: no module can be loaded after boot (PLAN.md A1; same step as hardarch's late-lockdown). The guest kernel has every driver
+# built in, the only module is LKRG, loaded by lkrg.service before this unit. Later phases that need a module (P4 nftables are
+# built in too) must load it before this point.
+set -u
+sysctl -q lkrg.block_modules=1 2>/dev/null || echo "modules-lock: LKRG not loaded" >&2
+sysctl -q kernel.modules_disabled=1
+sysctl -q kernel.modprobe= 2>/dev/null || echo "modules-lock: could not clear kernel.modprobe" >&2
+logger -t archvm -p auth.notice "module loading disabled until reboot"

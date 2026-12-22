@@ -213,7 +213,9 @@ def lists(kind):
                 out.append(l.split()[0])
         return out
     if kind == "live" and TARGET == "archvm":
-        return []  # archvm has no ISO: its image is built by vmimage/build-vmimage.sh from the lists below
+        # archvm's ISO is built by vmimage/build-iso.sh: the system comes from the lists below (vmimage/build-vmimage.sh), the
+        # stub profile that sets up the boot loaders needs only packages/archvm-iso.txt
+        return sorted(set(rd(f"{TOP}/packages/archvm-iso.txt")))
     if kind == "system":
         names = []
         # archvm: the lists build-vmimage.sh reads for the SELinux debug image (the superset of all flavours)
@@ -250,7 +252,7 @@ def main():
     ap.add_argument("--test-fill", action="store_true")
     ap.add_argument("--inventory-only", action="store_true")
     ap.add_argument("--target", choices=("hardarch", "archvm"), default="hardarch",
-                    help="package lists whose closure the repo must cover (archvm: packages/archvm-*.txt, no live ISO set)")
+                    help="package lists whose closure the repo must cover (archvm: packages/archvm-*.txt, boot loader set packages/archvm-iso.txt)")
     ap.add_argument("--kernel", choices=("gcc", "clang", "hybrid", "archvm"),
                     help="kernel variant whose kernel+LKRG packages go into the repo (from /srv/hardarch/pkgs/<variant>/)")
     a = ap.parse_args()

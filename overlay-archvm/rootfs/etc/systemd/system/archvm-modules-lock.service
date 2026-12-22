@@ -1,0 +1,12 @@
+[Unit]
+Description=archvm: disable module loading after LKRG is loaded
+After=lkrg.service systemd-modules-load.service
+Before=lightdm.service network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/archvm/modules-lock
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

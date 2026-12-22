@@ -1,0 +1,101 @@
+#!/usr/bin/ash
+# archvm live boot (docs/archvm/PLAN.md P2). The medium is the ISO (a QEMU -cdrom):
+#   <medium>/arch/x86_64/archvm.sfs     the whole system, a zstd squashfs with SELinux labels as xattrs
+#   <medium>/arch/x86_64/archvm.sha512  its digest (checked only with archvm.checksum=1)
+# Steps: find the medium, copy the squashfs into a size-capped tmpfs (ALWAYS: the medium is never used while the system runs),
+# unmount the medium, mount the copy over a loop device, load the SELinux policy, mount an overlay (lower = squashfs, upper =
+# tmpfs) as the root. Everything written afterwards stays in RAM and is gone at power off.
+# Kernel parameters: archvm.cow=<size> (default 50%, a limit: memory is used on demand), archvm.checksum=1,
+#   archvm.debug (an interactive shell instead of power off when the boot fails; set only by the debug ISO).
+
+_fail() {
+    echo "archvm: ERROR: $*"
+    if [ -n "$(getarg archvm.debug)" ]; then
+        echo "archvm: debug flavour: interactive shell (log out to retry)"
+        launch_interactive_shell
+    else
+        echo "archvm: cannot boot, powering off"
+        sleep 5; poweroff -f
+    fi
+}
+
+# Print the first block device that carries the archvm image; the medium stays mounted read-only on /run/archvm/medium.
+_find_medium() {
+    local tries=0 dev
+    install -dm755 /run/archvm/medium
+    while [ "$tries" -lt 60 ]; do
+        for dev in /dev/sr[0-9]* /dev/sd[a-z] /dev/vd[a-z] /dev/hd[a-z]; do
+            [ -b "$dev" ] || continue
+            if mount -t iso9660 -o ro "$dev" /run/archvm/medium 2>/dev/null; then
+                if [ -f "/run/archvm/medium/arch/x86_64/archvm.sfs" ]; then echo "$dev"; return 0; fi
+                umount /run/archvm/medium
+            fi
+        done
+        tries=$((tries + 1)); sleep 1   # the drivers are built in, but the controller needs a moment to report the drive
+    done
+    return 1
+}
+
+run_hook() {
+    export mount_handler="archvm_live_mount_handler"
+}
+
+archvm_live_mount_handler() {
+    local newroot="${1}" dev sfs size cow ram_mb lp rc selinux_enforce rootctx=""
+    msg ":: archvm: looking for the boot medium"
+    dev="$(_find_medium)" || { _fail "no boot medium with arch/x86_64/archvm.sfs found"; return 1; }
+    msg ":: archvm: medium ${dev}"
+    sfs=/run/archvm/medium/arch/x86_64/archvm.sfs
+    size="$(stat -c %s "$sfs")"
+    # the RAM copy: a tmpfs of exactly the size of the image (+1 MiB), so that nothing else can ever live there
+    mount --mkdir -t tmpfs -o "size=$((size + 1048576)),mode=0700,nosuid,nodev,noexec" archvm-ram /run/archvm/ram \
+        || { _fail "cannot mount the RAM tmpfs"; return 1; }
+    msg -n ":: archvm: copying the image ($((size / 1048576)) MiB) to RAM..."
+    cp -- "$sfs" /run/archvm/ram/archvm.sfs || { _fail "copy to RAM failed"; return 1; }
+    cp -- /run/archvm/medium/arch/x86_64/archvm.sha512 /run/archvm/ram/archvm.sha512 2>/dev/null
+    msg "done."
+    if [ "$(getarg archvm.checksum)" = "1" ]; then
+        msg ":: archvm: checking the RAM copy"
+        ( cd /run/archvm/ram && sha512sum -c archvm.sha512 >/tmp/checksum.log 2>&1 ) || { _fail "checksum of the RAM copy is wrong"; return 1; }
+    fi
+    # release the medium: from here on the system does not touch it (the tray can be opened)
+    umount /run/archvm/medium && rmdir /run/archvm/medium
+    blockdev --flushbufs "$dev" 2>/dev/null
+    msg ":: archvm: medium released"
+
+    lp="$(losetup --find --show --read-only -- /run/archvm/ram/archvm.sfs)" || { _fail "losetup failed"; return 1; }
+    mount --mkdir -t squashfs -o ro "$lp" /run/archvm/lower || { _fail "cannot mount the squashfs"; return 1; }
+
+    # SELinux: load the policy of the image BEFORE the root is mounted (as dracut's selinux-loadpolicy does), so that the exec of
+    # init at switch_root transitions kernel_t -> init_t and the root of the overlay can get its label by setfattr. The policy
+    # is enforcing; the initramfs itself (kernel_t) may not label what it mounts, so stay permissive until the root is mounted.
+    selinux_enforce=""
+    if ! grep -qwE 'selinux=0' /proc/cmdline && [ -x /run/archvm/lower/usr/bin/load_policy ]; then
+        mount -o bind /proc /run/archvm/lower/proc; mount -o bind /sys /run/archvm/lower/sys
+        msg ":: archvm: loading the SELinux policy"
+        chroot /run/archvm/lower /usr/bin/load_policy -i; rc=$?
+        [ "$rc" = 0 ] || echo "archvm: WARNING: load_policy returned ${rc}"
+        umount -l /run/archvm/lower/sys; umount -l /run/archvm/lower/proc
+        rootctx=1
+        mountpoint -q /sys/fs/selinux || mount -t selinuxfs selinuxfs /sys/fs/selinux
+        selinux_enforce="$(cat /sys/fs/selinux/enforce 2>/dev/null)"
+        [ "${selinux_enforce}" = 1 ] && echo 0 > /sys/fs/selinux/enforce
+    fi
+
+    cow="$(getarg archvm.cow 50%)"
+    mount --mkdir -t tmpfs -o "size=${cow},mode=0755,nosuid,nodev" archvm-cow /run/archvm/cow \
+        || { _fail "cannot mount the upper layer tmpfs"; return 1; }
+    mkdir -p /run/archvm/cow/upper /run/archvm/cow/work; chmod 0755 /run/archvm/cow/upper
+    # the root directory of the overlay is the upper directory: give it the label of "/" (otherwise it stays tmpfs_t and
+    # confined domains are denied "search" on "/")
+    if [ -n "${rootctx}" ]; then
+        setfattr -n security.selinux -v system_u:object_r:root_t:s0 /run/archvm/cow/upper \
+            || echo "archvm: WARNING: cannot label the root of the system"
+    fi
+    mount -t overlay -o "lowerdir=/run/archvm/lower,upperdir=/run/archvm/cow/upper,workdir=/run/archvm/cow/work" archvm-root "${newroot}" \
+        || { _fail "cannot mount the overlay root"; return 1; }
+    [ "${selinux_enforce}" = 1 ] && echo 1 > /sys/fs/selinux/enforce
+    msg ":: archvm: root is an overlay on a squashfs in RAM (upper layer ${cow})"
+}
+
+# vim: set ft=sh:

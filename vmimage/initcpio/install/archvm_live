@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# archvm live boot hook (docs/archvm/PLAN.md P2), see hooks/archvm_live. Own code, same idea as the hardarch_live hook.
+# The guest kernel has everything built in (ATA/AHCI, sr, iso9660, loop, squashfs, overlay): no add_module here. A module that
+# is missing from the kernel would be found by the checks of vmimage/build-vmimage.sh, not here.
+build() {
+    add_runscript
+    add_binary losetup
+    add_binary blockdev
+    add_binary setfattr
+    add_binary sha512sum
+}
+help() {
+    cat <<HELPEOF
+  Finds the boot medium (the ISO, a CD-ROM), copies the squashfs into RAM, releases the medium and builds the root as an overlay
+  with a tmpfs upper layer. Nothing is ever written to a disk.
+HELPEOF
+}

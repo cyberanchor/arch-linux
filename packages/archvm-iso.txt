@@ -1,0 +1,19 @@
+# archvm: packages of the stub profile that mkarchiso needs to set up the boot loaders of the ISO (syslinux files for BIOS, GRUB
+# images for UEFI; vmimage/build-iso.sh). They are NOT in the image. Same list as installer/iso-packages.txt: the SELinux variants
+# satisfy the dependencies, so the stub never mixes plain and -selinux packages.
+syslinux
+grub
+pam-selinux
+pambase-selinux
+coreutils-selinux
+findutils-selinux
+iproute2-selinux
+psmisc-selinux
+shadow-selinux
+util-linux-selinux
+systemd-selinux
+dbus-selinux
+dbus-broker-selinux
+systemd-libs-selinux
+systemd-sysvcompat-selinux
+util-linux-libs-selinux
