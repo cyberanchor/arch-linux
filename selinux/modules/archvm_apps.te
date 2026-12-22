@@ -22,7 +22,7 @@ dontaudit user_t self:process execmem;
 
 # --- qTox container (archvm-tox.service, rootful podman, container_t) ---
 type archvm_tox_unit_t;
-systemd_unit_file(archvm_tox_unit_t)
+init_unit_file(archvm_tox_unit_t)
 allow user_t archvm_tox_unit_t:service { start stop status };
 
 # the profile directory ~/.config/tox is relabelled to container_file_t by podman (:z); the user keeps full access to it
