@@ -4,12 +4,13 @@
 # Commands for the desktop user run inside the session through /usr/lib/archvm/uexec (debug image only), so they run in user_t with the
 # session bus and X. Root-console commands run as sysadm_t. Release-image properties (no sudo, no setuid, locked root) are checked on the
 # image tree by vmimage/assert-image.sh (--rootfs), the release ISO by a screen test (test/archvm-iso-boot.sh --noserial).
-# Usage (build host): test/archvm-p3-p4-p6.sh [--rootfs DIR_OF_RELEASE_TREE] [--out DIR] [--timeout S] DEBUG_ISO
+# --permissive: exploration run that sets SELinux permissive first (the denials are then only listed, not enforced; the result is not a PASS).
+# Usage (build host): test/archvm-p3-p4-p6.sh [--permissive] [--rootfs DIR_OF_RELEASE_TREE] [--out DIR] [--timeout S] DEBUG_ISO
 # Output: $OUT/{results.txt,guest.txt,serial.log,guest.pcap,relays.txt,leak.txt,*.png}   Exit 0 only if every check passes.
 set -uo pipefail
-OUT=; TMO=420; ROOTFS=
+OUT=; TMO=420; ROOTFS=; PERM=0
 while [ $# -gt 0 ]; do case $1 in
-  --out) OUT=$2; shift ;; --timeout) TMO=$2; shift ;; --rootfs) ROOTFS=$2; shift ;;
+  --out) OUT=$2; shift ;; --timeout) TMO=$2; shift ;; --rootfs) ROOTFS=$2; shift ;; --permissive) PERM=1 ;;
   -*) echo "unknown option $1" >&2; exit 2 ;; *) ISO=$1 ;; esac; shift; done
 [ -f "${ISO:-}" ] || { echo "usage: $0 [options] DEBUG_ISO" >&2; exit 2; }
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -19,9 +20,9 @@ rm -rf "${OUT:?}"; mkdir -p "$OUT"
 ARCHVM_NO_SANDBOX=${ARCHVM_NO_SANDBOX:-0} "$HERE/tools/archvm-run" --display none --ram 3072 --net user --pcap "$OUT/guest.pcap" \
   --qmp "$D/qmp.sock" --serial-socket "$D/ser.sock" --serial-log "$OUT/serial.log" "$ISO" < /dev/null > "$OUT/qemu.out" 2>&1 &
 QP=$!
-python3 -I - "$D" "$OUT" "$TMO" "$QP" "$HERE" "$ROOTFS" <<'PY'
+python3 -I - "$D" "$OUT" "$TMO" "$QP" "$HERE" "$ROOTFS" "$PERM" <<'PY'
 import json, os, re, socket, subprocess, sys, time
-D, OUT, tmo, qp, HERE, ROOTFS = sys.argv[1:7]; tmo = int(tmo); qp = int(qp)
+D, OUT, tmo, qp, HERE, ROOTFS, PERM = sys.argv[1:8]; tmo = int(tmo); qp = int(qp)
 res = []
 def r(name, ok, detail=""):
     res.append((name, ok, detail)); print("RESULT %s %s %s" % (name, "PASS" if ok else "FAIL", detail), flush=True)
@@ -117,6 +118,8 @@ r("reaches-root-console", bool(m), "")
 if not m: shot("screen"); finish()
 time.sleep(1); ser.sendall(b"\r"); time.sleep(1); pump(); buf = b""
 run("stty -echo 2>/dev/null; export TERM=dumb")
+if PERM == "1":   # exploration only: collect every denial of the flow; the real test runs enforcing
+    sh("permissive", "setenforce 0; getenforce; systemctl restart lightdm", 60)
 # ---- P3: wait for the autologin session
 rc, o = sh("session", "for i in $(seq 1 90); do pgrep -x xfce4-session >/dev/null && pgrep -x xfdesktop >/dev/null && pgrep -x xfce4-panel >/dev/null && ls /tmp/archvm-debug-exec.sock >/dev/null 2>&1 && break; sleep 2; done; ps -eZ | grep -E 'xfce4-session|xfdesktop|xfce4-panel|xfwm4|debug-exec|time-dialog' ; loginctl list-sessions --no-legend", 220)
 r("autologin-session-up", "xfce4-session" in o and "xfdesktop" in o and "xfce4-panel" in o, "")
