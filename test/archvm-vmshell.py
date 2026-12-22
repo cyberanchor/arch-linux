@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 """archvm-vmshell: keep a DEBUG archvm guest running and run commands in it from other processes (P7 development and tests).
 Server:  archvm-vmshell.py serve [--ram MB] [--net user|none] [--pcap FILE] [--out DIR] ISO   (runs until 'quit' or the guest ends)
-Client:  archvm-vmshell.py [--sock S] r|u|shot|key|quit ARG   r = root console command (sysadm_t), u = command as the desktop user inside
+Client:  archvm-vmshell.py [--sock S] r|u|shot|key|click|quit ARG   r = root console command (sysadm_t), u = command as the desktop user inside
          the session (user_t, through /usr/lib/archvm/uexec), shot NAME = screenshot to OUT/NAME.png, key KEYNAME = QEMU sendkey.
 The socket is OUT/vmshell.sock (default OUT /tmp/archvm-vmshell). Needs tools/archvm-run, a debug ISO, pnmtopng."""
 import base64, json, os, re, socket, subprocess, sys, time, threading
@@ -91,6 +91,12 @@ while qp.poll() is None:
     elif verb == "shot":
         p = "%s/%s.ppm" % (OUT, rest); qmp("screendump", filename=p)
         subprocess.run("pnmtopng %s > %s.png && rm -f %s" % (p, p[:-4], p), shell=True); o = p[:-4] + ".png"
+    elif verb == "click":   # click X Y [W H]: absolute pointer move and left click (virtio-tablet), default screen 1280x800
+        a = [int(x) for x in rest.split()]; w, h = (a[2], a[3]) if len(a) >= 4 else (1280, 800)
+        qmp("input-send-event", events=[{"type": "abs", "data": {"axis": "x", "value": int(a[0] * 32767 / w)}}, {"type": "abs", "data": {"axis": "y", "value": int(a[1] * 32767 / h)}}])
+        time.sleep(0.3)
+        qmp("input-send-event", events=[{"type": "btn", "data": {"down": True, "button": "left"}}]); time.sleep(0.1)
+        qmp("input-send-event", events=[{"type": "btn", "data": {"down": False, "button": "left"}}]); o = "ok"
     elif verb == "key": qmp("human-monitor-command", **{"command-line": "sendkey " + rest}); o = "ok"
     elif verb == "quit": c.sendall(b"bye\nRC 0\n"); c.close(); break
     c.sendall(("%s\nRC %s\n" % (o, rc)).encode()); c.close()
