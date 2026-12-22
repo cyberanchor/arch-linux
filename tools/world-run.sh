@@ -1,7 +1,7 @@
 #!/bin/bash
 # World rebuild scheduler. Run in tmux session "world":  tmux new -d -s world /opt/arch-linux-wt/world/tools/world-run.sh
 # usage: world-run.sh [pkgbase ...]    (no args = everything in $W/bases.txt not yet ok/fallback for its version)
-# env: HEAVY_MEM/HEAVY_SWAP, LIGHT_MEM/LIGHT_SWAP, LIGHT_LANES, NO_HEAVY=1 (skip heavy lane), IMG
+# env: HEAVY_MEM/HEAVY_SWAP, LIGHT_MEM/LIGHT_SWAP (RAM and swap size, each with an m/g/t suffix), LIGHT_LANES, NO_HEAVY=1 (skip heavy lane), IMG
 W=${W:-/srv/hardarch/world}
 WT=${WT:-$(cd "$(dirname "$0")/.." && pwd)}
 IMG=${IMG:-localhost/hardarch-world:$(cat "$W/SNAPSHOT")}
@@ -51,8 +51,16 @@ pop() { local q=$1 line; exec 9>"$q.lock"; flock 9; line=$(head -n1 "$q"); [ -n 
 push() { ( flock 9; echo "$2" >> "$1" ) 9>"$1.lock"; }
 setst() { echo "$2" > "$W/status/$1.tmp" && mv -f "$W/status/$1.tmp" "$W/status/$1"; }
 
+to_mib() { # 512m / 11g / 1t -> MiB; dies on anything else
+  case "$1" in *[mM]) echo "${1%?}";; *[gG]) echo $(( ${1%?} * 1024 ));; *[tT]) echo $(( ${1%?} * 1048576 ));;
+    *) echo "world-run: size '$1' needs an m/g/t suffix" >&2; exit 2;; esac
+}
+for v in "$HEAVY_MEM" "$HEAVY_SWAP" "$LIGHT_MEM" "$LIGHT_SWAP"; do to_mib "$v" >/dev/null; done # fail before any container starts
+
 run_c() { # base mode mem swap  -> exit code of container
-  local b=$1 mode=$2 mem=$3 swap=$4 extra=()
+  # swap is the swap size wanted; podman's --memory-swap is memory + swap in total, so pass the sum (KI-WORLD-001)
+  local b=$1 mode=$2 mem=$3 swap extra=()
+  swap="$(( $(to_mib "$3") + $(to_mib "$4") ))m"
   [ -d "$WT/world/patches" ] && extra+=(-v "$WT/world/patches:/world/patches:ro")
   [ -d /opt/arch-linux/world ] && extra+=(-v /opt/arch-linux/world:/opt/arch-linux/world:ro)
   [ "$mode" = fallback ] && extra+=(-v "$WT/world/makepkg-fallback.conf:/etc/makepkg.conf.d/zz-hardarch.conf:ro")

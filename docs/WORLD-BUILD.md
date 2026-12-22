@@ -21,7 +21,7 @@ All state lives in `/srv/hardarch/world` (override with `W=`); scripts run from 
   validpgpkeys, run `/opt/arch-linux/world/patches/<pkgbase>.sh` if present, `pkgrel` += `.1`,
   `makepkg -s --noconfirm --nocheck`, then the SHSTK check (every ELF must have `x86 feature: IBT, SHSTK`; globs in
   `patches/<pkgbase>.shstk-allow` are tolerated) -> `shstk/<pkgbase>.unmarked`. Packages go to `out/<pkgbase>/`, sources to shared `srcdest/`.
-- **Scheduler** `tools/world-run.sh`: heavy lane (1 worker, 11g RAM / 16g swap) for big pkgbases, biggest first;
+- **Scheduler** `tools/world-run.sh`: heavy lane (1 worker, 11g RAM + 16g swap; `*_SWAP` is the swap size, world-run.sh passes RAM + swap to `podman --memory-swap`) for big pkgbases, biggest first;
   2 light lanes (3g / 6g). A light build killed by OOM is requeued to heavy. A failed main build is retried once in a new
   container with the fallback flags. Deferred to the end of the heavy queue and only built if a patch exists:
   zstd gnutls b3sum glycin librsvg nss xorg-server mesa gstreamer lapack (else status `waiting-patch`).
