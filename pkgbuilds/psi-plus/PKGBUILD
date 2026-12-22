@@ -3,7 +3,7 @@
 # (the guest is amnesic), no plugins, no spell checker, no OMEMO (libomemo-c is not packaged; KI-AV-040).
 # qt6-multimedia is mandatory for the build; the world builds it without backends (world/patches/qt6-multimedia.sh).
 # Integrity: sha256 of the tag tarball, plus the commit id that GitHub stores in the tarball's pax header (git get-tar-commit-id),
-# which equals the tag's commit from the GitHub API (looked up through Tor on 2026-12-22 from two circuits).
+# which equals the tag's commit from the GitHub API; the tarball was downloaded twice through Tor on 2026-12-22 (two circuits, same sha256).
 pkgname=psi-plus
 pkgver=2.0.17
 pkgrel=1
@@ -21,6 +21,12 @@ prepare() {
   local got
   got=$(gzip -dc "$srcdir/$pkgname-$pkgver.tar.gz" | git get-tar-commit-id)
   [ "$got" = "$_commit" ] || { echo "tarball commit $got is not the pinned $_commit" >&2; return 1; }
+  cd "psi-plus-snapshots-$pkgver"
+  # archvm: every new account uses the proxy "archvm-tor" (SOCKS5 127.0.0.1:9154, preset in options-default.xml of the image), so the
+  # account wizard does not start with "no proxy". An account that was saved without a proxy keeps its own setting.
+  [ "$(grep -c '^    opt_reconn                = true;$' src/psi_profiles.cpp)" = 1 ] || { echo "psi_profiles.cpp anchor" >&2; return 1; }
+  sed -i 's/^    opt_reconn                = true;$/&\n    proxyID                   = QStringLiteral("archvm-tor");/' src/psi_profiles.cpp
+  grep -q 'QStringLiteral("archvm-tor")' src/psi_profiles.cpp
 }
 
 build() {
