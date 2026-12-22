@@ -28,14 +28,14 @@ C
 DataDirectory $D/tor
 User debian-tor
 SocksPort 0
-Log notice file $D/tor.log
+Log notice file $D/tor/tor.log
 HiddenServiceDir $D/hs
 HiddenServicePort 22 127.0.0.1:2222
 PidFile $D/tor.pid
 C
     /usr/sbin/sshd -f "$D/sshd_config" -E "$D/sshd.log"
     tor -f "$D/torrc" --RunAsDaemon 1 >/dev/null
-    for _ in $(seq 1 150); do [ -s "$D/hs/hostname" ] && grep -q "Bootstrapped 100" "$D/tor.log" 2>/dev/null && break; sleep 2; done
+    for _ in $(seq 1 150); do [ -s "$D/hs/hostname" ] && grep -q "Bootstrapped 100" "$D/tor/tor.log" 2>/dev/null && break; sleep 2; done
     [ -s "$D/hs/hostname" ] || { echo "hidden service did not come up" >&2; exit 1; }
     sleep 40   # descriptor upload
     cat "$D/hs/hostname" ;;
