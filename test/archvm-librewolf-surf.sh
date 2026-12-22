@@ -8,7 +8,7 @@
 # Tor listens on 127.0.0.1:9150, the browser's port on archvm (overlay torrc; locked by world/patches/librewolf-archvm.cfg).
 # HOSTILE_JS=1 (env): user.js also tries to switch the proxy off, turn local DNS and DoH (Quad9) on and free WebRTC; the
 #   locked prefs must win (archvm-librewolf-dns.sh). DNS_CHECK=1: read every lockPref of librewolf-archvm.cfg from the
-#   running browser (chrome context, --remote-allow-system-access) and fail on any difference or unlocked pref.
+#   running browser (chrome context: --remote-allow-system-access and MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1) and fail on any difference or unlocked pref.
 # LOCK_OVERLAY=dir (env, pre-build check only): copy dir/librewolf.cfg and dir/distribution/policies.json over the
 #   installed package, to try the lock on a package built without it.
 # SITES_FILE=path (env): visit the sites of that TSV instead of the built-in list (test/archvm-librewolf-onion.sh).
@@ -55,7 +55,7 @@ nft list ruleset > $O/nft-before.txt
 
 # 3. tor on hardened_malloc as on archvm
 [ -n "$CONTROL" ] || echo /usr/lib/libhardened_malloc.so > /etc/ld.so.preload
-SYSACC=; [ -n "$DNS_CHECK" ] && SYSACC=--remote-allow-system-access
+SYSACC=; [ -n "$DNS_CHECK" ] && SYSACC="--remote-allow-system-access"   # LibreWolf also wants MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 (below)
 LWBIN=librewolf; [ -n "$CONTROL" ] && LWBIN=/usr/lib/librewolf/librewolf   # CONTROL=1: no allocator preload anywhere (comparison run)
 cat > /home/tr/torrc <<'TORRC'
 SocksPort 127.0.0.1:9150 ExtendedErrors
@@ -102,7 +102,7 @@ echo "user.js: hostile prefs appended"; fi
 chown -R t:t /home/t
 
 # 6. browser
-su t -c "cd /home/t && MOZ_HEADLESS=1 exec $LWBIN --headless --marionette $SYSACC --no-remote --profile $P about:blank >/home/t/lw.log 2>&1" &
+su t -c "cd /home/t && MOZ_HEADLESS=1 ${DNS_CHECK:+MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1} exec $LWBIN --headless --marionette $SYSACC --no-remote --profile $P about:blank >/home/t/lw.log 2>&1" &
 BG=$!
 
 # 7. driver (runs as root in the same container; talks to 127.0.0.1:2828 only)
