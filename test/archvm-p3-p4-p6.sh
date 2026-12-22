@@ -235,6 +235,12 @@ key("esc")
 rc, o = sh("AVC denials", "{ journalctl -b --no-pager -o short-monotonic _TRANSPORT=audit; journalctl -b -k --no-pager -o short-monotonic; } 2>/dev/null | grep -E 'avc: +denied' | sed -E 's/^.*avc: +denied/avc: denied/; s/ pid=[0-9]+//; s/ ino=[0-9]+//' | sort | uniq -c | sort -rn | cut -c1-420")
 open(OUT + "/avc.txt", "w").write(o + "\n")
 r("avc-denials-listed", rc is not None, "%d distinct denial(s), see avc.txt" % (len(o.strip().splitlines()) if o.strip() else 0))
+# denials that belong to the flows under test: not the probes of this test (find/pgrep/ping/cat/grep/passwd run as user_t or root on purpose),
+# not the dontaudit-class records that the debug image shows on purpose (semodule -DB: siginh, rlimitinh, noatsecure, net_admin, sys_admin, bpf)
+keep = [l for l in o.splitlines() if " denied " in l and not re.search(r'comm="(find|pgrep|ping|cat|grep|passwd|ls|su|pkexec|id|sh|curl|nc|python3?|uexec|xset)"', l)
+        and not re.search(r"\{ (siginh|rlimitinh|noatsecure|net_admin|sys_admin|bpf|mknod|dyntransition) \}", l) and "sysadm_systemd_t" not in l and "chkpwd_t" not in l and "local_login_t" not in l and "getty_t" not in l]
+open(OUT + "/avc-flows.txt", "w").write("\n".join(keep) + "\n")
+r("no-avc-denials-in-the-desktop-tor-flows", not keep, "%d unexpected record(s), see avc-flows.txt: %s" % (len(keep), " | ".join(re.sub(r"^.*avc: +denied +", "", k)[:110] for k in keep[:3])))
 rc, o = sh("failed units", "systemctl --failed --no-legend --plain | cat")
 r("no-failed-units", rc == 0 and not o.strip(), o.strip().replace("\n", "; ")[:300])
 ts = time.time(); qmp("system_powerdown")
