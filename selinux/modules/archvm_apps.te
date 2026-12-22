@@ -2,11 +2,17 @@ policy_module(archvm_apps, 1.0)
 # archvm P7: the applications (docs/archvm/PLAN.md P7). Every rule comes from a denial seen in test/archvm-p7-apps.sh (enforcing,
 # or permissive to list all of them at once). The desktop applications run in user_t, as the owner decided (no domain of their own).
 gen_require(`
+	type bin_t;
+	class dir watch;
+	class netlink_kobject_uevent_socket create;
+	class filesystem getattr;
 	type user_t, user_tmpfs_t, init_t, init_tmpfs_t, xdg_config_t, tmpfs_t;
 	type podman_t, podman_conmon_t, container_t, container_file_t, container_var_lib_t, container_config_t;
 	type tor_t, tor_runtime_t, xserver_t, xserver_tmp_t, bpf_t, sysctl_vm_t, sysctl_fs_t;
 	class process execmem;
 	class capability net_admin;
+	type ssh_t, gpg_t, gpg_agent_t, dirmngr_t, gpg_secret_t, gpg_runtime_t, tor_port_t, udev_runtime_t, sysfs_t;
+	class tcp_socket name_connect;
 	class file { execute getattr open read write create unlink setattr rename };
 	class dir { search getattr open read write add_name remove_name create rmdir };
 	class sock_file { getattr write };
@@ -49,3 +55,19 @@ dontaudit podman_conmon_t self:capability net_admin;
 allow container_t tor_runtime_t:sock_file { getattr write };
 allow container_t tor_t:unix_stream_socket connectto;
 allow container_t xserver_t:unix_stream_socket connectto;
+
+# --- ssh through Tor: the ProxyCommand (nc) runs in ssh_t and connects to the ssh SocksPort 9155 (tor_port_t) ---
+allow ssh_t tor_port_t:tcp_socket name_connect;
+allow user_t ssh_t:process { siginh rlimitinh noatsecure };
+
+# --- GnuPG as the desktop user: user_t starts gpg, gpg-agent, dirmngr, gpgsm and GPA; the domains hand over their state to each other ---
+allow user_t { gpg_t gpg_agent_t dirmngr_t }:process { siginh rlimitinh noatsecure };
+allow gpg_t { gpg_agent_t dirmngr_t }:process { siginh rlimitinh noatsecure };
+allow user_t gpg_runtime_t:dir getattr;
+allow dirmngr_t gpg_runtime_t:dir watch;
+allow dirmngr_t gpg_secret_t:file { getattr open read };
+# dirmngr looks for its resolver helper, gpg-agent probes udev for smartcards (no hardware in the guest): both work without
+dontaudit dirmngr_t bin_t:dir search;
+dontaudit gpg_agent_t { udev_runtime_t }:dir search;
+dontaudit gpg_agent_t sysfs_t:filesystem getattr;
+dontaudit gpg_agent_t self:netlink_kobject_uevent_socket create;
