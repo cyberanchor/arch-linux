@@ -1,0 +1,26 @@
+# GPA, the GNU Privacy Assistant (GTK3 front end of GnuPG), from the signed release tarball of gnupg.org.
+# archvm P7 (docs/archvm/PLAN.md C4): not in the Arch repositories. The tarball is signed by Werner Koch (dist signing 2020,
+# key 6DAA6E64A76D2840571B4902528897B826403ADA, shipped in keys/pgp, fingerprint checked against gnupg.org's list of signing keys).
+pkgname=gpa
+pkgver=0.11.1
+pkgrel=1
+pkgdesc='GNU Privacy Assistant: graphical front end of GnuPG'
+arch=(x86_64)
+url='https://gnupg.org/software/gpa/'
+license=(GPL-3.0-or-later)
+depends=(gtk3 gpgme libassuan libgpg-error gnupg)
+source=("https://gnupg.org/ftp/gcrypt/gpa/$pkgname-$pkgver.tar.bz2"{,.sig})
+sha256sums=('0bc5b2cd3e0641d07a2d8af372a09659decd918bee22fdfbefd2133d7c4d5d0b'
+            'SKIP')
+validpgpkeys=(6DAA6E64A76D2840571B4902528897B826403ADA)
+
+build() {
+  cd "$pkgname-$pkgver"
+  ./configure --prefix=/usr
+  make
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  make DESTDIR="$pkgdir" install
+}

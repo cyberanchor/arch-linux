@@ -37,3 +37,4 @@ libvirt-selinux     pkgbuilds/libvirt-selinux   mem=10g
 tetragon-bin        pkgbuilds/tetragon-bin
 archvm-clip         pkgbuilds/archvm-clip       check
 psi-plus            pkgbuilds/psi-plus
+gpa                 pkgbuilds/gpa
