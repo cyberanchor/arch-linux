@@ -55,7 +55,7 @@ build_one() { # name srcdir flags...
   local n=$1 s=$2; shift 2; local chk=0 mem=6g ver rc t0 secs unm
   for f in "$@"; do case $f in check) chk=1;; mem=*) mem=${f#mem=};; esac; done
   [ $FORCECHECK = 1 ] && chk=1; [ $NOCHECK = 1 ] && chk=0
-  case $s in pkgbuilds/*) s=/opt/arch-linux/$s;; selinux/*) s=/srv/hardarch/src/$s;; esac
+  case $s in pkgbuilds/*) if [ -f "$WT/$s/PKGBUILD" ]; then s=$WT/$s; else s=/opt/arch-linux/$s; fi;; selinux/*) s=/srv/hardarch/src/$s;; esac   # this worktree first, so branch-only pkgbuilds build
   [ -f "$s/PKGBUILD" ] || { say "$n: no PKGBUILD in $s"; return 1; }
   stage "$n" "$s"
   rm -rf "$O/$OUTD/$n"; mkdir -p "$O/$OUTD/$n"; chmod 777 "$O/$OUTD/$n"
