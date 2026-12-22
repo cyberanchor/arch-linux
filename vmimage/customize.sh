@@ -39,6 +39,12 @@ log "SELinux: systemd-tmpfiles may manage all non-auth files (same boolean as ha
 # policy denies (lib_t, execute_no_trans); masking a generator is a symlink to /dev/null in /etc/systemd/user-generators
 mkdir -p /etc/systemd/user-generators
 ln -sf /dev/null /etc/systemd/user-generators/podman-user-generator
+log "user session: no socket-activated gpg/ssh agents, no accessibility bus (as hardarch; both failed in the first boots)"
+# gpg-agent*.socket: user_systemd_t may not create the gnupg runtime directory (denied, journal: Failed to listen on ...);
+# at-spi-dbus-bus: user_systemd_t may not execute /usr/lib/at-spi-bus-launcher (lib_t). P7 (GPA) decides how gpg is started.
+systemctl --global mask gpg-agent.socket gpg-agent-ssh.socket gpg-agent-extra.socket gpg-agent-browser.socket \
+  dirmngr.socket keyboxd.socket ssh-agent.socket ssh-agent.service at-spi-dbus-bus.service >/dev/null 2>&1 || echo "WARN: user unit masks"
+grep -q '^NO_AT_BRIDGE=' /etc/environment || echo 'NO_AT_BRIDGE=1' >> /etc/environment
 # the image is RAM only: no swap, no fsck, no disk services, no random seed written back
 systemctl mask systemd-random-seed.service systemd-fsck-root.service systemd-fsck@.service swap.target >/dev/null 2>&1
 
