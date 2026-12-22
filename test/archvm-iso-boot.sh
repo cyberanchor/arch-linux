@@ -70,6 +70,10 @@ def pump():
         if d: buf += d
     except socket.timeout: pass
     except OSError: pass
+def nap(s):
+    """sleep s seconds but keep draining the serial socket: a guest whose console is not read blocks in printk (and at poweroff)"""
+    end = time.time() + s
+    while time.time() < end: pump(); time.sleep(0.1)
 def expect(pat, timeout, consume=True):
     global buf
     end = time.time() + timeout
@@ -190,15 +194,21 @@ if flavour == "debug":
     except Exception: ppm = None
     r("screenshot-taken", os.path.exists(png), png)
     rc, o = sh("poweroff", "sync", 10)
+    # the power button of the QEMU window / `system_powerdown` (ACPI) must shut the guest down by itself
+    ts = time.time(); qmp("system_powerdown")
+    while alive() and time.time() - ts < 60: nap(1)
+    r("acpi-powerdown-button", not alive(), "%.0f s" % (time.time() - ts))
+    if not alive(): g.close(); finish(0)
+    rc, o = sh("why no ACPI poweroff", "journalctl -b -u systemd-logind --no-pager | tail -8 | cut -c1-200; ls -l /dev/input/ | head; cat /proc/bus/input/devices | grep -E 'Name|Handlers' | head -12; udevadm info -q property -n /dev/input/event0 2>&1 | head -12", 30)
     ts = time.time(); ser.sendall(b"systemctl poweroff\r")
-    while alive() and time.time() - ts < 180: time.sleep(1)
+    while alive() and time.time() - ts < 180: nap(1)
     dt = time.time() - ts
     r("poweroff-under-180s", not alive(), "%.0f s" % dt)
     g.close(); finish(0)
 
 # ---- release flavour: evidence from the serial log, the screen and the monitor -----------------------------------------------------
 if noser:   # the ISO as shipped: no serial console, so only the screen, the monitor and the power button can be checked
-    time.sleep(40)
+    nap(40)
     png = shot("screen"); r("screenshot-taken", os.path.exists(png), png)
     ppm = open(png[:-4] + ".png", "rb").read() if os.path.exists(png) else b""
     r("screen-has-content", len(ppm) > 8000, "%d bytes of PNG (a black or empty screen is about 1 kB)" % len(ppm))
@@ -206,16 +216,16 @@ if noser:   # the ISO as shipped: no serial console, so only the screen, the mon
     dev = next((b["device"] or b.get("qdev") for b in bl if b.get("removable")), None)
     e = qmp("eject", device=dev) if dev else {"error": {"desc": "no removable drive"}}
     r("medium-eject-no-force", "error" not in e, "%s %s" % (dev, e.get("error", {}).get("desc", "")))
-    time.sleep(3); r("alive-after-eject", alive() and qmp("query-status")["return"]["status"] == "running", "")
+    nap(3); r("alive-after-eject", alive() and qmp("query-status")["return"]["status"] == "running", "")
     qmp("system_powerdown"); ts = time.time()
-    while alive() and time.time() - ts < 120: time.sleep(1)
+    while alive() and time.time() - ts < 120: nap(1)
     r("acpi-poweroff", not alive(), "%.0f s" % (time.time() - ts)); finish(0)
 m = expect(r"Reached target.*Graphical Interface", tmo, consume=False)
 r("release-reaches-graphical-target", bool(m), "%.0f s after QEMU start" % (time.time() - t0))
-time.sleep(25)
+nap(25)
 pump(); log = buf.decode(errors="replace")
 buf0 = open(OUT + "/serial.log", errors="replace").read()
-r("release-initrd-ran", "archvm: root is an overlay on a squashfs in RAM" in buf0 or "copying the image" in buf0, "")
+r("release-initrd-ran", all(re.search(x, buf0) for x in (r"loop0: detected capacity change", r"enforcing=0 old_enforcing=1", r"overlayfs: .xino. feature", r"enforcing=1 old_enforcing=0")), "squashfs loop device, policy loaded and set permissive, overlay mounted, enforcing again (all before systemd)")
 r("release-selinux-policy-loaded", re.search(r"type=1403|policy loaded|SELinux: +policy capability", buf0) is not None, "")
 r("release-no-login-prompt-on-serial", not re.search(r"\blogin: ", buf0), "")
 r("release-no-root-shell-on-serial", not re.search(r"(?m)^root@|^# $", buf0), "")
@@ -228,10 +238,10 @@ bl = qmp("query-block")["return"]
 dev = next((b["device"] or b.get("qdev") for b in bl if b.get("removable")), None)
 e = qmp("eject", device=dev) if dev else {"error": {"desc": "no removable drive"}}
 r("medium-eject-no-force", "error" not in e, "%s %s" % (dev, e.get("error", {}).get("desc", "")))
-time.sleep(3); shot("screen-after-eject")
+nap(3); shot("screen-after-eject")
 r("alive-after-eject", alive(), "")
 qmp("system_powerdown"); ts = time.time()
-while alive() and time.time() - ts < 120: time.sleep(1)
+while alive() and time.time() - ts < 120: nap(1)
 r("acpi-poweroff", not alive(), "%.0f s" % (time.time() - ts))
 finish(0)
 PY
