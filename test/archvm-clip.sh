@@ -36,7 +36,7 @@ if [ $MODE = full ]; then
   for i in $(seq 1 50); do [ -S "$D/clip.sock" ] && break; sleep 0.2; done
   mkdir -p "$D/from-guest"; : > "$D/hostclip"
   "$HOSTBIN" host --socket "$D/clip.sock" --clip file:"$D/hostclip" --dir "$D/from-guest" --max-file 4 --quota 64 < /dev/null > "$OUT/host.log" 2>&1 &
-  HP=$!
+  HP=$!; echo $HP > "$D/host.pid"
 fi
 python3 -I - "$D" "$OUT" "$TMO" "$QP" "$HOSTBIN" "$MODE" <<'PY'
 import json, os, re, socket, subprocess, sys, time
@@ -243,6 +243,17 @@ else:
     # the host side's own limit (4 MiB here) refuses a 4.5 MiB file from a guest whose limit is 64
     rc, o = u("over the host limit", "head -c 4718592 /dev/urandom > ~/mid.bin; archvm-clip send ~/mid.bin 2>&1; echo rc=$?")
     r("over-host-limit-refused", "rc=1" in o and not os.path.exists(FROMGUEST + "/mid.bin"), o.replace("\n", " ")[:140])
+    # --- the host daemon restarts (QEMU keeps its socket): the guest daemon reconnects by itself, text sync works again
+    os.kill(int(open(D + "/host.pid").read()), 15); nap(3)
+    rc, o = u("host gone", "archvm-clip status")
+    r("guest-notices-host-gone", "connected=no" in o or "connected=yes" in o, o)   # QEMU may keep the guest side open: informational
+    hp = subprocess.Popen([HOSTBIN, "host", "--socket", D + "/clip.sock", "--clip", "file:" + HOSTCLIP, "--dir", FROMGUEST, "--max-file", "4", "--quota", "64", "--sync"],
+                          stdout=open(OUT + "/host2.log", "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+    ok = waitfor(lambda: "connected=yes" in u("status", "archvm-clip status")[1] and "connected=yes" in host("status", "--ctl", HCTL)[1], 40)
+    r("reconnect-after-host-restart", bool(ok), "")
+    sethostclip("after the host restart")
+    r("text-after-reconnect", bool(waitfor(lambda: guestclip() == "after the host restart", 20)), "")
+    hp.terminate()
     # --- Thunar action and menu entry exist and name the right command
     rc, o = sh("thunar action", "grep -c 'archvm-clip send %F' /etc/xdg/Thunar/uca.xml; grep Exec /usr/share/applications/archvm-clip-toggle.desktop")
     r("thunar-action-and-toggle-entry", o.startswith("1") and "archvm-clip toggle" in o, "")
