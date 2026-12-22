@@ -2,6 +2,8 @@
 """Minimal Marionette client plus the real-browsing scenario for archvm-librewolf-surf.sh (standard library only).
 
 Run as: python3 -I archvm-surf.py --out DIR [--only name,name] [--skip-video] [--sites FILE]
+--dns-check CFG reads every lockPref of CFG (world/patches/librewolf-archvm.cfg) from the running browser in chrome
+context and requires the same value and locked state (the browser needs --remote-allow-system-access).
 --sites FILE replaces the built-in list with a TSV (name, url, category, flaky, proof_url; '#' lines are comments),
 as test/onion-sites.tsv for archvm-librewolf-onion.sh.
 Connects to Marionette on 127.0.0.1:2828, visits a list of sites through the browser's Tor SOCKS proxy and writes
@@ -14,6 +16,7 @@ OUT = "/out"
 ONLY = None
 SKIP_VIDEO = False
 SITES_FILE = None
+DNS_CHECK = None
 args = sys.argv[1:]
 while args:
     a = args.pop(0)
@@ -21,6 +24,7 @@ while args:
     elif a == "--only": ONLY = set(args.pop(0).split(","))
     elif a == "--skip-video": SKIP_VIDEO = True
     elif a == "--sites": SITES_FILE = args.pop(0)
+    elif a == "--dns-check": DNS_CHECK = args.pop(0)
     else: sys.exit("unknown argument " + a)
 
 
@@ -150,13 +154,13 @@ def socks_reason(curl_out):
 def curl_diag(url):
     try:
         r = subprocess.run(["curl", "-sS", "-I", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "60",
-                            "--socks5-hostname", "127.0.0.1:9050", url], capture_output=True, text=True, timeout=75)
+                            "--socks5-hostname", "127.0.0.1:9150", url], capture_output=True, text=True, timeout=75)
         out = "curl rc=%d http=%s %s" % (r.returncode, r.stdout.strip(), r.stderr.strip()[:200])
         if r.returncode == 35:
-            v = subprocess.run(["curl", "-sv", "-o", "/dev/null", "--max-time", "60", "--socks5-hostname", "127.0.0.1:9050", url],
+            v = subprocess.run(["curl", "-sv", "-o", "/dev/null", "--max-time", "60", "--socks5-hostname", "127.0.0.1:9150", url],
                                capture_output=True, text=True, timeout=75)
             for tag, extra in (("tls1.2-only", ["--tlsv1.2", "--tls-max", "1.2"]), ("tls1.3-only", ["--tlsv1.3"])):
-                v2 = subprocess.run(["curl", "-s", "-o", "/dev/null", "--max-time", "60", "--socks5-hostname", "127.0.0.1:9050"] + extra + [url],
+                v2 = subprocess.run(["curl", "-s", "-o", "/dev/null", "--max-time", "60", "--socks5-hostname", "127.0.0.1:9150"] + extra + [url],
                                     capture_output=True, text=True, timeout=75)
                 out += " | %s rc=%d" % (tag, v2.returncode)
             out += " | verbose: " + " / ".join(l.strip() for l in v.stderr.splitlines() if "TLS" in l or "SSL" in l or "alert" in l)[:600]
@@ -170,6 +174,39 @@ const b=document.body;
 return {url:location.href, docURI:document.documentURI, title:document.title, ready:document.readyState,
  bodyLen:b?b.innerText.length:0, status:n.responseStatus, proto:n.nextHopProtocol,
  text:b?b.innerText.replace(/\\s+/g,' ').slice(0,300):''};"""
+
+
+PREFS_JS = """const P=Services.prefs, r={};
+for (const n of arguments[0]) { const t=P.getPrefType(n); let v=null;
+  try { if (t==P.PREF_INT) v=P.getIntPref(n); else if (t==P.PREF_BOOL) v=P.getBoolPref(n); else if (t==P.PREF_STRING) v=P.getStringPref(n); } catch(e) { v='ERR '+e; }
+  r[n]={v, locked:P.prefIsLocked(n), user:P.prefHasUserValue(n)}; }
+let pol=null; try { const a=Services.policies.getActivePolicies()||{}; pol={status:Services.policies.status, DNSOverHTTPS:a.DNSOverHTTPS||null, Proxy:a.Proxy||null}; } catch(e) { pol={error:String(e)}; }
+return {prefs:r, policies:pol};"""
+
+
+def dns_check(m, cfg):
+    """Every lockPref of cfg must be locked in the browser with the same value."""
+    import re
+    want = {}
+    for l in open(cfg, encoding="utf-8"):
+        mm = re.match(r'\s*lockPref\("([^"]+)",\s*(.*)\);', l)
+        if mm: want[mm.group(1)] = json.loads(mm.group(2))
+    res = {"expected": len(want)}
+    try:
+        m.cmd("Marionette:SetContext", {"value": "chrome"})
+        got = m.script(PREFS_JS, [sorted(want)])
+    finally:
+        try: m.cmd("Marionette:SetContext", {"value": "content"})
+        except Exception: pass
+    bad = []
+    for n, v in sorted(want.items()):
+        g = got["prefs"].get(n, {})
+        if g.get("v") != v or not g.get("locked"): bad.append("%s want %r locked, got %r locked=%s" % (n, v, g.get("v"), g.get("locked")))
+    pol = got.get("policies") or {}
+    if not (pol.get("DNSOverHTTPS") or {}).get("Locked"): bad.append("policy DNSOverHTTPS not active and locked: %r" % pol.get("DNSOverHTTPS"))
+    if not (pol.get("Proxy") or {}).get("Locked"): bad.append("policy Proxy not active and locked: %r" % pol.get("Proxy"))
+    res.update({"ok": not bad, "mismatches": bad, "policies": pol, "prefs": got["prefs"]})
+    return res
 
 
 def info(m):
@@ -356,6 +393,12 @@ def main():
     try: m.cmd("WebDriver:SetWindowRect", {"width": 1280, "height": 900})
     except Exception as e: report["errors"].append("SetWindowRect: %s" % e)
 
+    if DNS_CHECK:
+        try: report["dns_check"] = dns_check(m, DNS_CHECK)
+        except Exception as e: report["dns_check"] = {"ok": False, "mismatches": ["dns check failed: %s: %s" % (type(e).__name__, str(e)[:300])]}
+        d = report["dns_check"]
+        print("dns-check: %s, %d prefs expected, %d mismatches" % ("ok" if d.get("ok") else "FAIL", d.get("expected", 0), len(d.get("mismatches", []))))
+        for x in d.get("mismatches", [])[:40]: print("  " + x)
     # about:blank checks: WebAssembly and codecs
     m.cmd("WebDriver:Navigate", {"url": "about:blank"})
     try: report["wasm"] = m.ascript(WASM_JS)
