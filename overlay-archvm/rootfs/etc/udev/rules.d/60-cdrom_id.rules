@@ -1,0 +1,11 @@
+# archvm: replaces systemd's rules of the same name (the file in /etc wins). The original calls "cdrom_id --lock-media", which locks
+# the CD-ROM tray of the boot medium for good: QEMU then refuses to eject the ISO ("Device is locked"). The system never uses the
+# medium (the image is in RAM, docs/archvm/PLAN.md P2), so nothing may lock it. Found by test/archvm-iso-boot.sh.
+ACTION=="remove", GOTO="cdrom_end"
+SUBSYSTEM!="block", GOTO="cdrom_end"
+KERNEL!="sr[0-9]*", GOTO="cdrom_end"
+ENV{DEVTYPE}!="disk", GOTO="cdrom_end"
+ENV{ID_CDROM}="1"
+IMPORT{program}="cdrom_id $devnode"
+KERNEL=="sr0", SYMLINK+="cdrom", OPTIONS+="link_priority=-100"
+LABEL="cdrom_end"
