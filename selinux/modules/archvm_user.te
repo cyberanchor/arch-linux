@@ -1,9 +1,61 @@
 policy_module(archvm_user, 1.0)
 # archvm: gaps of the desktop user (user_u:user_r:user_t, no staff_t, no sysadm) found in the P3/P4/P6 boots
-# (docs/archvm/KNOWN-ISSUES.md KI-AV-034). hardarch_*.te cover the same gaps for staff_t only.
+# (docs/archvm/KNOWN-ISSUES.md KI-AV-034). hardarch_*.te cover the same gaps for staff_t only. Every rule below comes from a
+# denial in test/archvm-p3-p4-p6.sh (enforcing, or --permissive to list them all in one pass).
 gen_require(`
-	type user_t, user_bubblewrap_t;
+	type user_t, user_systemd_t, user_bubblewrap_t, user_dbusd_t, iceauth_t, xserver_t, xdm_t, policykit_t;
+	type dri_device_t, virtio_device_t, nsfs_t, security_t, selinux_config_t, boot_t, tor_unit_t;
+	type systemd_logind_t, systemd_generator_t, user_tmp_t, user_tmpfs_t, xdg_config_t;
 	class user_namespace create;
+	class process { siginh rlimitinh noatsecure getsched execmem };
+	class chr_file { read write open ioctl getattr map };
+	class unix_stream_socket { read setattr };
+	class file { getattr map };
+	class dir { search getattr };
+	class lnk_file read;
+	class filesystem getattr;
+	class service { start stop status };
+	class fd use;
 ')
+
 # owner decision 2026-12-22 (KI-AV-033): unprivileged user namespaces are on; bubblewrap (glycin) needs them
 allow { user_t user_bubblewrap_t } self:user_namespace create;
+
+# --- graphics: Xorg uses LLVMpipe (execmem); X hands DRI3 file descriptors to its clients (xfce4-session, GTK) ---
+allow xserver_t self:process execmem;
+allow user_t dri_device_t:chr_file { read write open ioctl getattr map };
+
+# --- user session manager (systemd --user) ---
+allow user_systemd_t virtio_device_t:chr_file getattr;                       # the clipboard port /dev/vport*, P8
+allow user_systemd_t user_t:unix_stream_socket { read setattr };
+allow user_systemd_t { user_t user_dbusd_t }:process { siginh rlimitinh noatsecure };
+allow user_t { iceauth_t user_bubblewrap_t }:process { siginh rlimitinh noatsecure };
+allow user_bubblewrap_t user_t:process { siginh rlimitinh noatsecure };
+allow iceauth_t xdm_t:fd use;
+allow user_t nsfs_t:file getattr;
+# dconf-service (started by the user manager)
+xdg_manage_config(user_systemd_t)
+userdom_manage_user_tmp_dirs(user_systemd_t)
+userdom_manage_user_tmp_files(user_systemd_t)
+allow user_systemd_t user_tmp_t:file map;
+libs_exec_lib_files(user_systemd_t)
+files_exec_usr_files(user_systemd_t)
+# panel plugins (wrapper-2.0) read the login session files
+systemd_read_logind_runtime_files(user_t)
+systemd_read_logind_sessions_files(user_t)
+fs_getattr_nsfs_files(user_t)
+
+# --- glycin image loaders under bubblewrap (hardarch_desktop.te has the staff_t twin) ---
+files_read_usr_files(user_bubblewrap_t)
+libs_exec_lib_files(user_bubblewrap_t)
+allow user_bubblewrap_t user_tmpfs_t:file { map read write };
+allow user_bubblewrap_t self:process { signal getsched };
+
+# --- P4: the time dialog and the panel read and start tor.service (systemctl show/start through polkit) ---
+allow user_t tor_unit_t:service { start stop status };
+
+# --- system daemons ---
+allow policykit_t security_t:filesystem getattr;
+allow policykit_t selinux_config_t:dir search;
+allow systemd_logind_t boot_t:dir { search getattr };
+allow systemd_generator_t selinux_config_t:lnk_file read;
