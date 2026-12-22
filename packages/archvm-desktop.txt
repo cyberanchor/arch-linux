@@ -27,3 +27,5 @@ libnotify
 arc-gtk-theme
 papirus-icon-theme
 ttf-dejavu
+archvm-clip                  # own PKGBUILD pkgbuilds/archvm-clip: clipboard + file channel to the QEMU host (P8, A6); pulls xclip, libnotify
+xclip                        # X11 clipboard access of archvm-clip (no X selection code of our own)

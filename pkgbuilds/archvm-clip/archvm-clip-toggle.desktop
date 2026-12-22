@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Clipboard sync: on/off
+Comment=Switch the text clipboard sync with the host on or off
+Exec=/usr/bin/archvm-clip toggle
+Icon=edit-paste
+Terminal=false
+Categories=Utility;

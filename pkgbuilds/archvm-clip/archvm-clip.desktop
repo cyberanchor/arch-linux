@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=archvm clipboard and file channel
+Comment=Text clipboard sync (off until switched on) and files between the guest and the QEMU host
+Exec=/usr/bin/archvm-clip guest
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=XFCE;

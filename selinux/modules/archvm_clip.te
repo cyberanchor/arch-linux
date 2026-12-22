@@ -1,0 +1,12 @@
+policy_module(archvm_clip, 1.0)
+# archvm-clip (P8, PLAN.md A6): the virtio-serial port org.archvm.clip.0 is /dev/vportNpM. It gets its own device type so that
+# user_t (the desktop user, where the archvm-clip guest daemon runs from the session autostart) can open this one node and no other
+# virtio device. Nothing else (system services, containers, the browser) gets any access.
+gen_require(`
+	type user_t, user_systemd_t;
+	class chr_file { read write open getattr ioctl };
+')
+type archvm_clip_device_t;
+dev_node(archvm_clip_device_t)
+allow user_t archvm_clip_device_t:chr_file { read write open getattr };
+allow user_systemd_t archvm_clip_device_t:chr_file getattr;   # the user manager stats the node (seen in the P2 boot report)

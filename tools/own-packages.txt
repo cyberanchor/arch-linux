@@ -35,3 +35,4 @@ aide                pkgbuilds/aide
 dnscrypt-proxy      pkgbuilds/dnscrypt-proxy
 libvirt-selinux     pkgbuilds/libvirt-selinux   mem=10g
 tetragon-bin        pkgbuilds/tetragon-bin
+archvm-clip         pkgbuilds/archvm-clip       check

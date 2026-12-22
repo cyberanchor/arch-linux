@@ -1,0 +1,38 @@
+# archvm-clip: bidirectional clipboard text and file channel between an archvm guest and its QEMU host (docs/archvm/PLAN.md A6).
+# One static Go program (standard library only, no cgo, no module downloads), used on both sides. The sources are the files next
+# to this PKGBUILD (own code, same repository), so the checksums are SKIP; the host side extracts /usr/bin/archvm-clip from the
+# package (it runs on any x86_64 Linux).
+pkgname=archvm-clip
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='archvm guest/host clipboard and file channel over a virtio-serial port'
+arch=(x86_64)
+url='https://github.com/cyberanchor/arch-linux'
+license=(MIT)
+depends=(xclip libnotify)
+makedepends=(go)
+options=(!lto)
+source=(go.mod main.go proto.go clipboard.go files.go nofollow_linux.go daemon.go
+        proto_test.go files_test.go daemon_test.go
+        LICENSE 70-archvm-clip.rules archvm-clip.desktop archvm-clip-toggle.desktop uca.xml)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+
+build() {
+  export CGO_ENABLED=0 GOFLAGS="-trimpath -mod=readonly -buildmode=pie" GOCACHE="$srcdir/gocache" GOPATH="$srcdir/gopath"
+  go build -ldflags "-s -w -buildid=" -o archvm-clip .
+}
+
+check() {
+  export CGO_ENABLED=0 GOCACHE="$srcdir/gocache" GOPATH="$srcdir/gopath"
+  go vet ./...
+  go test -count=1 ./...
+}
+
+package() {
+  install -Dm755 archvm-clip "$pkgdir/usr/bin/archvm-clip"
+  install -Dm644 70-archvm-clip.rules "$pkgdir/usr/lib/udev/rules.d/70-archvm-clip.rules"
+  install -Dm644 archvm-clip.desktop "$pkgdir/etc/xdg/autostart/archvm-clip.desktop"
+  install -Dm644 archvm-clip-toggle.desktop "$pkgdir/usr/share/applications/archvm-clip-toggle.desktop"
+  install -Dm644 uca.xml "$pkgdir/etc/xdg/Thunar/uca.xml"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

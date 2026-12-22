@@ -24,7 +24,19 @@ import (
 	"time"
 )
 
-const defaultDev = "/dev/virtio-ports/org.archvm.clip.0"
+const portName = "org.archvm.clip.0"
+
+// findPort returns the device node of the virtio-serial port named portName: /sys/class/virtio-ports/vportNpM/name, then
+// /dev/vportNpM (no symlink in between, the SELinux label of the node is what the policy knows).
+func findPort() (string, error) {
+	ents, _ := filepath.Glob("/sys/class/virtio-ports/*/name")
+	for _, e := range ents {
+		if b, err := os.ReadFile(e); err == nil && strings.TrimSpace(string(b)) == portName {
+			return "/dev/" + filepath.Base(filepath.Dir(e)), nil
+		}
+	}
+	return "", errors.New("no virtio-serial port " + portName + " (start QEMU with -device virtserialport,name=" + portName + ")")
+}
 
 func main() {
 	if len(os.Args) < 2 {
@@ -68,7 +80,7 @@ func defaultCtl(role string) string {
 
 func runDaemon(role string, args []string) int {
 	fs := flag.NewFlagSet(role, flag.ExitOnError)
-	dev := fs.String("dev", defaultDev, "guest: virtio-serial port device")
+	dev := fs.String("dev", "", "guest: port device (default: found by name "+portName+")")
 	sock := fs.String("socket", "", "host: unix socket of the QEMU chardev (-chardev socket,...,server=on,wait=off)")
 	ctl := fs.String("ctl", "", "control socket (default: host <socket>.ctl, guest $XDG_RUNTIME_DIR/archvm-clip-guest.sock)")
 	home, _ := os.UserHomeDir()
@@ -134,7 +146,16 @@ func runDaemon(role string, args []string) int {
 	if role == "host" {
 		dial = func() (io.ReadWriteCloser, error) { return net.DialTimeout("unix", *sock, 3*time.Second) }
 	} else {
-		dial = func() (io.ReadWriteCloser, error) { return os.OpenFile(*dev, os.O_RDWR, 0) }
+		dial = func() (io.ReadWriteCloser, error) {
+			p := *dev
+			if p == "" {
+				var err error
+				if p, err = findPort(); err != nil {
+					return nil, err
+				}
+			}
+			return os.OpenFile(p, os.O_RDWR, 0)
+		}
 	}
 	d.Run(ctx, dial)
 	ln.Close()

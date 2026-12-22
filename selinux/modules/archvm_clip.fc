@@ -1,0 +1,1 @@
+/dev/vport[0-9]+p[0-9]+	-c	gen_context(system_u:object_r:archvm_clip_device_t,s0)

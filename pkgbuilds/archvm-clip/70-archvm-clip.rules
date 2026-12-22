@@ -1,0 +1,3 @@
+# archvm-clip: the clipboard port belongs to the desktop user alone (no group, no others). The SELinux type of the node is
+# archvm_clip_device_t (selinux/modules/archvm_clip.fc); only user_t may open it.
+SUBSYSTEM=="virtio-ports", ATTR{name}=="org.archvm.clip.0", OWNER="user", GROUP="root", MODE="0600"
