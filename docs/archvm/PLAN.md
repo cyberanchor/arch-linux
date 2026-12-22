@@ -121,6 +121,12 @@ the hybrid fragments. It builds the guest drivers into the kernel, drops laptop 
 The [P1 test](../../reports/20261221T1905Z-archvm-kernel-boot.md) used a temporary initramfs.
 P2 must verify a real zstd SquashFS mount and the guest SELinux labels with the rebuilt kernel.
 
+*P2 update (2026-12-22).* The first bootable base of RC1 exists: `vmimage/build-vmimage.sh` and `vmimage/build-iso.sh` (`make vmiso
+FLAVOUR=release|debug REPO=archvm-archvm`) make a BIOS+UEFI ISO per flavour. The initramfs hook `vmimage/initcpio/hooks/archvm_live` finds the ISO,
+copies the squashfs into a size-capped tmpfs, releases the medium, loads the SELinux policy and mounts an overlay with a tmpfs upper layer. The guest
+kernel got ATA/AHCI, sr and iso9660 for that (KI-AV-030). The system boots Enforcing to graphical.target; the medium can be ejected; nothing
+touches a disk. See [the boot report](../../reports/20261222T1925Z-archvm-iso-boot.md) and KI-AV-030 to 036.
+
 **A11. Addressing: DHCP.** Both host backends of A5 (passt and QEMU user networking) hand out an address by DHCP, so the
 guest uses NetworkManager with DHCP and no static profile. The static profile of ROADMAP-DRAFT.md is dropped
 (KI-AV-015).

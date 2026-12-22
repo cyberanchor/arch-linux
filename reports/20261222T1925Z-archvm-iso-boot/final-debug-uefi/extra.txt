@@ -1,0 +1,94 @@
+$ sysctl kernel.unprivileged_userns_clone user.max_user_namespaces
+(rc 0)
+kernel.unprivileged_userns_clone = 0
+user.max_user_namespaces = 15586
+
+$ su -s /bin/bash -c 'id -Z; bwrap --ro-bind / / --unshare-all --dev /dev --proc /proc true; echo bwrap-as-user rc=$?' user
+(rc 0)
+root:sysadm_r:sysadm_t:s0-s0:c0.c1023
+bwrap: No permissions to create a new namespace, likely because the kernel does not allow non-privileged user namespaces. On e.g. debian this can be enabled with 'sysctl kernel.unprivileged_userns_clone=1'.
+bwrap-as-user rc=1
+
+$ for p in /proc/[0-9]*; do [ -s $p/maps ] || continue; grep -q hardened_malloc $p/maps 2>/dev/null || echo "NO-HM $(basename $p) $(cat $p/comm)"; done
+(rc 0)
+
+
+$ systemd-analyze blame --no-pager | head -12
+(rc 0)
+2.479s dev-loop0.device
+2.426s ldconfig.service
+1.206s systemd-udev-trigger.service
+1.181s systemd-tmpfiles-setup-dev-early.service
+1.004s systemd-tmpfiles-setup.service
+ 810ms lkrg.service
+ 725ms systemd-journald.service
+ 580ms systemd-userdbd.service
+ 490ms user@967.service
+ 466ms accounts-daemon.service
+ 431ms user@0.service
+ 333ms systemd-vconsole-setup.service
+
+$ systemd-analyze critical-chain --no-pager | head -14
+(rc 0)
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @7.979s
+└─lightdm.service @7.789s +188ms
+  └─systemd-user-sessions.service @7.633s +147ms
+    └─basic.target @7.596s
+      └─dbus-broker.service @7.434s +160ms
+        └─dbus.socket @7.398s +4ms
+          └─sysinit.target @7.395s
+            └─systemd-update-done.service @7.306s +79ms
+              └─ldconfig.service @4.857s +2.426s
+                └─systemd-tmpfiles-setup.service @3.814s +1.004s
+                  └─local-fs.target @3.795s
+
+$ ps -eo pid,rss,comm --sort=-rss | head -8
+(rc 0)
+    PID   RSS COMMAND
+    339 123288 Xorg
+    392 59960 lightdm-gtk-gre
+      1 49048 systemd
+    372 29768 systemd
+    374 29388 systemd
+    262 29208 systemd-udevd
+    317 24260 systemd-logind
+
+$ cat /proc/meminfo | grep -E 'MemTotal|MemFree|MemAvailable|Shmem:|Cached'
+(rc 0)
+MemTotal:        4006616 kB
+MemFree:         2117452 kB
+MemAvailable:    2413848 kB
+Cached:          1350164 kB
+SwapCached:            0 kB
+Shmem:            856904 kB
+
+$ dmesg | grep -iE 'warn|error|fail|taint|denied' | grep -v 'avc:' | cut -c1-200 | head -20
+(rc 0)
+[    7.054401] systemd[1]: Failed to transition into init label 'system_u:system_r:init_t:s0', ignoring: Permission denied
+[    8.973490] lkrg: loading out-of-tree module taints kernel.
+[   16.123651] audit: type=1103 audit(1797967192.517:109): pid=332 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:local_login_t:s0 msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam
+[   16.385547] audit: type=1103 audit(1797967192.780:123): pid=372 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='op=PAM:setcred grantors=? acct="lightdm" exe="/usr/lib/sys
+[   16.420570] audit: type=1103 audit(1797967192.814:128): pid=374 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='op=PAM:setcred grantors=? acct="root" exe="/usr/lib/system
+[   16.842085] audit: type=1110 audit(1797967193.232:181): pid=332 uid=0 auid=0 ses=1 subj=system_u:system_r:local_login_t:s0 msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pa
+
+$ ls -Z /etc/resolv.conf /etc/machine-id; cat /etc/resolv.conf
+(rc 0)
+system_u:object_r:etc_runtime_t:s0 /etc/machine-id
+   system_u:object_r:net_conf_t:s0 /etc/resolv.conf
+nameserver 127.0.0.1
+
+$ getenforce; sestatus 2>/dev/null | head -8
+(rc 0)
+Enforcing
+SELinux status:                 enabled
+SELinuxfs mount:                /sys/fs/selinux
+SELinux root directory:         /etc/selinux
+Loaded policy name:             hardarch
+Current mode:                   enforcing
+Mode from config file:          enforcing
+Policy MLS status:              enabled
+Policy deny_unknown status:     denied
+

@@ -1,0 +1,11 @@
+release-reaches-graphical-target PASS 31 s after QEMU start
+release-initrd-ran PASS squashfs loop device, policy loaded and set permissive, overlay mounted, enforcing again (all before systemd)
+release-selinux-policy-loaded PASS 
+release-no-login-prompt-on-serial PASS 
+release-no-root-shell-on-serial PASS 
+release-lightdm-started PASS 
+avc-denials-listed PASS 6 line(s), see avc.txt
+screenshot-taken PASS /srv/hardarch/archvm/test/final-release-bios/screen.png
+medium-eject-no-force PASS ide2-cd0 
+alive-after-eject PASS 
+acpi-poweroff PASS 3 s
