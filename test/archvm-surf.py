@@ -262,8 +262,13 @@ def action(m, name, r, base):
         # real typing: find the box, send keys, press Enter (works for form-less JS search boxes too)
         ok = False
         try:
-            el = m.cmd("WebDriver:FindElement", {"using": "css selector",
-                 "value": "input[name=search],input[name=q],input[type=search],input[type=text],textarea,[role=combobox],[role=searchbox],input:not([type]):not([aria-hidden])"})["value"]
+            el = None
+            # most specific selector first: Wikipedia's donation banner has an earlier text input in the DOM
+            for sel in ("input[name=search]", "input[name=q]", "input[type=search]", "[role=combobox]", "[role=searchbox]", "textarea",
+                        "input:not([type]):not([aria-hidden])", "input[type=text]"):
+                try: el = m.cmd("WebDriver:FindElement", {"using": "css selector", "value": sel})["value"]; break
+                except MarionetteError: continue
+            if el is None: raise MarionetteError("no search box found")
             eid = list(el.values())[0]
             m.cmd("WebDriver:ElementClick", {"id": eid})
             m.cmd("WebDriver:ElementSendKeys", {"id": eid, "text": q + "\ue007"})
