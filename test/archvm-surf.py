@@ -173,6 +173,10 @@ def classify(r):
     for k in ("captcha", "unusual traffic", "verify you are human", "just a moment", "attention required",
               "access denied", "are you a robot", "not a robot", "confirm you're not a bot", "checking your browser"):
         if k in text: return "bot-wall", k
+    # The page itself loads but the site refuses to serve it (YouTube embed over Tor: "Error 153").
+    for k in ("video player configuration error", "error 153", "video unavailable",
+              "playback on other websites has been disabled"):
+        if k in text: return "site-refusal", k
     for k in ("before you continue", "consent", "accept all cookies", "cookie"):
         if k in text and (i.get("bodyLen") or 0) < 3000: return "consent-page", k
     st = i.get("status")
