@@ -55,3 +55,5 @@
 0644 usr/local/share/applications/psi-plus.desktop
 0644 usr/local/share/applications/archvm-qtox.desktop
 0644 usr/local/share/applications/archvm-tox-backup.desktop
+0755 usr/lib/archvm/tor-wait
+0644 etc/tmpfiles.d/archvm-tor.conf

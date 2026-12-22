@@ -1,0 +1,29 @@
+#!/usr/bin/python -I
+# ExecStartPost of tor.service (etc/systemd/system/tor.service.d/archvm.conf): keeps the unit in "activating" until Tor has bootstrapped, and
+# publishes the progress as the unit's StatusText ("systemctl show -p StatusText tor.service", which the time dialog and the panel read).
+# Reads the bootstrap phase over Tor's ControlSocket with the cookie (root only); nothing of Tor's control interface is given to the desktop user.
+import os, socket, subprocess, sys, time
+SOCK = "/run/tor/control"; COOKIE = "/var/lib/tor/control_auth_cookie"
+def note(t): subprocess.run(["systemd-notify", "--status=" + t], check=False)
+def ask(s, cmd):
+    s.sendall((cmd + "\r\n").encode()); buf = b""
+    while not buf.endswith(b"250 OK\r\n") and b"\r\n5" not in buf and b"\r\n4" not in buf:
+        d = s.recv(4096)
+        if not d: break
+        buf += d
+    return buf.decode(errors="replace")
+end = time.time() + 570; last = -1
+while time.time() < end:
+    try:
+        s = socket.socket(socket.AF_UNIX); s.settimeout(5); s.connect(SOCK)
+        a = ask(s, "AUTHENTICATE " + open(COOKIE, "rb").read().hex())
+        if not a.startswith("250"): raise OSError(a)
+        while time.time() < end:
+            r = ask(s, "GETINFO status/bootstrap-phase")
+            pr = [w for w in r.split() if w.startswith("PROGRESS=")]; n = int(pr[0][9:]) if pr else 0
+            if n != last: note("Bootstrapped %d%%" % n); last = n
+            if n >= 100: sys.exit(0)
+            time.sleep(1)
+    except (OSError, ValueError, IndexError):
+        time.sleep(1)
+note("Tor did not finish bootstrapping (is the clock right?)"); sys.exit(1)

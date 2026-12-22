@@ -174,8 +174,8 @@ fi
 cleanup; trap - EXIT
 # resolv.conf: arch-chroot bind-mounts the builder's file over it, so the pass above labelled that one. Write and label the
 # image's file from outside (as rootfs/build-rootfs.sh does). DNS goes to 127.0.0.1, where nftables sends it to Tor's DNSPort
-# (overlay-archvm torrc/archvm.nft); NetworkManager must leave the file alone (dns=none, P4).
-rm -f "$ROOT/etc/resolv.conf"; printf 'nameserver 127.0.0.1\n' > "$ROOT/etc/resolv.conf"; chmod 0644 "$ROOT/etc/resolv.conf"
+# (overlay-archvm torrc/archvm.nft); no-aaaa: Tor automaps AAAA queries to fe80::/10 addresses that the IPv6-less guest cannot reach, so programs must ask for A only; NetworkManager must leave the file alone (dns=none, P4).
+rm -f "$ROOT/etc/resolv.conf"; printf 'nameserver 127.0.0.1\noptions no-aaaa\n' > "$ROOT/etc/resolv.conf"; chmod 0644 "$ROOT/etc/resolv.conf"
 [ "$SEL" = 1 ] && setfattr -n security.selinux -v system_u:object_r:net_conf_t:s0 "$ROOT/etc/resolv.conf"
 
 # --- squashfs --------------------------------------------------------------------------------------------------------
