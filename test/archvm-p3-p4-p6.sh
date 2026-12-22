@@ -133,6 +133,12 @@ r("su-fails-for-user", "uid=0" not in o and re.search(r"(?i)(must be suid|permis
 rc, o = sh("root locked", "passwd -S root; grep '^root:' /etc/shadow | cut -d: -f2 | cut -c1-2; getent passwd root")
 r("root-locked", re.search(r"root L ", o) is not None and "nologin" not in o.split("\n")[-1] , o.replace("\n", " ")[:100])   # debug keeps a bash root on the serial console, password stays locked
 
+# ---- KI-AV-033 (owner decision 2026-12-22): unprivileged user namespaces on; bubblewrap and glycin work for user_t
+rc, o = u("userns", "cat /proc/sys/kernel/unprivileged_userns_clone /proc/sys/user/max_user_namespaces; bwrap --unshare-user --ro-bind / / true; echo bwrap-rc=$?; bwrap --unshare-user --unshare-pid --unshare-net --ro-bind / / --dev /dev --proc /proc sh -c 'id -u; cat /proc/self/uid_map | head -1'; echo bwrap2-rc=$?")
+r("userns-on-and-bwrap-works-for-user_t", o.startswith("1\n") and "bwrap-rc=0" in o and "bwrap2-rc=0" in o, o.replace("\n", " ")[:160])
+MKPNG = "import zlib,struct;w=h=64;raw=b''.join(b'\\x00'+b''.join(bytes([x*4,y*4,128]) for x in range(w)) for y in range(h));ch=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff);open('/tmp/t.png','wb').write(b'\\x89PNG\\r\\n\\x1a\\n'+ch(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+ch(b'IDAT',zlib.compress(raw))+ch(b'IEND',b''))"
+rc, o = u("glycin png", "python3 -I -c \"" + MKPNG + "\"; rm -f /tmp/t-thumb.png; gdk-pixbuf-thumbnailer -s 32 /tmp/t.png /tmp/t-thumb.png 2>&1 | tail -3; echo thumb-rc=$?; ls -l /tmp/t-thumb.png 2>&1", 90)
+r("glycin-loads-png-in-user_t", "thumb-rc=0" in o and "t-thumb.png" in o and "No such file" not in o and "no sandbox" not in o.lower(), o.replace("\n", " ")[:200])
 # ---- P4 before the dialog is confirmed
 rc, o = sh("time dialog up", "for i in $(seq 1 40); do pgrep -f archvm/time-dialog >/dev/null && break; sleep 2; done; pgrep -af time-dialog; ps -eZ | grep python | head -3", 100)
 r("time-dialog-running", "time-dialog" in o, "")
