@@ -8,7 +8,9 @@ GUI      Applications > Wallets > Monero. In the wizard choose "Advanced options
          remote node, preferably a v3 .onion address with the node's RPC port (for example NAME.onion:18089). The proxy is already
          set by the menu entry (archvm-monero-gui: --socks5-proxy 127.0.0.1:9153, update check off).
 CLI      archvm-monero-wallet-cli NAME.onion:18089
-         (runs monero-wallet-cli --proxy 127.0.0.1:9153 --daemon-address NAME.onion:18089 --untrusted-daemon)
+         (runs monero-wallet-cli --proxy 127.0.0.1:9153 --daemon-address NAME.onion:18089 --untrusted-daemon; for a clearnet node it adds
+         --daemon-ssl-allow-any-cert, because the wallet refuses --proxy without a certificate policy and public nodes use self-signed
+         certificates)
 
 Trust: a remote node sees which outputs you scan. Choose a node you trust; an own node behind an .onion address is the best choice.
 Wallet files and keys live in RAM and are lost at shutdown. Save the 25-word seed (or the wallet files through the file channel).

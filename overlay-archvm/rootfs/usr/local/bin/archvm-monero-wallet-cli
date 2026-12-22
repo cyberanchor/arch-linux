@@ -6,4 +6,9 @@ case ${1:-} in
   ''|-*) echo "usage: archvm-monero-wallet-cli HOST:PORT [options]   (a remote Monero node, for example NAME.onion:18089)" >&2; exit 2 ;;
 esac
 node=$1; shift
-exec /usr/bin/monero-wallet-cli --proxy 127.0.0.1:9153 --daemon-address "$node" --untrusted-daemon "$@"
+# monero-wallet-cli refuses --proxy unless the node is an .onion/.i2p name or a certificate policy is given. Public clearnet nodes have
+# self-signed certificates, so those get --daemon-ssl-allow-any-cert: the node is untrusted anyway (the wallet signs locally), and
+# an exit relay could read or change the traffic whatever the certificate says. Prefer an .onion node.
+extra=
+case $node in *.onion|*.onion:*|*.i2p|*.i2p:*) ;; *) extra=--daemon-ssl-allow-any-cert ;; esac
+exec /usr/bin/monero-wallet-cli --proxy 127.0.0.1:9153 --daemon-address "$node" --untrusted-daemon $extra "$@"
