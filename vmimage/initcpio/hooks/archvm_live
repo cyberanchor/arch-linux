@@ -6,7 +6,8 @@
 # unmount the medium, mount the copy over a loop device, load the SELinux policy, mount an overlay (lower = squashfs, upper =
 # tmpfs) as the root. Everything written afterwards stays in RAM and is gone at power off.
 # Kernel parameters: archvm.cow=<size> (default 50%, a limit: memory is used on demand), archvm.checksum=1,
-#   archvm.debug (an interactive shell instead of power off when the boot fails; set only by the debug ISO).
+#   archvm.debug (an interactive shell instead of power off when the boot fails; set only by the debug ISO),
+#   archvm.noratelimit (no printk rate limit: all AVC records reach the kernel log; implied by archvm.debug).
 
 _fail() {
     echo "archvm: ERROR: $*"
@@ -40,6 +41,11 @@ _find_medium() {
 }
 
 run_hook() {
+    # debug: every AVC record goes to the kernel log from the first one (the kernel rate-limits them to 10 per 5 s otherwise and
+    # "kauditd_printk_skb: 216 callbacks suppressed" hides most boot denials). Also with archvm.noratelimit on a release ISO test.
+    if [ -n "$(getarg archvm.debug)" ] || [ -n "$(getarg archvm.noratelimit)" ]; then
+        echo 0 > /proc/sys/kernel/printk_ratelimit 2>/dev/null
+    fi
     export mount_handler="archvm_live_mount_handler"
 }
 

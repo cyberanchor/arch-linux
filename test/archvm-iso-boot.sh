@@ -116,9 +116,9 @@ def finish(code):
 
 # ---- BIOS release: edit the syslinux command line (Tab), add the serial console -------------------------------------------------
 if flavour == "release":
-    time.sleep(6)
+    time.sleep(3)   # syslinux shows its menu after about 2 s and boots by itself 5 s later; any key stops that timer
     hmp("sendkey tab"); time.sleep(1); hmp("sendkey end"); time.sleep(0.3)
-    typ(" console=ttyS0,115200 ignore_loglevel systemd.show_status=1"); hmp("sendkey ret")
+    typ(" console=ttyS0,115200 ignore_loglevel systemd.show_status=1 archvm.noratelimit"); hmp("sendkey ret")
 elif fw == "bios":
     pass   # the debug entry already has console=ttyS0 on its command line; syslinux boots by itself after its timeout
 

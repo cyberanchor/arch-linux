@@ -28,7 +28,8 @@ printf 'ARCHVM_FLAVOUR=%s\n' "$FLAVOUR" > /etc/archvm-release
 log "services: LKRG, module lock, LightDM, graphical target"
 # No network service is enabled here: Tor, the nftables kill switch and NetworkManager come together in P4, so that the guest
 # never has an address before the kill switch exists.
-for u in lkrg archvm-modules-lock lightdm; do systemctl enable "$u" >/dev/null 2>&1 || echo "WARN: cannot enable $u"; done
+# systemd-journald-audit.socket: journald reads the kernel audit stream itself (PLAN.md A1: no auditd). Arch ships it disabled.
+for u in lkrg archvm-modules-lock lightdm systemd-journald-audit.socket; do systemctl enable "$u" >/dev/null 2>&1 || echo "WARN: cannot enable $u"; done
 systemctl mask ctrl-alt-del.target debug-shell.service suspend.target hibernate.target hybrid-sleep.target \
   suspend-then-hibernate.target sleep.target systemd-coredump.socket systemd-timesyncd.service >/dev/null 2>&1
 systemctl set-default graphical.target >/dev/null
