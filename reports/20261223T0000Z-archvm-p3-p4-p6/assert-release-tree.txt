@@ -1,0 +1,17 @@
+assert ok:   no setuid or setgid file anywhere
+assert ok:   tmpfiles does not set setgid on utempter again
+assert ok:   no sudo, doas or su-like escalation binary except su (setuid stripped)
+assert ok:   no sudoers file
+assert ok:   root password locked
+assert ok:   no other account has a password hash
+assert ok:   desktop user uid 1000, bash, in group autologin
+assert ok:   no other login shell users (uid>=1000)
+assert ok:   root has no usable shell in release
+assert ok:   LightDM autologin of user
+assert ok:   polkit: only time and tor for the desktop user
+assert ok:   tor.service not enabled (the time dialog starts it)
+assert ok:   nftables.service and NetworkManager enabled
+assert ok:   kill switch table present in nftables.conf include
+assert ok:   userns sysctl on (owner decision KI-AV-033)
+assert ok:   release: no serial getty, serial-getty masked
+assert ok:   archvm SELinux module installed

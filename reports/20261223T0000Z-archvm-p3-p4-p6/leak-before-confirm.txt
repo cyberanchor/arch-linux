@@ -1,0 +1,1 @@
+frames 10  arp 6  dhcp 2  tcp-to-relays 0 (0 distinct relays)  violations 0

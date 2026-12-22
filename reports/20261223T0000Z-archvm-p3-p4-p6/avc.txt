@@ -1,0 +1,177 @@
+     36 avc: denied  { net_admin } for  comm="systemd-notify" capability=12  scontext=system_u:system_r:systemd_notify_t:s0 tcontext=system_u:system_r:systemd_notify_t:s0 tclass=capability permissive=0
+     34 avc: denied  { net_admin } for  comm="systemd" capability=12  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+     24 avc: denied  { sys_admin } for  comm="systemd-notify" capability=21  scontext=system_u:system_r:systemd_notify_t:s0 tcontext=system_u:system_r:systemd_notify_t:s0 tclass=capability permissive=0
+     16 avc: denied  { sys_admin } for  comm="systemd" capability=21  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+     16 avc: denied  { bpf } for  comm="systemd" capability=39  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability2 permissive=0
+     14 avc: denied  { siginh } for  comm="nft" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:iptables_t:s0-s0:c0.c1023 tclass=process permissive=0
+     14 avc: denied  { rlimitinh } for  comm="nft" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:iptables_t:s0-s0:c0.c1023 tclass=process permissive=0
+     14 avc: denied  { noatsecure } for  comm="bash" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:iptables_t:s0-s0:c0.c1023 tclass=process permissive=0
+     12 avc: denied  { net_admin } for  comm="systemd-user-ru" capability=12  scontext=system_u:system_r:systemd_user_runtime_dir_t:s0 tcontext=system_u:system_r:systemd_user_runtime_dir_t:s0 tclass=capability permissive=0
+     10 avc: denied  { net_admin } for  comm="dbus-broker-lau" capability=12  scontext=system_u:system_r:system_dbusd_t:s0 tcontext=system_u:system_r:system_dbusd_t:s0 tclass=capability permissive=0
+      6 avc: denied  { siginh } for  comm="ip" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tclass=process permissive=0
+      6 avc: denied  { rlimitinh } for  comm="ip" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tclass=process permissive=0
+      6 avc: denied  { read } for  comm="systemd" name="/" dev="bpf" scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:bpf_t:s0 tclass=dir permissive=0
+      6 avc: denied  { noatsecure } for  comm="bash" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:ifconfig_t:s0-s0:c0.c1023 tclass=process permissive=0
+      6 avc: denied  { execute } for  comm="xkbgroup" path=2F6D656D66643A6C6962666669202864656C6574656429 dev="tmpfs" scontext=user_u:user_r:user_t:s0 tcontext=user_u:object_r:user_tmpfs_t:s0 tclass=file permissive=0
+      4 avc: denied  { setattr } for  comm="systemd" name="UNIX-STREAM" dev="sockfs" scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      4 avc: denied  { read } for  comm="systemd" dev="sockfs" scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      4 avc: denied  { net_admin } for  comm="journalctl" capability=12  scontext=system_u:system_r:systemd_journal_init_t:s0 tcontext=system_u:system_r:systemd_journal_init_t:s0 tclass=capability permissive=0
+      4 avc: denied  { create } for  comm="ping" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_t:s0 tclass=rawip_socket permissive=0
+      4 avc: denied  { create } for  comm="ping" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_t:s0 tclass=icmp_socket permissive=0
+      2 avc: denied  { siginh } for  comm="unix_chkpwd" scontext=user_u:user_r:user_su_t:s0 tcontext=user_u:user_r:chkpwd_t:s0 tclass=process permissive=0
+      2 avc: denied  { siginh } for  comm="unix_chkpwd" scontext=system_u:system_r:local_login_t:s0 tcontext=system_u:system_r:chkpwd_t:s0 tclass=process permissive=0
+      2 avc: denied  { siginh } for  comm="systemctl" scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { siginh } for  comm="su" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_su_t:s0 tclass=process permissive=0
+      2 avc: denied  { siginh } for  comm="passwd" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:passwd_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { siginh } for  comm="login" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:system_r:local_login_t:s0 tclass=process permissive=0
+      2 avc: denied  { siginh } for  comm="bash" scontext=system_u:system_r:local_login_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { rlimitinh } for  comm="unix_chkpwd" scontext=user_u:user_r:user_su_t:s0 tcontext=user_u:user_r:chkpwd_t:s0 tclass=process permissive=0
+      2 avc: denied  { rlimitinh } for  comm="unix_chkpwd" scontext=system_u:system_r:local_login_t:s0 tcontext=system_u:system_r:chkpwd_t:s0 tclass=process permissive=0
+      2 avc: denied  { rlimitinh } for  comm="su" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_su_t:s0 tclass=process permissive=0
+      2 avc: denied  { rlimitinh } for  comm="passwd" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:passwd_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { rlimitinh } for  comm="login" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:system_r:local_login_t:s0 tclass=process permissive=0
+      2 avc: denied  { rlimitinh } for  comm="bash" scontext=system_u:system_r:local_login_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="9" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="8" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="84" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="83" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="7" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="79" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="78" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="77" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="76" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="75" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="74" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="73" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="72" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="71" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="711" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:systemd_userdbd_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="70" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="6" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="69" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="68" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="67" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="66" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="65" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="64" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="63" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="62" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="61" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="60" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="5" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="59" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="58" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="57" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="56" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="55" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="555" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="554" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="553" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="54" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="53" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="52" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="51" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="50" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="503" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_systemd_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="4" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="49" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="48" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="47" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="46" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="45" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="44" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="43" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="42" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="41" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="40" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="403" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="3" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="39" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="397" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="38" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="388" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:init_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="386" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:init_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="385" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_systemd_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="381" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="37" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="377" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="36" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="369" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:xdm_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="365" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:xserver_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="35" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="351" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:policykit_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="34" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="345" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:init_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="33" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="339" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:local_login_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="338" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:xdm_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="330" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:NetworkManager_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="32" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="31" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="317" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:systemd_logind_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="314" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:system_dbusd_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="313" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:system_dbusd_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="312" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="30" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="2" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="29" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="28" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="27" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="273" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:systemd_userdbd_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="271" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:systemd_userdbd_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="26" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="263" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="25" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="258" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:udev_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="251" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="24" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="245" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:systemd_userdbd_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="23" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="22" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="223" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:syslogd_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="21" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="20" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="1" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:init_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="19" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="18" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="17" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="16" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="15" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="14" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="1487" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="13" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="134" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="12" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="1279" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="1276" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="1274" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="1273" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="1272" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="1271" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="1267" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="1266" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="1265" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="122" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="11" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="1141" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:tor_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="pgrep" name="10" dev="proc" scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 avc: denied  { read } for  comm="grep" name="shadow" dev="overlay" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:shadow_t:s0 tclass=file permissive=0
+      2 avc: denied  { noatsecure } for  comm="(systemctl)" scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { noatsecure } for  comm="su" scontext=user_u:user_r:user_su_t:s0 tcontext=user_u:user_r:chkpwd_t:s0 tclass=process permissive=0
+      2 avc: denied  { noatsecure } for  comm="sh" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_su_t:s0 tclass=process permissive=0
+      2 avc: denied  { noatsecure } for  comm="login" scontext=system_u:system_r:local_login_t:s0 tcontext=system_u:system_r:chkpwd_t:s0 tclass=process permissive=0
+      2 avc: denied  { noatsecure } for  comm="login" scontext=system_u:system_r:local_login_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { noatsecure } for  comm="bash" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:passwd_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { noatsecure } for  comm="agetty" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:system_r:local_login_t:s0 tclass=process permissive=0
+      2 avc: denied  { net_admin } for  comm="systemd-xdg-aut" capability=12  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+      2 avc: denied  { net_admin } for  comm="systemd-user-se" capability=12  scontext=system_u:system_r:systemd_sessions_t:s0 tcontext=system_u:system_r:systemd_sessions_t:s0 tclass=capability permissive=0
+      2 avc: denied  { net_admin } for  comm="systemd-update-" capability=12  scontext=system_u:system_r:systemd_update_done_t:s0 tcontext=system_u:system_r:systemd_update_done_t:s0 tclass=capability permissive=0
+      2 avc: denied  { net_admin } for  comm="systemd-sysuser" capability=12  scontext=system_u:system_r:systemd_sysusers_t:s0 tcontext=system_u:system_r:systemd_sysusers_t:s0 tclass=capability permissive=0
+      2 avc: denied  { net_admin } for  comm="(systemctl)" capability=12  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+      2 avc: denied  { net_admin } for  comm="9" capability=12  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+      2 avc: denied  { net_admin } for  comm="30-systemd-envi" capability=12  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+      2 avc: denied  { mknod } for  comm="systemd" capability=27  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+      2 avc: denied  { getcap } for  comm="unix_chkpwd" scontext=user_u:user_r:chkpwd_t:s0 tcontext=user_u:user_r:chkpwd_t:s0 tclass=process permissive=0
+      2 avc: denied  { getattr } for  comm="systemd" path="/dev/vport4p1" dev="devtmpfs" scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:archvm_clip_device_t:s0 tclass=chr_file permissive=0
+      2 avc: denied  { getattr } for  comm="passwd" name="/" dev="proc" scontext=root:sysadm_r:passwd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:proc_t:s0 tclass=filesystem permissive=0
+      1 avc: denied  { dyntransition } for  comm="systemd" scontext=system_u:system_r:init_t:s0 tcontext=system_u:system_r:init_t:s0 tclass=process permissive=0
