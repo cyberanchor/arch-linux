@@ -5,6 +5,7 @@
 # counter), a private tor under hardened_malloc, a headless LibreWolf profile with SOCKS to that tor, and
 # test/archvm-surf.py driving it over Marionette. Output (report.json, PNGs, logs): $OUTBASE/<UTC timestamp>.
 #
+# CONTROL=1 (env): comparison run without hardened_malloc (no ld.so.preload, binary started directly); exit status ignores unmapped.
 # usage: test/archvm-librewolf-surf.sh [--only site,site] [--skip-video]     (sites: see SITES in archvm-surf.py)
 # exit 0 = pass, 1 = crash / allocator error / leak / unmapped process / check.torproject failed, 2 = setup error
 # Ordinary site failures (bot wall, captcha, timeout) are reported in report.json, not fatal.
@@ -40,7 +41,8 @@ NFT
 nft list ruleset > $O/nft-before.txt
 
 # 3. tor on hardened_malloc as on archvm
-echo /usr/lib/libhardened_malloc.so > /etc/ld.so.preload
+[ -n "$CONTROL" ] || echo /usr/lib/libhardened_malloc.so > /etc/ld.so.preload
+LWBIN=librewolf; [ -n "$CONTROL" ] && LWBIN=/usr/lib/librewolf/librewolf   # CONTROL=1: no allocator preload anywhere (comparison run)
 cat > /home/tr/torrc <<'TORRC'
 SocksPort 127.0.0.1:9050
 DataDirectory /home/tr/data
@@ -73,7 +75,7 @@ UJS
 chown -R t:t /home/t
 
 # 6. browser
-su t -c "cd /home/t && MOZ_HEADLESS=1 exec librewolf --headless --marionette --no-remote --profile $P about:blank >/home/t/lw.log 2>&1" &
+su t -c "cd /home/t && MOZ_HEADLESS=1 exec $LWBIN --headless --marionette --no-remote --profile $P about:blank >/home/t/lw.log 2>&1" &
 BG=$!
 
 # 7. driver (runs as root in the same container; talks to 127.0.0.1:2828 only)
@@ -106,7 +108,8 @@ grep -q -i -E "fatal allocator|Segmentation|\bAbort" $O/log-grep.txt && { echo "
 python3 -I - $O/report.json <<'PY' || fail=1
 import json, sys
 r = json.load(open(sys.argv[1])); bad = 0
-if r.get("unmapped"): print("FAIL processes without hardened_malloc:", r["unmapped"]); bad = 1
+import os
+if r.get("unmapped") and not os.environ.get("CONTROL"): print("FAIL processes without hardened_malloc:", r["unmapped"]); bad = 1
 if r.get("check_tor_ok") is False: print("FAIL check.torproject.org did not say Congratulations"); bad = 1
 for s in r["sites"]:
     if s["class"] == "crash": print("FAIL crash on", s["name"]); bad = 1
@@ -135,6 +138,6 @@ mkdir -p "$OUT"
 echo "output: $OUT"
 set +e
 podman run --rm --privileged --user 0 -v "$W/snap:/snap:ro" -v "$OUT:/out" \
-  -v "$HERE/archvm-librewolf-surf.sh:/t.sh:ro" -v "$HERE/archvm-surf.py:/surf.py:ro" \
+  -e CONTROL="${CONTROL:-}" -v "$HERE/archvm-librewolf-surf.sh:/t.sh:ro" -v "$HERE/archvm-surf.py:/surf.py:ro" \
   $(for p in "${PKGS[@]}"; do printf -- '-v %s:/pk/%s:ro ' "$p" "${p##*/}"; done) "$IMG" bash /t.sh --inside "$@" 2>&1 | tee "$OUT/run.log"
 exit "${PIPESTATUS[0]}"

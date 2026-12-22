@@ -133,6 +133,10 @@ def curl_diag(url):
         if r.returncode == 35:
             v = subprocess.run(["curl", "-sv", "-o", "/dev/null", "--max-time", "60", "--socks5-hostname", "127.0.0.1:9050", url],
                                capture_output=True, text=True, timeout=75)
+            for tag, extra in (("tls1.2-only", ["--tlsv1.2", "--tls-max", "1.2"]), ("tls1.3-only", ["--tlsv1.3"])):
+                v2 = subprocess.run(["curl", "-s", "-o", "/dev/null", "--max-time", "60", "--socks5-hostname", "127.0.0.1:9050"] + extra + [url],
+                                    capture_output=True, text=True, timeout=75)
+                out += " | %s rc=%d" % (tag, v2.returncode)
             out += " | verbose: " + " / ".join(l.strip() for l in v.stderr.splitlines() if "TLS" in l or "SSL" in l or "alert" in l)[:600]
         return out
     except Exception as e:
@@ -266,6 +270,7 @@ def action(m, name, r, base):
             ok = True
         except Exception as e:
             a["form_error"] = str(e)[:200]
+            a["inputs"] = m.script("return [...document.querySelectorAll('input,textarea,[contenteditable],[role=combobox],[role=searchbox]')].slice(0,8).map(e=>e.outerHTML.slice(0,160))")
         a["form_found"] = ok
         if ok:
             u = wait_nav(m, old)
@@ -274,7 +279,8 @@ def action(m, name, r, base):
             m.shot(base + "-after.png")
     elif name == "wiki-click":
         old = m.cmd("WebDriver:GetCurrentURL").get("value")
-        href = m.script("const l=document.querySelector('#mw-content-text .mw-parser-output > p a[href^=\"/wiki/\"]:not([href*=\":\"])');"
+        href = m.script("const l=[...document.querySelectorAll('#mw-content-text p a')].find(x=>{const u=new URL(x.href);"
+                        "return u.pathname.startsWith('/wiki/')&&!u.pathname.includes(':')&&u.hash===''});"
                         "if(!l) return null; const h=l.href; l.click(); return h;")
         a["clicked"] = href
         if not href:
@@ -347,6 +353,14 @@ def main():
         r["load_seconds"] = round(time.time() - t0, 1)
         time.sleep(1)
         r["info"] = info(m)
+        if kind.startswith("onion") and (r["info"].get("docURI") or "").startswith("about:neterror"):
+            # onion descriptors are sometimes not found on the first try: wait and retry once
+            r["first_error"] = r["info"]["docURI"][:100]
+            time.sleep(20)
+            try: m.cmd("WebDriver:Navigate", {"url": url}); r.pop("nav_error", None)
+            except MarionetteError as e: r["nav_error"] = str(e)
+            r["retried"] = True
+            r["info"] = info(m)
         try: m.shot(base + ".png")
         except Exception as e: r["shot_error"] = str(e)[:200]
         try: r["action"] = action(m, act, r, base)
