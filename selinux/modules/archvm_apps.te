@@ -1,0 +1,46 @@
+policy_module(archvm_apps, 1.0)
+# archvm P7: the applications (docs/archvm/PLAN.md P7). Every rule comes from a denial seen in test/archvm-p7-apps.sh (enforcing,
+# or permissive to list all of them at once). The desktop applications run in user_t, as the owner decided (no domain of their own).
+gen_require(`
+	type user_t, user_tmpfs_t, init_t, init_tmpfs_t, xdg_config_t, tmpfs_t;
+	type podman_t, podman_conmon_t, container_t, container_file_t, container_var_lib_t, container_config_t;
+	type tor_t, tor_runtime_t, xserver_t, xserver_tmp_t, bpf_t, sysctl_vm_t, sysctl_fs_t;
+	class process execmem;
+	class file { execute getattr open read write create unlink setattr rename };
+	class dir { search getattr open read write add_name remove_name create rmdir };
+	class sock_file { getattr write };
+	class unix_stream_socket connectto;
+	class service { start stop status };
+')
+
+# --- desktop applications in user_t ---
+# libffi (Python cffi: Electrum, GnuPG tools) probes static trampolines through an executable memfd and falls back when it is
+# refused; Qt5/QML of monero-wallet-gui asks for executable anonymous memory (JIT) and falls back to its interpreter; both work
+# without. The requests stay denied (SELinux execmem, and OpenPaX MPROTECT in the kernel); only the log line is silenced.
+dontaudit user_t user_tmpfs_t:file execute;
+dontaudit user_t self:process execmem;
+
+# --- qTox container (archvm-tox.service, rootful podman, container_t) ---
+type archvm_tox_unit_t;
+systemd_unit_file(archvm_tox_unit_t)
+allow user_t archvm_tox_unit_t:service { start stop status };
+
+# the profile directory ~/.config/tox is relabelled to container_file_t by podman (:z); the user keeps full access to it
+allow podman_t { xdg_config_t init_tmpfs_t tmpfs_t }:{ dir file } relabelfrom;
+manage_dirs_pattern(user_t, container_file_t, container_file_t)
+manage_files_pattern(user_t, container_file_t, container_file_t)
+
+# podman reads the seccomp profile that tox-prepare writes into /run/archvm (created by the unit, init_tmpfs_t)
+allow podman_t init_tmpfs_t:file { getattr open read };
+# crun creates /sys/fs/bpf/crun and a per-container file there (device cgroup eBPF): KI-AV-005, no AVC before because of dontaudit
+allow podman_t bpf_t:dir { search getattr read open write add_name remove_name create rmdir };
+allow podman_t bpf_t:file { create read write open getattr setattr unlink };
+allow podman_t sysctl_vm_t:file { open read getattr };
+allow podman_t sysctl_fs_t:dir search;
+allow podman_t tor_runtime_t:dir search;
+allow podman_t tor_runtime_t:sock_file getattr;
+
+# inside the container: socat reaches Tor's unix SocksPort, qTox reaches the X server
+allow container_t tor_runtime_t:sock_file { getattr write };
+allow container_t tor_t:unix_stream_socket connectto;
+allow container_t xserver_t:unix_stream_socket connectto;
