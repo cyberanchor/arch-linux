@@ -80,7 +80,7 @@ while True:
     c, _ = s.accept(); f = c.makefile("rwb"); cmd = f.readline().decode().strip()
     try: r = subprocess.run(["sh", "-c", cmd], capture_output=True, timeout=240, stdin=subprocess.DEVNULL); out = r.stdout + r.stderr; rc = r.returncode
     except subprocess.TimeoutExpired: out = b"TIMEOUT"; rc = 124
-    f.write(out + b"\nRC=%d\n" % rc); f.flush(); c.close()
+    f.write(out + b"\nRC=%d\n" % rc); f.flush(); f.close(); c.close()
 P
   chmod 755 /usr/lib/archvm/debug-exec
   cat > /usr/lib/archvm/uexec <<'P'
