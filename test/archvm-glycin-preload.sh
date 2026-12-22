@@ -46,7 +46,7 @@ PY
 useradd -m t
 # load as user t under strace; $1 = tag. Passes only if bwrap was really used and the load printed "loaded".
 load() {
-  su t -c "strace -f -s 100 -o /tmp/st.$1 -e trace=execve,prlimit64 -e signal=none python3 /tmp/load.py" >/tmp/load.$1 2>&1
+  su t -c "strace -f -v -s 100 -o /tmp/st.$1 -e trace=execve,prlimit64 -e signal=none python3 /tmp/load.py" >/tmp/load.$1 2>&1
   grep -q "^loaded" /tmp/load.$1 || { echo "load failed: $(grep -m1 -i error /tmp/load.$1 | cut -c1-200)"; return 1; }
   grep -q "execve(\"/usr/[s]*bin/bwrap\".*= 0" /tmp/st.$1 || { echo "bwrap was not used (no sandbox)"; return 1; }
   ! grep -q "killed by SIG" /tmp/st.$1 || { echo "a process was killed: $(grep -m1 "killed by" /tmp/st.$1)"; return 1; }
@@ -61,8 +61,9 @@ if r=$(load full); then ok sandboxed-load-with-preload; else ko sandboxed-load-w
 if grep -q "RLIMIT_AS, {" /tmp/st.full; then ko limit-kind "glycin sets RLIMIT_AS"
 elif grep -q "RLIMIT_DATA, {" /tmp/st.full; then ok limit-kind
 else ko limit-kind "no memory limit set at all"; fi
-if strings /usr/lib/libglycin-2.so | grep -qx /etc/ld.so.preload; then ok sandbox-binds-preload
-else ko sandbox-binds-preload "libglycin-2.so has no /etc/ld.so.preload bind"; fi
+# the bwrap command line glycin really ran (strace -v prints the whole argv)
+if grep "execve(\"/usr/[s]*bin/bwrap\"" /tmp/st.full | grep -q "\"--ro-bind-try\", \"/etc/ld.so.preload\", \"/etc/ld.so.preload\""
+then ok sandbox-binds-preload; else ko sandbox-binds-preload "bwrap command line has no /etc/ld.so.preload bind"; fi
 
 # the decoders inside the sandbox run on hardened_malloc: same bind, a loader stand-in reads its own maps
 if su t -c "bwrap --unshare-all --ro-bind /usr /usr --symlink usr/lib /lib64 --ro-bind /etc/ld.so.cache /etc/ld.so.cache --ro-bind-try /etc/ld.so.preload /etc/ld.so.preload --proc /proc --dev /dev cat /proc/self/maps" 2>&1 | grep -q hardened_malloc
