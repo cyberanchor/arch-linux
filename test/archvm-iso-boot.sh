@@ -157,8 +157,8 @@ if flavour == "debug":
     rc, o = sh("kernel", "uname -r; cat /proc/modules; sysctl kernel.modules_disabled kernel.modprobe lkrg.block_modules")
     r("kernel-archvm", "-archvm" in o.split("\n")[0], o.split("\n")[0])
     r("lkrg-loaded", "lkrg" in o and "kernel.modules_disabled = 1" in o, "")
-    rc, o = sh("module load refused", "modprobe -v loop 2>&1; modprobe -v dummy 2>&1; echo rc=$?")
-    r("modules-locked", "rc=0" not in o, o.replace("\n", " ")[:160])
+    rc, o = sh("module load refused", "insmod /usr/bin/true 2>&1; echo rc=$?; sysctl kernel.modules_disabled")   # a file that is no module: EPERM with modules_disabled, ENOEXEC without
+    r("modules-locked", "not permitted" in o and "kernel.modules_disabled = 1" in o, o.replace("\n", " ")[:160])
     rc, o = sh("hardened_malloc", "cat /etc/ld.so.preload; sysctl vm.max_map_count; grep -c hardened_malloc /proc/1/maps; for p in $(pgrep -x systemd-journal) $(pgrep -x lightdm) $(pgrep -x Xorg); do echo $p $(tr '\\0' ' ' < /proc/$p/cmdline | cut -c1-30) $(grep -c hardened_malloc /proc/$p/maps); done")
     r("hardened-malloc-pid1", rc == 0 and re.search(r"libhardened_malloc", o) is not None and re.search(r"(?m)^[1-9]\d*$", o) is not None, o.replace("\n", " ")[:200])
     r("max-map-count", "vm.max_map_count = 1048576" in o)
