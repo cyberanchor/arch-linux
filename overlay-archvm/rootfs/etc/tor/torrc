@@ -26,7 +26,7 @@ SocksPort 127.0.0.1:9156 IsolateSOCKSAuth                     # dirmngr: GPA/gpg
 SocksPort unix:/run/tor/socks-tox.sock GroupWritable RelaxDirModeCheck   # Tox container, bind-mounted (A9)
 
 # --- system DNS and transparent TCP ---------------------------------------------------------------------------------
-DNSPort 127.0.0.1:5353                                        # nftables redirects UDP 53 here
+DNSPort 127.0.0.1:9053                                        # nftables redirects UDP 53 here (5353 is mDNS's port type)
 AutomapHostsOnResolve 1
 AutomapHostsSuffixes .                                        # "." = all names (tor manual)
 VirtualAddrNetworkIPv4 10.192.0.0/10

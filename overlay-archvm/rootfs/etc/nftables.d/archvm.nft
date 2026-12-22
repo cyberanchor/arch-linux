@@ -10,7 +10,7 @@ table inet archvm {
 	chain nat_out {
 		type nat hook output priority -100; policy accept;
 		meta skuid "tor" return
-		meta nfproto ipv4 udp dport 53 redirect to :5353
+		meta nfproto ipv4 udp dport 53 redirect to :9053
 		meta nfproto ipv4 ip daddr 10.192.0.0/10 meta l4proto tcp redirect to :9040
 	}
 

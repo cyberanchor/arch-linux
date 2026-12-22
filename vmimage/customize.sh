@@ -129,6 +129,10 @@ if [ "$SEL" = 1 ]; then
     case $pp in *archvm_debug.pp) [ "$FLAVOUR" = debug ] || continue ;; esac
     semodule -i "$pp" || { echo "cannot install $pp" >&2; exit 1; }
   done
+  log "SELinux: port labels of torrc (SocksPorts 9150 and 9152-9156, TransPort 9040, DNSPort udp 9053 are tor_port_t)"
+  for pr in "tcp 9040" "tcp 9150" "tcp 9152-9156" "udp 9053"; do
+    set -- $pr; semanage port -a -t tor_port_t -p "$1" "$2" 2>/dev/null || semanage port -m -t tor_port_t -p "$1" "$2" || echo "WARN: port label $pr"
+  done
 fi
 log "no setuid or setgid file (PLAN.md O7); su stays but cannot work without them"
 find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -exec chmod ug-s {} +
