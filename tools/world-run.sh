@@ -70,6 +70,7 @@ run_c() { # base mode mem swap  -> exit code of container
   [ "$mode" = fallback ] && extra+=(-v "$WT/world/makepkg-fallback.conf:/etc/makepkg.conf.d/zz-hardarch.conf:ro")
   if [ -n "${TORPROXY:-}" ]; then # all downloads of the build through Tor, own circuit per build and mode
     px="socks5h://w-$b-$mode-$RANDOM:x@$TORPROXY"
+    [ -f "$WT/world/dirmngr-tor.conf" ] && extra+=(-v "$WT/world/dirmngr-tor.conf:/etc/gnupg/dirmngr.conf:ro")   # keyserver lookups through Tor too
     [ -f "$WT/world/hgrc-tor" ] && extra+=(-v "$WT/world/hgrc-tor:/etc/mercurial/hgrc.d/zz-tor.rc:ro")   # hg (nss) needs tools/tor-http-bridge.py on 127.0.0.1:8118
     extra+=(--network host -e "ALL_PROXY=$px" -e "all_proxy=$px" -e "HTTPS_PROXY=$px" -e "https_proxy=$px" -e "HTTP_PROXY=$px" -e "http_proxy=$px" -e "NO_PROXY=localhost,127.0.0.1" -e "no_proxy=localhost,127.0.0.1")
     case "$b" in # releases.bazel.build answers 403 to Tor exits: bazelisk takes the same signed release from GitHub; Bazel (Java) wants an HTTP proxy, not SOCKS: tools/tor-http-bridge.py
