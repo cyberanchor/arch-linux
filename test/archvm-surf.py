@@ -263,14 +263,14 @@ def action(m, name, r, base):
         ok = False
         try:
             el = m.cmd("WebDriver:FindElement", {"using": "css selector",
-                 "value": "input[name=search],input[name=q],input[type=search],input[type=text]"})["value"]
+                 "value": "input[name=search],input[name=q],input[type=search],input[type=text],textarea,[role=combobox],[role=searchbox],input:not([type]):not([aria-hidden])"})["value"]
             eid = list(el.values())[0]
             m.cmd("WebDriver:ElementClick", {"id": eid})
             m.cmd("WebDriver:ElementSendKeys", {"id": eid, "text": q + "\ue007"})
             ok = True
         except Exception as e:
             a["form_error"] = str(e)[:200]
-            a["inputs"] = m.script("return [...document.querySelectorAll('input,textarea,[contenteditable],[role=combobox],[role=searchbox]')].slice(0,8).map(e=>e.outerHTML.slice(0,160))")
+            a["inputs"] = m.script("return [...document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]),textarea,[contenteditable],[role=combobox],[role=searchbox]')].slice(0,12).map(e=>e.outerHTML.slice(0,160))")
         a["form_found"] = ok
         if ok:
             u = wait_nav(m, old)
