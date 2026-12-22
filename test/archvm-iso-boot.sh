@@ -3,17 +3,18 @@
 # virtio devices only, NO network. Everything is checked from the outside (QEMU monitor, serial log, screendump) and, on the
 # debug flavour, from the root console on the serial port.
 # Usage (build host): test/archvm-iso-boot.sh [--flavour debug|release] [--firmware bios|uefi] [--ram MB] [--timeout S]
-#                                              [--out DIR] [--cmds FILE] ISO
+#                                              [--out DIR] [--cmds FILE] [--noserial] ISO
 #   debug   boots to the root console (serial-getty autologin), runs ~40 checks inside the guest, ejects the medium, powers off.
-#   release has no console: BIOS only (syslinux: the harness edits the command line by Tab and adds console=ttyS0 and
-#           ignore_loglevel), checks the serial log, the greeter on the screen and the medium eject.
+#   release has no console: BIOS only. Needs a TEST ISO of the release image (vmimage/build-iso.sh with
+#           ARCHVM_ISO_APPEND='console=ttyS0,115200 ignore_loglevel systemd.show_status=1 archvm.noratelimit'); checks the
+#           serial log, the greeter on the screen and the medium eject.
 # Output: $OUT/{serial.log,results.txt,avc.txt,journal-warnings.txt,guest.txt,screen.png} (default OUT /srv/hardarch/archvm/test/<iso>-<fw>)
 # Exit 0 only if every check passes. A boot that never reaches the console (ISO without the initrd hook, hook error) fails by timeout
 # or by QEMU exit. Needs: qemu-system-x86_64 with KVM, OVMF (uefi), python3, pnmtopng.
 set -uo pipefail
-FLAVOUR=debug; FW=bios; RAM=4096; TMO=300; OUT=; CMDS=
+FLAVOUR=debug; FW=bios; RAM=4096; TMO=300; OUT=; CMDS=; NOSER=0
 while [ $# -gt 0 ]; do case $1 in
-  --flavour) FLAVOUR=$2; shift ;; --firmware) FW=$2; shift ;; --ram) RAM=$2; shift ;; --timeout) TMO=$2; shift ;; --out) OUT=$2; shift ;; --cmds) CMDS=$2; shift ;;
+  --flavour) FLAVOUR=$2; shift ;; --firmware) FW=$2; shift ;; --ram) RAM=$2; shift ;; --timeout) TMO=$2; shift ;; --out) OUT=$2; shift ;; --cmds) CMDS=$2; shift ;; --noserial) NOSER=1 ;;
   -*) echo "unknown option $1" >&2; exit 2 ;; *) ISO=$1 ;; esac; shift; done
 [ -f "${ISO:-}" ] || { echo "usage: $0 [options] ISO" >&2; exit 2; }
 case $FLAVOUR in debug|release) ;; *) echo "--flavour debug|release" >&2; exit 2 ;; esac
@@ -37,9 +38,9 @@ qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 2 -m "$RAM" -nodefaul
   -chardev socket,id=s0,path="$D/ser.sock",server=on,wait=off,logfile="$OUT/serial.log" -serial chardev:s0 \
   < /dev/null > "$OUT/qemu.out" 2>&1 &
 QP=$!
-python3 -I - "$FLAVOUR" "$FW" "$D" "$OUT" "$TMO" "$QP" "$CMDS" <<'PY'
+python3 -I - "$FLAVOUR" "$FW" "$D" "$OUT" "$TMO" "$QP" "$CMDS" "$NOSER" <<'PY'
 import json, os, re, socket, subprocess, sys, time
-flavour, fw, D, OUT, tmo, qp = sys.argv[1:7]; cmdfile = sys.argv[7] if len(sys.argv) > 7 else ""; tmo = int(tmo); qp = int(qp)
+flavour, fw, D, OUT, tmo, qp = sys.argv[1:7]; cmdfile = sys.argv[7] if len(sys.argv) > 7 else ""; noser = len(sys.argv) > 8 and sys.argv[8] == "1"; tmo = int(tmo); qp = int(qp)
 t0 = float(open(D + "/t0").read())
 res = []
 def r(name, ok, detail=""):
@@ -116,9 +117,7 @@ def finish(code):
 
 # ---- BIOS release: edit the syslinux command line (Tab), add the serial console -------------------------------------------------
 if flavour == "release":
-    time.sleep(3)   # syslinux shows its menu after about 2 s and boots by itself 5 s later; any key stops that timer
-    hmp("sendkey tab"); time.sleep(1); hmp("sendkey end"); time.sleep(0.3)
-    typ(" console=ttyS0,115200 ignore_loglevel systemd.show_status=1 archvm.noratelimit"); hmp("sendkey ret")
+    pass   # the ISO under test is built with ARCHVM_ISO_APPEND="console=ttyS0,115200 ignore_loglevel systemd.show_status=1 archvm.noratelimit" (same image, other menu text)
 elif fw == "bios":
     pass   # the debug entry already has console=ttyS0 on its command line; syslinux boots by itself after its timeout
 
@@ -198,6 +197,19 @@ if flavour == "debug":
     g.close(); finish(0)
 
 # ---- release flavour: evidence from the serial log, the screen and the monitor -----------------------------------------------------
+if noser:   # the ISO as shipped: no serial console, so only the screen, the monitor and the power button can be checked
+    time.sleep(40)
+    png = shot("screen"); r("screenshot-taken", os.path.exists(png), png)
+    ppm = open(png[:-4] + ".png", "rb").read() if os.path.exists(png) else b""
+    r("screen-has-content", len(ppm) > 8000, "%d bytes of PNG (a black or empty screen is about 1 kB)" % len(ppm))
+    bl = qmp("query-block")["return"]
+    dev = next((b["device"] or b.get("qdev") for b in bl if b.get("removable")), None)
+    e = qmp("eject", device=dev) if dev else {"error": {"desc": "no removable drive"}}
+    r("medium-eject-no-force", "error" not in e, "%s %s" % (dev, e.get("error", {}).get("desc", "")))
+    time.sleep(3); r("alive-after-eject", alive() and qmp("query-status")["return"]["status"] == "running", "")
+    qmp("system_powerdown"); ts = time.time()
+    while alive() and time.time() - ts < 120: time.sleep(1)
+    r("acpi-poweroff", not alive(), "%.0f s" % (time.time() - ts)); finish(0)
 m = expect(r"Reached target.*Graphical Interface", tmo, consume=False)
 r("release-reaches-graphical-target", bool(m), "%.0f s after QEMU start" % (time.time() - t0))
 time.sleep(25)

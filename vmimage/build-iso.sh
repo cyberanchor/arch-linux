@@ -7,7 +7,9 @@
 # the boot setup ("replay"). The boot menu is written here, not by archiso: one entry (plus one that checks the RAM copy).
 # Usage: build-iso.sh [--flavour release|debug] [--repo NAME]   (same --repo as build-vmimage.sh)
 # Output: $HO/archvm-rc1[-debug][-testfill|-local]-<date>-x86_64.iso and its .sha256 (HO default /build/archvm/iso)
-# Environment: HB HW HR HL as in build-vmimage.sh, HO output dir, SOURCE_DATE_EPOCH for the date.
+# Environment: HB HW HR HL as in build-vmimage.sh, HO output dir, SOURCE_DATE_EPOCH for the date,
+#   ARCHVM_ISO_APPEND  extra kernel parameters for a TEST ISO (name gets -test; test/archvm-iso-boot.sh adds the serial console
+#                      to a release image this way instead of typing into the boot menu).
 set -euo pipefail
 HB=${HB:-/build}; HW=${HW:-/build/work}; HR=${HR:-/build/repo}; HL=${HL:-/build/logs}; HO=${HO:-/build/archvm/iso}
 FLAVOUR=release; REPO=
@@ -30,6 +32,7 @@ DATE=$(date -u -d "@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m%d)
 NAME=archvm-rc1
 [ "$FLAVOUR" = debug ] && NAME=$NAME-debug
 case $TAG in *-local) NAME=$NAME-local ;; *-testfill) NAME=$NAME-testfill ;; esac
+[ -n "${ARCHVM_ISO_APPEND:-}" ] && NAME=$NAME-test
 ISO_NAME=$NAME-$DATE-x86_64
 P=$HW/archvm/iso-profile-$TAG; W=$HW/archvm/iso-work-$TAG; STUB=$HW/archvm/iso-stub-$TAG; SD=$HW/archvm/iso-sums-$TAG
 pacman -S --noconfirm --needed archiso >/dev/null 2>&1 || true
@@ -71,6 +74,7 @@ cp "$P/pacman.conf" "$P/airootfs/etc/pacman.conf"
 # ---- boot menus: kernel command line = vmimage/cmdline (+ console and debug switches of the debug flavour) --------------------
 BASE=$(cat "$HB/vmimage/cmdline")
 X=; [ "$FLAVOUR" = debug ] && X='archvm.debug console=ttyS0,115200 console=tty0'
+X="$X ${ARCHVM_ISO_APPEND:-}"
 python3 - "$P" "$BASE" "$X" "$FLAVOUR" <<'PY'
 import sys, re
 P, base, x, flavour = sys.argv[1:5]
