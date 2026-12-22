@@ -2,7 +2,7 @@ policy_module(archvm_apps, 1.0)
 # archvm P7: the applications (docs/archvm/PLAN.md P7). Every rule comes from a denial seen in test/archvm-p7-apps.sh (enforcing,
 # or permissive to list all of them at once). The desktop applications run in user_t, as the owner decided (no domain of their own).
 gen_require(`
-	type bin_t, user_runtime_t;
+	type bin_t, user_runtime_t, usr_t;
 	class dir watch;
 	class netlink_kobject_uevent_socket create;
 	class filesystem getattr;
@@ -76,3 +76,7 @@ dontaudit gpg_agent_t self:netlink_kobject_uevent_socket create;
 type_transition user_t user_runtime_t:dir gpg_runtime_t "gnupg";
 allow user_t gpg_runtime_t:dir { create setattr search read write add_name remove_name getattr open rmdir };
 allow user_t gpg_runtime_t:sock_file { create setattr getattr write unlink read };
+# dirmngr's TLS (gnutls) loads the system trust store through p11-kit: without it every hkps server has an "unknown issuer" and the
+# lookup ends in "Not enabled"
+allow dirmngr_t usr_t:file map;
+allow dirmngr_t xdg_config_t:dir search;

@@ -43,7 +43,6 @@
 0755 usr/local/bin/archvm-tox-backup
 0644 usr/share/doc/archvm/monero.txt
 0644 usr/share/doc/archvm/tox.txt
-0644 etc/gnupg/dirmngr.conf
 0644 usr/share/psi-plus/options-default.xml
 0644 etc/polkit-1/rules.d/49-archvm-apps.rules
 0644 etc/containers/storage.conf.d/50-archvm.conf
