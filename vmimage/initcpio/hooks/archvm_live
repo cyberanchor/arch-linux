@@ -23,6 +23,9 @@ _fail() {
 _find_medium() {
     local tries=0 dev
     install -dm755 /run/archvm/medium
+    # do not lock the tray when the medium is opened: the user must be able to eject it after boot (QEMU refuses an eject
+    # while the guest holds the lock; test/archvm-iso-boot.sh checks that it does not)
+    echo 0 > /proc/sys/dev/cdrom/lock 2>/dev/null
     while [ "$tries" -lt 60 ]; do
         for dev in /dev/sr[0-9]* /dev/sd[a-z] /dev/vd[a-z] /dev/hd[a-z]; do
             [ -b "$dev" ] || continue
@@ -61,6 +64,7 @@ archvm_live_mount_handler() {
     # release the medium: from here on the system does not touch it (the tray can be opened)
     umount /run/archvm/medium && rmdir /run/archvm/medium
     blockdev --flushbufs "$dev" 2>/dev/null
+    eject -i off "$dev" >/dev/null 2>&1   # CDROM_LOCKDOOR 0: the kernel can keep the lock after the last close
     msg ":: archvm: medium released"
 
     lp="$(losetup --find --show --read-only -- /run/archvm/ram/archvm.sfs)" || { _fail "losetup failed"; return 1; }

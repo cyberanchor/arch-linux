@@ -8,6 +8,7 @@ build() {
     add_binary blockdev
     add_binary setfattr
     add_binary sha512sum
+    add_binary eject
 }
 help() {
     cat <<HELPEOF

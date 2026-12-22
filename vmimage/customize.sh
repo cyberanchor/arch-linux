@@ -32,10 +32,18 @@ for u in lkrg archvm-modules-lock lightdm; do systemctl enable "$u" >/dev/null 2
 systemctl mask ctrl-alt-del.target debug-shell.service suspend.target hibernate.target hybrid-sleep.target \
   suspend-then-hibernate.target sleep.target systemd-coredump.socket systemd-timesyncd.service >/dev/null 2>&1
 systemctl set-default graphical.target >/dev/null
+log "SELinux: systemd-tmpfiles may manage all non-auth files (same boolean as hardarch, KI-FC-004)"
+[ "$SEL" = 1 ] && { semanage boolean -m --on systemd_tmpfiles_manage_all >/dev/null 2>&1 || echo "WARN: cannot set systemd_tmpfiles_manage_all"; }
+# rootful Tox container only (PLAN.md O1): the user generator of podman runs /usr/lib/podman/quadlet as user_systemd_t, which the
+# policy denies (lib_t, execute_no_trans); masking a generator is a symlink to /dev/null in /etc/systemd/user-generators
+mkdir -p /etc/systemd/user-generators
+ln -sf /dev/null /etc/systemd/user-generators/podman-user-generator
 # the image is RAM only: no swap, no fsck, no disk services, no random seed written back
 systemctl mask systemd-random-seed.service systemd-fsck-root.service systemd-fsck@.service swap.target >/dev/null 2>&1
 
 if [ "$FLAVOUR" = debug ]; then
+  # debug images log the denials that dontaudit rules hide (hardarch's LIVE_DEBUG_DONTAUDIT): allow decisions do not change
+  [ "$SEL" = 1 ] && { semodule -DB >/dev/null 2>&1 || echo "WARN: semodule -DB failed"; }
   log "debug: root console on the serial port (ttyS0), banner"
   mkdir -p /etc/systemd/system/serial-getty@ttyS0.service.d
   cat > /etc/systemd/system/serial-getty@ttyS0.service.d/archvm-debug.conf <<'C'

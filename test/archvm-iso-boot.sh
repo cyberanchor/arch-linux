@@ -3,7 +3,7 @@
 # virtio devices only, NO network. Everything is checked from the outside (QEMU monitor, serial log, screendump) and, on the
 # debug flavour, from the root console on the serial port.
 # Usage (build host): test/archvm-iso-boot.sh [--flavour debug|release] [--firmware bios|uefi] [--ram MB] [--timeout S]
-#                                              [--out DIR] ISO
+#                                              [--out DIR] [--cmds FILE] ISO
 #   debug   boots to the root console (serial-getty autologin), runs ~40 checks inside the guest, ejects the medium, powers off.
 #   release has no console: BIOS only (syslinux: the harness edits the command line by Tab and adds console=ttyS0 and
 #           ignore_loglevel), checks the serial log, the greeter on the screen and the medium eject.
@@ -11,9 +11,9 @@
 # Exit 0 only if every check passes. A boot that never reaches the console (ISO without the initrd hook, hook error) fails by timeout
 # or by QEMU exit. Needs: qemu-system-x86_64 with KVM, OVMF (uefi), python3, pnmtopng.
 set -uo pipefail
-FLAVOUR=debug; FW=bios; RAM=4096; TMO=300; OUT=
+FLAVOUR=debug; FW=bios; RAM=4096; TMO=300; OUT=; CMDS=
 while [ $# -gt 0 ]; do case $1 in
-  --flavour) FLAVOUR=$2; shift ;; --firmware) FW=$2; shift ;; --ram) RAM=$2; shift ;; --timeout) TMO=$2; shift ;; --out) OUT=$2; shift ;;
+  --flavour) FLAVOUR=$2; shift ;; --firmware) FW=$2; shift ;; --ram) RAM=$2; shift ;; --timeout) TMO=$2; shift ;; --out) OUT=$2; shift ;; --cmds) CMDS=$2; shift ;;
   -*) echo "unknown option $1" >&2; exit 2 ;; *) ISO=$1 ;; esac; shift; done
 [ -f "${ISO:-}" ] || { echo "usage: $0 [options] ISO" >&2; exit 2; }
 case $FLAVOUR in debug|release) ;; *) echo "--flavour debug|release" >&2; exit 2 ;; esac
@@ -37,9 +37,9 @@ qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 2 -m "$RAM" -nodefaul
   -chardev socket,id=s0,path="$D/ser.sock",server=on,wait=off,logfile="$OUT/serial.log" -serial chardev:s0 \
   < /dev/null > "$OUT/qemu.out" 2>&1 &
 QP=$!
-python3 -I - "$FLAVOUR" "$FW" "$D" "$OUT" "$TMO" "$QP" <<'PY'
+python3 -I - "$FLAVOUR" "$FW" "$D" "$OUT" "$TMO" "$QP" "$CMDS" <<'PY'
 import json, os, re, socket, subprocess, sys, time
-flavour, fw, D, OUT, tmo, qp = sys.argv[1:7]; tmo = int(tmo); qp = int(qp)
+flavour, fw, D, OUT, tmo, qp = sys.argv[1:7]; cmdfile = sys.argv[7] if len(sys.argv) > 7 else ""; tmo = int(tmo); qp = int(qp)
 t0 = float(open(D + "/t0").read())
 res = []
 def r(name, ok, detail=""):
@@ -102,7 +102,9 @@ def run(cmd, timeout=60):
     txt = buf[:m.start()].decode(errors="replace"); buf = buf[m.end():]
     i = txt.find("MARK%d-S" % n)
     txt = txt[i + len("MARK%d-S" % n):] if i >= 0 else txt
+    txt = re.sub(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)", "", txt)   # systemd's shell integration (OSC 3008)
     txt = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", txt).replace("\r", "").strip("\n")
+    txt = re.sub(r"\n?\[root@[^\n]*\]# *$", "", txt)
     return int(m.group(1)), txt
 
 def finish(code):
@@ -134,7 +136,8 @@ if flavour == "debug":
         rc, o = run(cmd, timeout); g.write("### %s\n$ %s\n(rc %s)\n%s\n\n" % (title, cmd, rc, o)); g.flush(); return rc, o
     rc, o = sh("flavour, context, enforce", "cat /etc/archvm-release; id -Z; getenforce; cat /sys/fs/selinux/enforce; cat /proc/cmdline")
     r("flavour-debug", "ARCHVM_FLAVOUR=debug" in o)
-    r("selinux-enforcing", o.split("\n") and "Enforcing" in o and "\n1\n" in "\n" + o + "\n", o.split("\n")[1] if "\n" in o else "")
+    L = o.split("\n")
+    r("selinux-enforcing", len(L) > 3 and L[2] == "Enforcing" and L[3].startswith("1") and " enforcing=1" in L[3], "context " + (L[1] if len(L) > 1 else "?"))
     rc, o = sh("target", "systemctl get-default; systemctl is-system-running; systemctl is-active multi-user.target graphical.target lightdm.service")
     r("graphical-target-reached", "graphical.target" in o and o.count("\nactive") + (1 if o.startswith("active") else 0) >= 3 or o.count("active") >= 4, o.replace("\n", " "))
     rc, o = sh("failed units", "systemctl --failed --no-legend --plain | cat")
@@ -142,8 +145,8 @@ if flavour == "debug":
     rc, o = sh("boot time", "systemd-analyze 2>&1 | head -3")
     rc, o = sh("RAM image", "findmnt -no SOURCE,FSTYPE,TARGET /run/archvm/ram; losetup -a; stat -f -c '%T' /run/archvm/ram; ls -l /run/archvm/ram")
     r("squashfs-in-ram", "tmpfs" in o and "/run/archvm/ram/archvm.sfs" in o, o.replace("\n", " ")[:200])
-    rc, o = sh("root", "findmnt -no FSTYPE,OPTIONS /; findmnt -no SOURCE,FSTYPE /run/archvm/lower; cat /proc/mounts | grep -E ' / | /run/archvm'")
-    r("root-overlay", o.startswith("overlay") and "upperdir=/run/archvm/cow/upper" in o and "squashfs" in o, o.split("\n")[0][:120])
+    rc, o = sh("root", "grep -E ' / | /run/archvm' /proc/mounts")
+    r("root-overlay", " / overlay rw," in o and "upperdir=/run/archvm/cow/upper" in o and "lowerdir=/run/archvm/lower" in o and " squashfs ro," in o and " tmpfs " in o.split(" / overlay")[0], "overlay + squashfs lower + tmpfs upper")
     rc, o = sh("no disk in use", "grep -E '^/dev/(sr|sd|vd|hd|nvme)' /proc/mounts; echo ---; cat /proc/swaps; echo ---; lsblk -no NAME,TYPE,MOUNTPOINT | grep -v '^loop' ; findmnt -rn -t ext2,ext3,ext4,xfs,btrfs,vfat,iso9660 || true")
     dev, rest = o.split("---", 1)
     r("medium-not-mounted", not dev.strip() and "iso9660" not in o, dev.strip())
@@ -164,6 +167,15 @@ if flavour == "debug":
     rc, o = sh("journal warnings", "journalctl -b -p warning --no-pager -o short-monotonic 2>/dev/null | grep -v 'avc:' | cut -c1-300 | head -80")
     open(OUT + "/journal-warnings.txt", "w").write(o + "\n")
     rc, o = sh("memory", "free -m; grep -E 'Shmem:|MemAvailable|MemTotal' /proc/meminfo; df -h / /run /tmp /run/archvm/ram /run/archvm/cow | cat")
+    if cmdfile:   # extra commands of the caller (exploration, one line each), output in extra.txt
+        ex = open(OUT + "/extra.txt", "w")
+        for line in open(cmdfile).read().splitlines():
+            if line.startswith("!block"):   # QEMU's view of the drive: locked / tray_open / inserted
+                b = next((b for b in qmp("query-block")["return"] if b.get("removable")), {})
+                ex.write("!block locked=%s tray_open=%s inserted=%s\n\n" % (b.get("locked"), b.get("tray_open"), "inserted" in b)); continue
+            if line.strip() and not line.startswith("#"):
+                rc, o = run(line, 120); ex.write("$ %s\n(rc %s)\n%s\n\n" % (line, rc, o)); ex.flush()
+        ex.close()
     # ---- eject the medium (QMP, no force): fails with 'locked' if the guest still holds the tray ----------------------------
     bl = qmp("query-block")["return"]
     dev = next((b["device"] or b.get("qdev") for b in bl if b.get("removable")), None)

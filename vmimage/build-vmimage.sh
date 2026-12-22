@@ -115,7 +115,7 @@ arch-chroot "$ROOT" mkinitcpio -c /root/mkinitcpio-archvm.conf -k "${K[0]}" -g /
   || echo "mkinitcpio returned non-zero (see $HL/archvm-mkinitcpio-$FLAVOUR.log); checking the image"
 [ -s "$ROOT/root/initrd.img" ] || { tail -30 "$HL/archvm-mkinitcpio-$FLAVOUR.log"; echo "no initramfs" >&2; exit 1; }
 arch-chroot "$ROOT" lsinitcpio -l /root/initrd.img > "$OUT/initrd-$TAG.files"
-for need in archvm_live losetup setfattr blockdev sha512sum; do
+for need in archvm_live losetup setfattr blockdev sha512sum eject; do
   grep -q "$need" "$OUT/initrd-$TAG.files" || { echo "initramfs lacks $need" >&2; exit 1; }
 done
 mv "$ROOT/root/initrd.img" "$OUT/initrd-$TAG.img"
