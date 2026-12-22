@@ -1,0 +1,15 @@
+# archvm: Whisker menu, the programs of the image
+favorites=librewolf.desktop,electrum.desktop,org.getmonero.Monero.desktop,xfce4-terminal-emulator.desktop,xfce4-file-manager.desktop,org.xfce.mousepad.desktop
+button-title=Applications
+show-button-title=true
+show-button-icon=true
+launcher-show-name=true
+launcher-show-description=true
+position-search-alternate=true
+recent-items-max=0
+command-settings=xfce4-settings-manager
+command-lockscreen=
+command-switchuser=
+command-logout=xfce4-session-logout
+command-menueditor=
+command-profile=

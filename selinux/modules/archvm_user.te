@@ -1,0 +1,9 @@
+policy_module(archvm_user, 1.0)
+# archvm: gaps of the desktop user (user_u:user_r:user_t, no staff_t, no sysadm) found in the P3/P4/P6 boots
+# (docs/archvm/KNOWN-ISSUES.md KI-AV-034). hardarch_*.te cover the same gaps for staff_t only.
+gen_require(`
+	type user_t, user_bubblewrap_t;
+	class user_namespace create;
+')
+# owner decision 2026-12-22 (KI-AV-033): unprivileged user namespaces are on; bubblewrap (glycin) needs them
+allow { user_t user_bubblewrap_t } self:user_namespace create;

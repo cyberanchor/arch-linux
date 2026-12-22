@@ -1,10 +1,13 @@
-# archvm Tor configuration. DRAFT for phase P4 (docs/archvm/PLAN.md C1, A2, A7): not built or tested yet.
+# archvm Tor configuration (docs/archvm/PLAN.md C1, A2, A7; phase P4, test/archvm-p3-p4-p6.sh).
 #
 # Three layers:
 #  1. programs that speak SOCKS get a port of their own (stream isolation, own SELinux port type later);
 #  2. system DNS: every name, .onion included, is answered with a virtual address from 10.192.0.0/10;
 #  3. nftables redirects TCP to 10.192.0.0/10 (and only that) to TransPort; everything else is dropped.
-# Tor is started only after the user has confirmed the clock (A7), so there is no DisableNetwork switch here.
+# Tor is started only after the user has confirmed the clock (A7): tor.service is not enabled, the time dialog starts it
+# (etc/systemd/system/tor.service.d/archvm.conf), so there is no DisableNetwork switch here.
+
+User tor
 
 DataDirectory /var/lib/tor
 ClientUseIPv6 0

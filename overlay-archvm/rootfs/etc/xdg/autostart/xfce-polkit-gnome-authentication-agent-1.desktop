@@ -1,0 +1,6 @@
+# archvm: nobody can authenticate (no administrator, PLAN.md O7), so the agent would only show a prompt that cannot succeed.
+[Desktop Entry]
+Type=Application
+Name=PolicyKit Authentication Agent
+Exec=/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+Hidden=true

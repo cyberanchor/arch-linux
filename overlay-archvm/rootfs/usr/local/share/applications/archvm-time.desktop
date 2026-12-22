@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Clock and Tor
+Comment=Set the clock by hand and (re)start Tor
+Exec=/usr/lib/archvm/time-dialog
+Icon=preferences-system-time
+Terminal=false
+Categories=Settings;

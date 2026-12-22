@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Set the clock and start Tor
+Comment=archvm: the clock is set by hand (no time synchronisation); Tor starts after this dialog
+Exec=/usr/lib/archvm/time-dialog
+Terminal=false
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=XFCE;

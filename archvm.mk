@@ -8,6 +8,7 @@ sync-archvm:
 	mkdir -p $(WORK)
 	rsync -a --chown=1000:1000 packages conf $(WORK)/
 	rsync -a --delete --chown=1000:1000 vmimage overlay-archvm $(WORK)/
+	mkdir -p $(WORK)/selinux-archvm && rsync -a --delete --chown=1000:1000 --include='archvm_*' --exclude='*' selinux/modules/ $(WORK)/selinux-archvm/
 
 vmrepo: ## signed repository of the archvm lists + archvm kernel: /srv/hardarch/repo/archvm-archvm (also in tmux; needs make kernel-like world packages)
 	tools/repo-build.sh --target archvm --kernel archvm

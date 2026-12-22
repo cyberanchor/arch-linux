@@ -1,0 +1,91 @@
+#!/usr/bin/python -I
+# archvm time dialog (docs/archvm/PLAN.md A7). Started at login by /etc/xdg/autostart/archvm-time.desktop.
+# The guest has no time synchronisation. The clock it starts with is the one of the QEMU RTC (-rtc base=utc, the host's clock).
+# The dialog shows it and lets the user correct it; Tor is started only after "Confirm". The window cannot be closed
+# without confirming. Everything privileged goes through polkit (50-archvm.rules): timedatectl set-time, start of tor.service.
+import subprocess, sys
+from PyQt6.QtCore import QDateTime, QTimer, Qt, QTimeZone
+from PyQt6.QtWidgets import QApplication, QDateTimeEdit, QDialog, QLabel, QPushButton, QVBoxLayout
+
+FORMAT = "yyyy-MM-dd HH:mm"
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+
+class Dialog(QDialog):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("archvm: set the clock")
+        self.setWindowFlag(Qt.WindowType.WindowCloseButtonHint, False)
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
+        lay = QVBoxLayout(self)
+        self.info = QLabel("This system has no time synchronisation. The clock below comes from the virtual machine's RTC (UTC).\n"
+                           "Correct it if it is wrong (a wrong clock stops Tor from working), then confirm. Tor starts after that.")
+        self.info.setWordWrap(True)
+        lay.addWidget(self.info)
+        self.edit = QDateTimeEdit(QDateTime.currentDateTimeUtc())
+        self.edit.setTimeZone(QTimeZone.UTC)
+        self.edit.setDisplayFormat(FORMAT)
+        self.edit.setCalendarPopup(False)
+        lay.addWidget(self.edit)
+        self.status = QLabel("")
+        self.status.setWordWrap(True)
+        lay.addWidget(self.status)
+        self.ok = QPushButton("Confirm the time and start Tor")
+        self.ok.setDefault(True)
+        self.ok.clicked.connect(self.confirm)
+        lay.addWidget(self.ok)
+        self.touched = False
+        self.edit.dateTimeChanged.connect(self._edited)
+        self.tick = QTimer(self); self.tick.timeout.connect(self._tick); self.tick.start(1000)
+        self.poll = QTimer(self); self.poll.timeout.connect(self._poll)
+        self.setMinimumWidth(480)
+        self._auto = False
+        self.edit.setFocus()
+
+    def _edited(self):
+        if not self._auto:
+            self.touched = True
+
+    def _tick(self):   # show the running clock until the user touches it
+        if not self.touched:
+            self._auto = True
+            self.edit.setDateTime(QDateTime.currentDateTimeUtc())
+            self._auto = False
+
+    def closeEvent(self, e):
+        e.ignore()
+
+    def reject(self):
+        pass   # Escape does nothing
+
+    def confirm(self):
+        self.ok.setEnabled(False); self.edit.setEnabled(False); self.tick.stop()
+        want = self.edit.dateTime().toUTC()
+        if self.touched:
+            r = run("timedatectl", "set-time", want.toString("yyyy-MM-dd HH:mm:00"))
+            if r.returncode:
+                self.status.setText("Cannot set the time: " + (r.stderr.strip() or "failed"))
+                self.ok.setEnabled(True); self.edit.setEnabled(True); return
+        r = run("systemctl", "start", "--no-block", "tor.service")
+        if r.returncode:
+            self.status.setText("Cannot start Tor: " + (r.stderr.strip() or "failed"))
+            self.ok.setEnabled(True); self.edit.setEnabled(True); return
+        self.status.setText("Starting Tor ...")
+        self.poll.start(1000)
+
+    def _poll(self):
+        r = run("systemctl", "show", "tor.service", "-p", "ActiveState", "-p", "StatusText")
+        kv = dict(l.split("=", 1) for l in r.stdout.splitlines() if "=" in l)
+        st = kv.get("ActiveState", "?")
+        self.status.setText("Tor: %s %s" % (st, kv.get("StatusText", "")))
+        if st == "active":
+            self.poll.stop(); self.status.setText("Tor is ready.")
+            QTimer.singleShot(1500, QApplication.instance().quit)
+        elif st == "failed":
+            self.poll.stop(); self.status.setText("Tor failed to start (a wrong clock is the usual cause). Fix the time and try again.")
+            self.ok.setEnabled(True); self.edit.setEnabled(True); self.touched = True
+
+app = QApplication(sys.argv)
+d = Dialog(); d.show()
+sys.exit(app.exec())

@@ -89,10 +89,22 @@ for e in "${OVL[@]}"; do
   read -r mode path <<< "$e"
   ( umask 022; install -D -m "$mode" "$OV/rootfs/$path" "$ROOT/$path" )
 done
+# archvm SELinux modules (selinux/modules/archvm_*.te, synced to $HB/selinux-archvm): compiled against the image's own policy
+# headers. The image has no make or m4, so the builder's two binaries are borrowed for the build and removed again.
+if [ "$SEL" = 1 ] && ls "$HB"/selinux-archvm/archvm_*.te >/dev/null 2>&1; then
+  mkdir -p "$ROOT/root/archvm-sel" "$ROOT/root/bt"
+  cp "$HB"/selinux-archvm/archvm_* "$ROOT/root/archvm-sel/"
+  cp "$(command -v make)" "$(command -v m4)" "$ROOT/root/bt/"
+  arch-chroot "$ROOT" /bin/bash -c 'cd /root/archvm-sel && PATH=/root/bt:$PATH make -B -f /usr/share/selinux/hardarch/include/Makefile $(ls archvm_*.te | sed "s/\.te$/.pp/")' \
+    > "$HL/archvm-selinux-modules-$FLAVOUR.log" 2>&1 || { tail -30 "$HL/archvm-selinux-modules-$FLAVOUR.log"; echo "archvm SELinux modules do not build" >&2; exit 1; }
+  rm -rf "$ROOT/root/bt"
+fi
 cp "$HB/vmimage/customize.sh" "$ROOT/root/customize.sh"
 arch-chroot "$ROOT" /bin/bash /root/customize.sh "$FLAVOUR" "$SEL" > "$HL/archvm-customize-$FLAVOUR.log" 2>&1 \
   || { tail -40 "$HL/archvm-customize-$FLAVOUR.log"; exit 1; }
-rm -f "$ROOT/root/customize.sh"
+rm -f "$ROOT/root/customize.sh"; rm -rf "$ROOT/root/archvm-sel"
+# build-time assertions of the no-root model (P3); the build stops if the image breaks them
+bash "$HB/vmimage/assert-image.sh" "$ROOT" "$FLAVOUR" "$SEL" || { echo "image assertions failed" >&2; exit 1; }
 
 # --- kernel ----------------------------------------------------------------------------------------------------------
 # the kernel of the package linux-hardened-custom (each Arch kernel writes its pkgbase next to its modules); exactly one, and it

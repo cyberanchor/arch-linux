@@ -1,0 +1,104 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+  "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<!-- archvm (docs/archvm/PLAN.md P6): the Whisker menu and the right-click menu of the desktop (xfdesktop) are both built from this
+     file. The Arch original lists every category (games, education, science, ...); archvm has a fixed set of programs. -->
+<Menu>
+    <Name>Xfce</Name>
+
+    <DefaultAppDirs/>
+    <DefaultDirectoryDirs/>
+
+    <Include>
+        <Category>X-Xfce-Toplevel</Category>
+    </Include>
+
+    <Layout>
+        <Filename>xfce4-terminal-emulator.desktop</Filename>
+        <Filename>xfce4-file-manager.desktop</Filename>
+        <Filename>librewolf.desktop</Filename>
+        <Separator/>
+        <Menuname>Network</Menuname>
+        <Menuname>Wallets</Menuname>
+        <Menuname>Accessories</Menuname>
+        <Menuname>Settings</Menuname>
+        <Separator/>
+        <Merge type="files"/>
+        <Filename>archvm-time.desktop</Filename>
+        <Filename>xfce4-session-logout.desktop</Filename>
+    </Layout>
+
+    <Menu>
+        <Name>Settings</Name>
+        <Directory>xfce-settings.directory</Directory>
+        <Include>
+            <Category>Settings</Category>
+        </Include>
+        <Exclude>
+            <Or>
+                <Filename>archvm-time.desktop</Filename>
+                <Filename>xfce4-settings-editor.desktop</Filename>
+                <Filename>xfce4-color-settings.desktop</Filename>
+                <Filename>xfce4-accessibility-settings.desktop</Filename>
+                <Filename>xfce-session-settings.desktop</Filename>
+                <Filename>xfce-workspaces-settings.desktop</Filename>
+                <Filename>xfce-wmtweaks-settings.desktop</Filename>
+            </Or>
+        </Exclude>
+        <Layout>
+            <Filename>xfce-display-settings.desktop</Filename>
+            <Filename>xfce-keyboard-settings.desktop</Filename>
+            <Filename>xfce-backdrop-settings.desktop</Filename>
+            <Separator/>
+            <Merge type="all"/>
+        </Layout>
+    </Menu>
+
+    <Menu>
+        <Name>Wallets</Name>
+        <Directory>archvm-wallets.directory</Directory>
+        <Include>
+            <Category>Finance</Category>
+        </Include>
+    </Menu>
+
+    <Menu>
+        <Name>Network</Name>
+        <Directory>xfce-network.directory</Directory>
+        <Include>
+            <Category>Network</Category>
+        </Include>
+        <Exclude>
+            <Or>
+                <Category>Finance</Category>
+                <Filename>xfce4-mail-reader.desktop</Filename>
+                <Filename>xfce4-web-browser.desktop</Filename>
+                <Filename>librewolf.desktop</Filename>
+            </Or>
+        </Exclude>
+    </Menu>
+
+    <Menu>
+        <Name>Accessories</Name>
+        <Directory>xfce-accessories.directory</Directory>
+        <Include>
+            <Or>
+                <Category>Utility</Category>
+                <Category>Office</Category>
+            </Or>
+        </Include>
+        <Exclude>
+            <Or>
+                <Category>Finance</Category>
+                <Filename>xfce4-file-manager.desktop</Filename>
+                <Filename>xfce4-terminal-emulator.desktop</Filename>
+                <Filename>xfce4-about.desktop</Filename>
+                <Filename>xfce4-run.desktop</Filename>
+                <Filename>lstopo.desktop</Filename>
+                <Filename>org.gnupg.pinentry-qt.desktop</Filename>
+                <Filename>xfce4-appfinder.desktop</Filename>
+                <Filename>xfce4-mail-reader.desktop</Filename>
+            </Or>
+        </Exclude>
+    </Menu>
+
+</Menu>

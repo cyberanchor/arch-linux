@@ -1,0 +1,12 @@
+#!/bin/sh
+# panel (xfce4-genmon) text: state of tor.service; click starts the time dialog, which is also the Tor switch
+s=$(systemctl show tor.service -p ActiveState -p StatusText 2>/dev/null) || s=
+st=$(printf '%s\n' "$s" | sed -n 's/^ActiveState=//p')
+tx=$(printf '%s\n' "$s" | sed -n 's/^StatusText=//p' | cut -c1-40)
+case $st in
+  active) lbl="Tor: on" ;;
+  activating) lbl="Tor: ${tx:-starting}" ;;
+  failed) lbl="Tor: FAILED" ;;
+  *) lbl="Tor: off (clock first)" ;;
+esac
+printf '<txt>%s</txt>\n<txtclick>/usr/lib/archvm/time-dialog</txtclick>\n' "$lbl"

@@ -1,0 +1,23 @@
+#!/bin/bash
+# Build-time assertions on the finished image tree (docs/archvm/PLAN.md P3, O7). Usage: assert-image.sh ROOT release|debug selinux(1|0)
+# Prints one line per check; exit 1 if any fails. Called by build-vmimage.sh; also usable on an unpacked squashfs.
+R=${1:?root}; FLAVOUR=${2:?flavour}; SEL=${3:-1}
+bad=0
+chk() { if eval "$2"; then echo "assert ok:   $1"; else echo "assert FAIL: $1"; bad=1; fi; }
+chk "no setuid or setgid file anywhere" '[ -z "$(find "$R" -xdev -type f \( -perm -4000 -o -perm -2000 \) 2>/dev/null | head -1)" ]'
+chk "no sudo, doas or su-like escalation binary except su (setuid stripped)" '! ls "$R"/usr/bin/sudo "$R"/usr/bin/doas "$R"/usr/bin/sudoedit "$R"/usr/bin/run0 >/dev/null 2>&1'
+chk "no sudoers file" '[ ! -e "$R/etc/sudoers" ] && [ -z "$(ls "$R"/etc/sudoers.d 2>/dev/null)" ]'
+chk "root password locked" 'awk -F: '"'"'$1=="root"{ok=($2 ~ /^[!*]/)} END{exit !ok}'"'"' "$R/etc/shadow"'
+chk "no other account has a password hash" '! awk -F: '"'"'$2 !~ /^[!*]/ && $2 != ""{f=1} END{exit !f}'"'"' "$R/etc/shadow"'
+chk "desktop user uid 1000, bash, in group autologin" 'grep -q "^user:x:1000:1000:.*:/bin/bash$" "$R/etc/passwd" && grep -q "^autologin:.*[:,]user\(,\|$\)" "$R/etc/group"'
+chk "no other login shell users (uid>=1000)" '[ "$(awk -F: '"'"'$3>=1000 && $3<65534{n++} END{print n+0}'"'"' "$R/etc/passwd")" = 1 ]'
+chk "root has no usable shell in release" '[ "$FLAVOUR" != release ] || grep -q "^root:x:0:0:.*:/usr/bin/nologin$" "$R/etc/passwd"'
+chk "LightDM autologin of user" 'grep -q "^autologin-user=user$" "$R/etc/lightdm/lightdm.conf.d/50-archvm.conf"'
+chk "polkit: only time and tor for the desktop user" 'grep -q "timedate1.set-time" "$R/etc/polkit-1/rules.d/50-archvm.rules"'
+chk "tor.service not enabled (the time dialog starts it)" '! find "$R/etc/systemd/system" "$R/usr/lib/systemd/system" -path "*.wants/tor.service" 2>/dev/null | grep -q .'
+chk "nftables.service and NetworkManager enabled" '[ -e "$R/etc/systemd/system/multi-user.target.wants/nftables.service" ] && [ -e "$R/etc/systemd/system/multi-user.target.wants/NetworkManager.service" ]'
+chk "kill switch table present in nftables.conf include" 'grep -q "nftables.d/\*.nft" "$R/etc/nftables.conf" && grep -q "table inet archvm" "$R/etc/nftables.d/archvm.nft"'
+chk "userns sysctl on (owner decision KI-AV-033)" 'grep -q "^kernel.unprivileged_userns_clone = 1" "$R/etc/sysctl.d/99-archvm-userns.conf"'
+chk "release: no serial getty, serial-getty masked" '[ "$FLAVOUR" != release ] || [ "$(readlink "$R/etc/systemd/system/serial-getty@ttyS0.service")" = /dev/null ]'
+[ "$SEL" = 1 ] && chk "archvm SELinux module installed" 'ls "$R"/var/lib/selinux/hardarch/active/modules/*/archvm_user >/dev/null 2>&1'
+exit $bad

@@ -14,9 +14,12 @@ echo 'LANG=en_US.UTF-8' > /etc/locale.conf
 log hostname: a generic name, the same in every archvm
 echo localhost > /etc/hostname
 
-log the desktop user: no password, autologin comes in P6
+log "the desktop user: no password, automatic login (LightDM, PAM group autologin), no other group"
 id user >/dev/null 2>&1 || useradd -m -U -u 1000 -s /bin/bash user
 passwd -l user >/dev/null
+getent group autologin >/dev/null || groupadd -r autologin
+usermod -aG autologin user
+ln -sf /usr/share/zoneinfo/UTC /etc/localtime
 
 log root: locked, no login shell in a release image
 passwd -l root >/dev/null
@@ -29,9 +32,13 @@ log "services: LKRG, module lock, LightDM, graphical target"
 # No network service is enabled here: Tor, the nftables kill switch and NetworkManager come together in P4, so that the guest
 # never has an address before the kill switch exists.
 # systemd-journald-audit.socket: journald reads the kernel audit stream itself (PLAN.md A1: no auditd). Arch ships it disabled.
-for u in lkrg archvm-modules-lock lightdm systemd-journald-audit.socket; do systemctl enable "$u" >/dev/null 2>&1 || echo "WARN: cannot enable $u"; done
+# P4: nftables (kill switch) and NetworkManager (DHCP); tor.service stays disabled: the time dialog starts it (PLAN.md A7)
+for u in lkrg archvm-modules-lock lightdm systemd-journald-audit.socket nftables NetworkManager; do systemctl enable "$u" >/dev/null 2>&1 || echo "WARN: cannot enable $u"; done
 systemctl mask ctrl-alt-del.target debug-shell.service suspend.target hibernate.target hybrid-sleep.target \
   suspend-then-hibernate.target sleep.target systemd-coredump.socket systemd-timesyncd.service >/dev/null 2>&1
+systemctl mask NetworkManager-wait-online.service NetworkManager-dispatcher.service >/dev/null 2>&1
+# KI-AV-035: sysctl lines the guest kernel does not have (core pattern, sysrq of the coredump drop-in)
+ln -sf /dev/null /etc/sysctl.d/50-coredump.conf
 systemctl set-default graphical.target >/dev/null
 log "SELinux: systemd-tmpfiles may manage all non-auth files (same boolean as hardarch, KI-FC-004)"
 [ "$SEL" = 1 ] && { semanage boolean -m --on systemd_tmpfiles_manage_all >/dev/null 2>&1 || echo "WARN: cannot set systemd_tmpfiles_manage_all"; }
@@ -65,5 +72,11 @@ else
   # (root: locked password and nologin shell above; no serial getty, the VT getty cannot log anybody in: no password exists)
   systemctl mask serial-getty@ttyS0.service >/dev/null 2>&1
 fi
+if [ "$SEL" = 1 ]; then
+  log "SELinux: archvm modules (selinux/modules/archvm_*.te, built by build-vmimage.sh)"
+  for pp in /root/archvm-sel/archvm_*.pp; do semodule -i "$pp" || { echo "cannot install $pp" >&2; exit 1; }; done
+fi
+log "no setuid or setgid file (PLAN.md O7); su stays but cannot work without them"
+find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -exec chmod ug-s {} +
 [ "$SEL" = 1 ] && log "selinux: labels are set by build-vmimage.sh (setfiles)"
 log done
