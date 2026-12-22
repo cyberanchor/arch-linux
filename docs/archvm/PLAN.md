@@ -119,6 +119,20 @@ P2 must verify a real zstd SquashFS mount and the guest SELinux labels with the 
 guest uses NetworkManager with DHCP and no static profile. The static profile of ROADMAP-DRAFT.md is dropped
 (KI-AV-015).
 
+**A12. LibreWolf runs on hardened_malloc and has no ffmpeg (owner, 2026-12-22).** `world/patches/librewolf.sh` builds
+it with `--disable-jemalloc`, so the browser uses the preloaded hardened_malloc instead of mozjemalloc, and its launcher
+sets `LD_PRELOAD` as well. The `ffmpeg` dependency is dropped, and `media.ffmpeg.enabled` is false. Firefox's
+bundled decoders stay: VP8, VP9, AV1, Opus, Vorbis, FLAC, MP3. H.264, AAC and HEVC do not play. This closes
+KI-AV-018 at the package level. The rest of A3 (onion prefs, IronFox menu, own patches) is still to do.
+
+**A13. hardened_malloc system-wide (owner, 2026-12-22).** RC1 loads it for every dynamically linked process through
+`/etc/ld.so.preload`, and `vm.max_map_count = 1048576` comes from hardarch. Later releases link it in with linker flags
+instead of the preload. Known gaps:
+- static binaries do not get it;
+- Python's own small-object allocator bypasses it unless `PYTHONMALLOC=malloc` is set;
+- programs that set `RLIMIT_AS` cannot start with it, because it reserves about 12 TiB of address space. glycin is
+  such a program, and `world/patches/glycin.sh` fixes it (test/archvm-glycin-preload.sh).
+
 Still open, and built as recommended unless the owner objects:
 - O4: Monero CLI first;
 - O6: Thunar instead of Nautilus;
