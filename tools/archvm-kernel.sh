@@ -10,21 +10,23 @@
 # Log: /srv/hardarch/logs/archvm-kernel*.log
 set -euo pipefail
 TOP=$(cd "$(dirname "$0")/.." && pwd); W=/srv/hardarch; H=$W/archvm-kernel; OUT=$W/pkgs/archvm
-K=$H/linux-hardened-custom; LK=$H/lkrg-linux-hardened-custom; KV=7.3.6
+K=$H/linux-hardened-custom; LK=$H/lkrg-linux-hardened-custom; KV=${KV:-7.3.10}   # kernel version (linux-hardened tag v$KV-hardened1); KV=7.3.6 rebuilds the old one
+R=${SRCDIR:-$W/pkgbuilds/linux-hardened-custom}       # where the verified tarball + hardened patch of $KV are
+LKRG_COMMIT=${LKRG_COMMIT:-}                           # empty = the commit pinned in pkgbuilds/lkrg-linux-hardened-custom/PKGBUILD
 BU=(podman exec -u builder)
 CONFIG_ONLY=0; [ "${1:-}" = --config-only ] && CONFIG_ONLY=1
 cd "$TOP"
 mapfile -t SERIES < <(grep -vE '^\s*(#|$)' kernel-hybrid/series)
 for p in "${SERIES[@]}"; do [ -f "kernel-hybrid/patches/$p" ] || { echo "missing kernel-hybrid/patches/$p" >&2; exit 1; }; done
-R=$W/pkgbuilds/linux-hardened-custom
 for f in linux-$KV.tar.xz linux-$KV.tar.sign linux-hardened-v$KV-hardened1.patch linux-hardened-v$KV-hardened1.patch.sig; do
-  [ -f "$R/$f" ] || { echo "missing $R/$f (run make sources on main first)" >&2; exit 1; }
+  [ -f "$R/$f" ] || { echo "missing $R/$f (download and PGP-verify it, or run make sources on main)" >&2; exit 1; }
 done
 rsync -a --chown=1000:1000 kconfig/ $W/kconfig/
 
 echo "== kernel PKGBUILD with ${#SERIES[@]} hybrid patches, suffix -archvm"
 rm -rf "${K:?}" "${LK:?}"; mkdir -p "$K" "$LK" "$OUT"
 cp -a "$TOP/pkgbuilds/linux-hardened-custom/PKGBUILD" "$TOP/pkgbuilds/linux-hardened-custom/keys" "$K/"
+sed -i "s/^pkgver=.*/pkgver=$KV.hardened1/; s/^pkgrel=.*/pkgrel=1/" "$K/PKGBUILD"
 cp -a "$R/config.x86_64" "$R/linux-$KV.tar.xz" "$R/linux-$KV.tar.sign" \
   "$R/linux-hardened-v$KV-hardened1.patch" "$R/linux-hardened-v$KV-hardened1.patch.sig" "$K/"
 NAMES=()
@@ -71,12 +73,14 @@ rm -rf "${K:?}/src" "${K:?}/pkg"
 
 echo "== LKRG against the archvm tree"
 cp -a "$TOP/pkgbuilds/lkrg-linux-hardened-custom/." "$LK/"
+[ -z "$LKRG_COMMIT" ] || sed -i "s/^_commit=.*/_commit=$LKRG_COMMIT/" "$LK/PKGBUILD"
 chown -R 1000:1000 "$LK"
 "${BU[@]}" -w /build/archvm-kernel/lkrg-linux-hardened-custom -e MAKEFLAGS=-j10 \
   -e HARDARCH_KSRC=/build/archvm-kernel/linux-hardened-custom/src/linux-$KV hardarch-builder makepkg -f --noconfirm \
   >$W/logs/archvm-kernel-lkrg.log 2>&1 || { tail -30 $W/logs/archvm-kernel-lkrg.log; exit 1; }
 
 echo "== repo archvm"
+mkdir -p "$W/pkgs/archvm-old"; cp -an "$OUT"/*.pkg.tar.zst "$W/pkgs/archvm-old/" 2>/dev/null || true   # keep the previous kernel and LKRG packages
 rm -f "$OUT"/*.pkg.tar.zst "$OUT"/archvm.db* "$OUT"/archvm.files*
 cp "$K"/*.pkg.tar.zst "$LK"/*.pkg.tar.zst "$OUT/"
 chown -R 1000:1000 "$OUT"
