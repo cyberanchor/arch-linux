@@ -121,7 +121,7 @@ run("stty -echo 2>/dev/null; export TERM=dumb")
 if PERM == "1":   # exploration only: collect every denial of the flow; the real test runs enforcing
     sh("permissive", "setenforce 0; getenforce; systemctl restart lightdm", 60)
 # ---- P3: wait for the autologin session
-rc, o = sh("session", "for i in $(seq 1 90); do pgrep -x xfce4-session >/dev/null && pgrep -x xfdesktop >/dev/null && pgrep -x xfce4-panel >/dev/null && ls /tmp/archvm-debug-exec.sock >/dev/null 2>&1 && break; sleep 2; done; ps -eZ | grep -E 'xfce4-session|xfdesktop|xfce4-panel|xfwm4|debug-exec|time-dialog' ; loginctl list-sessions --no-legend", 220)
+rc, o = sh("session", "for i in $(seq 1 90); do pgrep -x xfce4-session >/dev/null && pgrep -x xfdesktop >/dev/null && pgrep -x xfce4-panel >/dev/null && /usr/lib/archvm/uexec true >/dev/null 2>&1 && break; sleep 2; done; ps -eZ | grep -E 'xfce4-session|xfdesktop|xfce4-panel|xfwm4|debug-exec|time-dialog' ; loginctl list-sessions --no-legend", 220)
 r("autologin-session-up", "xfce4-session" in o and "xfdesktop" in o and "xfce4-panel" in o, "")
 r("session-in-user_t", re.search(r"user_u:user_r:user_t:s0\s+\d+ \?\s+\S+\s+xfce4-session", o) is not None or re.search(r"user_u:user_r:user_t\S*\s+\d+ \? +[\d:]+ xfce4-session", o) is not None, " ".join(l for l in o.split("\n") if "xfce4-session" in l)[:120])
 r("session-user-uid1000", "user" in o and re.search(r"\buser\b", o) is not None, "")
