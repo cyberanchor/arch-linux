@@ -57,5 +57,6 @@ allow user_t tor_unit_t:service { start stop status };
 # --- system daemons ---
 allow policykit_t security_t:filesystem getattr;
 allow policykit_t selinux_config_t:dir search;
+allow policykit_t selinux_config_t:lnk_file read;
 allow systemd_logind_t boot_t:dir { search getattr };
 allow systemd_generator_t selinux_config_t:lnk_file read;

@@ -1,0 +1,13 @@
+policy_module(archvm_debug, 1.0)
+# archvm DEBUG image only (vmimage/customize.sh installs this module only for FLAVOUR=debug): the serial root console (sysadm_t)
+# runs commands in the desktop session through /usr/lib/archvm/uexec, and the console login of the debug image has gaps of its own
+# (KI-AV-034 list for the debug flavour).
+gen_require(`
+	type sysadm_t, user_t, chkpwd_t, tty_device_t, local_login_t, lastlog_t;
+	class unix_stream_socket connectto;
+	class chr_file { read write };
+	class dir read;
+')
+allow sysadm_t user_t:unix_stream_socket connectto;
+allow chkpwd_t tty_device_t:chr_file { read write };
+allow local_login_t lastlog_t:dir read;

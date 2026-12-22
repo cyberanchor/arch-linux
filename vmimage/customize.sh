@@ -106,7 +106,11 @@ else
 fi
 if [ "$SEL" = 1 ]; then
   log "SELinux: archvm modules (selinux/modules/archvm_*.te, built by build-vmimage.sh)"
-  for pp in /root/archvm-sel/archvm_*.pp; do semodule -i "$pp" || { echo "cannot install $pp" >&2; exit 1; }; done
+  for pp in /root/archvm-sel/archvm_*.pp; do
+    # archvm_debug.pp only exists for the debug flavour: it lets the root console talk to the session's command runner
+    case $pp in *archvm_debug.pp) [ "$FLAVOUR" = debug ] || continue ;; esac
+    semodule -i "$pp" || { echo "cannot install $pp" >&2; exit 1; }
+  done
 fi
 log "no setuid or setgid file (PLAN.md O7); su stays but cannot work without them"
 find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -exec chmod ug-s {} +
