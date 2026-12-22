@@ -145,6 +145,11 @@ instead of the preload. Known gaps:
 - programs that set `RLIMIT_AS` cannot start with it, because it reserves about 12 TiB of address space. glycin is
   such a program, and `world/patches/glycin.sh` fixes it (test/archvm-glycin-preload.sh).
 
+**A14. Unprivileged user namespaces are on (owner, 2026-12-22, KI-AV-033).** `kernel.unprivileged_userns_clone = 1` in archvm only
+(`overlay-archvm/rootfs/etc/sysctl.d/99-archvm-userns.conf`; hardarch and `main` are unchanged). bubblewrap, and with it glycin for
+every GTK image and icon load, needs it. The owner accepts the wider kernel attack surface. SELinux still decides who may create a
+namespace: only `user_t` and `user_bubblewrap_t` get `user_namespace create` from `selinux/modules/archvm_user.te`.
+
 Still open, and built as recommended unless the owner objects:
 - O4: Monero CLI first;
 - O6: Thunar instead of Nautilus;
