@@ -1,0 +1,248 @@
+### session
+$ for i in $(seq 1 90); do pgrep -x xfce4-session >/dev/null && pgrep -x xfdesktop >/dev/null && pgrep -x xfce4-panel >/dev/null && /usr/lib/archvm/uexec true >/dev/null 2>&1 && break; sleep 2; done; ps -eZ | grep -E 'xfce4-session|archvm-clip'
+(rc 0)
+user_u:user_r:user_t:s0             410 ?        00:00:01 xfce4-session
+user_u:user_r:user_t:s0             607 ?        00:00:00 archvm-clip
+
+### package files
+$ ls -lZ /usr/bin/archvm-clip /etc/xdg/autostart/archvm-clip.desktop /etc/xdg/Thunar/uca.xml /usr/lib/udev/rules.d/70-archvm-clip.rules /usr/share/applications/archvm-clip-toggle.desktop; file /usr/bin/archvm-clip; /usr/bin/archvm-clip version
+(rc 0)
+-rw-r--r--. 1 root root system_u:object_r:etc_t:s0            280 Dec 22 21:15 /etc/xdg/autostart/archvm-clip.desktop
+-rw-r--r--. 1 root root system_u:object_r:etc_t:s0           1071 Dec 22 22:20 /etc/xdg/Thunar/uca.xml
+-rwxr-xr-x. 1 root root system_u:object_r:bin_t:s0        3129504 Dec 22 21:15 /usr/bin/archvm-clip
+-rw-r--r--. 1 root root system_u:object_r:udev_rules_t:s0     305 Dec 22 21:15 /usr/lib/udev/rules.d/70-archvm-clip.rules
+-rw-r--r--. 1 root root system_u:object_r:usr_t:s0            208 Dec 22 21:15 /usr/share/applications/archvm-clip-toggle.desktop
+/usr/bin/archvm-clip: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, stripped
+archvm-clip 1.0 (protocol 1)
+
+### selinux module
+$ semodule -l | grep -E 'archvm_clip'; ls -lZ /dev/vport* /dev/virtio-ports/* 2>&1; cat /sys/class/virtio-ports/*/name 2>&1
+(rc 0)
+archvm_clip
+lrwxrwxrwx. 1 root root system_u:object_r:device_t:s0                 11 Dec 22 22:32 /dev/virtio-ports/org.archvm.clip.0 -> ../vport4p1
+crw-------. 1 user root system_u:object_r:archvm_clip_device_t:s0 246, 1 Dec 22 22:32 /dev/vport4p1
+org.archvm.clip.0
+
+### daemon
+$ ps -eZ | grep archvm-clip; ps -o user,uid,args -C archvm-clip
+(rc 0)
+user_u:user_r:user_t:s0             607 ?        00:00:00 archvm-clip
+USER       UID COMMAND
+user      1000 /usr/bin/archvm-clip guest
+
+### guest status
+$ /usr/lib/archvm/uexec 'archvm-clip status'
+(rc 0)
+OK sync=off connected=yes
+
+### status
+$ /usr/lib/archvm/uexec 'archvm-clip status'
+(rc 0)
+OK sync=off connected=yes
+
+### guest text while off
+$ /usr/lib/archvm/uexec 'echo -n guest-text-while-off | xclip -selection clipboard -i -t UTF8_STRING >/dev/null 2>&1'
+(rc 0)
+
+
+### clipboard of the guest
+$ /usr/lib/archvm/uexec 'xclip -selection clipboard -o -t UTF8_STRING 2>&1'
+(rc 0)
+guest-text-while-off
+
+### guest on
+$ /usr/lib/archvm/uexec 'archvm-clip on'
+(rc 0)
+OK sync=on connected=yes
+
+### clipboard of the guest
+$ /usr/lib/archvm/uexec 'xclip -selection clipboard -o -t UTF8_STRING 2>&1'
+(rc 0)
+hello from the host ü 中
+ second line
+
+### clipboard of the guest
+$ /usr/lib/archvm/uexec 'xclip -selection clipboard -o -t UTF8_STRING 2>&1'
+(rc 0)
+hello from the host ü 中
+ second line
+
+### guest copies
+$ /usr/lib/archvm/uexec 'echo -n '\''from the guest ä'\'' | xclip -selection clipboard -i -t UTF8_STRING >/dev/null 2>&1'
+(rc 0)
+
+
+### clipboard of the guest
+$ /usr/lib/archvm/uexec 'xclip -selection clipboard -o -t UTF8_STRING 2>&1'
+(rc 0)
+from the guest ä
+
+### guest off
+$ /usr/lib/archvm/uexec 'archvm-clip off'
+(rc 0)
+OK sync=off connected=yes
+
+### g
+$ /usr/lib/archvm/uexec 'echo -n guest-while-off | xclip -selection clipboard -i -t UTF8_STRING >/dev/null 2>&1'
+(rc 0)
+
+
+### clipboard of the guest
+$ /usr/lib/archvm/uexec 'xclip -selection clipboard -o -t UTF8_STRING 2>&1'
+(rc 0)
+guest-while-off
+
+### guest on
+$ /usr/lib/archvm/uexec 'archvm-clip on'
+(rc 0)
+OK sync=on connected=yes
+
+### g
+$ /usr/lib/archvm/uexec 'echo -n guest-while-host-off | xclip -selection clipboard -i -t UTF8_STRING >/dev/null 2>&1'
+(rc 0)
+
+
+### clipboard of the guest
+$ /usr/lib/archvm/uexec 'xclip -selection clipboard -o -t UTF8_STRING 2>&1'
+(rc 0)
+guest-while-host-off
+
+### guest got the file
+$ /usr/lib/archvm/uexec 'sha256sum ~/Downloads/from-host/blob.bin; stat -c '\''%a %U %s'\'' ~/Downloads/from-host/blob.bin; ls -ldZ ~/Downloads/from-host'
+(rc 0)
+86f6fc684978db25ecddd9960e3e5bd261ab69a10e4c7665a91be457663c9438  /home/user/Downloads/from-host/blob.bin
+600 user 3145745
+drwx------. 2 user user user_u:object_r:xdg_downloads_t:s0 60 Dec 22 22:33 /home/user/Downloads/from-host
+
+### no overwrite
+$ /usr/lib/archvm/uexec 'ls ~/Downloads/from-host'
+(rc 0)
+blob-1.bin
+blob.bin
+
+### hostile name
+$ /usr/lib/archvm/uexec 'ls -A ~/Downloads/from-host; ls -A ~ | head -30'
+(rc 0)
+blob-1.bin
+blob.bin
+_txt.sh
+.bash_logout
+.bash_profile
+.bashrc
+.cache
+.config
+Downloads
+.electrum
+.ICEauthority
+.local
+.Xauthority
+.xsession-errors
+
+### make a guest file
+$ /usr/lib/archvm/uexec 'head -c 2000000 /dev/urandom > ~/guest.bin; sha256sum ~/guest.bin; archvm-clip send ~/guest.bin 2>&1'
+(rc 0)
+23c654c964c43d9e8221d953defb5b27f8a52843abc45d6ca9b2f722b35f8eda  /home/user/guest.bin
+sent /home/user/guest.bin: guest.bin 2000000 23c654c964c43d9e8221d953defb5b27f8a52843abc45d6ca9b2f722b35f8eda
+
+### oversize from the guest
+$ /usr/lib/archvm/uexec 'head -c 5000000 /dev/urandom > ~/big.bin; archvm-clip send ~/big.bin 2>&1; echo rc=$?'
+(rc 0)
+archvm-clip: /home/user/big.bin: file is 5000000 bytes, the other side accepts at most 4194304
+rc=1
+
+### over 64 MiB
+$ /usr/lib/archvm/uexec 'head -c 68157440 /dev/zero > /tmp/huge.bin; archvm-clip send /tmp/huge.bin 2>&1; echo rc=$?; rm -f /tmp/huge.bin'
+(rc 0)
+archvm-clip: /tmp/huge.bin: file is 68157440 bytes, the limit is 67108864
+rc=1
+
+### over the host limit
+$ /usr/lib/archvm/uexec 'head -c 4718592 /dev/urandom > ~/mid.bin; archvm-clip send ~/mid.bin 2>&1; echo rc=$?'
+(rc 0)
+archvm-clip: /home/user/mid.bin: file is 4718592 bytes, the other side accepts at most 4194304
+rc=1
+
+### host gone
+$ /usr/lib/archvm/uexec 'archvm-clip status'
+(rc 0)
+OK sync=on connected=no
+
+### status
+$ /usr/lib/archvm/uexec 'archvm-clip status'
+(rc 0)
+OK sync=on connected=no
+
+### status
+$ /usr/lib/archvm/uexec 'archvm-clip status'
+(rc 0)
+OK sync=on connected=yes
+
+### clipboard of the guest
+$ /usr/lib/archvm/uexec 'xclip -selection clipboard -o -t UTF8_STRING 2>&1'
+(rc 0)
+guest-while-host-off
+
+### clipboard of the guest
+$ /usr/lib/archvm/uexec 'xclip -selection clipboard -o -t UTF8_STRING 2>&1'
+(rc 0)
+after the host restart
+
+### thunar action
+$ grep -c 'archvm-clip send %F' /etc/xdg/Thunar/uca.xml; grep Exec /usr/share/applications/archvm-clip-toggle.desktop
+(rc 0)
+1
+Exec=/usr/bin/archvm-clip toggle
+
+### genmon
+$ /usr/lib/archvm/uexec 'archvm-clip genmon'
+(rc 0)
+<txt>Clip: ON (no host)</txt>
+<txtclick>/usr/bin/archvm-clip toggle --ctl /run/user/1000/archvm-clip-guest.sock</txtclick>
+<tool>sync=on connected=no</tool>
+
+### notifyd
+$ /usr/lib/archvm/uexec 'pgrep -x xfce4-notifyd; notify-send -a t x y; echo rc=$?'
+(rc 0)
+630
+rc=0
+
+### avc
+$ dmesg | grep -E 'avc: +denied' | grep -E 'vport|archvm|clip|xclip' ; echo ---; dmesg | grep -cE 'avc: +denied'; journalctl -b --no-pager 2>/dev/null | grep -E 'avc: +denied' | grep -E 'vport|archvm-clip|xclip|notify' | head -20
+(rc 0)
+---
+181
+
+### all avc
+$ journalctl -b --no-pager | grep -E 'avc: +denied' | sed -E 's/.*avc: +denied +//' | sort | uniq -c | sort -rn | head -30
+(rc 0)
+     34 { net_admin } for  pid=389 comm="systemd" capability=12  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+     16 { sys_admin } for  pid=389 comm="systemd" capability=21  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+     16 { bpf } for  pid=389 comm="systemd" capability=39  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability2 permissive=0
+     10 { net_admin } for  pid=314 comm="dbus-broker-lau" capability=12  scontext=system_u:system_r:system_dbusd_t:s0 tcontext=system_u:system_r:system_dbusd_t:s0 tclass=capability permissive=0
+      6 { read } for  pid=389 comm="systemd" name="/" dev="bpf" ino=1 scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:bpf_t:s0 tclass=dir permissive=0
+      6 { net_admin } for  pid=386 comm="systemd-user-ru" capability=12  scontext=system_u:system_r:systemd_user_runtime_dir_t:s0 tcontext=system_u:system_r:systemd_user_runtime_dir_t:s0 tclass=capability permissive=0
+      6 { net_admin } for  pid=384 comm="systemd-user-ru" capability=12  scontext=system_u:system_r:systemd_user_runtime_dir_t:s0 tcontext=system_u:system_r:systemd_user_runtime_dir_t:s0 tclass=capability permissive=0
+      2 { siginh } for  pid=721 comm="semodule" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:semanage_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 { siginh } for  pid=411 comm="bash" scontext=system_u:system_r:local_login_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 { siginh } for  pid=406 comm="systemctl" scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 { siginh } for  pid=382 comm="unix_chkpwd" scontext=system_u:system_r:local_login_t:s0 tcontext=system_u:system_r:chkpwd_t:s0 tclass=process permissive=0
+      2 { siginh } for  pid=347 comm="login" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:system_r:local_login_t:s0 tclass=process permissive=0
+      2 { setattr } for  pid=389 comm="systemd" name="UNIX-STREAM" dev="sockfs" ino=5325 scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      2 { setattr } for  pid=389 comm="systemd" name="UNIX-STREAM" dev="sockfs" ino=5322 scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      2 { rlimitinh } for  pid=721 comm="semodule" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:semanage_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 { rlimitinh } for  pid=411 comm="bash" scontext=system_u:system_r:local_login_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 { rlimitinh } for  pid=382 comm="unix_chkpwd" scontext=system_u:system_r:local_login_t:s0 tcontext=system_u:system_r:chkpwd_t:s0 tclass=process permissive=0
+      2 { rlimitinh } for  pid=347 comm="login" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:system_r:local_login_t:s0 tclass=process permissive=0
+      2 { read } for  pid=389 comm="systemd" dev="sockfs" ino=5325 scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      2 { read } for  pid=389 comm="systemd" dev="sockfs" ino=5322 scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      2 { read } for  pid=1380 comm="pgrep" name="9" dev="proc" ino=119 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=1380 comm="pgrep" name="8" dev="proc" ino=117 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=1380 comm="pgrep" name="88" dev="proc" ino=271 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=1380 comm="pgrep" name="87" dev="proc" ino=269 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=1380 comm="pgrep" name="86" dev="proc" ino=267 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=1380 comm="pgrep" name="82" dev="proc" ino=265 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=1380 comm="pgrep" name="81" dev="proc" ino=263 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=1380 comm="pgrep" name="817" dev="proc" ino=10508 scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=1380 comm="pgrep" name="816" dev="proc" ino=8708 scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=1380 comm="pgrep" name="815" dev="proc" ino=8695 scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_bubblewrap_t:s0 tclass=dir permissive=0
+

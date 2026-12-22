@@ -1,0 +1,16 @@
+archvm-clip host: clipboard backend file:/tmp/archvm-clip.HuDCV1/hostclip, files to /tmp/archvm-clip.HuDCV1/from-guest (max 4 MiB), sync false, control /tmp/archvm-clip.HuDCV1/clip.sock.ctl
+archvm-clip host: channel open
+archvm-clip host: peer: "archvm-clip/1 max-file=67108864"
+archvm-clip: Clipboard sync ON
+archvm-clip: Clipboard text sent (39 bytes)
+archvm-clip: Clipboard text received (17 bytes)
+archvm-clip: Clipboard text sent (20 bytes)
+archvm-clip: Clipboard sync OFF
+archvm-clip host: text from the peer dropped: sync is off
+archvm-clip: Clipboard sync ON
+archvm-clip: File sent: blob.bin (3145745 bytes, sha256 86f6fc684978db25ecddd9960e3e5bd261ab69a10e4c7665a91be457663c9438)
+archvm-clip: File sent: blob-1.bin (3145745 bytes, sha256 86f6fc684978db25ecddd9960e3e5bd261ab69a10e4c7665a91be457663c9438)
+archvm-clip: File sent: _txt.sh (7 bytes, sha256 641da915aff92d2166ad038a3cf184f73b47a8b3f5a508bad472ec531d8423a7)
+archvm-clip: File received: guest.bin (2000000 bytes, sha256 23c654c964c43d9e8221d953defb5b27f8a52843abc45d6ca9b2f722b35f8eda) in /tmp/archvm-clip.HuDCV1/from-guest
+archvm-clip host: stored guest.bin (2000000 bytes)
+archvm-clip host: channel closed: read unix @->/tmp/archvm-clip.HuDCV1/clip.sock: use of closed network connection
