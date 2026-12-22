@@ -24,7 +24,7 @@ class Dialog(QDialog):
         self.info.setWordWrap(True)
         lay.addWidget(self.info)
         self.edit = QDateTimeEdit(QDateTime.currentDateTimeUtc())
-        self.edit.setTimeZone(QTimeZone.UTC)
+        self.edit.setTimeZone(QTimeZone.utc())
         self.edit.setDisplayFormat(FORMAT)
         self.edit.setCalendarPopup(False)
         lay.addWidget(self.edit)

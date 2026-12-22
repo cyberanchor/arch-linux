@@ -13,3 +13,7 @@ command-switchuser=
 command-logout=xfce4-session-logout
 command-menueditor=
 command-profile=
+show-command-lockscreen=false
+show-command-switchuser=false
+show-command-profile=false
+show-command-menueditor=false

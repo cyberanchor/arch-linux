@@ -106,6 +106,15 @@ except OSError: pass
 i = t.rindex("RC="); sys.stdout.write(t[:i].rstrip("\n") + "\n"); sys.exit(int(t[i + 3:].strip()))
 P
   chmod 755 /usr/lib/archvm/uexec
+  cat > /usr/lib/archvm/xkbgroup <<'P'
+#!/usr/bin/python -I
+# DEBUG IMAGE ONLY: prints the current X keyboard group (0 = first layout, 1 = second); run through uexec
+import ctypes
+x = ctypes.CDLL("libX11.so.6"); x.XOpenDisplay.restype = ctypes.c_void_p; d = x.XOpenDisplay(None)
+class S(ctypes.Structure): _fields_ = [("group", ctypes.c_ubyte), ("locked_group", ctypes.c_ubyte), ("base_group", ctypes.c_ushort), ("latched_group", ctypes.c_ushort), ("mods", ctypes.c_ubyte), ("base_mods", ctypes.c_ubyte), ("latched_mods", ctypes.c_ubyte), ("locked_mods", ctypes.c_ubyte), ("compat_state", ctypes.c_ubyte), ("grab_mods", ctypes.c_ubyte), ("compat_grab_mods", ctypes.c_ubyte), ("lookup_mods", ctypes.c_ubyte), ("compat_lookup_mods", ctypes.c_ubyte), ("ptr_buttons", ctypes.c_ushort)]
+s = S(); x.XkbGetState(ctypes.c_void_p(d), 0x100, ctypes.byref(s)); print(s.group)
+P
+  chmod 755 /usr/lib/archvm/xkbgroup
   printf '[Desktop Entry]\nType=Application\nName=archvm debug exec\nExec=/usr/lib/archvm/debug-exec\nOnlyShowIn=XFCE;\n' > /etc/xdg/autostart/archvm-debug-exec.desktop
   printf '\n  *** ARCHVM DEBUG BUILD: root console on ttyS0, extra tools. NOT FOR REAL USE. ***\n\n' > /etc/issue
 else
@@ -123,5 +132,7 @@ if [ "$SEL" = 1 ]; then
 fi
 log "no setuid or setgid file (PLAN.md O7); su stays but cannot work without them"
 find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -exec chmod ug-s {} +
+# systemd-tmpfiles would put setgid back on utempter at every boot (tmpfiles.d/libutempter.conf)
+mkdir -p /etc/tmpfiles.d; ln -sf /dev/null /etc/tmpfiles.d/libutempter.conf
 [ "$SEL" = 1 ] && log "selinux: labels are set by build-vmimage.sh (setfiles)"
 log done

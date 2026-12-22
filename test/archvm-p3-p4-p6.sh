@@ -127,18 +127,28 @@ r("session-in-user_t", re.search(r"user_u:user_r:user_t:s0\s+\d+ \?\s+\S+\s+xfce
 r("session-user-uid1000", "user" in o and re.search(r"\buser\b", o) is not None, "")
 rc, o = u("who am i", "id; id -Z; echo $DISPLAY; ls -ld ~")
 r("desktop-user", "uid=1000(user)" in o and "user_u:user_r:user_t" in o and "autologin" in o and "wheel" not in o, o.split("\n")[0][:100])
-rc, o = u("no root path", "ls /usr/bin/sudo /usr/bin/doas /usr/bin/pkexec 2>&1 | cat; echo ---; find / -xdev -type f \\( -perm -4000 -o -perm -2000 \\) 2>/dev/null | head; echo ---; echo | su -c id root 2>&1 | head -3; echo rc=$?; echo | pkexec id 2>&1 | head -2; grep -c . /etc/sudoers 2>&1")
-r("no-sudo-no-setuid", "No such file" in o.split("---")[0] and not o.split("---")[1].strip() and "uid=0" not in o, "")
+rc, o = u("no root path", "ls /usr/bin/sudo /usr/bin/doas /usr/bin/pkexec 2>&1 | cat; echo ---; echo; echo ---; echo | su -c id root 2>&1 | head -3; echo rc=$?; echo | pkexec id 2>&1 | head -2; grep -c . /etc/sudoers 2>&1")
+rc, o3 = sh("setuid files", "find / -xdev -type f \\( -perm -4000 -o -perm -2000 \\) 2>/dev/null | head; echo end")
+r("no-sudo-no-setuid", "No such file" in o.split("---")[0] and o3.strip() == "end" and "uid=0" not in o, "setuid/setgid files: " + o3.replace("\n", " ")[:80])
 r("su-fails-for-user", "uid=0" not in o and re.search(r"(?i)(must be suid|permission denied|authentication failure|incorrect|cannot|Sorry)", o.split("---")[2]) is not None, o.split("---")[2].strip().replace("\n", " ")[:100])
 rc, o = sh("root locked", "passwd -S root; grep '^root:' /etc/shadow | cut -d: -f2 | cut -c1-2; getent passwd root")
 r("root-locked", re.search(r"root L ", o) is not None and "nologin" not in o.split("\n")[-1] , o.replace("\n", " ")[:100])   # debug keeps a bash root on the serial console, password stays locked
 
 # ---- KI-AV-033 (owner decision 2026-12-22): unprivileged user namespaces on; bubblewrap and glycin work for user_t
-rc, o = u("userns", "cat /proc/sys/kernel/unprivileged_userns_clone /proc/sys/user/max_user_namespaces; bwrap --unshare-user --ro-bind / / true; echo bwrap-rc=$?; bwrap --unshare-user --unshare-pid --unshare-net --ro-bind / / --dev /dev --proc /proc sh -c 'id -u; cat /proc/self/uid_map | head -1'; echo bwrap2-rc=$?")
-r("userns-on-and-bwrap-works-for-user_t", o.startswith("1\n") and "bwrap-rc=0" in o and "bwrap2-rc=0" in o, o.replace("\n", " ")[:160])
+rc, o = u("userns", "cat /proc/sys/kernel/unprivileged_userns_clone; bwrap --unshare-user --ro-bind / / true; echo bwrap-rc=$?; bwrap --unshare-user --unshare-pid --unshare-net --ro-bind / / --dev /dev --proc /proc sh -c 'id -u; cat /proc/self/uid_map | head -1'; echo bwrap2-rc=$?")
+rc, om = sh("max userns", "cat /proc/sys/user/max_user_namespaces")
+r("userns-on-and-bwrap-works-for-user_t", int(om.strip().split()[-1] or 0) > 0 and o.startswith("1\n") and "bwrap-rc=0" in o and "bwrap2-rc=0" in o, o.replace("\n", " ")[:160])
 MKPNG = "import zlib,struct;w=h=64;raw=b''.join(b'\\x00'+b''.join(bytes([x*4,y*4,128]) for x in range(w)) for y in range(h));ch=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff);open('/tmp/t.png','wb').write(b'\\x89PNG\\r\\n\\x1a\\n'+ch(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+ch(b'IDAT',zlib.compress(raw))+ch(b'IEND',b''))"
-rc, o = u("glycin png", "python3 -I -c \"" + MKPNG + "\"; rm -f /tmp/t-thumb.png; gdk-pixbuf-thumbnailer -s 32 /tmp/t.png /tmp/t-thumb.png 2>&1 | tail -3; echo thumb-rc=$?; ls -l /tmp/t-thumb.png 2>&1", 90)
-r("glycin-loads-png-in-user_t", "thumb-rc=0" in o and "t-thumb.png" in o and "No such file" not in o and "no sandbox" not in o.lower(), o.replace("\n", " ")[:200])
+rc, o = u("glycin png as wallpaper", "python3 -I -c \"" + MKPNG + "\"; xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitorVirtual-1/workspace0/last-image -n -t string -s /tmp/t.png; xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitorVirtual-1/workspace0/image-style -n -t int -s 5; sleep 6; grep -i -E 'glycin|sandbox|bwrap' ~/.xsession-errors | tail -3; echo end", 90)
+import struct as _st
+def pixel(x, y):
+    pth = OUT + "/wall.ppm"; qmp("screendump", filename=pth)
+    d = open(pth, "rb").read(); m = re.match(rb"P6\s+(\d+)\s+(\d+)\s+255\s", d); w, h = int(m.group(1)), int(m.group(2)); o2 = m.end() + (y * w + x) * 4
+    return tuple(d[o2:o2 + 3][::-1]) if len(d) > o2 + 3 else None   # QEMU writes BGRx
+px = pixel(1250, 700); px0 = pixel(1250, 40)
+r("glycin-loads-png-in-user_t", px is not None and px != (22, 24, 29) and abs(px[0] - px[2]) > 30 and "no sandbox" not in o.lower(), "wallpaper pixel %s (background was a solid dark #16181d); %s" % (px, o.replace("\n", " | ")[:120]))
+shot("wallpaper")
+u("wallpaper off", "xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitorVirtual-1/workspace0/image-style -s 0")
 # ---- P4 before the dialog is confirmed
 rc, o = sh("time dialog up", "for i in $(seq 1 40); do pgrep -f archvm/time-dialog >/dev/null && break; sleep 2; done; pgrep -af time-dialog; ps -eZ | grep python | head -3", 100)
 r("time-dialog-running", "time-dialog" in o, "")
@@ -204,20 +214,23 @@ r("layouts-us-ru-alt-shift", re.search(r"layout:\s+us,ru", o) is not None and "g
 r("dark-theme", "Arc-Dark" in o, "")
 r("resolution-modes-available", len(re.findall(r"^\s+\d+x\d+", o, re.M)) >= 2, "")
 # layout switch really works: Alt+Shift changes the X keyboard group
-rc, o = u("group 0", "xset q | grep -i 'LED mask'")
+rc, o = u("group 0", "/usr/lib/archvm/xkbgroup")
 key("alt-shift"); time.sleep(1)
-rc, o1 = u("group 1", "xset q | grep -i 'LED mask'")
+rc, o1 = u("group 1", "/usr/lib/archvm/xkbgroup")
 key("alt-shift"); time.sleep(1)
-rc, o2 = u("group 0 again", "xset q | grep -i 'LED mask'")
-r("layout-switch-alt-shift-toggles-group", o != o1 and o == o2, "%s -> %s -> %s" % (o.strip(), o1.strip(), o2.strip()))
+rc, o2 = u("group 0 again", "/usr/lib/archvm/xkbgroup")
+r("layout-switch-alt-shift-toggles-group", o.strip() == "0" and o1.strip() == "1" and o2.strip() == "0", "%s -> %s -> %s" % (o.strip(), o1.strip(), o2.strip()))
 shot("desktop")
 click(30, 15); time.sleep(2)
 shot("whisker-open")
 click(640, 700); time.sleep(1)
-# right-click menu of the desktop
-rc, o = u("windows", "xdotool 2>&1 | head -1; echo")
-ser.sendall(b"\r")
-shot("desktop-after")
+# right-click menu of the desktop (xfdesktop builds it from /etc/xdg/menus/xfce-applications.menu)
+def rclick(x, y, w=1280, h=800):
+    qmp("input-send-event", events=[{"type": "abs", "data": {"axis": "x", "value": int(x * 32767 / w)}}, {"type": "abs", "data": {"axis": "y", "value": int(y * 32767 / h)}}]); time.sleep(0.3)
+    qmp("input-send-event", events=[{"type": "btn", "data": {"down": True, "button": "right"}}]); time.sleep(0.1)
+    qmp("input-send-event", events=[{"type": "btn", "data": {"down": False, "button": "right"}}]); time.sleep(1)
+rclick(700, 450); time.sleep(1); shot("desktop-rightclick")
+key("esc")
 # ---- SELinux denials of the whole flow
 rc, o = sh("AVC denials", "{ journalctl -b --no-pager -o short-monotonic _TRANSPORT=audit; journalctl -b -k --no-pager -o short-monotonic; } 2>/dev/null | grep -E 'avc: +denied' | sed -E 's/^.*avc: +denied/avc: denied/; s/ pid=[0-9]+//; s/ ino=[0-9]+//' | sort | uniq -c | sort -rn | cut -c1-420")
 open(OUT + "/avc.txt", "w").write(o + "\n")

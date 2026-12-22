@@ -5,6 +5,7 @@ R=${1:?root}; FLAVOUR=${2:?flavour}; SEL=${3:-1}
 bad=0
 chk() { if eval "$2"; then echo "assert ok:   $1"; else echo "assert FAIL: $1"; bad=1; fi; }
 chk "no setuid or setgid file anywhere" '[ -z "$(find "$R" -xdev -type f \( -perm -4000 -o -perm -2000 \) 2>/dev/null | head -1)" ]'
+chk "tmpfiles does not set setgid on utempter again" '[ "$(readlink "$R/etc/tmpfiles.d/libutempter.conf")" = /dev/null ]'
 chk "no sudo, doas or su-like escalation binary except su (setuid stripped)" '! ls "$R"/usr/bin/sudo "$R"/usr/bin/doas "$R"/usr/bin/sudoedit "$R"/usr/bin/run0 >/dev/null 2>&1'
 chk "no sudoers file" '[ ! -e "$R/etc/sudoers" ] && [ -z "$(ls "$R"/etc/sudoers.d 2>/dev/null)" ]'
 chk "root password locked" 'awk -F: '"'"'$1=="root"{ok=($2 ~ /^[!*]/)} END{exit !ok}'"'"' "$R/etc/shadow"'
