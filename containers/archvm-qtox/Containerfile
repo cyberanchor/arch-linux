@@ -1,0 +1,17 @@
+# archvm: the qTox image (docs/archvm/RESEARCH-TOX.md, PLAN.md A9). Alpine minirootfs (checked by build.sh) + qtox from Alpine edge/testing.
+# The container has no network (--network none); entrypoint.sh bridges 127.0.0.1:9050 inside the container to Tor's unix SocksPort.
+FROM scratch
+ARG ROOTFS
+ADD ${ROOTFS} /
+# edge main/community/testing: qtox exists only in testing. apk verifies every package against the keys of the minirootfs.
+RUN printf '%s\n' https://dl-cdn.alpinelinux.org/alpine/edge/main https://dl-cdn.alpinelinux.org/alpine/edge/community \
+      https://dl-cdn.alpinelinux.org/alpine/edge/testing > /etc/apk/repositories \
+ && apk add --no-cache qtox font-dejavu socat \
+ && adduser -D -u 1000 -h /home/tox -s /sbin/nologin tox \
+ && apk info -v | sort > /etc/archvm-qtox-packages.txt \
+ && rm -rf /var/cache/apk /etc/apk/repositories
+COPY entrypoint.sh /usr/local/bin/archvm-qtox-entry
+RUN chmod 755 /usr/local/bin/archvm-qtox-entry
+USER 1000:1000
+ENV HOME=/home/tox QT_QPA_PLATFORM=xcb QT_X11_NO_MITSHM=1
+ENTRYPOINT ["/usr/local/bin/archvm-qtox-entry"]
