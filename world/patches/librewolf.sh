@@ -12,7 +12,16 @@
 # All hardening/PGO/LTO options of the PKGBUILD stay as they are.
 set -euo pipefail
 f=PKGBUILD
-grep -q -- '--disable-jemalloc' "$f" && exit 0
+# All edits present = patched. Used for the final check and for a second run: a recipe that has only some of the edits
+# (for example one patched by an older version of this file, ba266e0) fails instead of passing as done (Codex dbd34f5).
+patched() {
+  grep -q -- '--disable-jemalloc' "$f" && ! grep -qx '  ffmpeg' "$f" && grep -q 'enable-replace-malloc\$/d' "$f" \
+    && grep -q 'media.ffmpeg.enabled' "$f" && grep -q 'export LD_PRELOAD=/usr/lib/libhardened_malloc.so' "$f"
+}
+if grep -q -- '--disable-jemalloc' "$f"; then
+  patched && exit 0
+  echo "librewolf.sh: PKGBUILD is partly patched; start from the pristine recipe" >&2; exit 1
+fi
 
 [ "$(grep -cx '  ffmpeg' "$f")" = 1 ] || { echo "librewolf.sh: depends entry 'ffmpeg' not found exactly once" >&2; exit 1; }
 sed -i '/^  ffmpeg$/d' "$f"
@@ -32,6 +41,4 @@ sed -i 's|^pref("spellchecker.dictionary_path", "/usr/share/hunspell");$|&\n\n//
 [ "$(grep -cx 'exec /usr/lib/$pkgname/librewolf "\\$@"' "$f")" = 1 ] || { echo "librewolf.sh: wrapper anchor not found" >&2; exit 1; }
 sed -i 's|^exec /usr/lib/$pkgname/librewolf "\\$@"$|# archvm: hardened_malloc (also in /etc/ld.so.preload on archvm; loading it twice is a no-op)\nexport LD_PRELOAD=/usr/lib/libhardened_malloc.so\\${LD_PRELOAD:+:\\$LD_PRELOAD}\n&|' "$f"
 
-grep -q -- '--disable-jemalloc' "$f" && ! grep -qx '  ffmpeg' "$f" && grep -q 'enable-replace-malloc\$/d' "$f" \
-  && grep -q 'media.ffmpeg.enabled' "$f" && grep -q 'export LD_PRELOAD=/usr/lib/libhardened_malloc.so' "$f" \
-  || { echo "librewolf.sh: edit check failed" >&2; exit 1; }
+patched || { echo "librewolf.sh: edit check failed" >&2; exit 1; }
