@@ -24,6 +24,7 @@ while time.time() < end:
             if n != last: note("Bootstrapped %d%%" % n); last = n
             if n >= 100: sys.exit(0)
             time.sleep(1)
-    except (OSError, ValueError, IndexError):
+    except (OSError, ValueError, IndexError) as e:
+        if str(e) != getattr(sys, "_last", None): print("tor-wait: %r" % e, file=sys.stderr, flush=True); sys._last = str(e)
         time.sleep(1)
 note("Tor did not finish bootstrapping (is the clock right?)"); sys.exit(1)

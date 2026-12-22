@@ -11,7 +11,9 @@ ExecStart=/usr/bin/podman run --rm --replace --name archvm-tox --pull=never \
     --network none --read-only --hostname localhost --no-hosts \
     --cap-drop ALL --security-opt no-new-privileges --security-opt seccomp=/run/archvm/tox-seccomp.json \
     --pids-limit 256 --memory 1g --user 1000:1000 --group-add ${TORGID} \
-    --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m --tmpfs /home/tox:rw,nosuid,nodev,noexec,size=32m,mode=0700 \
+    --mount type=tmpfs,destination=/tmp,tmpfs-size=64m,tmpfs-mode=1777,noexec,nosuid,nodev,chown \
+    --mount type=tmpfs,destination=/home/tox,tmpfs-size=32m,tmpfs-mode=0700,noexec,nosuid,nodev,chown \
+    --mount type=tmpfs,destination=/home/tox/.cache,tmpfs-size=16m,tmpfs-mode=0700,noexec,nosuid,nodev,chown \
     -v /home/user/.config/tox:/home/tox/.config/tox:z \
     -v /run/tor/socks-tox.sock:/run/tor/socks.sock \
     -v /tmp/.X11-unix:/tmp/.X11-unix:ro -v /run/archvm/tox-x:/run/archvm/tox-x:ro,z \
