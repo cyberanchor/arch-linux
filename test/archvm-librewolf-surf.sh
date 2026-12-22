@@ -34,6 +34,7 @@ table inet surf {
     meta skuid "tr" accept
     meta skuid "t" counter drop comment "leak-t"
     meta l4proto ipv6-icmp counter drop comment "kernel-icmp6"
+    tcp flags & syn == 0 counter drop comment "orphan-tcp-nosyn"
     counter drop comment "leak-final"
   }
 }
@@ -95,6 +96,8 @@ find $P -name '*.dmp' -o -name '*.extra' -o -path '*crashes*' -type f 2>/dev/nul
 grep -i -E "fatal allocator|Segmentation|Abort|crash|hardened_malloc" $O/librewolf.log > $O/log-grep.txt
 leak_t=$(sed -n 's/.*counter packets \([0-9]*\) .*comment "leak-t".*/\1/p' $O/nft-after.txt)
 leak_f=$(sed -n 's/.*counter packets \([0-9]*\) .*comment "leak-final".*/\1/p' $O/nft-after.txt)
+orph=$(sed -n 's/.*counter packets \([0-9]*\) .*comment "orphan-tcp-nosyn".*/\1/p' $O/nft-after.txt)
+echo "orphan non-SYN TCP (FIN/ACK/RST of already closed sockets, no uid, cannot open a connection): ${orph:-?}"
 echo "leak counters: t=${leak_t:-?} final=${leak_f:-?} (kernel icmp6 RS/ND, not counted as leak: $(sed -n 's/.*counter packets \([0-9]*\) .*comment "kernel-icmp6".*/\1/p' $O/nft-after.txt))"
 echo "minidumps: $(wc -l < $O/minidumps.txt); log-grep lines: $(wc -l < $O/log-grep.txt); tor warn/err lines: $(wc -l < $O/tor-warnings.txt)"
 fail=0
