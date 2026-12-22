@@ -19,6 +19,9 @@ table inet archvm {
 		meta nfproto ipv6 limit rate 10/second log prefix "ARCHVM-KS-V6 "
 		meta nfproto ipv6 counter drop
 		oif "lo" accept
+		# NAT redirects TCP to 127.0.0.1 but leaves the output interface of the first routing decision (enp0s6) in place until the
+		# packet is looped back; a packet to 127.0.0.0/8 never leaves the guest, so the destination decides, not the interface
+		meta nfproto ipv4 ip daddr 127.0.0.0/8 accept
 		meta skuid "tor" accept
 		# DHCP of NetworkManager (root) towards the QEMU network
 		meta nfproto ipv4 meta skuid 0 udp sport 68 udp dport 67 accept
