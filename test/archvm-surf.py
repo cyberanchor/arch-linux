@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Minimal Marionette client plus the real-browsing scenario for archvm-librewolf-surf.sh (standard library only).
 
-Run as: python3 -I archvm-surf.py --out DIR [--only name,name] [--skip-video]
+Run as: python3 -I archvm-surf.py --out DIR [--only name,name] [--skip-video] [--sites FILE]
+--sites FILE replaces the built-in list with a TSV (name, url, category, flaky, proof_url; '#' lines are comments),
+as test/onion-sites.tsv for archvm-librewolf-onion.sh.
 Connects to Marionette on 127.0.0.1:2828, visits a list of sites through the browser's Tor SOCKS proxy and writes
 DIR/report.json plus one PNG per site. It also inspects /proc: every librewolf process must map libhardened_malloc.
 """
@@ -11,12 +13,14 @@ D = "/usr/lib/librewolf"
 OUT = "/out"
 ONLY = None
 SKIP_VIDEO = False
+SITES_FILE = None
 args = sys.argv[1:]
 while args:
     a = args.pop(0)
     if a == "--out": OUT = args.pop(0)
     elif a == "--only": ONLY = set(args.pop(0).split(","))
     elif a == "--skip-video": SKIP_VIDEO = True
+    elif a == "--sites": SITES_FILE = args.pop(0)
     else: sys.exit("unknown argument " + a)
 
 
@@ -123,6 +127,24 @@ def scan_procs():
 last_per = []
 peak_rss = 0
 peak_pss = 0
+
+
+# Tor SOCKS5 reply codes (tor-spec socks-extensions; 0xF0.. need "ExtendedErrors" on the SocksPort)
+SOCKS_REPLY = {1: "general failure", 2: "not allowed", 3: "network unreachable", 4: "host unreachable",
+               5: "connection refused", 6: "TTL expired (circuit/stream timeout)", 7: "command not supported",
+               8: "address type not supported",
+               0xF0: "onion descriptor not found (service offline or not published)", 0xF1: "onion descriptor invalid",
+               0xF2: "onion introduction failed", 0xF3: "onion rendezvous failed",
+               0xF4: "onion needs client authorization", 0xF5: "onion client authorization wrong",
+               0xF6: "onion address invalid", 0xF7: "onion introduction timed out"}
+
+
+def socks_reason(curl_out):
+    import re
+    m = re.search(r"SOCKS5[^()]*\((\d+)\)", curl_out or "")
+    if not m: return None
+    c = int(m.group(1))
+    return "SOCKS5 %d (0x%02X): %s" % (c, c, SOCKS_REPLY.get(c, "unknown"))
 
 
 def curl_diag(url):
@@ -346,10 +368,22 @@ def main():
     peak_pss = max(peak_pss, pss)
     report["procs_at_start"] = [{"pid": p, "role": r_, "mapped": mp} for p, r_, mp in new]
 
-    for idx, (name, url, kind, act) in enumerate(SITES):
+    sites = SITES
+    if SITES_FILE:
+        sites, extra = [], {}
+        for line in open(SITES_FILE, encoding="utf-8"):
+            if not line.strip() or line.startswith("#"): continue
+            f = line.rstrip("\n").split("\t") + [""] * 5
+            kind = "onion-http" if f[1].startswith("http:") else "onion-https"
+            if ".onion" not in f[1]: kind = "clearnet"
+            sites.append((f[0], f[1], kind, ""))
+            extra[f[0]] = {"category": f[2], "flaky_upstream": f[3] == "flaky", "proof_url": f[4]}
+        report["sites_file"] = SITES_FILE
+    for idx, (name, url, kind, act) in enumerate(sites):
         if ONLY and name not in ONLY: continue
         base = "%s/%02d-%s" % (OUT, idx, name)
         r = {"name": name, "url": url, "kind": kind}
+        if SITES_FILE: r.update(extra.get(name, {}))
         if kind.startswith("onion"): r["onion_v3_checksum_ok"] = onion_v3_ok(url)
         t0 = time.time()
         try:
@@ -386,9 +420,10 @@ def main():
         r["class"], r["cause"] = classify(r)
         if r["class"] != "ok" and kind != "clearnet" or r["class"] in ("network-error", "nav-error", "timeout"):
             r["curl"] = curl_diag(url)
+            r["socks_reason"] = socks_reason(r["curl"])
         report["sites"].append(r)
-        print("%-24s %-14s %5.1fs %s | %s" % (name, r["class"], r["load_seconds"], r["info"].get("title", "")[:40],
-              r["cause"][:100]), flush=True)
+        print("%-24s %-14s %5.1fs %s | %s%s" % (name, r["class"], r["load_seconds"], r["info"].get("title", "")[:40],
+              r["cause"][:100], (" | " + r["socks_reason"]) if r.get("socks_reason") else ""), flush=True)
         json.dump(report, open(OUT + "/report.json", "w"), indent=1)
 
     report["peak_rss_kb"] = peak_rss
@@ -400,6 +435,12 @@ def main():
     ct = [s for s in report["sites"] if s["name"] == "check-tor"]
     report["check_tor_ok"] = bool(ct[0].get("action", {}).get("congratulations")) if ct else None
     json.dump(report, open(OUT + "/report.json", "w"), indent=1)
+    by = {}
+    for x in report["sites"]: by.setdefault(x["class"], []).append(x)
+    print("summary: %d sites; %s" % (len(report["sites"]), ", ".join("%s %d" % (k, len(v)) for k, v in sorted(by.items()))))
+    for k in ("http", "https"):
+        xs = [x for x in report["sites"] if x["kind"] == "onion-" + k]
+        if xs: print("  onion %s: %d of %d ok" % (k, sum(x["class"] == "ok" for x in xs), len(xs)))
     print("peak RSS sum %d MB (shared pages counted per process), peak PSS sum %d MB, unmapped %s, check-tor %s" % (peak_rss // 1024, peak_pss // 1024, report["unmapped"] or "none", report["check_tor_ok"]))
 
 
