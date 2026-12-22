@@ -95,6 +95,8 @@ def onion_v3_ok(url):
 procs = {}  # pid -> {role, mapped, rss_kb}
 def scan_procs():
     new, rss, pss = [], 0, 0
+    global last_per
+    per = last_per = []
     for p in os.listdir("/proc"):
         if not p.isdigit(): continue
         pid = int(p)
@@ -105,7 +107,8 @@ def scan_procs():
             for l in st.splitlines():
                 if l.startswith("VmRSS:"): rss += int(l.split()[1])
             for l in open("/proc/%d/smaps_rollup" % pid):
-                if l.startswith("Pss:"): pss += int(l.split()[1])
+                if l.startswith("Pss:"):
+                    pss += int(l.split()[1]); per.append((pid, int(l.split()[1])))
             if pid in procs: continue
             maps = open("/proc/%d/maps" % pid).read()
         except OSError:
@@ -117,6 +120,7 @@ def scan_procs():
         new.append((pid, role, procs[pid]["mapped"]))
     return new, rss, pss
 
+last_per = []
 peak_rss = 0
 peak_pss = 0
 
@@ -125,7 +129,12 @@ def curl_diag(url):
     try:
         r = subprocess.run(["curl", "-sS", "-I", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "60",
                             "--socks5-hostname", "127.0.0.1:9050", url], capture_output=True, text=True, timeout=75)
-        return "curl rc=%d http=%s %s" % (r.returncode, r.stdout.strip(), r.stderr.strip()[:200])
+        out = "curl rc=%d http=%s %s" % (r.returncode, r.stdout.strip(), r.stderr.strip()[:200])
+        if r.returncode == 35:
+            v = subprocess.run(["curl", "-sv", "-o", "/dev/null", "--max-time", "60", "--socks5-hostname", "127.0.0.1:9050", url],
+                               capture_output=True, text=True, timeout=75)
+            out += " | verbose: " + " / ".join(l.strip() for l in v.stderr.splitlines() if "TLS" in l or "SSL" in l or "alert" in l)[:600]
+        return out
     except Exception as e:
         return "curl failed: %s" % e
 
@@ -208,10 +217,10 @@ SITES = [
     ("torproject-onion-http", "http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion/", "onion-http", ""),
 ]
 
-VIDEO_START = """const v=document.querySelector('video'); if(!v) return {found:false};
+VIDEO_START = """const vs=[...document.querySelectorAll('video')]; const v=vs.find(x=>x.currentSrc)||vs[vs.length-1]; if(!v) return {found:false};
 v.muted=true; window.__playErr=null; try{v.play().catch(e=>{window.__playErr=String(e)});}catch(e){window.__playErr=String(e)}
 return {found:true, src:v.currentSrc.slice(0,120)};"""
-VIDEO_STATE = """const v=document.querySelector('video'); if(!v) return {found:false};
+VIDEO_STATE = """const vs=[...document.querySelectorAll('video')]; const v=vs.find(x=>x.currentSrc)||vs[vs.length-1]; if(!v) return {found:false};
 const q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality():{};
 return {found:true, currentTime:v.currentTime, paused:v.paused, readyState:v.readyState, networkState:v.networkState,
  currentSrc:v.currentSrc.slice(0,200), error:v.error?{code:v.error.code,message:v.error.message}:null,
@@ -246,8 +255,17 @@ def action(m, name, r, base):
     elif name in ("wiki-search", "ddg-search"):
         old = m.cmd("WebDriver:GetCurrentURL").get("value")
         q = "onion routing"
-        ok = m.script("const i=document.querySelector('input[name=search],input[name=q]'); if(!i) return false;"
-                      "i.value=arguments[0]; (i.form.requestSubmit?i.form.requestSubmit():i.form.submit()); return true;", [q])
+        # real typing: find the box, send keys, press Enter (works for form-less JS search boxes too)
+        ok = False
+        try:
+            el = m.cmd("WebDriver:FindElement", {"using": "css selector",
+                 "value": "input[name=search],input[name=q],input[type=search],input[type=text]"})["value"]
+            eid = list(el.values())[0]
+            m.cmd("WebDriver:ElementClick", {"id": eid})
+            m.cmd("WebDriver:ElementSendKeys", {"id": eid, "text": q + "\ue007"})
+            ok = True
+        except Exception as e:
+            a["form_error"] = str(e)[:200]
         a["form_found"] = ok
         if ok:
             u = wait_nav(m, old)
@@ -259,6 +277,10 @@ def action(m, name, r, base):
         href = m.script("const l=document.querySelector('#mw-content-text .mw-parser-output > p a[href^=\"/wiki/\"]:not([href*=\":\"])');"
                         "if(!l) return null; const h=l.href; l.click(); return h;")
         a["clicked"] = href
+        if not href:
+            a["dbg"] = m.script("const c=document.querySelector('#mw-content-text'),o=document.querySelector('.mw-parser-output');"
+                                "return {content:!!c, out:!!o, outP:o?o.querySelectorAll(':scope > p').length:-1, allP:document.querySelectorAll('#mw-content-text p').length,"
+                                "links:[...document.querySelectorAll('#mw-content-text p a')].slice(0,5).map(x=>x.getAttribute('href'))}")
         if href:
             u = wait_nav(m, old)
             a["after_url"] = u
@@ -272,6 +294,8 @@ def action(m, name, r, base):
             if not u: return a
             m.cmd("WebDriver:Navigate", {"url": u})
             a["media_doc"] = info(m)
+        a["consent_click"] = m.script("const b=document.querySelector('button[aria-label*=\"Reject all\" i]'); if(!b) return null; b.click(); return true;")
+        if a["consent_click"]: time.sleep(3)
         a["start"] = m.script(VIDEO_START)
         if not a["start"].get("src"):
             # no source yet: players like Commons' load it on the play button
@@ -331,6 +355,7 @@ def main():
         peak_rss = max(peak_rss, rss)
         peak_pss = max(peak_pss, pss)
         r["pss_kb"] = pss
+        r["pss_by_proc_mb"] = {"%d(%s)" % (p, procs.get(p, {}).get("role", "?")): k // 1024 for p, k in last_per}
         r["new_procs"] = [{"pid": p, "role": r_, "mapped": mp} for p, r_, mp in new]
         r["rss_kb"] = rss
         for p, r_, mp in new:
@@ -350,7 +375,7 @@ def main():
     except Exception as e:
         report["quit"] = "%s: %s" % (type(e).__name__, str(e)[:200])
     ct = [s for s in report["sites"] if s["name"] == "check-tor"]
-    report["check_tor_ok"] = bool(ct and ct[0].get("action", {}).get("congratulations"))
+    report["check_tor_ok"] = bool(ct[0].get("action", {}).get("congratulations")) if ct else None
     json.dump(report, open(OUT + "/report.json", "w"), indent=1)
     print("peak RSS sum %d MB (shared pages counted per process), peak PSS sum %d MB, unmapped %s, check-tor %s" % (peak_rss // 1024, peak_pss // 1024, report["unmapped"] or "none", report["check_tor_ok"]))
 

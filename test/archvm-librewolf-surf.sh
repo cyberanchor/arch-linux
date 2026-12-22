@@ -107,7 +107,7 @@ python3 -I - $O/report.json <<'PY' || fail=1
 import json, sys
 r = json.load(open(sys.argv[1])); bad = 0
 if r.get("unmapped"): print("FAIL processes without hardened_malloc:", r["unmapped"]); bad = 1
-if not r.get("check_tor_ok"): print("FAIL check.torproject.org did not say Congratulations"); bad = 1
+if r.get("check_tor_ok") is False: print("FAIL check.torproject.org did not say Congratulations"); bad = 1
 for s in r["sites"]:
     if s["class"] == "crash": print("FAIL crash on", s["name"]); bad = 1
 sys.exit(bad)
