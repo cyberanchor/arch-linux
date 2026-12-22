@@ -1,0 +1,14 @@
+Monero in archvm (wallet only)
+==============================
+
+There is no monerod in this guest by default. The guest lives in RAM, the blockchain is about 200 GB, and a node needs clearnet
+peers, which the Tor-only network does not allow. Wallets use a remote node through Tor (SocksPort 127.0.0.1:9153, its own circuits).
+
+GUI      Applications > Wallets > Monero. In the wizard choose "Advanced options" (not the simple mode) and enter the address of a
+         remote node, preferably a v3 .onion address with the node's RPC port (for example NAME.onion:18089). The proxy is already
+         set by the menu entry (archvm-monero-gui: --socks5-proxy 127.0.0.1:9153, update check off).
+CLI      archvm-monero-wallet-cli NAME.onion:18089
+         (runs monero-wallet-cli --proxy 127.0.0.1:9153 --daemon-address NAME.onion:18089 --untrusted-daemon)
+
+Trust: a remote node sees which outputs you scan. Choose a node you trust; an own node behind an .onion address is the best choice.
+Wallet files and keys live in RAM and are lost at shutdown. Save the 25-word seed (or the wallet files through the file channel).

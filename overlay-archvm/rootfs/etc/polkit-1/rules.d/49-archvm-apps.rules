@@ -1,0 +1,11 @@
+// archvm P7: the desktop user may start and stop the qTox container unit and nothing else of this kind. This file sorts before
+// 50-archvm.rules, whose catch-all answers NO for every other org.freedesktop.systemd1 action (first answer wins).
+polkit.addRule(function(action, subject) {
+    if (subject.user != "user" || !subject.local || !subject.active)
+        return polkit.Result.NOT_HANDLED;
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "archvm-tox.service" &&
+        (action.lookup("verb") == "start" || action.lookup("verb") == "stop" || action.lookup("verb") == "restart"))
+        return polkit.Result.YES;
+    return polkit.Result.NOT_HANDLED;
+});

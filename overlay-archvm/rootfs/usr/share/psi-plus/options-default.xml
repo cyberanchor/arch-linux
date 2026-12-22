@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!DOCTYPE psi>
+<!-- archvm: system-wide defaults of Psi+ (loaded before the profile). One proxy, SOCKS5 to Tor's SocksPort 9154 (its own stream class);
+     DNS is answered by the system resolver (Tor), so the DNS mode of the proxy is off. New accounts use this proxy (PKGBUILD patch). -->
+<psi version="1.0">
+  <options>
+    <proxies>
+      <archvm-tor>
+        <name type="QString">Tor (archvm)</name>
+        <type type="QString">socks</type>
+        <host type="QString">127.0.0.1</host>
+        <port type="int">9154</port>
+        <url type="QString"></url>
+        <useAuth type="bool">false</useAuth>
+        <user type="QString"></user>
+        <pass type="QString"></pass>
+        <dnsMode type="QString">off</dnsMode>
+      </archvm-tor>
+    </proxies>
+    <proxy>
+      <Default type="QString">archvm-tor</Default>
+    </proxy>
+    <ui>
+      <account>
+        <proxy>
+          <show type="bool">true</show>
+        </proxy>
+      </account>
+    </ui>
+  </options>
+</psi>

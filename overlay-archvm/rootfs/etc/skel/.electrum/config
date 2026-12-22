@@ -1,0 +1,7 @@
+{
+    "auto_connect": true,
+    "check_updates": false,
+    "enable_proxy": true,
+    "proxy": "socks5:127.0.0.1:9152",
+    "use_exchange_rate": false
+}

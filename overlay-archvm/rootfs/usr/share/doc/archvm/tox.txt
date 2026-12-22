@@ -1,0 +1,12 @@
+Tox (qTox) in archvm
+====================
+
+qTox runs in a podman container (image localhost/archvm-qtox, Alpine edge qtox, built from a signed Alpine minirootfs), started by the
+system unit archvm-tox.service from Applications > Network > qTox.
+- no network device at all (--network none); Tor's unix SocksPort /run/tor/socks-tox.sock is the only way out, bridged by socat to
+  127.0.0.1:9050 inside the container; qTox runs with --ipv6 off --udp off -P SOCKS5:127.0.0.1:9050;
+- read-only root, tmpfs home, all capabilities dropped, no-new-privileges, podman's seccomp profile plus extra denials (io_uring,
+  userfaultfd, unshare, setns, namespace flags of clone, clone3), SELinux container_t;
+- only ~/.config/tox (profiles, settings) is writable and persistent for the session; it lives in RAM like everything else.
+Backup: archvm-tox-backup --backup writes ~/Downloads/tox_<time>.7z (+ .sha256, + .7z.b64 for the clipboard); --restore reads it back.
+No voice or video calls (no sound in the guest).

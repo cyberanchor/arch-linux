@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Monero Wallet (command line)
+Name[ru]=Кошелёк Monero (командная строка)
+Comment=monero-wallet-cli against a remote node through Tor
+Comment[ru]=monero-wallet-cli с удалённым узлом через Tor
+Exec=sh -c 'printf "Remote Monero node (NAME.onion:18089): "; read -r n; exec /usr/local/bin/archvm-monero-wallet-cli "$n"'
+Icon=utilities-terminal
+Categories=Finance;ConsoleOnly;
+Terminal=true

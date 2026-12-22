@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Monero Wallet
+Name[ru]=Кошелёк Monero
+GenericName=Monero Wallet
+GenericName[ru]=Кошелёк Monero
+Comment=Monero GUI wallet (remote node through Tor)
+Comment[ru]=Графический кошелёк Monero (удалённый узел через Tor)
+Exec=/usr/local/bin/archvm-monero-gui
+Icon=monero
+Categories=Finance;Network;
+StartupNotify=true
+Terminal=false
+Keywords=crypto;currency;XMR;

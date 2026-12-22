@@ -1,0 +1,9 @@
+#!/bin/sh
+# archvm: monero-wallet-cli against a remote node through Tor's SocksPort 9153.
+#   archvm-monero-wallet-cli HOST:PORT [monero-wallet-cli options]     (HOST is usually a v3 .onion name)
+# The node is untrusted (--untrusted-daemon): the wallet does not use commands that need a trusted node. See /usr/share/doc/archvm/monero.txt.
+case ${1:-} in
+  ''|-*) echo "usage: archvm-monero-wallet-cli HOST:PORT [options]   (a remote Monero node, for example NAME.onion:18089)" >&2; exit 2 ;;
+esac
+node=$1; shift
+exec /usr/bin/monero-wallet-cli --proxy 127.0.0.1:9153 --daemon-address "$node" --untrusted-daemon "$@"

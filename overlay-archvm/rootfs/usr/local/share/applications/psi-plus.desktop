@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Psi+
+Name[ru]=Psi+
+GenericName=XMPP Client
+GenericName[ru]=Клиент XMPP
+Comment=Jabber/XMPP messenger (through Tor)
+Comment[ru]=Мессенджер Jabber/XMPP (через Tor)
+Exec=psi-plus
+Icon=psi-plus
+Categories=Network;InstantMessaging;Chat;
+StartupNotify=true
+Terminal=false

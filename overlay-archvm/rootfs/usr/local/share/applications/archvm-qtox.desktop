@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=qTox
+Name[ru]=qTox
+GenericName=Tox Messenger
+GenericName[ru]=Мессенджер Tox
+Comment=Tox messenger in a container without network (through Tor)
+Comment[ru]=Мессенджер Tox в контейнере без сети (через Tor)
+Exec=/usr/local/bin/archvm-tox start
+Icon=qtox
+Categories=Network;InstantMessaging;Chat;
+StartupNotify=false
+Terminal=false

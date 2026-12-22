@@ -1,0 +1,55 @@
+#!/bin/bash
+# archvm-tox-backup: save and restore the qTox profile directory ~/.config/tox in the owner's format (RESEARCH-TOX.md):
+# a 7z archive (LZMA2, -mx=9) with a sha256 file, and the same archive as one-line base64 text, so that a backup can travel through the
+# clipboard. Files: ~/Downloads/tox_<UTC>.7z, .7z.sha256, .7z.b64. The archive is NOT encrypted: protect the profile with a password
+# in qTox (the .tox file and the history database are encrypted only then; settings and avatars never are).
+#   archvm-tox-backup --backup
+#   archvm-tox-backup --restore [FILE]     FILE: a tox_*.7z or tox_*.7z.b64 (default: the newest such file in ~/Downloads)
+# Restore refuses to run while qTox runs, checks the sha256 file when there is one, tests the archive, extracts into a temporary
+# directory, and keeps the old profile directory as ~/.config/tox.bak_<stamp>.
+set -euo pipefail
+CFG=$HOME/.config; DIR=$CFG/tox; DL=${ARCHVM_TOX_DOWNLOADS:-$HOME/Downloads}
+SZ=$(command -v 7z || command -v 7zz || true); [ -n "$SZ" ] || { echo "7z not found" >&2; exit 1; }
+running() { systemctl is-active --quiet archvm-tox.service 2>/dev/null || pgrep -x qtox >/dev/null; }
+T=$(mktemp -d "${TMPDIR:-/tmp}/tox-backup.XXXXXX"); trap 'rm -rf "$T"' EXIT
+case ${1:-} in
+  --backup)
+    running && { echo "qTox is running: close it first" >&2; exit 1; }
+    [ -d "$DIR" ] || { echo "no profile directory $DIR" >&2; exit 1; }
+    mkdir -p "$DL"; stamp=$(date -u +%Y%m%dT%H%M%SZ); base=$DL/tox_$stamp
+    ( cd "$CFG" && "$SZ" a -t7z -m0=lzma2 -mx=9 -bd -bso0 -bsp0 -- "$base.7z.part" tox )
+    sha=$(sha256sum "$base.7z.part" | awk '{print $1}')
+    printf '%s  %s\n' "$sha" "tox_$stamp.7z" > "$base.7z.sha256.part"
+    base64 -w0 < "$base.7z.part" > "$base.7z.b64.part"
+    mv "$base.7z.part" "$base.7z"; mv "$base.7z.sha256.part" "$base.7z.sha256"; mv "$base.7z.b64.part" "$base.7z.b64"
+    echo "$base.7z"; echo "$base.7z.sha256"; echo "$base.7z.b64" ;;
+  --restore)
+    running && { echo "qTox is running: close it first" >&2; exit 1; }
+    f=${2:-}
+    if [ -z "$f" ]; then
+      f=$(ls -t "$DL"/tox_*.7z "$DL"/tox_*.7z.b64 2>/dev/null | head -1 || true)
+      [ -n "$f" ] || { echo "no tox_*.7z or tox_*.7z.b64 in $DL" >&2; exit 1; }
+    fi
+    [ -f "$f" ] || { echo "no such file: $f" >&2; exit 1; }
+    arc=$f; sumfile=
+    case $f in
+      *.7z.b64) base64 -d < "$f" > "$T/in.7z"; arc=$T/in.7z; sumfile=${f%.b64}.sha256 ;;
+      *.7z) sumfile=$f.sha256 ;;
+      *) echo "expected a .7z or .7z.b64 file" >&2; exit 1 ;;
+    esac
+    if [ -f "$sumfile" ]; then
+      want=$(awk '{print $1; exit}' "$sumfile"); got=$(sha256sum "$arc" | awk '{print $1}')
+      [ "$want" = "$got" ] || { echo "sha256 mismatch: archive $got, file $want" >&2; exit 1; }
+      echo "sha256 ok"
+    else echo "no sha256 file next to the archive: checksum not checked" >&2; fi
+    "$SZ" t -bd -bso0 -bsp0 -- "$arc" || { echo "7z test failed" >&2; exit 1; }
+    mkdir "$T/x"; "$SZ" x -bd -bso0 -bsp0 -o"$T/x" -- "$arc"
+    # layouts: tox/<files> (this script) or the files directly (older scripts)
+    if [ -d "$T/x/tox" ] && [ "$(ls -A "$T/x" | wc -l)" = 1 ]; then src=$T/x/tox; else src=$T/x; fi
+    ls "$src"/*.tox "$src"/qtox.ini >/dev/null 2>&1 || { echo "the archive holds no qTox profile (*.tox or qtox.ini)" >&2; exit 1; }
+    mkdir -p "$CFG"
+    [ -e "$DIR" ] && mv "$DIR" "$DIR.bak_$(date -u +%Y%m%dT%H%M%SZ)"
+    mv "$src" "$DIR"; chmod 700 "$DIR"
+    echo "restored into $DIR" ;;
+  *) echo "usage: archvm-tox-backup --backup | --restore [FILE]" >&2; exit 2 ;;
+esac

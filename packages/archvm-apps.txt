@@ -6,8 +6,8 @@ monero-gui
 gnupg
 pinentry
 7zip                         # Tox profile backups in the owner's 7z+base64 format (RESEARCH-TOX.md); name to check in P7
-podman                       # Tox container, rootful system unit (PLAN.md A9)
+podman                       # Tox container, rootful system unit archvm-tox.service (PLAN.md A9); the image is a read-only additional store
 crun
-# psi-plus                   # own PKGBUILD (C4), P7
+psi-plus                     # own PKGBUILD pkgbuilds/psi-plus (C4), pinned snapshot tag, Qt6, no calls/OMEMO (KI-AV-040)
 # gpa                        # own PKGBUILD (C4), P7
 # The qTox image is built from an Alpine minirootfs on the build server (RESEARCH-TOX.md section 3), not from this list.

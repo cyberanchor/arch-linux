@@ -1,0 +1,54 @@
+#!/usr/bin/python -I
+# ExecStartPre of archvm-tox.service (root). Writes what the container needs and refuses to start without Tor:
+#  - /run/archvm/tox-seccomp.json: podman's default profile plus the owner's extra denials (docs/archvm/RESEARCH-TOX.md section 3):
+#    no io_uring, no userfaultfd, no unshare/setns, clone only without namespace flags, clone3 answers ENOSYS (as the old Docker profile);
+#  - /run/archvm/tox.env: gid of the group that may use Tor's unix SocksPort, the display of the desktop session;
+#  - /run/archvm/tox-x/Xauthority: the X cookie of the desktop user for that display (a directory of its own, shared with the container);
+#  - /home/user/.config/tox: the profile directory (qTox settings, profiles, history).
+import grp, json, os, shutil, subprocess, sys
+
+SRC = "/usr/share/containers/seccomp.json"
+DENY = {"clone", "clone3", "unshare", "setns", "io_uring_setup", "io_uring_enter", "io_uring_register", "userfaultfd"}
+NS_FLAGS = 2114060288   # CLONE_NEW* (user, mnt, pid, net, ipc, uts, cgroup), as in the former Docker default profile
+
+
+def merge(profile):
+    out = dict(profile)
+    sc = []
+    for e in profile["syscalls"]:
+        names = [n for n in e["names"] if n not in DENY]
+        if names:
+            e = dict(e)
+            e["names"] = names
+            sc.append(e)
+    sc.insert(0, {"names": ["clone"], "action": "SCMP_ACT_ALLOW",
+                  "args": [{"index": 0, "value": NS_FLAGS, "valueTwo": 0, "op": "SCMP_CMP_MASKED_EQ"}]})
+    sc.insert(0, {"names": ["clone3"], "action": "SCMP_ACT_ERRNO", "errnoRet": 38})
+    sc.insert(0, {"names": sorted(DENY - {"clone", "clone3"}), "action": "SCMP_ACT_ERRNO", "errnoRet": 1})
+    out["syscalls"] = sc
+    return out
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--merge":   # used by the test: --merge FILE_IN FILE_OUT
+        json.dump(merge(json.load(open(sys.argv[2]))), open(sys.argv[3], "w"), indent=1)
+        sys.exit(0)
+    if not os.path.exists("/run/tor/socks-tox.sock"):
+        sys.exit("archvm-tox: Tor is not running (no /run/tor/socks-tox.sock). Start it first: Applications > Settings > Clock and Tor.")
+    os.makedirs("/run/archvm", mode=0o755, exist_ok=True)
+    json.dump(merge(json.load(open(SRC))), open("/run/archvm/tox-seccomp.json", "w"))
+    display = ":0"
+    xdir = "/run/archvm/tox-x"
+    shutil.rmtree(xdir, ignore_errors=True)
+    os.makedirs(xdir, mode=0o750)
+    p = subprocess.run(["xauth", "-f", "/home/user/.Xauthority", "nextract", "-", display], capture_output=True)
+    if p.returncode or not p.stdout:
+        sys.exit("archvm-tox: no X cookie for display %s in /home/user/.Xauthority" % display)
+    subprocess.run(["xauth", "-f", xdir + "/Xauthority", "nmerge", "-"], input=p.stdout, check=True, capture_output=True)
+    os.chown(xdir, 1000, 1000)
+    os.chown(xdir + "/Xauthority", 1000, 1000)
+    os.chmod(xdir + "/Xauthority", 0o600)
+    os.makedirs("/home/user/.config/tox", mode=0o700, exist_ok=True)
+    os.chown("/home/user/.config/tox", 1000, 1000)
+    with open("/run/archvm/tox.env", "w") as f:
+        f.write("TORGID=%d\nDISPLAY_NAME=%s\nARGS=%s\n" % (grp.getgrnam("tor").gr_gid, display, os.environ.get("ARCHVM_TOX_ARGS", "")))

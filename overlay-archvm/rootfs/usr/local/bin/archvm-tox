@@ -1,0 +1,13 @@
+#!/bin/sh
+# archvm-tox: start (default) or stop the qTox container. The container is a system unit (archvm-tox.service, rootful podman, no
+# network, Tor through a unix SocksPort); the polkit rule 49-archvm-apps.rules lets the desktop user start and stop exactly that unit.
+case ${1:-start} in
+  start)
+    if systemctl is-active --quiet archvm-tox.service; then notify-send "qTox" "qTox is already running" 2>/dev/null; exit 0; fi
+    out=$(systemctl start archvm-tox.service 2>&1) || {
+      msg=$(journalctl -u archvm-tox.service -n 5 --no-pager -o cat 2>/dev/null | tail -3)
+      notify-send -u critical "qTox did not start" "${msg:-$out}" 2>/dev/null; echo "$out" >&2; echo "$msg" >&2; exit 1; } ;;
+  stop) exec systemctl stop archvm-tox.service ;;
+  status) exec systemctl is-active archvm-tox.service ;;
+  *) echo "usage: archvm-tox [start|stop|status]" >&2; exit 2 ;;
+esac

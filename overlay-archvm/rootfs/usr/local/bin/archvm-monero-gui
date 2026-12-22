@@ -1,0 +1,5 @@
+#!/bin/sh
+# archvm: Monero GUI as a wallet only. There is no local monerod (RAM-only guest, the chain is about 200 GB and a node needs
+# clearnet peers, which the kill switch forbids); the wallet talks to a remote node through Tor's SocksPort 9153 (own stream class).
+# In the wizard choose "Advanced options" and enter the remote node (an .onion node is best), see /usr/share/doc/archvm/monero.txt.
+exec /usr/bin/monero-wallet-gui --socks5-proxy 127.0.0.1:9153 --disable-check-updates "$@"

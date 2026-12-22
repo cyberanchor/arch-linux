@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Electrum
+Name[ru]=Electrum
+GenericName=Bitcoin Wallet
+GenericName[ru]=Кошелёк Bitcoin
+Comment=Lightweight Bitcoin wallet (through Tor)
+Comment[ru]=Лёгкий кошелёк Bitcoin (через Tor)
+Exec=electrum %u
+Icon=electrum
+Categories=Finance;Network;
+StartupNotify=true
+StartupWMClass=electrum
+Terminal=false
+MimeType=x-scheme-handler/bitcoin;
+Keywords=crypto;currency;BTC;

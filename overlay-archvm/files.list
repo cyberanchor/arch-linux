@@ -35,3 +35,23 @@
 0644 etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml
 0644 etc/xdg/xfce4/panel/whiskermenu-1.rc
 0644 etc/xdg/Thunar/uca.xml
+# P7 applications (agent P7): Electrum, Monero, Psi+, qTox container, GnuPG, menu entries
+0644 etc/skel/.electrum/config
+0755 usr/local/bin/archvm-monero-gui
+0755 usr/local/bin/archvm-monero-wallet-cli
+0755 usr/local/bin/archvm-tox
+0755 usr/local/bin/archvm-tox-backup
+0644 usr/share/doc/archvm/monero.txt
+0644 usr/share/doc/archvm/tox.txt
+0644 etc/gnupg/dirmngr.conf
+0644 usr/share/psi-plus/options-default.xml
+0644 etc/polkit-1/rules.d/49-archvm-apps.rules
+0644 etc/containers/storage.conf.d/50-archvm.conf
+0644 etc/systemd/system/archvm-tox.service
+0755 usr/lib/archvm/tox-prepare
+0644 usr/local/share/applications/electrum.desktop
+0644 usr/local/share/applications/org.getmonero.Monero.desktop
+0644 usr/local/share/applications/archvm-monero-cli.desktop
+0644 usr/local/share/applications/psi-plus.desktop
+0644 usr/local/share/applications/archvm-qtox.desktop
+0644 usr/local/share/applications/archvm-tox-backup.desktop

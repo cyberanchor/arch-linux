@@ -112,6 +112,23 @@ cp "$HB/vmimage/customize.sh" "$ROOT/root/customize.sh"
 arch-chroot "$ROOT" /bin/bash /root/customize.sh "$FLAVOUR" "$SEL" > "$HL/archvm-customize-$FLAVOUR.log" 2>&1 \
   || { tail -40 "$HL/archvm-customize-$FLAVOUR.log"; exit 1; }
 rm -f "$ROOT/root/customize.sh"; rm -rf "$ROOT/root/archvm-sel"
+# P7 applications: the prebuilt qTox image store (containers/archvm-qtox/build.sh -> $OUT/tox-store, read-only additional store of
+# podman) and vmimage/customize-apps.sh. ARCHVM_SKIP_TOX=1 builds an image without qTox (debug builds that do not test it).
+if [ -f "$HB/vmimage/customize-apps.sh" ]; then
+  if [ -d "$OUT/tox-store/overlay-images" ]; then
+    mkdir -p "$ROOT/usr/lib/containers/storage"
+    cp -a "$OUT/tox-store/." "$ROOT/usr/lib/containers/storage/"
+    rm -rf "$ROOT/usr/lib/containers/storage/libpod" "$ROOT/usr/lib/containers/storage/overlay-containers"
+  elif [ "${ARCHVM_SKIP_TOX:-0}" = 1 ]; then
+    echo "WARNING: image built WITHOUT the qTox image store (ARCHVM_SKIP_TOX=1)"
+  else
+    echo "qTox image store $OUT/tox-store missing: run containers/archvm-qtox/build.sh (or ARCHVM_SKIP_TOX=1)" >&2; exit 1
+  fi
+  cp "$HB/vmimage/customize-apps.sh" "$ROOT/root/customize-apps.sh"
+  arch-chroot "$ROOT" /bin/bash /root/customize-apps.sh "$FLAVOUR" "$SEL" > "$HL/archvm-customize-apps-$FLAVOUR.log" 2>&1 \
+    || { tail -40 "$HL/archvm-customize-apps-$FLAVOUR.log"; exit 1; }
+  rm -f "$ROOT/root/customize-apps.sh"
+fi
 # build-time assertions of the no-root model (P3); the build stops if the image breaks them
 bash "$HB/vmimage/assert-image.sh" "$ROOT" "$FLAVOUR" "$SEL" || { echo "image assertions failed" >&2; exit 1; }
 
