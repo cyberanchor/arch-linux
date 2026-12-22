@@ -70,31 +70,40 @@ C
   mkdir -p /usr/lib/archvm /etc/xdg/autostart
   cat > /usr/lib/archvm/debug-exec <<'P'
 #!/usr/bin/python -I
-# DEBUG IMAGE ONLY: runs one shell command per connection inside the desktop session of the user (user_t, X and the session bus).
-import os, socket, subprocess
-p = "/tmp/archvm-debug-exec.sock"
-try: os.unlink(p)
-except OSError: pass
-s = socket.socket(socket.AF_UNIX); s.bind(p); os.chmod(p, 0o666); s.listen(4)
+# DEBUG IMAGE ONLY: runs the shell commands that uexec drops into the spool directory /tmp/archvm-exec, inside the desktop session of
+# the user (user_t, X and the session bus). A spool directory, not a socket: the console (s0-s0:c0.c1023) cannot connect to a unix
+# socket of a user_t process (EINVAL from the MLS constraint, no AVC record).
+import os, subprocess, time
+d = "/tmp/archvm-exec"
+os.makedirs(d, exist_ok=True); os.chmod(d, 0o1777)
 while True:
-    c, _ = s.accept(); f = c.makefile("rwb"); cmd = f.readline().decode().strip()
-    try: r = subprocess.run(["sh", "-c", cmd], capture_output=True, timeout=240, stdin=subprocess.DEVNULL); out = r.stdout + r.stderr; rc = r.returncode
-    except subprocess.TimeoutExpired: out = b"TIMEOUT"; rc = 124
-    f.write(out + b"\nRC=%d\n" % rc); f.flush(); f.close(); c.close()
+    for f in sorted(x for x in os.listdir(d) if x.endswith(".cmd")):
+        p = os.path.join(d, f)
+        try: cmd = open(p).read().strip(); os.unlink(p)
+        except OSError: continue
+        try: r = subprocess.run(["sh", "-c", cmd], capture_output=True, timeout=240, stdin=subprocess.DEVNULL); out = r.stdout + r.stderr; rc = r.returncode
+        except subprocess.TimeoutExpired: out = b"TIMEOUT"; rc = 124
+        o = os.path.join(d, f[:-4] + ".wip")
+        with open(o, "wb") as w: w.write(out + b"\nRC=%d\n" % rc)
+        os.chmod(o, 0o666); os.rename(o, os.path.join(d, f[:-4] + ".out"))
+    time.sleep(0.2)
 P
   chmod 755 /usr/lib/archvm/debug-exec
   cat > /usr/lib/archvm/uexec <<'P'
 #!/usr/bin/python -I
 # DEBUG IMAGE ONLY: uexec 'command' runs it as the desktop user in the session (see debug-exec); prints output, exits with its rc
-import socket, sys
-s = socket.socket(socket.AF_UNIX); s.connect("/tmp/archvm-debug-exec.sock"); s.sendall((sys.argv[1] + "\n").encode())
-d = b""
-while True:
-    b = s.recv(65536)
-    if not b: break
-    d += b
-t = d.decode(errors="replace"); i = t.rindex("RC=")
-sys.stdout.write(t[:i].rstrip("\n") + "\n"); sys.exit(int(t[i + 3:].strip()))
+import os, sys, time
+d = "/tmp/archvm-exec"; n = "%d-%d" % (os.getpid(), time.time() * 1000)
+if not os.path.isdir(d): sys.exit("uexec: the session's runner is not up (no %s)" % d)
+tmp = os.path.join(d, n + ".wip"); open(tmp, "w").write(sys.argv[1] + "\n"); os.chmod(tmp, 0o666); os.rename(tmp, os.path.join(d, n + ".cmd"))
+o = os.path.join(d, n + ".out"); end = time.time() + 300
+while not os.path.exists(o):
+    if time.time() > end: sys.exit("uexec: timeout")
+    time.sleep(0.1)
+t = open(o, errors="replace").read()
+try: os.unlink(o)
+except OSError: pass
+i = t.rindex("RC="); sys.stdout.write(t[:i].rstrip("\n") + "\n"); sys.exit(int(t[i + 3:].strip()))
 P
   chmod 755 /usr/lib/archvm/uexec
   printf '[Desktop Entry]\nType=Application\nName=archvm debug exec\nExec=/usr/lib/archvm/debug-exec\nOnlyShowIn=XFCE;\n' > /etc/xdg/autostart/archvm-debug-exec.desktop

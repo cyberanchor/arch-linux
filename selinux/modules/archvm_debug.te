@@ -4,13 +4,14 @@ policy_module(archvm_debug, 1.0)
 # (KI-AV-034 list for the debug flavour).
 gen_require(`
 	type sysadm_t, user_t, chkpwd_t, tty_device_t, local_login_t, lastlog_t;
-	class unix_stream_socket connectto;
+	type user_tmp_t;
+	class file { create read write open getattr setattr rename unlink };
+	class dir { search read write add_name remove_name getattr };
 	class chr_file { read write };
-	class dir read;
 ')
-allow sysadm_t user_t:unix_stream_socket connectto;
-# the console's range is s0-s0:c0.c1023, the session's s0: the MLS constraint on connectto needs this attribute too
-mls_socket_write_all_levels(sysadm_t)
-mls_socket_read_all_levels(sysadm_t)
+# the console drops command files into /tmp/archvm-exec (user_tmp_t) and reads the answers
+allow sysadm_t user_tmp_t:dir { search read write add_name remove_name getattr };
+allow sysadm_t user_tmp_t:file { create read write open getattr setattr rename unlink };
 allow chkpwd_t tty_device_t:chr_file { read write };
 allow local_login_t lastlog_t:dir read;
+# no unix socket instead: the console's MLS range (s0-s0:c0.c1023) differs from the session's (s0), connectto returned EINVAL with no AVC record
