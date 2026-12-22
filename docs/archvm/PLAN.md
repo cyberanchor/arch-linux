@@ -38,13 +38,17 @@ Alerts stay event-driven (C7).
 - the kill switch is a `table inet` with an explicit drop of everything IPv6.
 
 **A3. LibreWolf with onion support, an IronFox-style hardening menu, and own patches.**
-1. Tor and `.onion`. LibreWolf uses its own SocksPort with `network.proxy.socks_remote_dns`, and
-   `network.dns.blockDotOnion` is false. Names, `.onion` included, are then resolved inside Tor. The settings are locked
-   through autoconfig.
+1. Tor and `.onion`. LibreWolf uses its own SocksPort (9150) with `network.proxy.socks_remote_dns`, local DNS is
+   disabled (`network.dns.disabled`) and DNS over HTTPS is off. Names, `.onion` included, are then resolved inside Tor.
+   `network.dns.blockDotOnion` stays true: with remote DNS onions still load (tested 2026-12-22), and no `.onion` name
+   can reach a local resolver. The settings are locked through autoconfig and policies (KI-AV-027).
 2. Hardening menu. IronFox and its desktop counterpart Phoenix ship preference sets of this kind, and archvm offers such
    sets as launch modes in the Whisker menu, for example Standard and Strict (JIT, WebAssembly, WebGL and more off). The
    autoconfig file reads the mode from an environment variable (AutoConfig's `getenv()`) and locks the matching set.
-   Preference files taken from those projects keep their MPL-2.0 notice. The exact lists are worked out in P7.
+   Phoenix (and so IronFox's preference set) is GPL-3.0-or-later and IronFox's scripts are AGPL-3.0, so this MIT
+   repository takes ideas from them, not their files; only IronFox patches whose header says MPL-2.0 or Apache-2.0 may
+   be used as files, with that header. Phoenix enables DNS over HTTPS (`network.trr.mode` 3, Quad9), which suits a
+   clearnet browser and not Tor-only archvm. The exact lists are worked out in P7.
 3. Source patches. LibreWolf gets its own PKGBUILD in `pkgbuilds/`, built by the world pipeline (a Firefox build, about
    1-2 hours on the build server). The first patch gives each first-party site its own SOCKS credentials, so that Tor puts
    different sites on different circuits; this closes C8. The other patches are chosen from the IronFox patch set in P7.
