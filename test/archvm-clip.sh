@@ -177,7 +177,7 @@ if MODE == "noport":
     r("send-without-port-fails-cleanly", "not open" in o and "rc=1" in o, o.replace("\n", " ")[:120])
 elif MODE == "nullport":
     u("guest on", "archvm-clip on")
-    r("nullport-guest-connected-but-host-silent", True, "")
+    rc, o = u("status", "archvm-clip status"); r("nullport-guest-sees-no-host", "connected=no" in o and "sync=on" in o, o)
     rc, o = u("guest clipboard", "echo -n guest-text-null | xclip -selection clipboard -i -t UTF8_STRING >/dev/null 2>&1; sleep 3; archvm-clip status")
     rc, o = u("send", "echo hi > /tmp/n.txt; archvm-clip send /tmp/n.txt 2>&1; echo rc=$?", 150)
     r("no-ack-without-host", "rc=1" in o, o.replace("\n", " ")[:120])
