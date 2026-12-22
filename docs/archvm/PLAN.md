@@ -122,8 +122,8 @@ guest uses NetworkManager with DHCP and no static profile. The static profile of
 **A12. LibreWolf runs on hardened_malloc and has no ffmpeg (owner, 2026-12-22).** `world/patches/librewolf.sh` builds
 it with `--disable-jemalloc`, so the browser uses the preloaded hardened_malloc instead of mozjemalloc, and its launcher
 sets `LD_PRELOAD` as well. The `ffmpeg` dependency is dropped, and `media.ffmpeg.enabled` is false. Firefox's
-bundled decoders stay: VP8, VP9, AV1, Opus, Vorbis, FLAC, MP3. H.264, AAC and HEVC do not play. This closes
-KI-AV-018 at the package level. The rest of A3 (onion prefs, IronFox menu, own patches) is still to do.
+bundled decoders stay: VP8, VP9, AV1, Opus, Vorbis, FLAC, MP3. H.264 and HEVC do not play. AAC is still reported
+as supported by the built browser (KI-AV-018). This closes KI-AV-018 at the package level. The rest of A3 (onion prefs, IronFox menu, own patches) is still to do.
 
 **A13. hardened_malloc system-wide (owner, 2026-12-22).** RC1 loads it for every dynamically linked process through
 `/etc/ld.so.preload`, and `vm.max_map_count = 1048576` comes from hardarch. Later releases link it in with linker flags
