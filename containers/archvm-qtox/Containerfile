@@ -6,9 +6,6 @@ ADD ${ROOTFS} /
 # edge main/community/testing: qtox exists only in testing. apk verifies every package against the keys of the minirootfs.
 RUN printf '%s\n' https://dl-cdn.alpinelinux.org/alpine/edge/main https://dl-cdn.alpinelinux.org/alpine/edge/community \
       https://dl-cdn.alpinelinux.org/alpine/edge/testing > /etc/apk/repositories \
- # libglvnd first: it provides libGL/libEGL as dispatch libraries, so apk does not pull Mesa and LLVM (about 300 MB) for qTox's
- # optional OpenGL; Qt falls back to the raster backend (there is no GPU in the guest anyway)
- && apk add --no-cache libglvnd \
  && apk add --no-cache qtox font-dejavu socat \
  && adduser -D -u 1000 -h /home/tox -s /sbin/nologin tox \
  && apk info -v | sort > /etc/archvm-qtox-packages.txt \
