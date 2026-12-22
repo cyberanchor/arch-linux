@@ -43,16 +43,16 @@ Alerts stay event-driven (C7).
    for SOCKS4. Keep local DNS disabled, DNS over HTTPS off and `network.dns.blockDotOnion=true` for the local
    resolver. The candidate settings passed pre-build tests. See the [hardening checklist](BROWSER-HARDENING.md)
    for the remaining package and guest tests (KI-AV-027) and the proposed JS and Wasm controls.
-2. Hardening menu. IronFox and its desktop counterpart Phoenix ship preference sets of this kind, and archvm offers such
-   sets as launch modes in the Whisker menu, for example Standard and Strict (JIT, WebAssembly, WebGL and more off). The
-   autoconfig file reads the mode from an environment variable (AutoConfig's `getenv()`) and locks the matching set.
+2. The candidate menu entries launch Hardened or Strict in separate temporary profiles, nested Xephyr displays
+   and D-Bus sessions. Both modes disable WebAssembly, JS compilation tiers, WebGL, WebRTC and HTTP/3. Strict
+   also disables page JavaScript. See [the candidate report](../../reports/20261222T1444Z-archvm-browser-candidate.md).
    Phoenix (and so IronFox's preference set) is GPL-3.0-or-later and IronFox's scripts are AGPL-3.0, so this MIT
    repository takes ideas from them, not their files; only IronFox patches whose header says MPL-2.0 or Apache-2.0 may
    be used as files, with that header. Phoenix enables DNS over HTTPS (`network.trr.mode` 3, Quad9), which suits a
    clearnet browser and not Tor-only archvm. The exact lists are worked out in P7.
-3. Source patches. LibreWolf gets its own PKGBUILD in `pkgbuilds/`, built by the world pipeline (a Firefox build, about
-   1-2 hours on the build server). The first patch gives each first-party site its own SOCKS credentials, so that Tor puts
-   different sites on different circuits; this closes C8. The other patches are chosen from the IronFox patch set in P7.
+3. The world pipeline patches the existing Arch PKGBUILD. It adds per-first-party SOCKS credentials
+   in BrowserGlue and distinct onion error messages. Verify the installed package before closing C8.
+   The separate build with `ARCHVM_NO_JIT=1` requests `--disable-jit` in both PGO stages.
 
 **A4. Monero comes from the official Arch packages** `monero` and `monero-gui`. C4 promised a check against the upstream
 `hashes.txt`. That was a mistake: `hashes.txt` lists the upstream release binaries, and a package built from source can
@@ -128,7 +128,7 @@ guest uses NetworkManager with DHCP and no static profile. The static profile of
 it with `--disable-jemalloc`, so the browser uses the preloaded hardened_malloc instead of mozjemalloc, and its launcher
 sets `LD_PRELOAD` as well. The `ffmpeg` dependency is dropped, and `media.ffmpeg.enabled` is false. Firefox's
 bundled decoders stay: VP8, VP9, AV1, Opus, Vorbis, FLAC, MP3. H.264 and HEVC do not play. AAC is still reported
-as supported by the built browser (KI-AV-018). This closes KI-AV-018 at the package level. The rest of A3 (onion prefs, IronFox menu, own patches) is still to do.
+as supported by the built browser (KI-AV-018). This closes KI-AV-018 at the package level. The A3 candidate is tracked separately.
 
 **A13. hardened_malloc system-wide (owner, 2026-12-22).** RC1 loads it for every dynamically linked process through
 `/etc/ld.so.preload`, and `vm.max_map_count = 1048576` comes from hardarch. Later releases link it in with linker flags

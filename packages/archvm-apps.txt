@@ -1,5 +1,5 @@
 # archvm: the applications (PLAN.md P7).
-librewolf                    # official package first; own PKGBUILD with patches later (PLAN.md A3)
+librewolf                    # world-patched Arch PKGBUILD, see PLAN.md A3 and A12
 electrum
 monero                       # official Arch package (PLAN.md A4); CLI first (O4)
 monero-gui

@@ -1,18 +1,19 @@
 # LibreWolf hardening for archvm
 
-22 December 2026 · Proposed A3 implementation and release checks · [Offline results](../../reports/20261222T1405Z-archvm-librewolf-dns-js.md)
+22 December 2026 · A3 candidate and release checks · [Offline results](../../reports/20261222T1405Z-archvm-librewolf-dns-js.md)
 
 **Keep LibreWolf as required. Ship one Tor-only network policy across two
 startup modes.** Start with Hardened for ordinary browsing and offer Strict
 for static pages. Both should disable the JS compilation tiers and WebAssembly.
 A separate build experiment should determine whether the JIT backend can be
-removed completely. The mode names below are local proposals.
+removed completely. See the [implementation review](../../reports/20261222T1444Z-archvm-browser-candidate.md)
+for the current build and limits. A reset of Tor identity is outside the scope of A3.
 
 ## Scope and differences
 
 The reference is the desktop Tor Browser source tag
 `tor-browser-153.9.0esr-16.0-1-build2` and Tor Project documentation.
-The target is archvm's native LibreWolf 161.0.0_1-1.1 with the proposed
+The comparison baseline was archvm's native LibreWolf 161.0.0_1-1.1 with the
 `925bcdf` settings. The [hardarch container profile](../../containers/librewolf/librewolf.overrides.cfg)
 belongs to another deployment. This comparison used source and functional
 tests on LibreWolf. It does not measure the anonymity of any browser.
@@ -22,7 +23,6 @@ tests on LibreWolf. It does not measure the anonymity of any browser.
 | Proxy and DNS | [Tor profile](https://gitlab.torproject.org/tpo/applications/tor-browser/-/blob/tor-browser-153.9.0esr-16.0-1-build2/browser/app/profile/000-tor-browser.js) uses loopback SOCKS, no local DNS, TRR off and no localhost exception | Candidate locks these in the offline test. Verify the installed archive and guest. |
 | Onion services | [Specific errors, Onion-Location, authentication and status indicators](https://support.torproject.org/tor-browser/features/onion-services/) | Public onions work in live tests. All eight extended replies collapsed to one error in LibreWolf. Prioritize accurate errors. Treat discovery and authenticated services as separate features. |
 | Site separation | [First-party isolation and site circuits](https://support.torproject.org/tor-browser/features/managing-identities/) | A dedicated 9150 listener separates applications. LibreWolf lacks the planned per-first-party credentials. Keep KI-AV-003 open. |
-| Session reset | New Circuit for this Site keeps session state. New Identity clears private state and changes circuits. | RAM-only guest shutdown does not specify an in-session reset. Until tested, use a fresh session for unrelated identities. |
 | Fingerprint | [Shared browser characteristics, letterboxing and font limits](https://support.torproject.org/tor-browser/features/fingerprinting-protections/) | LibreWolf source enables resistFingerprinting. Letterboxing was off at runtime. Compare visible characteristics and avoid promising Tor Browser's anonymity set. [LibreWolf's own FAQ](https://librewolf.net/docs/faq/) cautions against this assumption. |
 | JavaScript | [Standard, Safer and Safest](https://support.torproject.org/tor-browser/features/security-levels/) vary page permissions. Safest disables JS by default. | archvm O3 calls for JIT off. Enforce a minimum in both modes, independent of page JS permission. |
 | WebRTC, HTTP/3 | [Base profile](https://gitlab.torproject.org/tpo/applications/tor-browser/-/blob/tor-browser-153.9.0esr-16.0-1-build2/browser/app/profile/001-base-profile.js) disables WebRTC. The Tor profile disables HTTP/3. | The DNS candidate limits ICE but both main switches were still on. Disable both given the guest's browser use and TCP-only Tor path. This difference alone shows no observed leak. |
@@ -49,9 +49,9 @@ switch. Native regexp compilation is separate. Wasm has two compiler choices
 and a trusted-principal exception. A visible preference alone is weak evidence
 because Gecko can store an unused key.
 
-### Candidate settings
+### Implemented startup policy
 
-Apply these as locked values before startup. Each name in the first four rows
+The [candidate AutoConfig](../../world/patches/librewolf-archvm.cfg) locks these before startup. Each name in the first four rows
 has the prefix `javascript.options.`. The first row is the IronFox JIT group.
 The offline bridge case also disabled `jit_trustedprincipals`.
 
@@ -80,8 +80,8 @@ can make archvm more distinctive, even when it reduces exposed functionality.
   on the installed package without file replacement. Keep a separate negative
   control on an isolated network. Check every requested site result independently.
 - [ ] Assert `network.proxy.socks5_remote_dns=true` and locked explicitly,
-  including a conflicting user.js. Test this key independently of the AutoConfig
-  parser. `socks_remote_dns` controls SOCKS4. Proxy.UseProxyForDNS sets both.
+  including a conflicting user.js. The new AutoConfig now also locks the key directly.
+  The offline fixture checks conflicting profile values. `socks_remote_dns` controls SOCKS4. Proxy.UseProxyForDNS sets both.
   Keep `network.dns.disabled=true`, `network.trr.mode=5`, and
   `network.dns.blockDotOnion=true`. Verify both HTTP and HTTPS onions.
 - [ ] In an enforcing guest, confirm that only Tor's 9150 socket receives
@@ -121,9 +121,8 @@ can make archvm more distinctive, even when it reduces exposed functionality.
   separate Tor isolation groups per first party and consistent grouping for
   its subresources. Check redirects, workers and a new session. Compare
   isolation identifiers without retaining credentials. Exit IP is inconclusive.
-- [ ] Distinguish site circuit renewal from a full identity reset. Verify
-  cookies, storage, caches, service workers, downloads and old processes.
-  Avoid giving browser content direct access to Tor's control socket.
+- [ ] Verify redirects and shared resources after a browser restart. Keep Tor's
+  control socket out of browser content. There is no identity reset command.
 - [ ] For KI-AV-026 coordinate ExtendedErrors on the browser listener with
   explicit handling of 0xF0–0xF7. Retest all eight offline. Preserve distinct
   TLS and generic SOCKS failures. Never suggest changing DNS to fix a missing

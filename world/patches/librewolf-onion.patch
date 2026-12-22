@@ -1,0 +1,102 @@
+--- a/xpcom/base/ErrorList.py
++++ b/xpcom/base/ErrorList.py
+@@ -413,4 +413,15 @@
+     # from the URL being loaded.
+     errors["NS_ERROR_UNKNOWN_HOST"] = FAILURE(30)
++
++    # archvm Tor SOCKS5 extended replies F0 through F7.
++    errors["NS_ERROR_ARCHVM_ONION_DESCRIPTOR_MISSING"] = FAILURE(150)
++    errors["NS_ERROR_ARCHVM_ONION_DESCRIPTOR_INVALID"] = FAILURE(151)
++    errors["NS_ERROR_ARCHVM_ONION_INTRO_FAILED"] = FAILURE(152)
++    errors["NS_ERROR_ARCHVM_ONION_RENDEZVOUS_FAILED"] = FAILURE(153)
++    errors["NS_ERROR_ARCHVM_ONION_AUTH_REQUIRED"] = FAILURE(154)
++    errors["NS_ERROR_ARCHVM_ONION_AUTH_INVALID"] = FAILURE(155)
++    errors["NS_ERROR_ARCHVM_ONION_ADDRESS_INVALID"] = FAILURE(156)
++    errors["NS_ERROR_ARCHVM_ONION_INTRO_TIMEOUT"] = FAILURE(157)
++
+     # A low or medium priority DNS lookup failed because the pending queue was
+     # already full. High priorty (the default) always makes room
+--- a/netwerk/socket/nsSOCKSIOLayer.cpp
++++ b/netwerk/socket/nsSOCKSIOLayer.cpp
+@@ -933,4 +933,22 @@
+   res = ReadUint8();
+   if (res != 0x00) {
++    // Only onion requests can produce Tor's extended CONNECT diagnostics.
++    // Preserve the nsresult through the existing SOCKS OS-error channel.
++    if (res >= 0xF0 && res <= 0xF7 &&
++        StringEndsWith(mDestinationHost, nsLiteralCString(".onion"))) {
++      static constexpr nsresult kOnionErrors[] = {
++          NS_ERROR_ARCHVM_ONION_DESCRIPTOR_MISSING,
++          NS_ERROR_ARCHVM_ONION_DESCRIPTOR_INVALID,
++          NS_ERROR_ARCHVM_ONION_INTRO_FAILED,
++          NS_ERROR_ARCHVM_ONION_RENDEZVOUS_FAILED,
++          NS_ERROR_ARCHVM_ONION_AUTH_REQUIRED,
++          NS_ERROR_ARCHVM_ONION_AUTH_INVALID,
++          NS_ERROR_ARCHVM_ONION_ADDRESS_INVALID,
++          NS_ERROR_ARCHVM_ONION_INTRO_TIMEOUT,
++      };
++      HandshakeFinished(static_cast<PRErrorCode>(kOnionErrors[res - 0xF0]));
++      return PR_FAILURE;
++    }
++
+     PRErrorCode c = PR_CONNECT_REFUSED_ERROR;
+
+--- a/netwerk/base/nsSocketTransport2.cpp
++++ b/netwerk/base/nsSocketTransport2.cpp
+@@ -168,4 +168,11 @@
+
+ nsresult ErrorAccordingToNSPR(PRErrorCode errorCode) {
++  // archvm: the SOCKS layer forwards only the eight onion nsresults.
++  const auto onionResult = static_cast<nsresult>(errorCode);
++  if (onionResult >= NS_ERROR_ARCHVM_ONION_DESCRIPTOR_MISSING &&
++      onionResult <= NS_ERROR_ARCHVM_ONION_INTRO_TIMEOUT) {
++    return onionResult;
++  }
++
+   nsresult rv = NS_ERROR_FAILURE;
+   switch (errorCode) {
+--- a/docshell/base/nsDocShell.cpp
++++ b/docshell/base/nsDocShell.cpp
+@@ -3525,4 +3525,12 @@
+     NS_ENSURE_ARG_POINTER(aURI);
+     error = "fileAccessDenied";
++  } else if (aError >= NS_ERROR_ARCHVM_ONION_DESCRIPTOR_MISSING &&
++             aError <= NS_ERROR_ARCHVM_ONION_INTRO_TIMEOUT) {
++    NS_ENSURE_ARG_POINTER(aURI);
++    addHostPort = true;
++    error = "connectionFailure";
++    cssClass.AssignLiteral("archvm-onion-");
++    cssClass.AppendInt(static_cast<uint32_t>(aError) -
++                       static_cast<uint32_t>(NS_ERROR_ARCHVM_ONION_DESCRIPTOR_MISSING));
+   } else if (NS_ERROR_UNKNOWN_HOST == aError) {
+     NS_ENSURE_ARG_POINTER(aURI);
+@@ -6346,4 +6354,6 @@
+   // Errors to be shown only on top-level frames
+   if ((aStatus == NS_ERROR_UNKNOWN_HOST ||
++       (aStatus >= NS_ERROR_ARCHVM_ONION_DESCRIPTOR_MISSING &&
++        aStatus <= NS_ERROR_ARCHVM_ONION_INTRO_TIMEOUT) ||
+        aStatus == NS_ERROR_CONNECTION_REFUSED ||
+        aStatus == NS_ERROR_UNKNOWN_PROXY_HOST ||
+--- a/toolkit/content/aboutNetError.mjs
++++ b/toolkit/content/aboutNetError.mjs
+@@ -415,4 +415,20 @@
+
+   const className = getCSSClass();
++  if (gErrorCode === "connectionFailure" && /^archvm-onion-[0-7]$/.test(className)) {
++    const index = Number(className.at(-1));
++    const reasons = [
++      "Tor could not find this service's descriptor.",
++      "Tor received an invalid service descriptor.",
++      "Tor could not contact an introduction point.",
++      "Tor could not establish a rendezvous.",
++      "The service requires client authorization.",
++      "The service rejected the client authorization.",
++      "The onion address is invalid.",
++      "The introduction timed out.",
++    ];
++    const note = document.createElement("p");
++    note.textContent = "Tor 0xF" + index + " — " + reasons[index];
++    document.getElementById("errorShortDesc").before(note);
++  }
+   if (className) {
+     document.body.classList.add(className);

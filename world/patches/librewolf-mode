@@ -1,0 +1,48 @@
+#!/bin/bash
+# One private profile, D-Bus session and nested display per launch. This
+# separates normal clients. Same-UID access still needs guest SELinux policy.
+set -euo pipefail
+case ${1:-} in hardened|strict) mode=$1 ;; *) exit 2 ;; esac
+[[ $# -le 2 && $EUID != 0 && -n ${DISPLAY:-} ]] || exit 2
+url=${2:-about:blank}
+case $url in about:blank|https://*|http://*|file:///*) ;; *) exit 2 ;; esac
+umask 077
+private=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/archvm-browser.XXXXXXXX")
+cleanup() {
+  if [[ -n ${xephyr:-} ]]; then
+    kill "$xephyr" 2>/dev/null || :
+    wait "$xephyr" 2>/dev/null || :
+  fi
+  rm -rf -- "$private"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+mkdir "$private"/{profile,run,config,cache}
+auth=$private/Xauthority
+touch "$auth"
+cookie=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+[[ ${#cookie} == 32 ]] || exit 1
+# Xservers load cookies independently of display number. Add the client
+# entry after the server has allocated a display and signalled readiness.
+printf 'add :0 . %s\n' "$cookie" | xauth -f "$auth" -q
+touch "$private/display"
+Xephyr -displayfd 3 -auth "$auth" -nolisten tcp -no-host-grab -resizeable \
+  -screen 1280x800 -title "LibreWolf ($mode)" -br 3>"$private/display" &
+xephyr=$!
+for ((i=0; i<150; i++)); do
+  kill -0 "$xephyr" || exit 1
+  if read -r num <"$private/display" 2>/dev/null; then break; fi
+  sleep 0.1
+done
+[[ ${num:-} =~ ^[0-9]+$ ]] || exit 1
+printf 'add :%s . %s\n' "$num" "$cookie" | xauth -f "$auth" -q
+unset cookie
+DISPLAY=:$num XAUTHORITY=$auth xrandr --current >/dev/null
+# Do not inherit the desktop's session bus, accessibility bus or Wayland socket.
+env -i PATH=/usr/bin HOME="$HOME" USER="$(id -un)" LANG="${LANG:-en_US.UTF-8}" \
+  XDG_RUNTIME_DIR="$private/run" XDG_CONFIG_HOME="$private/config" XDG_CACHE_HOME="$private/cache" \
+  DISPLAY=:$num XAUTHORITY="$auth" GDK_BACKEND=x11 ARCHVM_BROWSER_MODE="$mode" \
+  dbus-run-session -- bash -ec '
+    xfwm4 --compositor=off >/dev/null 2>&1 &
+    exec /usr/bin/librewolf --no-remote --profile "$1" "$2"
+  ' bash "$private/profile" "$url"
