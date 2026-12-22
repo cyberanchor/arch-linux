@@ -73,7 +73,7 @@ rm -rf "${K:?}/src" "${K:?}/pkg"
 
 echo "== LKRG against the archvm tree"
 cp -a "$TOP/pkgbuilds/lkrg-linux-hardened-custom/." "$LK/"
-[ -z "$LKRG_COMMIT" ] || sed -i "s/^_commit=.*/_commit=$LKRG_COMMIT/" "$LK/PKGBUILD"
+[ -z "$LKRG_COMMIT" ] || sed -i "s/^_commit=.*/_commit=$LKRG_COMMIT/; s/^pkgver=.*/pkgver=1.0.1.r${LKRG_COMMIT:0:7}/; s/^pkgrel=.*/pkgrel=1/" "$LK/PKGBUILD"   # new commit = new package version
 chown -R 1000:1000 "$LK"
 "${BU[@]}" -w /build/archvm-kernel/lkrg-linux-hardened-custom -e MAKEFLAGS=-j10 \
   -e HARDARCH_KSRC=/build/archvm-kernel/linux-hardened-custom/src/linux-$KV hardarch-builder makepkg -f --noconfirm \
