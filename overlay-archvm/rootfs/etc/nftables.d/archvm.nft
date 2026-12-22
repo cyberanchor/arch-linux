@@ -18,6 +18,9 @@ table inet archvm {
 		type filter hook output priority 0; policy drop;
 		meta nfproto ipv6 limit rate 10/second log prefix "ARCHVM-KS-V6 "
 		meta nfproto ipv6 counter drop
+		# Tor 0.4.9.17 crashes (SIGSEGV) on a UDP datagram shorter than a DNS header sent to its DNSPort (KI-AV-040); the shortest real
+		# query is 17 bytes of payload, so anything under 25 bytes of UDP length is dropped before it reaches Tor
+		meta nfproto ipv4 ip daddr 127.0.0.0/8 udp dport 9053 udp length < 25 counter drop
 		oif "lo" accept
 		# NAT redirects TCP to 127.0.0.1 but leaves the output interface of the first routing decision (enp0s6) in place until the
 		# packet is looped back; a packet to 127.0.0.0/8 never leaves the guest, so the destination decides, not the interface

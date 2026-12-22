@@ -198,6 +198,9 @@ rc, o2 = sh("after counters 2", "nft list chain inet archvm output | grep -E 'co
 pk1 = int(re.search(r"packets (\d+)", o2).group(1)) if "packets" in o2 else -1
 r("direct-tcp-udp-icmp-v6-fail-and-are-counted", "1.1.1.1" not in o.replace("curl", "") and pk1 - pk0 >= 4, "drop counter %d -> %d; %s" % (pk0, pk1, o.replace("\n", " | ")[:200]))
 r("kill-switch-logged", re.search(r"\n(\d+)\s*$", o2) is not None and int(re.search(r"(\d+)\s*$", o2).group(1)) > 0, "")
+rc, o = u("short datagrams to the DNSPort", "for n in 1 5 12; do python3 -I -c \"import socket,os;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.sendto(os.urandom($n),('9.9.9.9',53))\"; done; sleep 3; echo sent")
+rc, o2 = sh("tor after short datagrams", "systemctl show tor.service -p ActiveState -p NRestarts; nft list chain inet archvm output | grep 'udp length'")
+r("tor-survives-short-dns-datagrams-kiav040", "ActiveState=active" in o2 and "NRestarts=0" in o2 and re.search(r"counter packets [1-9]", o2) is not None, o2.replace("\n", " | ")[:200])
 # ---- wire check
 rc, o = sh("relay list", "{ awk '$1==\"r\"{print $6}' /var/lib/tor/cached-microdesc-consensus; grep -aoE '[0-9]{1,3}(\\.[0-9]{1,3}){3} orport=[0-9]+' /usr/bin/tor | cut -d' ' -f1; } | sort -u > /tmp/relays.txt; wc -l < /tmp/relays.txt; cat /tmp/relays.txt", 120)
 lines = o.split("\n")
