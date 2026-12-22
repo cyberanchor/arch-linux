@@ -48,7 +48,18 @@ pkg=("$run"/out/librewolf-[0-9]*.pkg.tar.zst)
 hm=(/srv/hardarch/own/out/hardened-malloc/hardened-malloc-[0-9]*.pkg.tar.zst)
 [[ ${#pkg[@]} == 1 && -f ${pkg[0]} && ${#hm[@]} == 1 && -f ${hm[0]} ]]
 sha256sum "${pkg[0]}"
-[[ -f "$run/shstk/librewolf.unmarked" && ! -s "$run/shstk/librewolf.unmarked" ]]
-PREBUILD=0 bash test/archvm-browser-offline.sh "${pkg[0]}" "${hm[0]}"
-PREBUILD=0 bash test/archvm-browser-x11.sh "${pkg[0]}" "${hm[0]}"
+failed=0
+if [[ ! -f "$run/shstk/librewolf.unmarked" || -s "$run/shstk/librewolf.unmarked" ]]; then
+  echo "FAIL SHSTK report absent or contains unmarked objects"
+  if [[ -f "$run/shstk/librewolf.unmarked" ]]; then cat "$run/shstk/librewolf.unmarked"; fi
+  failed=1
+fi
+# Exercise both independent fixtures even if an ELF check or one test fails.
+for check in offline x11; do
+  if ! PREBUILD=0 bash "test/archvm-browser-$check.sh" "${pkg[0]}" "${hm[0]}"; then
+    echo "FAIL $check"
+    failed=1
+  fi
+done
+(( failed == 0 )) || exit 1
 echo "Candidate package passed offline checks"
