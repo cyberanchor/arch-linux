@@ -1,0 +1,111 @@
+#!/usr/bin/python3 -I
+"""archvm-leakcheck: assert that everything a archvm guest sent is allowed (docs/archvm/PLAN.md A5, P5).
+
+Input: a pcap written by QEMU's `-object filter-dump` (archvm-run --pcap), plus the list of Tor relay addresses.
+The guest is the source 0.0.0.0 or 10.0.2.15 (QEMU user networking). Allowed guest packets:
+  - ARP,
+  - DHCP (UDP 68 -> 67, broadcast or to the gateway),
+  - TCP whose destination address is in the relay list (--relays FILE, one IPv4 per line).
+Everything else is a violation: IPv6 of any kind, DNS (port 53, UDP or TCP), NTP (123), any other UDP, ICMP, TCP to an address that
+is not a relay (including 10.0.2.x, the QEMU gateway and its DNS).
+Exit 0: no violation. Exit 1: violations (printed). Exit 2: usage or a broken pcap.
+`archvm-leakcheck --self-test` builds pcaps with a DNS query, an IPv6 packet, an NTP packet and a TCP packet to a non-relay and checks
+that each one is reported (the negative control of test/archvm-p3-p4-p6.sh).
+"""
+import argparse, ipaddress, struct, sys, tempfile, os
+
+GUEST = {"0.0.0.0", "10.0.2.15"}
+
+def read_pcap(path):
+    with open(path, "rb") as f:
+        d = f.read()
+    if len(d) < 24:
+        raise SystemExit("%s: too short for a pcap" % path)
+    magic = d[:4]
+    if magic == b"\xd4\xc3\xb2\xa1": e = "<"
+    elif magic == b"\xa1\xb2\xc3\xd4": e = ">"
+    else: raise SystemExit("%s: not a classic pcap" % path)
+    off = 24
+    while off + 16 <= len(d):
+        ts, us, cl, ol = struct.unpack(e + "IIII", d[off:off + 16]); off += 16
+        yield ts + us / 1e6, d[off:off + cl]
+        off += cl
+
+def check(pcap, relays):
+    viol = []; stats = {"frames": 0, "arp": 0, "dhcp": 0, "tcp": 0, "tor_dsts": set()}
+    for t, fr in read_pcap(pcap):
+        stats["frames"] += 1
+        if len(fr) < 14: continue
+        et = struct.unpack("!H", fr[12:14])[0]
+        if et == 0x0806: stats["arp"] += 1; continue
+        if et == 0x86DD:
+            viol.append((t, "IPv6 frame (next header %d)" % fr[20] if len(fr) > 20 else "IPv6 frame")); continue
+        if et != 0x0800:
+            viol.append((t, "ethertype 0x%04x" % et)); continue
+        ip = fr[14:]
+        if len(ip) < 20: viol.append((t, "short IPv4")); continue
+        ihl = (ip[0] & 15) * 4; proto = ip[9]
+        src = str(ipaddress.IPv4Address(ip[12:16])); dst = str(ipaddress.IPv4Address(ip[16:20]))
+        if src not in GUEST: continue            # answers of the QEMU side
+        l4 = ip[ihl:]
+        if proto == 17 and len(l4) >= 8:
+            sp, dp = struct.unpack("!HH", l4[:4])
+            if sp == 68 and dp == 67: stats["dhcp"] += 1; continue
+            viol.append((t, "UDP %s:%d -> %s:%d%s" % (src, sp, dst, dp, " (DNS)" if dp == 53 else " (NTP)" if dp == 123 else "")))
+        elif proto == 6 and len(l4) >= 20:
+            sp, dp = struct.unpack("!HH", l4[:4])
+            if dst in relays: stats["tcp"] += 1; stats["tor_dsts"].add(dst)
+            else: viol.append((t, "TCP %s:%d -> %s:%d (not a Tor relay)%s" % (src, sp, dst, dp, " (DNS)" if dp == 53 else "")))
+        elif proto == 1:
+            viol.append((t, "ICMP %s -> %s" % (src, dst)))
+        else:
+            viol.append((t, "IP protocol %d %s -> %s" % (proto, src, dst)))
+    return viol, stats
+
+def frame(et, payload):
+    return b"\x52\x54\x00\x12\x34\x56" b"\x52\x55\x0a\x00\x02\x02" + struct.pack("!H", et) + payload
+
+def ipv4(proto, src, dst, l4):
+    h = struct.pack("!BBHHHBBH4s4s", 0x45, 0, 20 + len(l4), 0, 0, 64, proto, 0, ipaddress.IPv4Address(src).packed, ipaddress.IPv4Address(dst).packed)
+    return frame(0x0800, h + l4)
+
+def write_pcap(path, frames):
+    with open(path, "wb") as f:
+        f.write(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
+        for i, fr in enumerate(frames): f.write(struct.pack("<IIII", i, 0, len(fr), len(fr)) + fr)
+
+def self_test():
+    tcp = lambda sp, dp: struct.pack("!HHIIBBHHH", sp, dp, 0, 0, 0x50, 2, 1000, 0, 0)
+    udp = lambda sp, dp: struct.pack("!HHHH", sp, dp, 8, 0)
+    cases = {
+        "good": ([ipv4(17, "0.0.0.0", "255.255.255.255", udp(68, 67)), frame(0x0806, b"\0" * 28), ipv4(6, "10.0.2.15", "203.0.113.5", tcp(40000, 9001))], False),
+        "dns-udp": ([ipv4(17, "10.0.2.15", "10.0.2.3", udp(40000, 53))], True),
+        "dns-tcp": ([ipv4(6, "10.0.2.15", "10.0.2.3", tcp(40000, 53))], True),
+        "ntp": ([ipv4(17, "10.0.2.15", "203.0.113.5", udp(40000, 123))], True),
+        "ipv6": ([frame(0x86DD, b"\x60" + b"\0" * 6 + b"\x3a" + b"\0" * 40)], True),
+        "tcp-direct": ([ipv4(6, "10.0.2.15", "192.0.2.1", tcp(40000, 80))], True),
+        "icmp": ([ipv4(1, "10.0.2.15", "192.0.2.1", b"\x08\0\0\0\0\0\0\0")], True),
+    }
+    bad = 0
+    with tempfile.TemporaryDirectory() as d:
+        for name, (frs, expect) in cases.items():
+            p = os.path.join(d, name + ".pcap"); write_pcap(p, frs)
+            v, _ = check(p, {"203.0.113.5"})
+            ok = bool(v) == expect
+            print("self-test %-10s %s (%d violation%s)" % (name, "ok" if ok else "WRONG", len(v), "" if len(v) == 1 else "s"))
+            bad += not ok
+    return 1 if bad else 0
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("pcap", nargs="?"); ap.add_argument("--relays", help="file with one relay IPv4 per line")
+    ap.add_argument("--self-test", action="store_true"); a = ap.parse_args()
+    if a.self_test: return self_test()
+    if not a.pcap or not a.relays: ap.error("pcap and --relays are required")
+    relays = {l.split()[0] for l in open(a.relays) if l.strip() and not l.startswith("#")}
+    viol, st = check(a.pcap, relays)
+    print("frames %d  arp %d  dhcp %d  tcp-to-relays %d (%d distinct relays)  violations %d" % (st["frames"], st["arp"], st["dhcp"], st["tcp"], len(st["tor_dsts"]), len(viol)))
+    for t, m in viol[:50]: print("VIOLATION %.3f %s" % (t, m))
+    return 1 if viol else 0
+
+sys.exit(main())

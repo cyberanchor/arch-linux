@@ -1,0 +1,45 @@
+#!/bin/bash
+# archvm-run: stock QEMU launcher for an archvm ISO (docs/archvm/PLAN.md A5, P5). No libvirt, no patches, no root.
+# The command line is conservative: KVM, q35, -nodefaults, virtio devices only, no USB, no audio, no host directories, the guest
+# clipboard port (virtio-serial, org.archvm.clip.0) wired to a null chardev until archvm-clip exists (P8), the QEMU seccomp
+# sandbox when this QEMU build accepts it. The guest network is QEMU user networking (slirp) with IPv6 off and no forwarding;
+# --pcap writes every frame of the guest to a file (filter-dump) for tools/archvm-leakcheck. passt is not used yet (A5 plans it).
+# Usage: archvm-run [options] ISO
+#   --ram MB (default 3072)  --smp N (2)  --firmware bios|uefi (bios)  --net user|none (user)  --pcap FILE
+#   --display none|gtk|vnc (gtk; vnc = unix socket $RUNDIR/vnc.sock)  --qmp PATH  --serial-socket PATH [--serial-log FILE]
+#   --rtc-base utc|HOST (utc: the guest clock is the host's UTC clock)  --print  (print the command line, do not run)
+#   ARCHVM_NO_SANDBOX=1 skips -sandbox (for QEMU builds that refuse it).
+set -euo pipefail
+RAM=3072; SMP=2; FW=bios; NET=user; PCAP=; DISPLAY_MODE=gtk; QMP=; SER=; SERLOG=; PRINT=0; ISO=
+while [ $# -gt 0 ]; do case $1 in
+  --ram) RAM=$2; shift ;; --smp) SMP=$2; shift ;; --firmware) FW=$2; shift ;; --net) NET=$2; shift ;; --pcap) PCAP=$2; shift ;;
+  --display) DISPLAY_MODE=$2; shift ;; --qmp) QMP=$2; shift ;; --serial-socket) SER=$2; shift ;; --serial-log) SERLOG=$2; shift ;;
+  --print) PRINT=1 ;;
+  -*) echo "unknown option $1" >&2; exit 2 ;; *) ISO=$1 ;; esac; shift; done
+[ -f "$ISO" ] || { echo "usage: $0 [options] ISO" >&2; exit 2; }
+case $FW in bios|uefi) ;; *) echo "--firmware bios|uefi" >&2; exit 2 ;; esac
+case $NET in user|none) ;; *) echo "--net user|none" >&2; exit 2 ;; esac
+[ -n "$PCAP" ] && [ "$NET" = none ] && { echo "--pcap needs --net user" >&2; exit 2; }
+Q=(qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp "$SMP" -m "$RAM" -nodefaults -no-reboot -rtc base=utc)
+if [ "${ARCHVM_NO_SANDBOX:-0}" != 1 ]; then Q+=(-sandbox on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny); fi
+if [ $FW = uefi ]; then
+  VARS=$(mktemp /tmp/archvm-vars.XXXXXX); cp /usr/share/OVMF/OVMF_VARS_4M.fd "$VARS"
+  Q+=(-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file="$VARS")
+fi
+Q+=(-cdrom "$ISO" -boot d -device virtio-vga -device virtio-keyboard-pci -device virtio-tablet-pci -device virtio-rng-pci
+    -device virtio-serial-pci -chardev null,id=clip0 -device virtserialport,chardev=clip0,name=org.archvm.clip.0)
+case $DISPLAY_MODE in
+  none) Q+=(-display none) ;; gtk) Q+=(-display gtk) ;;
+  vnc) Q+=(-display none -vnc "unix:${RUNDIR:-/tmp}/vnc.sock") ;;
+  *) echo "--display none|gtk|vnc" >&2; exit 2 ;; esac
+if [ $NET = user ]; then
+  Q+=(-netdev user,id=n0,ipv6=off -device virtio-net-pci,netdev=n0)
+  [ -n "$PCAP" ] && Q+=(-object filter-dump,id=f0,netdev=n0,file="$PCAP")
+fi
+[ -n "$QMP" ] && Q+=(-qmp unix:"$QMP",server=on,wait=off)
+if [ -n "$SER" ]; then
+  C=socket,id=s0,path=$SER,server=on,wait=off; [ -n "$SERLOG" ] && C+=,logfile=$SERLOG
+  Q+=(-chardev "$C" -serial chardev:s0)
+fi
+if [ $PRINT = 1 ]; then printf '%q ' "${Q[@]}"; echo; exit 0; fi
+exec "${Q[@]}"

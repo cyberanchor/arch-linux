@@ -95,7 +95,10 @@ if [ "$SEL" = 1 ] && ls "$HB"/selinux-archvm/archvm_*.te >/dev/null 2>&1; then
   mkdir -p "$ROOT/root/archvm-sel" "$ROOT/root/bt"
   cp "$HB"/selinux-archvm/archvm_* "$ROOT/root/archvm-sel/"
   cp "$(command -v make)" "$(command -v m4)" "$ROOT/root/bt/"
-  arch-chroot "$ROOT" /bin/bash -c 'cd /root/archvm-sel && PATH=/root/bt:$PATH make -B -f /usr/share/selinux/hardarch/include/Makefile $(ls archvm_*.te | sed "s/\.te$/.pp/")' \
+  mkdir -p "$ROOT/root/bt/lib"   # make links libguile and friends, which the image does not have
+  for l in $(ldd "$ROOT/root/bt/make" "$ROOT/root/bt/m4" | awk '/=> \//{print $3}' | sort -u); do
+    [ -e "$ROOT$l" ] || cp -L "$l" "$ROOT/root/bt/lib/"; done
+  arch-chroot "$ROOT" /bin/bash -c 'cd /root/archvm-sel && LD_LIBRARY_PATH=/root/bt/lib PATH=/root/bt:$PATH make -B -f /usr/share/selinux/hardarch/include/Makefile $(ls archvm_*.te | sed "s/\.te$/.pp/")' \
     > "$HL/archvm-selinux-modules-$FLAVOUR.log" 2>&1 || { tail -30 "$HL/archvm-selinux-modules-$FLAVOUR.log"; echo "archvm SELinux modules do not build" >&2; exit 1; }
   rm -rf "$ROOT/root/bt"
 fi

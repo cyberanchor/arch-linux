@@ -66,6 +66,38 @@ ExecStart=
 ExecStart=-/sbin/agetty --autologin root --noclear --keep-baud 115200,57600,38400,9600 %I $TERM
 C
   systemctl enable serial-getty@ttyS0.service >/dev/null 2>&1 || echo "WARN: cannot enable serial-getty@ttyS0"
+  log "debug: uexec, a command runner inside the desktop session (so tests run as the real user_t), autostarted by the session"
+  mkdir -p /usr/lib/archvm /etc/xdg/autostart
+  cat > /usr/lib/archvm/debug-exec <<'P'
+#!/usr/bin/python -I
+# DEBUG IMAGE ONLY: runs one shell command per connection inside the desktop session of the user (user_t, X and the session bus).
+import os, socket, subprocess
+p = "/tmp/archvm-debug-exec.sock"
+try: os.unlink(p)
+except OSError: pass
+s = socket.socket(socket.AF_UNIX); s.bind(p); os.chmod(p, 0o666); s.listen(4)
+while True:
+    c, _ = s.accept(); f = c.makefile("rwb"); cmd = f.readline().decode().strip()
+    try: r = subprocess.run(["sh", "-c", cmd], capture_output=True, timeout=240, stdin=subprocess.DEVNULL); out = r.stdout + r.stderr; rc = r.returncode
+    except subprocess.TimeoutExpired: out = b"TIMEOUT"; rc = 124
+    f.write(out + b"\nRC=%d\n" % rc); f.flush(); c.close()
+P
+  chmod 755 /usr/lib/archvm/debug-exec
+  cat > /usr/lib/archvm/uexec <<'P'
+#!/usr/bin/python -I
+# DEBUG IMAGE ONLY: uexec 'command' runs it as the desktop user in the session (see debug-exec); prints output, exits with its rc
+import socket, sys
+s = socket.socket(socket.AF_UNIX); s.connect("/tmp/archvm-debug-exec.sock"); s.sendall((sys.argv[1] + "\n").encode())
+d = b""
+while True:
+    b = s.recv(65536)
+    if not b: break
+    d += b
+t = d.decode(errors="replace"); i = t.rindex("RC=")
+sys.stdout.write(t[:i].rstrip("\n") + "\n"); sys.exit(int(t[i + 3:].strip()))
+P
+  chmod 755 /usr/lib/archvm/uexec
+  printf '[Desktop Entry]\nType=Application\nName=archvm debug exec\nExec=/usr/lib/archvm/debug-exec\nOnlyShowIn=XFCE;\n' > /etc/xdg/autostart/archvm-debug-exec.desktop
   printf '\n  *** ARCHVM DEBUG BUILD: root console on ttyS0, extra tools. NOT FOR REAL USE. ***\n\n' > /etc/issue
 else
   log "release: no root login of any kind"

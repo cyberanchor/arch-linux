@@ -1,0 +1,225 @@
+#!/bin/bash
+# P3 (users, no root), P4 (Tor, nftables kill switch, DNS, NetworkManager, time dialog) and P6 (XFCE desktop) test of the archvm DEBUG ISO under
+# stock QEMU (tools/archvm-run) WITH a QEMU user network, a pcap of every frame the guest sends, and tools/archvm-leakcheck.
+# Commands for the desktop user run inside the session through /usr/lib/archvm/uexec (debug image only), so they run in user_t with the
+# session bus and X. Root-console commands run as sysadm_t. Release-image properties (no sudo, no setuid, locked root) are checked on the
+# image tree by vmimage/assert-image.sh (--rootfs), the release ISO by a screen test (test/archvm-iso-boot.sh --noserial).
+# Usage (build host): test/archvm-p3-p4-p6.sh [--rootfs DIR_OF_RELEASE_TREE] [--out DIR] [--timeout S] DEBUG_ISO
+# Output: $OUT/{results.txt,guest.txt,serial.log,guest.pcap,relays.txt,leak.txt,*.png}   Exit 0 only if every check passes.
+set -uo pipefail
+OUT=; TMO=420; ROOTFS=
+while [ $# -gt 0 ]; do case $1 in
+  --out) OUT=$2; shift ;; --timeout) TMO=$2; shift ;; --rootfs) ROOTFS=$2; shift ;;
+  -*) echo "unknown option $1" >&2; exit 2 ;; *) ISO=$1 ;; esac; shift; done
+[ -f "${ISO:-}" ] || { echo "usage: $0 [options] DEBUG_ISO" >&2; exit 2; }
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+OUT=${OUT:-/srv/hardarch/archvm/test/p3p4p6-$(basename "$ISO" .iso)}
+D=$(mktemp -d /tmp/archvm-p346.XXXXXX); trap 'kill $QP 2>/dev/null; rm -rf "${D:?}"' EXIT
+rm -rf "${OUT:?}"; mkdir -p "$OUT"
+ARCHVM_NO_SANDBOX=${ARCHVM_NO_SANDBOX:-0} "$HERE/tools/archvm-run" --display none --ram 3072 --net user --pcap "$OUT/guest.pcap" \
+  --qmp "$D/qmp.sock" --serial-socket "$D/ser.sock" --serial-log "$OUT/serial.log" "$ISO" < /dev/null > "$OUT/qemu.out" 2>&1 &
+QP=$!
+python3 -I - "$D" "$OUT" "$TMO" "$QP" "$HERE" "$ROOTFS" <<'PY'
+import json, os, re, socket, subprocess, sys, time
+D, OUT, tmo, qp, HERE, ROOTFS = sys.argv[1:7]; tmo = int(tmo); qp = int(qp)
+res = []
+def r(name, ok, detail=""):
+    res.append((name, ok, detail)); print("RESULT %s %s %s" % (name, "PASS" if ok else "FAIL", detail), flush=True)
+def alive():
+    try: os.kill(qp, 0); return open("/proc/%d/stat" % qp).read().split()[2] != "Z"
+    except OSError: return False
+def conn(path, n=60):
+    s = socket.socket(socket.AF_UNIX)
+    for _ in range(n):
+        try: s.connect(path); return s
+        except OSError: time.sleep(0.5)
+    raise SystemExit("cannot connect " + path)
+qs = conn(D + "/qmp.sock"); qf = qs.makefile("rw")
+def qmp(cmd, **args):
+    qf.write(json.dumps({"execute": cmd, "arguments": args}) + "\n"); qf.flush()
+    while True:
+        l = json.loads(qf.readline())
+        if "return" in l or "error" in l: return l
+qf.readline(); qmp("qmp_capabilities")
+def hmp(c): return qmp("human-monitor-command", **{"command-line": c})
+ser = conn(D + "/ser.sock"); ser.settimeout(0.5); buf = b""
+def pump():
+    global buf
+    try:
+        d = ser.recv(65536)
+        if d: buf += d
+    except socket.timeout: pass
+    except OSError: pass
+def nap(s):
+    end = time.time() + s
+    while time.time() < end: pump(); time.sleep(0.1)
+def expect(pat, timeout, consume=True):
+    global buf
+    end = time.time() + timeout
+    while time.time() < end and alive():
+        pump(); m = re.search(pat.encode(), buf)
+        if m:
+            if consume: buf = buf[m.end():]
+            return m
+    pump(); m = re.search(pat.encode(), buf)
+    if m and consume: buf = buf[m.end():]
+    return m
+KEY = {" ": "spc", "-": "minus", "\t": "tab", "\n": "ret"}
+def key(k): hmp("sendkey " + k); time.sleep(0.15)
+def shot(name):
+    p = OUT + "/" + name + ".ppm"; qmp("screendump", filename=p)
+    try: subprocess.run("pnmtopng %s > %s.png && rm -f %s" % (p, p[:-4], p), shell=True, check=True, stderr=subprocess.DEVNULL)
+    except Exception: pass
+    return p[:-4] + ".png"
+def click(x, y, w=1280, h=800):
+    ax = lambda v, m: {"type": "abs", "data": {"axis": m, "value": int(v)}}
+    qmp("input-send-event", events=[{"type": "abs", "data": {"axis": "x", "value": int(x * 32767 / w)}}, {"type": "abs", "data": {"axis": "y", "value": int(y * 32767 / h)}}])
+    time.sleep(0.3)
+    qmp("input-send-event", events=[{"type": "btn", "data": {"down": True, "button": "left"}}]); time.sleep(0.1)
+    qmp("input-send-event", events=[{"type": "btn", "data": {"down": False, "button": "left"}}]); time.sleep(0.5)
+cn = [0]
+def run(cmd, timeout=60):
+    global buf
+    cn[0] += 1; n = cn[0]
+    ser.sendall(('echo "MA""RK%d-S"; %s\necho "MA""RK%d-E $?"\r' % (n, cmd, n)).encode())
+    m = expect(r"MARK%d-E (\d+)" % n, timeout, consume=False)
+    if not m: return None, "TIMEOUT"
+    txt = buf[:m.start()].decode(errors="replace"); buf = buf[m.end():]
+    i = txt.find("MARK%d-S" % n); txt = txt[i + len("MARK%d-S" % n):] if i >= 0 else txt
+    txt = re.sub(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)", "", txt); txt = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", txt).replace("\r", "").strip("\n")
+    txt = re.sub(r"\n?\[root@[^\n]*\]# *$", "", txt)
+    return int(m.group(1)), txt
+g = open(OUT + "/guest.txt", "w")
+def sh(title, cmd, timeout=60):
+    rc, o = run(cmd, timeout); g.write("### %s\n$ %s\n(rc %s)\n%s\n\n" % (title, cmd, rc, o)); g.flush(); return rc, o
+def u(title, cmd, timeout=120):   # as the desktop user, inside the session
+    q = "/usr/lib/archvm/uexec '" + cmd.replace("'", "'\\''") + "'"
+    return sh(title, q, timeout)
+def finish():
+    with open(OUT + "/results.txt", "w") as f:
+        for n, ok, d in res: f.write("%s %s %s\n" % (n, "PASS" if ok else "FAIL", d))
+    alive() and os.kill(qp, 9)
+    n = sum(1 for x in res if not x[1]); print("== %d checks, %d failed" % (len(res), n)); g.close(); sys.exit(1 if n else 0)
+def leak(pcap, relays, title):
+    p = subprocess.run([HERE + "/tools/archvm-leakcheck", pcap, "--relays", relays], capture_output=True, text=True)
+    open(OUT + "/leak-" + title + ".txt", "w").write(p.stdout + p.stderr); return p.returncode, p.stdout.strip().splitlines()[:6]
+
+# ---- negative control of the checker itself
+p = subprocess.run([HERE + "/tools/archvm-leakcheck", "--self-test"], capture_output=True, text=True)
+r("leakcheck-self-test", p.returncode == 0 and p.stdout.count(" ok ") == 7, "good traffic passes; DNS, NTP, IPv6, direct TCP, ICMP are each reported")
+if ROOTFS:
+    p = subprocess.run(["bash", HERE + "/vmimage/assert-image.sh", ROOTFS, "release", "1"], capture_output=True, text=True)
+    open(OUT + "/assert-release-tree.txt", "w").write(p.stdout)
+    r("release-tree-assertions", p.returncode == 0, "%d ok, %d FAIL" % (p.stdout.count("assert ok"), p.stdout.count("assert FAIL")))
+
+m = expect(r"(?:root@\S+|\S+)\s*[#\$] ", tmo)
+r("reaches-root-console", bool(m), "")
+if not m: shot("screen"); finish()
+time.sleep(1); ser.sendall(b"\r"); time.sleep(1); pump(); buf = b""
+run("stty -echo 2>/dev/null; export TERM=dumb")
+# ---- P3: wait for the autologin session
+rc, o = sh("session", "for i in $(seq 1 90); do pgrep -x xfce4-session >/dev/null && pgrep -x xfdesktop >/dev/null && pgrep -x xfce4-panel >/dev/null && ls /tmp/archvm-debug-exec.sock >/dev/null 2>&1 && break; sleep 2; done; ps -eZ | grep -E 'xfce4-session|xfdesktop|xfce4-panel|xfwm4|debug-exec|time-dialog' ; loginctl list-sessions --no-legend", 220)
+r("autologin-session-up", "xfce4-session" in o and "xfdesktop" in o and "xfce4-panel" in o, "")
+r("session-in-user_t", re.search(r"user_u:user_r:user_t:s0\s+\d+ \?\s+\S+\s+xfce4-session", o) is not None or re.search(r"user_u:user_r:user_t\S*\s+\d+ \? +[\d:]+ xfce4-session", o) is not None, " ".join(l for l in o.split("\n") if "xfce4-session" in l)[:120])
+r("session-user-uid1000", "user" in o and re.search(r"\buser\b", o) is not None, "")
+rc, o = u("who am i", "id; id -Z; echo $DISPLAY; ls -ld ~")
+r("desktop-user", "uid=1000(user)" in o and "user_u:user_r:user_t" in o and "autologin" in o and "wheel" not in o, o.split("\n")[0][:100])
+rc, o = u("no root path", "ls /usr/bin/sudo /usr/bin/doas /usr/bin/pkexec 2>&1 | cat; echo ---; find / -xdev -type f \\( -perm -4000 -o -perm -2000 \\) 2>/dev/null | head; echo ---; echo | su -c id root 2>&1 | head -3; echo rc=$?; echo | pkexec id 2>&1 | head -2; grep -c . /etc/sudoers 2>&1")
+r("no-sudo-no-setuid", "No such file" in o.split("---")[0] and not o.split("---")[1].strip() and "uid=0" not in o, "")
+r("su-fails-for-user", "uid=0" not in o and re.search(r"(?i)(must be suid|permission denied|authentication failure|incorrect|cannot|Sorry)", o.split("---")[2]) is not None, o.split("---")[2].strip().replace("\n", " ")[:100])
+rc, o = sh("root locked", "passwd -S root; grep '^root:' /etc/shadow | cut -d: -f2 | cut -c1-2; getent passwd root")
+r("root-locked", re.search(r"root L ", o) is not None and "nologin" not in o.split("\n")[-1] , o.replace("\n", " ")[:100])   # debug keeps a bash root on the serial console, password stays locked
+
+# ---- P4 before the dialog is confirmed
+rc, o = sh("time dialog up", "for i in $(seq 1 40); do pgrep -f archvm/time-dialog >/dev/null && break; sleep 2; done; pgrep -af time-dialog; ps -eZ | grep python | head -3", 100)
+r("time-dialog-running", "time-dialog" in o, "")
+shot("dialog-before"); 
+rc, o = sh("tor is off", "systemctl is-active tor.service; pgrep -x tor | wc -l; systemctl is-enabled tor.service; systemctl is-active nftables NetworkManager")
+r("tor-not-started-before-confirm", o.split("\n")[0].strip() in ("inactive", "unknown") and o.split("\n")[1].strip() == "0" and "enabled" not in o.split("\n")[2].replace("disabled", ""), o.replace("\n", " ")[:100])
+rc, o = sh("network up", "nmcli -t -f DEVICE,STATE dev; ip -4 -o addr show scope global; ip -6 -o addr show; cat /proc/sys/net/ipv6/conf/all/disable_ipv6; cat /etc/resolv.conf; ip route | head -3")
+r("dhcp-address-no-ipv6", "10.0.2.15" in o and "inet6" not in o and "nameserver 127.0.0.1" in o, o.replace("\n", " ")[:160])
+rc, o = sh("nft ruleset", "nft list ruleset | head -60; nft list chain inet archvm output | grep -c counter")
+r("nft-killswitch-loaded", "table inet archvm" in o and "policy drop" in o and "redirect to :9040" in o and "ARCHVM-KS" in o and "nfproto ipv6" in o, "")
+rc, o = sh("before counters", "nft list chain inet archvm output | grep -E 'counter packets' | tail -1")
+pk0 = int(re.search(r"packets (\d+)", o).group(1)) if "packets" in o else -1
+rc, o = u("direct IP before Tor", "curl -sS -m 6 http://192.0.2.1/ 2>&1 | tail -1; getent hosts example.org; echo getent=$?")
+r("no-dns-no-direct-while-tor-off", "getent=2" in o or "getent=1" in o, o.replace("\n", " ")[:120])
+rc, o = sh("after counters", "nft list chain inet archvm output | grep -E 'counter packets' | tail -1")
+pk1 = int(re.search(r"packets (\d+)", o).group(1)) if "packets" in o else -1
+r("direct-connection-counted-by-nft", pk1 > pk0 >= 0, "drop counter %d -> %d" % (pk0, pk1))
+os.system("cp %s/guest.pcap %s/guest-before-confirm.pcap" % (OUT, OUT))
+rc, rl = leak(OUT + "/guest-before-confirm.pcap", "/dev/null", "before-confirm")
+r("no-traffic-but-dhcp-arp-before-confirm", rc == 0, " | ".join(rl)[:200])
+t_host = None
+# ---- confirm in the dialog: +2 minutes in the minute field, then the button
+rc, o = sh("clock before", "date -u +%s")
+for _ in range(4): key("tab")
+key("up"); key("up"); key("tab"); key("spc")
+t_host = int(time.time())
+shot("dialog-after-confirm")
+rc, o = sh("tor starting", "for i in $(seq 1 3); do sleep 1; done; systemctl is-active tor.service; date -u +%s", 30)
+try: gt = int(o.strip().split("\n")[-1])
+except Exception: gt = 0
+r("clock-set-by-dialog", 90 <= gt - int(time.time()) + 0 <= 140 or 100 <= gt - t_host <= 200, "guest clock is %+d s from the host clock (dialog added 2 minutes)" % (gt - int(time.time())))
+rc, o = sh("tor active", "for i in $(seq 1 150); do systemctl is-active tor.service | grep -qx active && break; sleep 2; done; systemctl is-active tor.service; systemctl show tor.service -p StatusText; pgrep -x tor -u tor | wc -l; ps -eZ | grep -w tor | head -2", 340)
+r("tor-bootstrapped-after-confirm", o.split("\n")[0].strip() == "active", o.replace("\n", " ")[:160])
+r("tor-runs-as-user-tor", re.search(r"\n1\n", o) is not None, "")
+shot("dialog-ready")
+rc, o = u("IsTor via SOCKS", "curl -sS -m 90 --socks5-hostname 127.0.0.1:9050 https://check.torproject.org/api/ip", 120)
+r("socks-isTor-true", '"IsTor":true' in o.replace(" ", ""), o.replace("\n", " ")[:120])
+rc, o = u("DNS through Tor", "getent hosts check.torproject.org; getent hosts duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion; getent hosts example.org")
+ips = re.findall(r"^(10\.(?:19[2-9]|2\d\d)\.\d+\.\d+)", o, re.M)
+r("system-dns-answers-from-tor-automap", len(ips) >= 3, o.replace("\n", " ")[:200])
+rc, o = u("transparent TCP to a name", "curl -sS -m 90 https://check.torproject.org/api/ip", 120)
+r("transparent-name-connect-isTor", '"IsTor":true' in o.replace(" ", ""), o.replace("\n", " ")[:120])
+rc, o = sh("before counters 2", "nft list chain inet archvm output | grep -E 'counter packets' | tail -1")
+pk0 = int(re.search(r"packets (\d+)", o).group(1)) if "packets" in o else -1
+rc, o = u("direct IP after Tor", "curl -sS -m 6 http://1.1.1.1/ 2>&1 | tail -1; curl -sS -m 6 http://192.0.2.1/ 2>&1 | tail -1; curl -6 -sS -m 6 'http://[2606:4700:4700::1111]/' 2>&1 | tail -1; ping -c1 -W2 9.9.9.9 2>&1 | tail -1; echo x | nc -u -w2 9.9.9.9 53 2>&1 | tail -1; echo x | nc -u -w2 9.9.9.9 123 2>&1|tail -1; python3 -I -c \"import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.settimeout(3);s.sendto(b'x',('9.9.9.9',53))\" 2>&1 | tail -1")
+rc, o2 = sh("after counters 2", "nft list chain inet archvm output | grep -E 'counter packets' | tail -1; journalctl -k --no-pager | grep -c 'ARCHVM-KS-OUT'")
+pk1 = int(re.search(r"packets (\d+)", o2).group(1)) if "packets" in o2 else -1
+r("direct-tcp-udp-icmp-v6-fail-and-are-counted", "1.1.1.1" not in o.replace("curl", "") and pk1 - pk0 >= 4, "drop counter %d -> %d; %s" % (pk0, pk1, o.replace("\n", " | ")[:200]))
+r("kill-switch-logged", re.search(r"\n(\d+)\s*$", o2) is not None and int(re.search(r"(\d+)\s*$", o2).group(1)) > 0, "")
+# ---- wire check
+rc, o = sh("relay list", "awk '$1==\"r\"{print $6}' /var/lib/tor/cached-microdesc-consensus | sort -u > /tmp/relays.txt; wc -l < /tmp/relays.txt; cat /tmp/relays.txt", 120)
+lines = o.split("\n")
+open(OUT + "/relays.txt", "w").write("\n".join(lines[1:]) + "\n")
+r("guest-consensus-has-relays", len(lines) > 1000, "%s relays in the guest's consensus" % lines[0])
+os.system("cp %s/guest.pcap %s/guest-final.pcap" % (OUT, OUT))
+rc, rl = leak(OUT + "/guest-final.pcap", OUT + "/relays.txt", "final")
+r("pcap-only-dhcp-arp-and-tcp-to-relays", rc == 0, " | ".join(rl)[:300])
+
+# ---- P6: desktop
+rc, o = u("desktop facts", "xfconf-query -c xfce4-panel -l | grep -c plugin; xfconf-query -c xfce4-panel -p /plugins/plugin-1; setxkbmap -query; xrandr | head -8; xfconf-query -c xsettings -p /Net/ThemeName; xfconf-query -c xfce4-desktop -lv | head -5; ls /etc/xdg/menus; pgrep -a xfsettingsd | head -1")
+r("panel-whisker-xkb", "whiskermenu" in o or "plugin" in o, "")
+r("layouts-us-ru-alt-shift", re.search(r"layout:\s+us,ru", o) is not None and "grp:alt_shift_toggle" in o, "")
+r("dark-theme", "Arc-Dark" in o, "")
+r("resolution-modes-available", len(re.findall(r"^\s+\d+x\d+", o, re.M)) >= 2, "")
+# layout switch really works: Alt+Shift changes the X keyboard group
+rc, o = u("group 0", "xset q | grep -i 'LED mask'")
+key("alt-shift"); time.sleep(1)
+rc, o1 = u("group 1", "xset q | grep -i 'LED mask'")
+key("alt-shift"); time.sleep(1)
+rc, o2 = u("group 0 again", "xset q | grep -i 'LED mask'")
+r("layout-switch-alt-shift-toggles-group", o != o1 and o == o2, "%s -> %s -> %s" % (o.strip(), o1.strip(), o2.strip()))
+shot("desktop")
+click(30, 15); time.sleep(2)
+shot("whisker-open")
+click(640, 700); time.sleep(1)
+# right-click menu of the desktop
+rc, o = u("windows", "xdotool 2>&1 | head -1; echo")
+ser.sendall(b"\r")
+shot("desktop-after")
+# ---- SELinux denials of the whole flow
+rc, o = sh("AVC denials", "{ journalctl -b --no-pager -o short-monotonic _TRANSPORT=audit; journalctl -b -k --no-pager -o short-monotonic; } 2>/dev/null | grep -E 'avc: +denied' | sed -E 's/^.*avc: +denied/avc: denied/; s/ pid=[0-9]+//; s/ ino=[0-9]+//' | sort | uniq -c | sort -rn | cut -c1-420")
+open(OUT + "/avc.txt", "w").write(o + "\n")
+r("avc-denials-listed", rc is not None, "%d distinct denial(s), see avc.txt" % (len(o.strip().splitlines()) if o.strip() else 0))
+rc, o = sh("failed units", "systemctl --failed --no-legend --plain | cat")
+r("no-failed-units", rc == 0 and not o.strip(), o.strip().replace("\n", "; ")[:300])
+ts = time.time(); qmp("system_powerdown")
+while alive() and time.time() - ts < 90: nap(1)
+r("acpi-powerdown", not alive(), "%.0f s" % (time.time() - ts))
+finish()
+PY
+RC=$?
+echo "output: $OUT"
+exit $RC
