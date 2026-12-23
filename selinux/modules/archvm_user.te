@@ -6,7 +6,7 @@ gen_require(`
 	type user_t, user_systemd_t, user_bubblewrap_t, user_dbusd_t, iceauth_t, xserver_t, xdm_t, policykit_t;
 	type xserver_tmpfs_t, tmp_t;
 	type dri_device_t, virtio_device_t, nsfs_t, security_t, selinux_config_t, boot_t, tor_unit_t;
-	type systemd_logind_t, systemd_generator_t, user_tmp_t, user_tmpfs_t, xdg_config_t;
+	type systemd_logind_t, systemd_generator_t, user_tmp_t, user_tmpfs_t, xdg_config_t, user_runtime_t, iceauth_home_t;
 	class user_namespace create;
 	class process { siginh rlimitinh noatsecure getsched execmem };
 	class chr_file { read write open ioctl getattr map };
@@ -39,6 +39,10 @@ allow user_systemd_t { user_t user_dbusd_t }:process { siginh rlimitinh noatsecu
 allow user_t { iceauth_t user_bubblewrap_t }:process { siginh rlimitinh noatsecure };
 allow user_bubblewrap_t user_t:process { siginh rlimitinh noatsecure };
 allow iceauth_t xdm_t:fd use;
+# KI-AV-048: xfce4-session (user_t) creates /run/user/UID/ICEauthority first; in user_runtime_t the file became user_tmp_t, which iceauth_t
+# may not write (EACCES, "not writable, changes ignored"), so xfce4-session rejected every ICE connection of the session. Label the file
+# iceauth_home_t, the type refpolicy gives iceauth's own file; user_t already manages that type.
+filetrans_pattern(user_t, user_runtime_t, iceauth_home_t, file, "ICEauthority")
 allow user_t nsfs_t:file getattr;
 # dconf-service (started by the user manager)
 xdg_manage_config(user_systemd_t)
