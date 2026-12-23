@@ -297,11 +297,13 @@ if want("basics"):
 
 # ---------------------------------------------------------------------------------------------------------------- menu
 if want("menu"):
-    rc, o = u("desktop entries", "for f in electrum org.getmonero.Monero archvm-monero-cli psi-plus archvm-qtox archvm-tox-backup gpa mousepad xfce4-terminal-emulator; do p=$(ls /usr/local/share/applications/$f.desktop /usr/share/applications/$f.desktop 2>/dev/null | head -1); echo \"$f: $(grep -m1 '^Name=' $p) | $(grep -m1 '^Name\\[ru\\]=' $p) | $(grep -m1 '^Categories=' $p) | $(grep -m1 '^Exec=' $p | cut -c1-60)\"; done; desktop-file-validate /usr/local/share/applications/*.desktop 2>&1 | head -5")
+    rc, o = u("desktop entries", "for f in electrum org.getmonero.Monero archvm-monero-cli psi-plus archvm-qtox archvm-tox-backup gpa org.xfce.mousepad xfce4-terminal-emulator; do p=$(ls /usr/local/share/applications/$f.desktop /usr/share/applications/$f.desktop 2>/dev/null | head -1); echo \"$f: $(grep -m1 '^Name=' $p) | $(grep -m1 '^Name\\[ru\\]=' $p) | $(grep -m1 '^Categories=' $p) | $(grep -m1 '^Exec=' $p | cut -c1-60)\"; done; desktop-file-validate /usr/local/share/applications/*.desktop 2>&1 | head -5")
     open(OUT + "/menu.txt", "w").write(o + "\n")
-    names = ["electrum", "org.getmonero.Monero", "archvm-monero-cli", "psi-plus", "archvm-qtox", "archvm-tox-backup"]
+    names = ["electrum", "org.getmonero.Monero", "archvm-monero-cli", "psi-plus", "archvm-qtox", "archvm-tox-backup", "gpa", "org.xfce.mousepad", "xfce4-terminal-emulator"]
     ok = all(re.search(r"^%s: Name=\S.*\| Name\[ru\]=\S" % re.escape(n), o, re.M) for n in names)
     r("menu-entries-have-english-and-russian-names", ok, "see menu.txt")
+    rc, o = u("desktop-file-validate", "desktop-file-validate /usr/local/share/applications/*.desktop 2>&1 | head -5; echo end")
+    r("our-desktop-files-validate", o.strip() == "end", o.replace("\n", " ")[:200])
     shot("desktop-before-menu")
 
 # ---------------------------------------------------------------------------------------------------------------- wire check

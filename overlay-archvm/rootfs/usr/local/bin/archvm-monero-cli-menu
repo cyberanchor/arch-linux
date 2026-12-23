@@ -1,0 +1,5 @@
+#!/bin/sh
+# Menu entry "Monero Wallet (command line)": asks for the remote node and starts the wallet CLI through Tor (see archvm-monero-wallet-cli).
+printf 'Remote Monero node (NAME.onion:18089, an .onion address is best): '
+read -r node
+exec /usr/local/bin/archvm-monero-wallet-cli "$node"

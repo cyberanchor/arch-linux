@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=GPA
+Name[ru]=GPA
+GenericName=GnuPG Key Manager
+GenericName[ru]=Менеджер ключей GnuPG
+Comment=GNU Privacy Assistant: manage OpenPGP keys, sign and encrypt files
+Comment[ru]=GNU Privacy Assistant: ключи OpenPGP, подпись и шифрование файлов
+Exec=gpa %f
+Icon=gpa
+Categories=GTK;Security;Utility;
+Terminal=false
+StartupNotify=true

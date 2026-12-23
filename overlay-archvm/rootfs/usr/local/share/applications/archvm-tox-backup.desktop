@@ -4,7 +4,7 @@ Name=Tox profile backup
 Name[ru]=Резервная копия профиля Tox
 Comment=Save or restore the qTox profile (7z + base64)
 Comment[ru]=Сохранить или восстановить профиль qTox (7z + base64)
-Exec=sh -c 'printf "b = backup, r = restore (newest file in Downloads): "; read -r a; case $a in b) archvm-tox-backup --backup;; r) archvm-tox-backup --restore;; esac; printf "Press Enter to close. "; read -r _'
+Exec=/usr/local/bin/archvm-tox-backup-menu
 Icon=document-save
 Categories=Utility;
 Terminal=true
