@@ -150,7 +150,7 @@ rc, o = sh("session", "for i in $(seq 1 90); do pgrep -x xfce4-session >/dev/nul
 r("session-up-enforcing", "Enforcing" in o, o.replace("\n", " ")[:80])
 rc, o = sh("tor start", "systemctl start tor.service; for i in $(seq 1 150); do systemctl is-active tor.service | grep -qx active && break; sleep 2; done; systemctl is-active tor.service; ls -l /run/tor/", 340)
 r("tor-running", o.split("\n")[0].strip() == "active", "")
-rc, o = sh("relays", "for i in $(seq 1 30); do [ -s /var/lib/tor/cached-microdesc-consensus ] && break; sleep 2; done; awk '$1==\"r\"{print $6}' /var/lib/tor/cached-microdesc-consensus | sort -u > /tmp/relays.txt; wc -l < /tmp/relays.txt; cat /tmp/relays.txt", 120)
+rc, o = sh("relays", "for i in $(seq 1 30); do [ -s /var/lib/tor/cached-microdesc-consensus ] && break; sleep 2; done; { awk '$1==\"r\"{print $6}' /var/lib/tor/cached-microdesc-consensus; grep -aoE '[0-9]{1,3}(\\.[0-9]{1,3}){3} orport=[0-9]+' /usr/bin/tor | cut -d' ' -f1; } | sort -u > /tmp/relays.txt; wc -l < /tmp/relays.txt; cat /tmp/relays.txt", 120)
 lines = o.split("\n"); open(OUT + "/relays.txt", "w").write("\n".join(lines[1:]) + "\n")
 t_all = mark()
 d_all = drops()
