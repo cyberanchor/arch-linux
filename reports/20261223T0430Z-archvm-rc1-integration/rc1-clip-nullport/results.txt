@@ -1,0 +1,13 @@
+reaches-root-console PASS 
+session-up PASS 
+package-installed PASS archvm-clip 1.0 (protocol 1)
+module-loaded PASS 
+port-node-label-owner-mode PASS crw-------. 1 user root system_u:object_r:archvm_clip_device_t:s0 246, 1 Dec 23 04:32 /dev/vport4p1
+port-name PASS 
+guest-daemon-running-as-user_t PASS user_u:user_r:user_t:s0             590 ?        00:00:00 archvm-clip
+guest-status-sync-off-by-default PASS OK sync=off connected=no
+nullport-guest-sees-no-host PASS OK sync=on connected=no
+no-ack-without-host PASS archvm-clip: /tmp/n.txt: the channel to the peer is not open rc=1
+nothing-reaches-a-host PASS 
+no-avc-for-the-clip-path PASS 
+acpi-powerdown PASS 1 s

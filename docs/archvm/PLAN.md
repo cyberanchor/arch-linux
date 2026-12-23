@@ -321,6 +321,19 @@ The phases of ROADMAP-DRAFT.md section 4 apply, with these changes. Exit criteri
 | P12 | Documentation | C8 in the README |
 | P13 | Release test | |
 
+Phase status (2026-12-23, RC1 integration, [report](../../reports/20261223T0430Z-archvm-rc1-integration.md)):
+
+| Phase | Status |
+|---|---|
+| P0, P1 | done |
+| P2 | done: release + debug ISO, BIOS and UEFI boot, release screen test; optional release-test ISO (`TESTCONSOLE=1`, never shipped) |
+| P3, P4, P6 | done: `test/archvm-p3-p4-p6.sh` on the clean RC1 debug ISO; menu cleaned, Tor status item and "Restart Tor" added |
+| P5 | done (`tools/archvm-run`, `tools/archvm-leakcheck`) |
+| P7 | done on the clean RC1 ISO (LibreWolf 161; 162.0.1 is built and waits for its test summary) |
+| P8 | done: `archvm-clip` in the clean image, `test/archvm-clip.sh` full/nullport/noport |
+| P9, P10, P11, P12 | open |
+| P13 | next: full release test on the ISOs of the integration report (a release-test ISO exists for the console) |
+
 The critical path is P0 → P1 → P2 → P3 → P4 → P5 → P7 → P10 → P13; P6 runs beside P4/P5.
 
 How the work is done:

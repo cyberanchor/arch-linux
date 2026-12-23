@@ -1,0 +1,39 @@
+reaches-root-console PASS 
+session-up PASS 
+package-installed PASS archvm-clip 1.0 (protocol 1)
+module-loaded PASS 
+port-node-label-owner-mode PASS crw-------. 1 user root system_u:object_r:archvm_clip_device_t:s0 246, 1 Dec 23 04:31 /dev/vport4p1
+port-name PASS 
+guest-daemon-running-as-user_t PASS user_u:user_r:user_t:s0             599 ?        00:00:00 archvm-clip
+guest-status-sync-off-by-default PASS OK sync=off connected=yes
+guest-connected PASS 
+host-connected-sync-off PASS OK sync=off connected=yes
+off-host-to-guest-nothing PASS 
+off-guest-to-host-nothing PASS host text while off
+host-on PASS OK sync=on connected=yes
+guest-on PASS OK sync=on connected=yes
+text-host-to-guest PASS hello from the host ü 中
+ second line
+text-guest-to-host PASS from the guest ä
+no-echo-loop PASS 
+guest-off-blocks-both PASS 
+host-off-blocks-both PASS 
+file-host-to-guest-acked PASS sent /tmp/archvm-clip.Q4jLWz/blob.bin: blob.bin 3145745 961cff5c430293f6d250b6507d3ad51a839b4a8a2c0bc0e5b73e33a7d1b56021
+file-host-to-guest-sha256 PASS 961cff5c430293f6d250b6507d3ad51a839b4a8a2c0bc0e5b73e33a7d1b56021  /home/user/Dow
+file-guest-mode-0600 PASS 
+file-not-overwritten PASS blob-1.bin blob.bin
+hostile-name-stays-in-dir PASS blob-1.bin blob.bin _txt.sh .bash_logout .bash_profile .bashrc .cache .config Downloads .electrum .local .Xauthority .xs
+file-guest-to-host-acked PASS d153365bd4fd4e27da7836782548ff9de47d914c2bb46e2f9d79cbca81409c99  /home/user/guest.bin sent /home/user/guest.bin: guest.bin 2000000 d153365bd4fd4e27da7836782548
+file-guest-to-host-sha256 PASS 
+oversize-refused-by-sender-limit PASS archvm-clip: /home/user/big.bin: file is 5000000 bytes, the other side accepts at most 4194304 rc=1
+over-64MiB-refused-in-guest PASS archvm-clip: /tmp/huge.bin: file is 68157440 bytes, the limit is 67108864 rc=1
+over-host-limit-refused PASS archvm-clip: /home/user/mid.bin: file is 4718592 bytes, the other side accepts at most 4194304 rc=1
+guest-notices-host-gone PASS OK sync=on connected=no
+reconnect-after-host-restart PASS 
+text-after-reconnect PASS 
+thunar-action-and-toggle-entry PASS 
+genmon-output PASS <txt>Clip: ON (no host)</txt> <txtclick>/usr/bin/archvm-clip toggle --ctl /run/user/1000/archvm-clip-guest.sock</txtclic
+notify-send-works-in-session PASS 633 rc=0
+host-printed-notifications PASS 
+no-avc-for-the-clip-path PASS 
+acpi-powerdown PASS 1 s

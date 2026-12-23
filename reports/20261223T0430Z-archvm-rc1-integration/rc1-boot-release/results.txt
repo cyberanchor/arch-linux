@@ -1,0 +1,5 @@
+screenshot-taken PASS /srv/hardarch/archvm/test/rc1-boot-release/screen.png
+screen-has-content PASS 30618 bytes of PNG (a black or empty screen is about 1 kB)
+medium-eject-no-force PASS ide2-cd0 
+alive-after-eject PASS 
+acpi-poweroff PASS 1 s
