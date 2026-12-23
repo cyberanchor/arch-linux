@@ -1,0 +1,469 @@
+[
+  {
+    "utc": "2026-12-23T12:06:18",
+    "step": "01-initial",
+    "actions": [],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:06:31",
+    "step": "02-wait",
+    "actions": [
+      "wait=20"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:07:08",
+    "step": "03-clock-confirm",
+    "actions": [
+      "click=620,433",
+      "wait=40"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:08:05",
+    "step": "04-aftertor",
+    "actions": [
+      "wait=30"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:09:25",
+    "step": "05-esc",
+    "actions": [
+      "esc",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "05-esc.png"
+  },
+  {
+    "utc": "2026-12-23T12:09:45",
+    "step": "06-applications",
+    "actions": [
+      "click=60,14"
+    ],
+    "screen": true,
+    "file": "06-applications.png"
+  },
+  {
+    "utc": "2026-12-23T12:10:12",
+    "step": "07-accessories",
+    "actions": [
+      "click=365,159"
+    ],
+    "screen": true,
+    "file": "07-accessories.png"
+  },
+  {
+    "utc": "2026-12-23T12:10:38",
+    "step": "08-internet",
+    "actions": [
+      "click=363,190"
+    ],
+    "screen": true,
+    "file": "08-internet.png"
+  },
+  {
+    "utc": "2026-12-23T12:11:06",
+    "step": "09-wallets",
+    "actions": [
+      "click=359,249"
+    ],
+    "screen": true,
+    "file": "09-wallets.png"
+  },
+  {
+    "utc": "2026-12-23T12:11:32",
+    "step": "10-settings",
+    "actions": [
+      "click=365,218"
+    ],
+    "screen": true,
+    "file": "10-settings.png"
+  },
+  {
+    "utc": "2026-12-23T12:11:53",
+    "step": "11-all",
+    "actions": [
+      "click=364,119"
+    ],
+    "screen": true,
+    "file": "11-all.png"
+  },
+  {
+    "utc": "2026-12-23T12:12:32",
+    "step": "12-search-mousepad",
+    "actions": [
+      "click=155,510",
+      "text=mousepad"
+    ],
+    "screen": true,
+    "file": "12-search-mousepad.png"
+  },
+  {
+    "utc": "2026-12-23T12:12:53",
+    "step": "13-search-no-match",
+    "actions": [
+      "ctrl-a",
+      "text=zzzzzzzz"
+    ],
+    "screen": true,
+    "file": "13-search-no-match.png"
+  },
+  {
+    "utc": "2026-12-23T12:13:27",
+    "step": "14-search-browser",
+    "actions": [
+      "ctrl-a",
+      "text=librewolf"
+    ],
+    "screen": true,
+    "file": "14-search-browser.png"
+  },
+  {
+    "utc": "2026-12-23T12:13:56",
+    "step": "15-browser-context",
+    "actions": [
+      "right=125,96"
+    ],
+    "screen": true,
+    "file": "15-browser-context.png"
+  },
+  {
+    "utc": "2026-12-23T12:14:20",
+    "step": "16-panel-context",
+    "actions": [
+      "esc",
+      "right=195,14"
+    ],
+    "screen": true,
+    "file": "16-panel-context.png"
+  },
+  {
+    "utc": "2026-12-23T12:14:35",
+    "step": "17-separator-properties",
+    "actions": [
+      "click=256,44"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:14:48",
+    "step": "18-separator-menu",
+    "actions": [
+      "right=195,14"
+    ],
+    "screen": true,
+    "file": "18-separator-menu.png"
+  },
+  {
+    "utc": "2026-12-23T12:15:06",
+    "step": "19-wake",
+    "actions": [
+      "esc",
+      "right=205,14"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:15:29",
+    "step": "20-button-properties",
+    "actions": [
+      "click=265,75"
+    ],
+    "screen": true,
+    "file": "20-button-properties.png"
+  },
+  {
+    "utc": "2026-12-23T12:16:03",
+    "step": "21-tooltip-off",
+    "actions": [
+      "click=39,180"
+    ],
+    "screen": true,
+    "file": "21-tooltip-off.png"
+  },
+  {
+    "utc": "2026-12-23T12:16:35",
+    "step": "22-tooltip-off-2",
+    "actions": [
+      "click=39,180"
+    ],
+    "screen": true,
+    "file": "22-tooltip-off-2.png"
+  },
+  {
+    "utc": "2026-12-23T12:17:06",
+    "step": "23-tooltip-label",
+    "actions": [
+      "click=100,180"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:17:38",
+    "step": "24-close-properties",
+    "actions": [
+      "click=347,535"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:18:06",
+    "step": "25-reopen-props",
+    "actions": [
+      "esc",
+      "right=205,14",
+      "click=265,75"
+    ],
+    "screen": true,
+    "file": "25-reopen-props.png"
+  },
+  {
+    "utc": "2026-12-23T12:18:36",
+    "step": "26-tooltip-restore",
+    "actions": [
+      "click=40,180"
+    ],
+    "screen": true,
+    "file": "26-tooltip-restore.png"
+  },
+  {
+    "utc": "2026-12-23T12:18:57",
+    "step": "27-close-props",
+    "actions": [
+      "click=347,535"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:19:10",
+    "step": "28-hover-browser",
+    "actions": [
+      "move=115,14",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "28-hover-browser.png"
+  },
+  {
+    "utc": "2026-12-23T12:20:16",
+    "step": "29-browser-launch",
+    "actions": [
+      "click=115,14",
+      "wait=4"
+    ],
+    "screen": true,
+    "file": "29-browser-launch.png"
+  },
+  {
+    "utc": "2026-12-23T12:20:56",
+    "step": "30-close-browser",
+    "actions": [
+      "alt-f4"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:21:27",
+    "step": "31-tor-status",
+    "actions": [
+      "esc",
+      "click=875,14"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:21:44",
+    "step": "32-wake",
+    "actions": [
+      "esc"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:22:04",
+    "step": "33-move-wake",
+    "actions": [
+      "move=630,360",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:22:30",
+    "step": "34-click-wake",
+    "actions": [
+      "click=620,360"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:23:01",
+    "step": "35-tor-click",
+    "actions": [
+      "click=920,14"
+    ],
+    "screen": true,
+    "file": "35-tor-click.png"
+  },
+  {
+    "utc": "2026-12-23T12:23:46",
+    "step": "36-confirm-clock",
+    "actions": [
+      "click=620,433",
+      "wait=3"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:24:07",
+    "step": "37-clock",
+    "actions": [
+      "esc",
+      "click=1030,14"
+    ],
+    "screen": true,
+    "file": "37-clock.png"
+  },
+  {
+    "utc": "2026-12-23T12:24:43",
+    "step": "38-display",
+    "actions": [
+      "esc",
+      "click=1115,14"
+    ],
+    "screen": true,
+    "file": "38-display.png"
+  },
+  {
+    "utc": "2026-12-23T12:25:12",
+    "step": "39-display-advanced",
+    "actions": [
+      "click=404,221"
+    ],
+    "screen": true,
+    "file": "39-display-advanced.png"
+  },
+  {
+    "utc": "2026-12-23T12:25:44",
+    "step": "40-display-close-clip",
+    "actions": [
+      "click=950,583",
+      "click=1150,14"
+    ],
+    "screen": true,
+    "file": "40-display-close-clip.png"
+  },
+  {
+    "utc": "2026-12-23T12:26:04",
+    "step": "41-clip",
+    "actions": [
+      "esc",
+      "click=1200,14"
+    ],
+    "screen": true,
+    "file": "41-clip.png"
+  },
+  {
+    "utc": "2026-12-23T12:26:24",
+    "step": "42-clip-toggle-off",
+    "actions": [
+      "esc",
+      "click=1200,14"
+    ],
+    "screen": true,
+    "file": "42-clip-toggle-off.png"
+  },
+  {
+    "utc": "2026-12-23T12:26:54",
+    "step": "43-tor-tooltip",
+    "actions": [
+      "move=920,14",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "43-tor-tooltip.png"
+  },
+  {
+    "utc": "2026-12-23T12:27:18",
+    "step": "44-terminal-launch",
+    "actions": [
+      "esc",
+      "click=145,14",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "44-terminal-launch.png"
+  },
+  {
+    "utc": "2026-12-23T12:27:39",
+    "step": "45-terminal-cancel",
+    "actions": [
+      "click=675,449"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:27:54",
+    "step": "46-file-manager-launch",
+    "actions": [
+      "esc",
+      "click=175,14"
+    ],
+    "screen": true,
+    "file": "46-file-manager-launch.png"
+  },
+  {
+    "utc": "2026-12-23T12:28:28",
+    "step": "47-keyboard-status",
+    "actions": [
+      "esc",
+      "click=690,449",
+      "click=958,14"
+    ],
+    "screen": true,
+    "file": "47-keyboard-status.png"
+  },
+  {
+    "utc": "2026-12-23T12:29:04",
+    "step": "48-keyboard-us",
+    "actions": [
+      "click=958,14"
+    ],
+    "screen": true,
+    "file": "48-keyboard-us.png"
+  },
+  {
+    "utc": "2026-12-23T12:30:09",
+    "step": "49-power-menu",
+    "actions": [
+      "click=1150,14"
+    ],
+    "screen": true,
+    "file": "49-power-menu.png"
+  },
+  {
+    "utc": "2026-12-23T12:30:42",
+    "step": "50-shutdown",
+    "actions": [
+      "click=1192,131",
+      "wait=4"
+    ],
+    "screen": true,
+    "file": "50-shutdown.png"
+  },
+  {
+    "utc": "2026-12-23T12:31:13",
+    "step": "51-confirm-shutdown",
+    "actions": [
+      "click=766,486",
+      "wait=4"
+    ],
+    "screen": false
+  }
+]

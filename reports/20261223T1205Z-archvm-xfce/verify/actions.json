@@ -750,7 +750,8 @@
       "click=1200,14",
       "wait=1"
     ],
-    "screen": true
+    "screen": true,
+    "file": "68clipoff.png"
   },
   {
     "utc": "2026-12-23T12:28:56",
@@ -758,7 +759,8 @@
     "actions": [
       "click=1115,14"
     ],
-    "screen": true
+    "screen": true,
+    "file": "69user.png"
   },
   {
     "utc": "2026-12-23T12:29:00",
@@ -767,6 +769,74 @@
       "click=1144,42",
       "wait=2"
     ],
-    "screen": true
+    "screen": true,
+    "file": "70lock.png"
+  },
+  {
+    "utc": "2026-12-23T12:29:05",
+    "step": "71wake",
+    "actions": [
+      "move=590,443",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "71wake.png"
+  },
+  {
+    "utc": "2026-12-23T12:29:36",
+    "step": "72unlocked",
+    "actions": [
+      "click=172,14",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "72unlocked.png"
+  },
+  {
+    "utc": "2026-12-23T12:29:43",
+    "step": "73lock-again",
+    "actions": [
+      "click=1115,14",
+      "wait=1",
+      "ret",
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "73lock-again.png"
+  },
+  {
+    "utc": "2026-12-23T12:29:51",
+    "step": "74afterlock",
+    "actions": [
+      "ctrl-l",
+      "text=/home/user/Downloads",
+      "ret",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "74afterlock.png"
+  },
+  {
+    "utc": "2026-12-23T12:29:57",
+    "step": "75shutdown",
+    "actions": [
+      "alt-f4",
+      "wait=1",
+      "click=42,15",
+      "wait=1",
+      "click=423,54",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "75shutdown.png"
+  },
+  {
+    "utc": "2026-12-23T12:31:55",
+    "step": "76off",
+    "actions": [
+      "click=743,418",
+      "wait=4"
+    ],
+    "screen": false
   }
 ]
