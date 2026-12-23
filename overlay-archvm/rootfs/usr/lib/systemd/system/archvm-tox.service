@@ -21,4 +21,6 @@ ExecStart=/usr/bin/podman run --rm --replace --name archvm-tox --pull=never \
     localhost/archvm-qtox:latest $ARGS
 ExecStop=/usr/bin/podman stop --time 5 archvm-tox
 Restart=no
+# qTox ends on TERM/INT with 143/130 (the entrypoint forwards the signal): a stop is not a failure
+SuccessExitStatus=143 130 137
 TimeoutStartSec=120

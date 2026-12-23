@@ -2,14 +2,14 @@ policy_module(archvm_apps, 1.0)
 # archvm P7: the applications (docs/archvm/PLAN.md P7). Every rule comes from a denial seen in test/archvm-p7-apps.sh (enforcing,
 # or permissive to list all of them at once). The desktop applications run in user_t, as the owner decided (no domain of their own).
 gen_require(`
-	type bin_t, user_runtime_t, usr_t;
+	type bin_t, user_runtime_t, usr_t, etc_t, default_context_t;
 	class dir watch;
 	class netlink_kobject_uevent_socket create;
 	class filesystem getattr;
 	type user_t, user_tmpfs_t, init_t, init_tmpfs_t, xdg_config_t, tmpfs_t;
 	type podman_t, podman_conmon_t, container_t, container_file_t, container_var_lib_t, container_config_t;
 	type tor_t, tor_runtime_t, xserver_t, xserver_tmp_t, bpf_t, sysctl_vm_t, sysctl_fs_t;
-	class process execmem;
+	class process { execmem setfscreate };
 	class capability net_admin;
 	type ssh_t, gpg_t, gpg_agent_t, dirmngr_t, gpg_secret_t, gpg_runtime_t, tor_port_t, udev_runtime_t, sysfs_t;
 	class tcp_socket name_connect;
@@ -80,3 +80,9 @@ allow user_t gpg_runtime_t:sock_file { create setattr getattr write unlink read 
 # lookup ends in "Not enabled"
 allow dirmngr_t usr_t:file map;
 allow dirmngr_t xdg_config_t:dir search;
+# gpg-connect-agent, gpgconf and GPA (user_t) talk to the agent, dirmngr and keyboxd sockets
+allow user_t { gpg_agent_t dirmngr_t gpg_t }:unix_stream_socket connectto;
+allow dirmngr_t etc_t:file map;
+# the ssh client asks libselinux for default contexts (it sets file creation contexts for forwarded sockets)
+allow ssh_t self:process setfscreate;
+allow ssh_t default_context_t:dir search;
