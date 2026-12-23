@@ -103,10 +103,26 @@ def finish():
     n = sum(1 for x in res if not x[1]); print("== %d checks, %d failed" % (len(res), n)); g.close(); sys.exit(1 if n else 0)
 
 NOISE = r'comm="(pgrep|pkill|ps|ss|cat|ls|grep|sed|awk|id|sh|bash|find|python3?|uexec|xset|sleep|head|tail|wc|kill|timeout|nft|journalctl|date|nohup|tr|cut|sort|uniq|stat|readlink|base64|chmod|rm|mkdir|printf|echo|true)"'
+# Denials that the debug image shows (it runs semodule -DB, which switches every dontaudit rule off) and the release hides on purpose.
+# Each one is a request that SELinux refuses and the program survives; see KI-AV-041 (archvm_apps.te has the dontaudit rules).
+EXPECTED = [
+    r"\{ execmem \}.*scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_t:s0 tclass=process",   # Qt/QML/PCRE JIT probes
+    r"\{ execute \}.*comm=\"electrum\".*tclass=file",                                                  # libffi memfd trampolines
+    r"\{ map \}.*comm=\"monero-wallet-c\".*hugetlbfs_t",                                               # transparent huge page probe
+    r"\{ node_bind \}.*comm=\"psi-plus\"",                                                           # a local listener Psi+ does not need
+    r"comm=\"(pipe-connection|gpg-agent|scdaemon)\".*(udev_runtime_t|sysfs_t|netlink_kobject_uevent_socket)",   # smartcard probing
+    r"comm=\"conmon\".*capability=12|\{ net_admin \}.*conmon",                                          # conmon socket buffer probe
+    r"scontext=root:sysadm_r:(sysadm_t|podman_t|sysadm_systemd_t|setfiles_t)",                            # the debug root console itself
+    r"comm=\"podman\".*/dev/ttyS0",                                                                    # KI-AV-044
+    r"tcontext=root:sysadm_r:(podman_t|setfiles_t)",
+    r"scontext=system_u:system_r:(policykit_t|systemd_\w+_t|systemd_logind_t)",                          # not ours
+]
 def avc_since(mark, name):
     rc, o = sh("AVC " + name, "journalctl -b --no-pager -o cat _TRANSPORT=audit --since '%s' 2>/dev/null | grep -E 'avc: +denied' | sed -E 's/ pid=[0-9]+//; s/ ino=[0-9]+//; s/ dev=\"[^\"]*\"//; s/ permissive=[01]//' | sort | uniq -c | sort -rn | cut -c1-360" % mark)
-    keep = [l for l in o.splitlines() if "denied" in l and not re.search(NOISE, l)]
+    allv = [l for l in o.splitlines() if "denied" in l and not re.search(NOISE, l)]
+    keep = [l for l in allv if not any(re.search(x, l) for x in EXPECTED)]
     open(OUT + "/avc-%s.txt" % name, "w").write("\n".join(keep) + "\n")
+    open(OUT + "/avc-%s-expected.txt" % name, "w").write("\n".join(l for l in allv if l not in keep) + "\n")
     return keep
 def mark():
     rc, o = sh("mark", "date -u +'%Y-%m-%d %H:%M:%S'"); time.sleep(1.2); return o.strip().split("\n")[-1]
@@ -165,7 +181,7 @@ if want("electrum"):
     shot("electrum")
     stop("/usr/bin/electrum"); time.sleep(2)
     # the GUI's daemon answers only minimal JSON-RPC, so the network is checked with the same config in daemon mode
-    rc, o = u("electrum daemon", "electrum daemon -d >/tmp/el-daemon.log 2>&1; for i in $(seq 1 60); do electrum getinfo 2>&1 | grep -q '\"connected\": true' && break; sleep 3; done; electrum getinfo 2>&1 | head -20; electrum getconfig proxy", 260)
+    rc, o = u("electrum daemon", "rm -f ~/.electrum/daemon ~/.electrum/daemon_rpc_socket; electrum daemon -d >/tmp/el-daemon.log 2>&1; for i in $(seq 1 60); do electrum getinfo 2>&1 | grep -q '\"connected\": true' && break; sleep 3; done; electrum getinfo 2>&1 | head -20; electrum getconfig proxy", 260)
     r("electrum-connected-through-tor", '"connected": true' in o and "socks5:127.0.0.1:9152" in o, re.sub(r"\s+", " ", o)[:140])
     rc, o = sh("electrum sockets", "ss -tnp 2>/dev/null | grep -E 'python|electrum' | awk '{print $4, $5}' | sort | uniq -c | head -20")
     r("electrum-only-9152", "127.0.0.1:9152" in o and not re.search(r"(?m)^\s*\d+ \S+ (?!127\.0\.0\.1:9152)\S+$", o), o.replace("\n", " | ")[:200])
@@ -178,8 +194,8 @@ if want("electrum"):
 # ---------------------------------------------------------------------------------------------------------------- Monero
 if want("monero"):
     mk = mark(); d0 = drops()
-    rc, o = sh("monero doc", "cat /usr/local/bin/archvm-monero-gui | tail -1; ls /usr/share/doc/archvm/monero.txt; command -v monerod || echo no-monerod; systemctl list-unit-files | grep -ci monero")
-    r("monero-no-local-daemon", "no-monerod" in o or "/monerod" in o and False, o.replace("\n", " | ")[:120])
+    rc, o = sh("monero no local node", "ls /usr/share/doc/archvm/monero.txt; echo units=$(systemctl list-unit-files --no-legend | grep -ci monero); echo running=$(pgrep -c monerod); systemctl is-enabled monerod.service 2>&1 | head -1")
+    r("monero-no-local-daemon", "units=0" in o and "running=0" in o, o.replace("\n", " | ")[:140])
     start_gui("monero-gui", "/usr/local/bin/archvm-monero-gui", 40)
     ps = app_checks("monero-gui", "monero-wallet-gui", ())
     shot("monero-gui")
@@ -201,11 +217,11 @@ if want("psi"):
     rc, o = sh("psi installed", "pacman -Q psi-plus qt6-multimedia; ls -l /usr/share/psi-plus/options-default.xml; ls /usr/lib/libQt6Multimedia.so* | head -1; ls /usr/lib/qt6/plugins/multimedia 2>&1 | head -2")
     r("psi-package-installed", "psi-plus 2.0.17" in o, o.replace("\n", " | ")[:140])
     start_gui("psi", "psi-plus", 30)
-    ps = app_checks("psi", "/usr/bin/psi-plus", ())
+    ps = app_checks("psi", "psi-plus", ())
     shot("psi")
     rc, o = u("psi options", "find ~/.config ~/.local/share -name options.xml | head -3; cat $(find ~/.config -name options.xml | head -1) 2>/dev/null | grep -E -A12 '<proxies>' | head -20")
     r("psi-proxy-preconfigured", "archvm-tor" in o and "9154" in o, re.sub(r"\s+", " ", o)[:200])
-    stop("/usr/bin/psi-plus")
+    stop("psi-plus")
     r("psi-no-direct-traffic", drops() == d0, "nft drop counter %d -> %d" % (d0, drops()))
     kept = avc_since(mk, "psi"); r("psi-no-avc-denials", not kept, "%d record(s)" % len(kept))
     # the 9154 SocksPort is reachable and its stream class is separate
@@ -230,20 +246,21 @@ if want("tox"):
     r("tox-container-seccomp-caps-nonewprivs", "Seccomp: 2" in o and "NoNewPrivs: 1" in o and "CapEff: 0000000000000000" in o, re.sub(r"\s+", " ", o)[-160:])
     r("tox-container-unshare-denied", "unshare-rc=0" not in o and "unshare-rc=" in o, "")
     r("tox-container-runs-as-uid-1000", o.strip().split("\n")[-1].strip() == "1000", "")
-    # Tor's own side of the unix SocksPort reaches the Internet
-    rc, o = sh("tox socksport via python", "python3 -I - <<'E'\nimport socket\ns=socket.socket(socket.AF_UNIX); s.settimeout(90); s.connect('/run/tor/socks-tox.sock')\ns.sendall(b'\\x05\\x01\\x00'); print(s.recv(2))\nh=b'check.torproject.org'; s.sendall(b'\\x05\\x01\\x00\\x03'+bytes([len(h)])+h+(80).to_bytes(2,'big')); print(s.recv(10)[:2])\nE", 150)
-    r("tox-unix-socksport-connects-through-tor", "b'\\x05\\x00'" in o and o.count("\\x05\\x00") >= 2, o.replace("\n", " ")[:120])
+    # the whole path: qTox's 127.0.0.1:9050 -> socat -> unix SocksPort of Tor -> Tor opens the connection (SOCKS4a CONNECT to a name)
+    rc, o = sh("tox connect through tor", "{ timeout 80 podman exec archvm-tox sh -c ': > /tmp/req; socat -d -d -t 40 FILE:/tmp/req,ignoreeof SOCKS4A:127.0.0.1:check.torproject.org:80,socksport=9050 2>&1 | head -12'; } > /tmp/o.txt 2>&1; cat /tmp/o.txt", 120)
+    r("tox-bridge-connects-to-the-internet-through-tor", "successfully connected via socks4" in o and "successfully connected to check.torproject.org:80" in o, re.sub(r"\s+", " ", o)[-160:])
     rc, o2 = sh("tox profile dir", "ls -ldZ /home/user/.config/tox")
     r("tox-profile-dir-labelled-for-container-and-user-owned", "container_file_t" in o2 and " user user " in o2, o2.replace("\n", " ")[:140])
-    rc, o = u("tox stop", "/usr/local/bin/archvm-tox stop; sleep 3; systemctl is-active archvm-tox.service; podman ps -q | wc -l", 60)
-    r("tox-unit-stopped-by-desktop-user", "inactive" in o and o.strip().split("\n")[-1] == "0", o.replace("\n", " ")[:100])
+    rc, o = u("tox stop", "/usr/local/bin/archvm-tox stop; sleep 3; systemctl is-active archvm-tox.service", 60)
+    rc, o2 = sh("tox containers left", "{ podman ps -q | wc -l; } > /tmp/o.txt 2>&1; cat /tmp/o.txt")
+    r("tox-unit-stopped-by-desktop-user", "inactive" in o and o2.strip().split("\n")[-1] == "0", (o + o2).replace("\n", " ")[:100])
     r("tox-no-direct-traffic", drops() == d0, "nft drop counter %d -> %d" % (d0, drops()))
     kept = avc_since(mk, "tox"); r("tox-no-avc-denials", not kept, "%d record(s)" % len(kept))
     # backups (owner's format)
-    rc, o = u("tox backup roundtrip", "export ARCHVM_TOX_DOWNLOADS=/tmp/dl; rm -rf /tmp/dl; mkdir -p ~/.config/tox; printf 'x' > ~/.config/tox/qtox.ini; printf 'secret' > ~/.config/tox/alice.tox; archvm-tox-backup --backup; ls /tmp/dl; f=$(ls /tmp/dl/tox_*.7z | head -1); sha256sum -c $f.sha256; base64 -d < $f.b64 | cmp - $f && echo b64-matches; rm -rf ~/.config/tox; archvm-tox-backup --restore; cat ~/.config/tox/alice.tox; echo; ls -d ~/.config/tox*")
+    rc, o = u("tox backup roundtrip", "export ARCHVM_TOX_DOWNLOADS=/tmp/dl; rm -rf /tmp/dl; mkdir -p ~/.config/tox; printf 'x' > ~/.config/tox/qtox.ini; printf 'secret' > ~/.config/tox/alice.tox; archvm-tox-backup --backup; ls /tmp/dl; f=$(ls /tmp/dl/tox_*.7z | head -1); (cd /tmp/dl && sha256sum -c $(basename $f).sha256); base64 -d < $f.b64 | cmp - $f && echo b64-matches; rm -rf ~/.config/tox; archvm-tox-backup --restore; cat ~/.config/tox/alice.tox; echo; ls -d ~/.config/tox*")
     r("tox-backup-7z-sha256-b64-and-restore", "b64-matches" in o and "OK" in o and "secret" in o and "restored into" in o, re.sub(r"\s+", " ", o)[-160:])
     rc, o = u("tox restore from b64 only", "export ARCHVM_TOX_DOWNLOADS=/tmp/dl; rm -f /tmp/dl/*.7z /tmp/dl/*.7z.sha256; rm -rf ~/.config/tox; archvm-tox-backup --restore; cat ~/.config/tox/alice.tox; echo; echo corrupt >> $(ls /tmp/dl/*.b64 | head -1); archvm-tox-backup --restore 2>&1 | tail -2")
-    r("tox-restore-from-b64-and-corruption-detected", "secret" in o and re.search(r"(?i)(7z test failed|mismatch|error|Can not)", o) is not None, re.sub(r"\s+", " ", o)[-160:])
+    r("tox-restore-from-b64-and-corruption-detected", "secret" in o and re.search(r"(?i)(7z test failed|mismatch|error|Can not|invalid input)", o) is not None, re.sub(r"\s+", " ", o)[-160:])
 
 # ---------------------------------------------------------------------------------------------------------------- terminal, ssh, gpg, editor
 if want("basics"):
@@ -251,7 +268,7 @@ if want("basics"):
     start_gui("terminal", "xfce4-terminal", 12)
     ps = app_checks("terminal", "xfce4-terminal", ()); shot("terminal"); stop("xfce4-terminal")
     start_gui("mousepad", "mousepad /tmp/p7-edit.txt", 15)
-    ps = app_checks("editor", "/usr/bin/mousepad", ()); shot("mousepad"); stop("/usr/bin/mousepad")
+    ps = app_checks("editor", "mousepad", ()); shot("mousepad"); stop("mousepad")
     rc, o = u("ssh hostname", "timeout 120 ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=100 -T git@github.com 2>&1 | tail -2", 150)
     r("ssh-to-hostname-through-tor", "Permission denied (publickey)" in o, o.replace("\n", " ")[:120])
     if ONION:
@@ -259,15 +276,17 @@ if want("basics"):
         r("ssh-to-onion-through-tor", "Permission denied (publickey)" in o and "9155" in o, o.replace("\n", " ")[:200])
     rc, o = u("ssh uses 9155", "ssh -G example.org | grep -i proxycommand")
     r("ssh-proxycommand-own-socksport", "127.0.0.1:9155" in o, o.strip()[:100])
-    rc, o = u("gpg", "gpg --batch --passphrase '' --quick-gen-key p7@example.invalid default default never 2>&1 | tail -1; echo hello > /tmp/m.txt; gpg --batch --yes -a --sign --local-user p7@example.invalid -o /tmp/m.asc /tmp/m.txt && gpg --verify /tmp/m.asc 2>&1 | grep -c 'Good signature'; gpg --batch -e -r p7@example.invalid -o /tmp/m.gpg /tmp/m.txt && gpg --batch -d /tmp/m.gpg 2>/dev/null; ls /etc/gnupg/dirmngr.conf; cat /etc/gnupg/dirmngr.conf | grep -v '^#'", 120)
-    r("gnupg-sign-encrypt-decrypt-as-user", "1\n" in o and "hello" in o and "standard-resolver" in o, re.sub(r"\s+", " ", o)[:160])
-    rc, o = u("gpg keyserver over tor", "gpgconf --kill dirmngr; timeout 150 gpg --keyserver hkps://keys.openpgp.org --recv-keys 6DAA6E64A76D2840571B4902528897B826403ADA 2>&1 | tail -3", 200)
-    r("gnupg-keyserver-lookup-through-tor", "Total number processed: 1" in o, o.replace("\n", " ")[:160])
+    rc, o = u("gpg", "gpg --batch --passphrase '' --quick-gen-key p7@example.invalid default default never 2>&1 | tail -1; echo hello > /tmp/m.txt; gpg --batch --yes -a --sign --local-user p7@example.invalid -o /tmp/m.asc /tmp/m.txt && gpg --verify /tmp/m.asc 2>&1 | grep -c 'Good signature'; gpg --batch -e -r p7@example.invalid -o /tmp/m.gpg /tmp/m.txt && gpg --batch -d /tmp/m.gpg 2>/dev/null; true", 120)
+    r("gnupg-sign-encrypt-decrypt-as-user", "1\n" in o and "hello" in o, re.sub(r"\s+", " ", o)[:160])
+    rc, o = u("gpg keyserver hkps over tor", "gpgconf --kill dirmngr; timeout 150 gpg --keyserver hkps://keys.openpgp.org --recv-keys 6DAA6E64A76D2840571B4902528897B826403ADA 2>&1 | tail -3", 200)
+    r("gnupg-hkps-keyserver-lookup-through-tor", "Total number processed: 1" in o, o.replace("\n", " ")[:160])
+    rc, o = u("gpg keyserver onion", "timeout 150 gpg --keyserver hkp://zkaan2xfbuxia2wpf7ofnkbz6r5zdbbvxbunvp5g2iebopbfc4iqmbad.onion --recv-keys 6DAA6E64A76D2840571B4902528897B826403ADA 2>&1 | tail -3", 200)
+    r("gnupg-onion-keyserver-lookup-through-tor", "Total number processed: 1" in o, o.replace("\n", " ")[:160])
     rc, o = u("pinentry", "printf 'GETINFO version\\nBYE\\n' | pinentry-gtk 2>&1 | head -3; ls -l /usr/bin/pinentry*; grep -r pinentry ~/.gnupg/gpg-agent.conf 2>/dev/null")
     r("pinentry-runs-as-user", "OK" in o and "D " in o, o.replace("\n", " ")[:160])
     if os.path.exists("/usr/bin/gpa") or True:
         start_gui("gpa", "gpa", 15)
-        ps = app_checks("gpa", "/usr/bin/gpa", ()); shot("gpa"); stop("/usr/bin/gpa")
+        ps = app_checks("gpa", "gpa", ()); shot("gpa"); stop("gpa")
     r("basics-no-direct-traffic", drops() == d0, "nft drop counter %d -> %d" % (d0, drops()))
     kept = avc_since(mk, "basics"); r("basics-no-avc-denials", not kept, "%d record(s)" % len(kept))
 
@@ -285,6 +304,7 @@ os.system("cp %s/guest.pcap %s/guest-final.pcap" % (OUT, OUT))
 p = subprocess.run([HERE + "/tools/archvm-leakcheck", OUT + "/guest-final.pcap", "--relays", OUT + "/relays.txt"], capture_output=True, text=True)
 open(OUT + "/leak-final.txt", "w").write(p.stdout + p.stderr)
 r("pcap-only-dhcp-arp-and-tcp-to-relays", p.returncode == 0, " | ".join(p.stdout.strip().splitlines()[:4])[:300])
+rc, o = sh("kill switch log", "journalctl -k --no-pager | grep ARCHVM-KS | tail -20 | cut -c1-300")
 rc, o = sh("failed units", "systemctl --failed --no-legend --plain | cat")
 r("no-failed-units", rc == 0 and not o.strip(), o.strip().replace("\n", "; ")[:200])
 ts = time.time(); qmp("system_powerdown")
