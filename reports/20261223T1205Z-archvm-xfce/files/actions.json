@@ -1,0 +1,541 @@
+[
+  {
+    "utc": "2026-12-23T12:07:02",
+    "step": "01desktop",
+    "actions": [
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "01desktop.png"
+  },
+  {
+    "utc": "2026-12-23T12:07:31",
+    "step": "02confirm",
+    "actions": [
+      "click=620,433",
+      "wait=5"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:08:00",
+    "step": "03ready",
+    "actions": [
+      "wait=10"
+    ],
+    "screen": true,
+    "file": "03ready.png"
+  },
+  {
+    "utc": "2026-12-23T12:08:24",
+    "step": "04background",
+    "actions": [
+      "right=700,400"
+    ],
+    "screen": true,
+    "file": "04background.png"
+  },
+  {
+    "utc": "2026-12-23T12:08:32",
+    "step": "05menu",
+    "actions": [
+      "wait=2",
+      "click=745,440",
+      "wait=5"
+    ],
+    "screen": true,
+    "file": "05menu.png"
+  },
+  {
+    "utc": "2026-12-23T12:09:08",
+    "step": "06cancel",
+    "actions": [
+      "click=689,449",
+      "click=40,12",
+      "wait=2"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:09:36",
+    "step": "07favfile",
+    "actions": [
+      "click=95,257",
+      "wait=5"
+    ],
+    "screen": true,
+    "file": "07favfile.png"
+  },
+  {
+    "utc": "2026-12-23T12:10:01",
+    "step": "08cancel",
+    "actions": [
+      "click=688,450",
+      "click=295,12",
+      "wait=2"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:10:28",
+    "step": "09foldericon",
+    "actions": [
+      "click=174,13",
+      "wait=5"
+    ],
+    "screen": true,
+    "file": "09foldericon.png"
+  },
+  {
+    "utc": "2026-12-23T12:10:42",
+    "step": "10cancel",
+    "actions": [
+      "click=689,450",
+      "click=40,12",
+      "click=90,295",
+      "wait=4"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:11:06",
+    "step": "11open",
+    "actions": [
+      "ctrl+o",
+      "wait=4"
+    ],
+    "screen": false
+  },
+  {
+    "utc": "2026-12-23T12:11:18",
+    "step": "12open",
+    "actions": [
+      "ctrl-o",
+      "wait=4"
+    ],
+    "screen": true,
+    "file": "12open.png"
+  },
+  {
+    "utc": "2026-12-23T12:11:31",
+    "step": "13home",
+    "actions": [
+      "click=67,108",
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "13home.png"
+  },
+  {
+    "utc": "2026-12-23T12:11:44",
+    "step": "14desktop",
+    "actions": [
+      "click=78,141",
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "14desktop.png"
+  },
+  {
+    "utc": "2026-12-23T12:12:09",
+    "step": "15cancel",
+    "actions": [
+      "click=1084,44",
+      "click=174,13",
+      "wait=2",
+      "click=792,409"
+    ],
+    "screen": true,
+    "file": "15cancel.png"
+  },
+  {
+    "utc": "2026-12-23T12:12:19",
+    "step": "16thunar",
+    "actions": [
+      "click=570,436",
+      "wait=1",
+      "click=779,449",
+      "wait=6"
+    ],
+    "screen": true,
+    "file": "16thunar.png"
+  },
+  {
+    "utc": "2026-12-23T12:12:43",
+    "step": "17maximize",
+    "actions": [
+      "click=900,300",
+      "wait=3"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:12:57",
+    "step": "18viewmenu",
+    "actions": [
+      "click=740,328",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "18viewmenu.png"
+  },
+  {
+    "utc": "2026-12-23T12:13:18",
+    "step": "19hidden",
+    "actions": [
+      "click=805,556",
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "19hidden.png"
+  },
+  {
+    "utc": "2026-12-23T12:13:40",
+    "step": "20downloads",
+    "actions": [
+      "dbl=1011,510",
+      "wait=3"
+    ],
+    "screen": false
+  },
+  {
+    "utc": "2026-12-23T12:13:50",
+    "step": "21downloads",
+    "actions": [
+      "click=1011,510",
+      "click=1011,510",
+      "wait=3"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:14:11",
+    "step": "22openDownloads",
+    "actions": [
+      "rapid=1011,510,2",
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "22openDownloads.png"
+  },
+  {
+    "utc": "2026-12-23T12:14:28",
+    "step": "23create",
+    "actions": [
+      "right=1000,550",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "23create.png"
+  },
+  {
+    "utc": "2026-12-23T12:14:38",
+    "step": "24folderdialog",
+    "actions": [
+      "click=1090,295",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "24folderdialog.png"
+  },
+  {
+    "utc": "2026-12-23T12:14:49",
+    "step": "25created",
+    "actions": [
+      "text=gui-test",
+      "wait=1",
+      "click=1066,624",
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "25created.png"
+  },
+  {
+    "utc": "2026-12-23T12:15:04",
+    "step": "26rename",
+    "actions": [
+      "f2",
+      "text=gui-renamed",
+      "ret",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "26rename.png"
+  },
+  {
+    "utc": "2026-12-23T12:15:24",
+    "step": "27selecthome",
+    "actions": [
+      "click=665,421",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:15:37",
+    "step": "28filemenu",
+    "actions": [
+      "click=655,328",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "28filemenu.png"
+  },
+  {
+    "utc": "2026-12-23T12:16:02",
+    "step": "29filecreate",
+    "actions": [
+      "click=712,414",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "29filecreate.png"
+  },
+  {
+    "utc": "2026-12-23T12:16:20",
+    "step": "30cancelnew",
+    "actions": [
+      "click=976,624",
+      "click=665,421"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:16:33",
+    "step": "31togglehidden",
+    "actions": [
+      "click=740,328",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:16:47",
+    "step": "32otherlocations",
+    "actions": [
+      "esc",
+      "click=78,182",
+      "wait=3"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:17:06",
+    "step": "33deletefolder",
+    "actions": [
+      "click=1011,510",
+      "key=Delete",
+      "wait=2"
+    ],
+    "screen": false
+  },
+  {
+    "utc": "2026-12-23T12:17:19",
+    "step": "34deletefolder",
+    "actions": [
+      "click=1011,510",
+      "del",
+      "wait=2"
+    ],
+    "screen": false
+  },
+  {
+    "utc": "2026-12-23T12:17:40",
+    "step": "35deletefolder",
+    "actions": [
+      "click=1011,510",
+      "shift-delete",
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "35deletefolder.png"
+  },
+  {
+    "utc": "2026-12-23T12:18:03",
+    "step": "36canceldelete",
+    "actions": [
+      "click=861,638",
+      "wait=2"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:18:18",
+    "step": "37trashplace",
+    "actions": [
+      "click=669,473",
+      "wait=4"
+    ],
+    "screen": true,
+    "file": "37trashplace.png"
+  },
+  {
+    "utc": "2026-12-23T12:18:36",
+    "step": "38homeclick",
+    "actions": [
+      "rapid=1010,515,2",
+      "wait=3"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:18:51",
+    "step": "39userclick",
+    "actions": [
+      "rapid=875,419,2",
+      "wait=3"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:19:08",
+    "step": "40newfolder",
+    "actions": [
+      "ctrl-shift-n",
+      "wait=2",
+      "text=gui-test-folder",
+      "wait=1",
+      "ret",
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "40newfolder.png"
+  },
+  {
+    "utc": "2026-12-23T12:19:57",
+    "step": "41renamefolder",
+    "actions": [
+      "click=1148,415",
+      "f2",
+      "text=gui-renamed-folder",
+      "ret",
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "41renamefolder.png"
+  },
+  {
+    "utc": "2026-12-23T12:20:34",
+    "step": "42renameother",
+    "actions": [
+      "click=1147,515",
+      "f2",
+      "text=gui-renamed-folder",
+      "ret",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "42renameother.png"
+  },
+  {
+    "utc": "2026-12-23T12:20:54",
+    "step": "43closeerror",
+    "actions": [
+      "click=640,444",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "43closeerror.png"
+  },
+  {
+    "utc": "2026-12-23T12:21:23",
+    "step": "44deleteone",
+    "actions": [
+      "click=1147,515",
+      "delete",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "44deleteone.png"
+  },
+  {
+    "utc": "2026-12-23T12:21:39",
+    "step": "45confirmdelete",
+    "actions": [
+      "click=1060,638",
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "45confirmdelete.png"
+  },
+  {
+    "utc": "2026-12-23T12:21:54",
+    "step": "46deleteother",
+    "actions": [
+      "click=1011,419",
+      "delete",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "46deleteother.png"
+  },
+  {
+    "utc": "2026-12-23T12:22:13",
+    "step": "47cancel",
+    "actions": [
+      "config",
+      "click=868,637",
+      "wait=2"
+    ],
+    "screen": false
+  },
+  {
+    "utc": "2026-12-23T12:22:27",
+    "step": "48canceldelete",
+    "actions": [
+      "click=860,637",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "48canceldelete.png"
+  },
+  {
+    "utc": "2026-12-23T12:22:40",
+    "step": "49deleteown",
+    "actions": [
+      "click=1011,515",
+      "delete",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "49deleteown.png"
+  },
+  {
+    "utc": "2026-12-23T12:22:54",
+    "step": "50cancelown",
+    "actions": [
+      "click=850,637",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "50cancelown.png"
+  },
+  {
+    "utc": "2026-12-23T12:23:14",
+    "step": "51logoutmenu",
+    "actions": [
+      "click=40,12",
+      "wait=2"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:23:33",
+    "step": "52logout",
+    "actions": [
+      "click=423,52",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "52logout.png"
+  },
+  {
+    "utc": "2026-12-23T12:23:45",
+    "step": "53shutdown",
+    "actions": [
+      "click=742,414",
+      "wait=10"
+    ],
+    "screen": false
+  }
+]

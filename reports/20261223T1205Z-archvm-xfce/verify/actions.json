@@ -291,5 +291,482 @@
       "click=430,180"
     ],
     "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:16:24",
+    "step": "29warning",
+    "actions": [
+      "move=905,289",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "29warning.png"
+  },
+  {
+    "utc": "2026-12-23T12:17:25",
+    "step": "30contrast",
+    "actions": [
+      "click=433,266",
+      "wait=1",
+      "click=46,16"
+    ],
+    "screen": true,
+    "file": "30contrast.png"
+  },
+  {
+    "utc": "2026-12-23T12:17:34",
+    "step": "31restore",
+    "actions": [
+      "esc",
+      "click=431,365",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "31restore.png"
+  },
+  {
+    "utc": "2026-12-23T12:17:38",
+    "step": "32desktop",
+    "actions": [
+      "click=811,632",
+      "wait=1",
+      "click=844,169",
+      "ctrl-a",
+      "text=desktop",
+      "wait=1",
+      "click=395,242",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:18:38",
+    "step": "33desktop",
+    "actions": [
+      "alt-f4",
+      "wait=1",
+      "click=47,15",
+      "click=383,54",
+      "wait=1",
+      "click=564,236",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "33desktop.png"
+  },
+  {
+    "utc": "2026-12-23T12:18:48",
+    "step": "34desktop-icons",
+    "actions": [
+      "click=545,177",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "34desktop-icons.png"
+  },
+  {
+    "utc": "2026-12-23T12:19:52",
+    "step": "35fileicons",
+    "actions": [
+      "click=619,213",
+      "end",
+      "ret",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "35fileicons.png"
+  },
+  {
+    "utc": "2026-12-23T12:20:01",
+    "step": "36desktopmenu",
+    "actions": [
+      "right=1010,340",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "36desktopmenu.png"
+  },
+  {
+    "utc": "2026-12-23T12:20:06",
+    "step": "37backtonone",
+    "actions": [
+      "esc",
+      "click=619,213",
+      "home",
+      "ret",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "37backtonone.png"
+  },
+  {
+    "utc": "2026-12-23T12:20:11",
+    "step": "38menu",
+    "actions": [
+      "alt-f4",
+      "wait=1",
+      "right=710,337"
+    ],
+    "screen": true,
+    "file": "38menu.png"
+  },
+  {
+    "utc": "2026-12-23T12:20:52",
+    "step": "39search",
+    "actions": [
+      "esc",
+      "click=60,15",
+      "text=mousepad",
+      "wait=1",
+      "right=102,97"
+    ],
+    "screen": true,
+    "file": "39search.png"
+  },
+  {
+    "utc": "2026-12-23T12:21:00",
+    "step": "40add",
+    "actions": [
+      "click=191,177",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:21:05",
+    "step": "41check",
+    "actions": [
+      "esc",
+      "click=176,14",
+      "wait=1",
+      "ctrl-l",
+      "text=/home/user/Desktop",
+      "ret",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:21:58",
+    "step": "42favorite",
+    "actions": [
+      "click=36,15",
+      "text=mousepad",
+      "wait=1",
+      "right=100,97"
+    ],
+    "screen": true,
+    "file": "42favorite.png"
+  },
+  {
+    "utc": "2026-12-23T12:22:06",
+    "step": "43restored",
+    "actions": [
+      "click=178,173",
+      "wait=1",
+      "right=100,97"
+    ],
+    "screen": true,
+    "file": "43restored.png"
+  },
+  {
+    "utc": "2026-12-23T12:22:11",
+    "step": "44desktop-add",
+    "actions": [
+      "click=182,200",
+      "wait=1",
+      "esc",
+      "wait=1",
+      "ctrl-r"
+    ],
+    "screen": true,
+    "file": "44desktop-add.png"
+  },
+  {
+    "utc": "2026-12-23T12:22:17",
+    "step": "45thunar-prefs",
+    "actions": [
+      "ctrl-comma",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:22:49",
+    "step": "46probe",
+    "actions": [
+      "ctrl-shift-n",
+      "wait=1",
+      "text=DeleteProbe",
+      "ret",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "46probe.png"
+  },
+  {
+    "utc": "2026-12-23T12:22:58",
+    "step": "47delete",
+    "actions": [
+      "delete",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "47delete.png"
+  },
+  {
+    "utc": "2026-12-23T12:23:03",
+    "step": "48cancel",
+    "actions": [
+      "esc",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "48cancel.png"
+  },
+  {
+    "utc": "2026-12-23T12:23:07",
+    "step": "49add",
+    "actions": [
+      "click=40,15",
+      "wait=1",
+      "text=mousepad",
+      "wait=1",
+      "right=105,96",
+      "wait=1",
+      "click=179,202",
+      "wait=1",
+      "esc",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "49add.png"
+  },
+  {
+    "utc": "2026-12-23T12:23:18",
+    "step": "50contents",
+    "actions": [
+      "ctrl-r",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "50contents.png"
+  },
+  {
+    "utc": "2026-12-23T12:24:20",
+    "step": "51hidden",
+    "actions": [
+      "esc",
+      "wait=1",
+      "alt-f4",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "51hidden.png"
+  },
+  {
+    "utc": "2026-12-23T12:24:29",
+    "step": "52visible",
+    "actions": [
+      "click=43,14",
+      "click=384,50",
+      "wait=1",
+      "click=557,239",
+      "wait=1",
+      "click=541,178",
+      "wait=1",
+      "click=617,213",
+      "end",
+      "ret",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "52visible.png"
+  },
+  {
+    "utc": "2026-12-23T12:24:40",
+    "step": "53restore",
+    "actions": [
+      "click=617,213",
+      "home",
+      "ret",
+      "wait=1",
+      "alt-f4"
+    ],
+    "screen": true,
+    "file": "53restore.png"
+  },
+  {
+    "utc": "2026-12-23T12:24:44",
+    "step": "54windowbuttons",
+    "actions": [
+      "right=206,14",
+      "wait=1",
+      "click=266,74"
+    ],
+    "screen": true,
+    "file": "54windowbuttons.png"
+  },
+  {
+    "utc": "2026-12-23T12:24:49",
+    "step": "55tooltip",
+    "actions": [
+      "click=40,180"
+    ],
+    "screen": true,
+    "file": "55tooltip.png"
+  },
+  {
+    "utc": "2026-12-23T12:24:52",
+    "step": "56tooltip",
+    "actions": [
+      "click=40,180"
+    ],
+    "screen": true,
+    "file": "56tooltip.png"
+  },
+  {
+    "utc": "2026-12-23T12:25:47",
+    "step": "57thunarprefs",
+    "actions": [
+      "click=330,538",
+      "wait=1",
+      "click=43,14",
+      "click=384,53",
+      "wait=1",
+      "click=565,295",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "57thunarprefs.png"
+  },
+  {
+    "utc": "2026-12-23T12:25:58",
+    "step": "58gvfs",
+    "actions": [
+      "click=650,80",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "58gvfs.png"
+  },
+  {
+    "utc": "2026-12-23T12:26:02",
+    "step": "59dismiss",
+    "actions": [
+      "alt-f4",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:26:39",
+    "step": "60defaults",
+    "actions": [
+      "click=786,568",
+      "wait=1",
+      "click=452,176",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "60defaults.png"
+  },
+  {
+    "utc": "2026-12-23T12:26:51",
+    "step": "61clip",
+    "actions": [
+      "alt-f4",
+      "wait=1",
+      "click=1182,15",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "61clip.png"
+  },
+  {
+    "utc": "2026-12-23T12:26:55",
+    "step": "62calendar",
+    "actions": [
+      "esc",
+      "click=1040,13",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "62calendar.png"
+  },
+  {
+    "utc": "2026-12-23T12:26:59",
+    "step": "63display",
+    "actions": [
+      "esc",
+      "click=1115,15",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "63display.png"
+  },
+  {
+    "utc": "2026-12-23T12:27:57",
+    "step": "64clipoff",
+    "actions": [
+      "esc",
+      "click=1184,15",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "64clipoff.png"
+  },
+  {
+    "utc": "2026-12-23T12:28:04",
+    "step": "65actions",
+    "actions": [
+      "click=1137,15",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:28:08",
+    "step": "66lock",
+    "actions": [
+      "ret",
+      "wait=3"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:28:13",
+    "step": "67lockresult",
+    "actions": [
+      "move=561,306",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:28:46",
+    "step": "68clipoff",
+    "actions": [
+      "click=1200,14",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:28:56",
+    "step": "69user",
+    "actions": [
+      "click=1115,14"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:29:00",
+    "step": "70lock",
+    "actions": [
+      "click=1144,42",
+      "wait=2"
+    ],
+    "screen": true
   }
 ]
