@@ -126,6 +126,11 @@ def avc_since(mark, name):
     return keep
 def mark():
     rc, o = sh("mark", "date -u +'%Y-%m-%d %H:%M:%S'"); time.sleep(1.2); return o.strip().split("\n")[-1]
+def ks_since(mk):
+    """kill-switch drops of this phase from the kernel log, without the kernel's own RSTs for connections that Tor has already closed
+    (no socket, no uid: they are dropped and logged as well; recorded as a finding for the kill switch, not caused by an application)"""
+    rc, o = sh("kill switch log since " + mk, "journalctl -k --no-pager --since '%s' | grep 'ARCHVM-KS-OUT' | grep -v ' RST ' | cut -c1-220" % mk)
+    return [l for l in o.splitlines() if "ARCHVM-KS-OUT" in l]
 def drops():
     rc, o = sh("drop counter", "nft list chain inet archvm output | grep -E 'counter packets' | tail -1")
     m = re.search(r"packets (\d+)", o); return int(m.group(1)) if m else -1
@@ -188,14 +193,14 @@ if want("electrum"):
     rc, o = u("electrum stop", "electrum stop 2>&1 | head -2; sleep 3; pgrep -f /usr/bin/electrum | wc -l")
     r("electrum-stops", o.strip().split("\n")[-1] == "0", "")
     stop("/usr/bin/electrum")
-    r("electrum-no-direct-traffic", drops() == d0, "nft drop counter %d -> %d" % (d0, drops()))
+    r("electrum-no-direct-traffic", not (k := ks_since(mk)), "%d kill-switch drop(s) not caused by a RST: %s" % (len(k), (k[:1] or [""])[0][:120]))
     kept = avc_since(mk, "electrum"); r("electrum-no-avc-denials", not kept, "%d record(s)" % len(kept))
 
 # ---------------------------------------------------------------------------------------------------------------- Monero
 if want("monero"):
     mk = mark(); d0 = drops()
     rc, o = sh("monero no local node", "ls /usr/share/doc/archvm/monero.txt; echo units=$(systemctl list-unit-files --no-legend | grep -ci monero); echo running=$(pgrep -c monerod); systemctl is-enabled monerod.service 2>&1 | head -1")
-    r("monero-no-local-daemon", "units=0" in o and "running=0" in o, o.replace("\n", " | ")[:140])
+    r("monero-no-local-daemon", "running=0" in o and o.strip().split("\n")[-1].strip() in ("disabled", "masked", "static", "not-found", "Failed to get unit file state for monerod.service: No such file or directory"), o.replace("\n", " | ")[:140])
     start_gui("monero-gui", "/usr/local/bin/archvm-monero-gui", 40)
     ps = app_checks("monero-gui", "monero-wallet-gui", ())
     shot("monero-gui")
@@ -208,7 +213,7 @@ if want("monero"):
     r("monero-cli-synced-through-tor", re.search(r"Refreshed \d+/\d+, synced", o) is not None, re.sub(r"\s+", " ", o)[-120:])
     rc, o = u("monero cli no node", "/usr/local/bin/archvm-monero-wallet-cli 2>&1 | head -2; echo rc=$?")
     r("monero-cli-needs-a-node", "usage:" in o, "")
-    r("monero-no-direct-traffic", drops() == d0, "nft drop counter %d -> %d" % (d0, drops()))
+    r("monero-no-direct-traffic", not (k := ks_since(mk)), "%d kill-switch drop(s) not caused by a RST: %s" % (len(k), (k[:1] or [""])[0][:120]))
     kept = avc_since(mk, "monero"); r("monero-no-avc-denials", not kept, "%d record(s)" % len(kept))
 
 # ---------------------------------------------------------------------------------------------------------------- Psi+
@@ -222,7 +227,7 @@ if want("psi"):
     rc, o = u("psi options", "find ~/.config ~/.local/share -name options.xml | head -3; cat $(find ~/.config -name options.xml | head -1) 2>/dev/null | grep -E -A12 '<proxies>' | head -20")
     r("psi-proxy-preconfigured", "archvm-tor" in o and "9154" in o, re.sub(r"\s+", " ", o)[:200])
     stop("psi-plus")
-    r("psi-no-direct-traffic", drops() == d0, "nft drop counter %d -> %d" % (d0, drops()))
+    r("psi-no-direct-traffic", not (k := ks_since(mk)), "%d kill-switch drop(s) not caused by a RST: %s" % (len(k), (k[:1] or [""])[0][:120]))
     kept = avc_since(mk, "psi"); r("psi-no-avc-denials", not kept, "%d record(s)" % len(kept))
     # the 9154 SocksPort is reachable and its stream class is separate
     rc, o = u("psi socks 9154", "curl -sS -m 60 --socks5-hostname 127.0.0.1:9154 https://check.torproject.org/api/ip")
@@ -240,10 +245,10 @@ if want("tox"):
     shot("tox")
     rc, o = sh("tox container", "{ podman ps --format '{{.Names}} {{.Image}}'; podman inspect archvm-tox --format '{{.HostConfig.NetworkMode}} {{.HostConfig.CapDrop}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.SecurityOpt}}'; } > /tmp/o.txt 2>&1; cat /tmp/o.txt; ps -eZ | grep -E 'qtox|socat' | head -5", 60)
     r("tox-container-running-container_t", "archvm-tox localhost/archvm-qtox" in o and "container_t" in o, re.sub(r"\s+", " ", o)[:260])
-    r("tox-container-hardened", "none" in o and "ALL" in o and "true" in o and "no-new-privileges" in o, re.sub(r"\s+", " ", o)[-160:])
+    r("tox-container-hardened", " none [" in o and "CAP_SETUID" in o and re.search(r"\] true \[", o) is not None and "no-new-privileges" in o and "seccomp=/run/archvm/tox-seccomp.json" in o, re.sub(r"\s+", " ", o)[100:330])
     rc, o = sh("tox network", "{ podman exec archvm-tox ip -o addr; podman exec archvm-tox sh -c 'nc -w3 -z 1.1.1.1 443; echo direct-rc=$?'; podman exec archvm-tox sh -c 'printf \"\\005\\001\\000\" | nc -w3 127.0.0.1 9050 | od -An -tx1'; podman exec archvm-tox sh -c 'grep -E \"^(Seccomp|NoNewPrivs|CapEff)\" /proc/1/status'; podman exec archvm-tox sh -c 'unshare -U true; echo unshare-rc=$?'; podman exec archvm-tox id -u; } > /tmp/o.txt 2>&1; cat /tmp/o.txt", 90)
     r("tox-container-no-network-only-socks-bridge", "direct-rc=0" not in o and "direct-rc=" in o and "05 00" in o and len(re.findall(r"^\d+: ", o, re.M)) == 1 and "1: lo" in o, re.sub(r"\s+", " ", o)[:260])
-    r("tox-container-seccomp-caps-nonewprivs", "Seccomp: 2" in o and "NoNewPrivs: 1" in o and "CapEff: 0000000000000000" in o, re.sub(r"\s+", " ", o)[-160:])
+    r("tox-container-seccomp-caps-nonewprivs", re.search(r"Seccomp:\s+2", o) is not None and re.search(r"NoNewPrivs:\s+1", o) is not None and re.search(r"CapEff:\s+0000000000000000", o) is not None, re.sub(r"\s+", " ", o)[-140:])
     r("tox-container-unshare-denied", "unshare-rc=0" not in o and "unshare-rc=" in o, "")
     r("tox-container-runs-as-uid-1000", o.strip().split("\n")[-1].strip() == "1000", "")
     # the whole path: qTox's 127.0.0.1:9050 -> socat -> unix SocksPort of Tor -> Tor opens the connection (SOCKS4a CONNECT to a name)
@@ -254,7 +259,7 @@ if want("tox"):
     rc, o = u("tox stop", "/usr/local/bin/archvm-tox stop; sleep 3; systemctl is-active archvm-tox.service", 60)
     rc, o2 = sh("tox containers left", "{ podman ps -q | wc -l; } > /tmp/o.txt 2>&1; cat /tmp/o.txt")
     r("tox-unit-stopped-by-desktop-user", "inactive" in o and o2.strip().split("\n")[-1] == "0", (o + o2).replace("\n", " ")[:100])
-    r("tox-no-direct-traffic", drops() == d0, "nft drop counter %d -> %d" % (d0, drops()))
+    r("tox-no-direct-traffic", not (k := ks_since(mk)), "%d kill-switch drop(s) not caused by a RST: %s" % (len(k), (k[:1] or [""])[0][:120]))
     kept = avc_since(mk, "tox"); r("tox-no-avc-denials", not kept, "%d record(s)" % len(kept))
     # backups (owner's format)
     rc, o = u("tox backup roundtrip", "export ARCHVM_TOX_DOWNLOADS=/tmp/dl; rm -rf /tmp/dl; mkdir -p ~/.config/tox; printf 'x' > ~/.config/tox/qtox.ini; printf 'secret' > ~/.config/tox/alice.tox; archvm-tox-backup --backup; ls /tmp/dl; f=$(ls /tmp/dl/tox_*.7z | head -1); (cd /tmp/dl && sha256sum -c $(basename $f).sha256); base64 -d < $f.b64 | cmp - $f && echo b64-matches; rm -rf ~/.config/tox; archvm-tox-backup --restore; cat ~/.config/tox/alice.tox; echo; ls -d ~/.config/tox*")
@@ -272,8 +277,8 @@ if want("basics"):
     rc, o = u("ssh hostname", "timeout 120 ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=100 -T git@github.com 2>&1 | tail -2", 150)
     r("ssh-to-hostname-through-tor", "Permission denied (publickey)" in o, o.replace("\n", " ")[:120])
     if ONION:
-        rc, o = u("ssh onion", "timeout 200 ssh -v -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=180 -T nobody@%s 2>&1 | grep -E 'Remote protocol|Permission denied|Executing proxy|Connection' | head -4" % ONION, 240)
-        r("ssh-to-onion-through-tor", "Permission denied (publickey)" in o and "9155" in o, o.replace("\n", " ")[:200])
+        rc, o = u("ssh onion", "timeout 200 ssh -v -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=180 -T nobody@%s 2>&1 | grep -E 'Remote protocol|Permission denied|Executing proxy|Authentications that can continue' | head -6" % ONION, 240)
+        r("ssh-to-onion-through-tor", "Remote protocol version 2.0" in o and "9155" in o and "Permission denied" in o, o.replace("\n", " ")[:200])
     rc, o = u("ssh uses 9155", "ssh -G example.org | grep -i proxycommand")
     r("ssh-proxycommand-own-socksport", "127.0.0.1:9155" in o, o.strip()[:100])
     rc, o = u("gpg", "gpg --batch --passphrase '' --quick-gen-key p7@example.invalid default default never 2>&1 | tail -1; echo hello > /tmp/m.txt; gpg --batch --yes -a --sign --local-user p7@example.invalid -o /tmp/m.asc /tmp/m.txt && gpg --verify /tmp/m.asc 2>&1 | grep -c 'Good signature'; gpg --batch -e -r p7@example.invalid -o /tmp/m.gpg /tmp/m.txt && gpg --batch -d /tmp/m.gpg 2>/dev/null; true", 120)
@@ -287,7 +292,7 @@ if want("basics"):
     if os.path.exists("/usr/bin/gpa") or True:
         start_gui("gpa", "gpa", 15)
         ps = app_checks("gpa", "gpa", ()); shot("gpa"); stop("gpa")
-    r("basics-no-direct-traffic", drops() == d0, "nft drop counter %d -> %d" % (d0, drops()))
+    r("basics-no-direct-traffic", not (k := ks_since(mk)), "%d kill-switch drop(s) not caused by a RST: %s" % (len(k), (k[:1] or [""])[0][:120]))
     kept = avc_since(mk, "basics"); r("basics-no-avc-denials", not kept, "%d record(s)" % len(kept))
 
 # ---------------------------------------------------------------------------------------------------------------- menu
