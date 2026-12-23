@@ -31,11 +31,14 @@ else
 fi
 
 # build-one.sh appends ".1" to pkgrel after this hook (the world build's own marker, 2.1.13-3 -> 2.1.13-3.1).
-# The unpatched world build of libevent already is 2.1.13-3.1, so the patched package would have the SAME
-# version with different content (pacman and the repo db could not tell them apart). Add one more ".1" here:
-# the result is 2.1.13-3.1.1 (vercmp: newer than 3.1), so the fixed build is a distinct, upgradable version.
-sed -i -E '0,/^pkgrel=/ s/^pkgrel=['"'"'"]?([0-9][0-9.]*)['"'"'"]?/pkgrel=\1.1/' "$f"
-grep -qE '^pkgrel=[0-9]+\.1$' "$f" || { echo "libevent.sh: pkgrel bump failed ($(grep '^pkgrel=' "$f"))" >&2; exit 1; }
+# The unpatched world build of libevent already is 2.1.13-3.1, so the patched package would have the SAME version
+# with different content (pacman and the repo db could not tell them apart). makepkg only accepts integer[.integer],
+# so a second ".1" is impossible: raise the integer part here instead, the result is 2.1.13-4.1 (newer than 3.1).
+# If Arch itself ships 2.1.13-4 before the next snapshot update, bump this again.
+sed -i -E '0,/^pkgrel=/ s/^pkgrel=['"'"'"]?([0-9]+)['"'"'"]?[[:space:]]*$/pkgrel=\1/' "$f"
+n=$(sed -n -E 's/^pkgrel=([0-9]+)$/\1/p' "$f" | head -1)
+[ -n "$n" ] || { echo "libevent.sh: pkgrel is not a plain integer ($(grep '^pkgrel=' "$f"))" >&2; exit 1; }
+sed -i -E "0,/^pkgrel=/ s/^pkgrel=.*/pkgrel=$((n+1))/" "$f"
 
 grep -q 'KI-AV-046' "$f" || { echo "libevent.sh: injection failed" >&2; exit 1; }
 echo "libevent.sh: evdns short-packet guard wired into PKGBUILD prepare()"
