@@ -87,4 +87,4 @@ allow dirmngr_t etc_t:file map;
 allow ssh_t self:process setfscreate;
 allow ssh_t default_context_t:dir search;
 allow ssh_t file_context_t:dir { search getattr read open };
-allow ssh_t file_context_t:file { getattr read open };
+allow ssh_t file_context_t:file { getattr read open map };
