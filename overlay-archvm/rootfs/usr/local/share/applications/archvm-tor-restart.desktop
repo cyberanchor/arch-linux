@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Restart Tor
+Name[ru]=Перезапустить Tor
+Comment=Restart tor.service (new circuits); the panel shows the progress
+Exec=/usr/lib/archvm/tor-restart
+Icon=view-refresh
+Categories=Network;
+Terminal=false

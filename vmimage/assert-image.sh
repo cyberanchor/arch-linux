@@ -20,5 +20,10 @@ chk "nftables.service and NetworkManager enabled" '[ -L "$R/etc/systemd/system/m
 chk "kill switch table present in nftables.conf include" 'grep -q "nftables.d/\*.nft" "$R/etc/nftables.conf" && grep -q "table inet archvm" "$R/etc/nftables.d/archvm.nft"'
 chk "userns sysctl on (owner decision KI-AV-033)" 'grep -q "^kernel.unprivileged_userns_clone = 1" "$R/etc/sysctl.d/99-archvm-userns.conf"'
 chk "release: no serial getty, serial-getty masked" '[ "$FLAVOUR" != release ] || [ "$(readlink "$R/etc/systemd/system/serial-getty@ttyS0.service")" = /dev/null ]'
+chk "LibreWolf menu entries (hardened, wasm, strict) in the image, with the mode launcher" 'for f in librewolf archvm-wasm archvm-strict; do grep -q "^Exec=/usr/local/bin/librewolf-mode " "$R/usr/local/share/applications/$f.desktop" || exit 1; done; [ -x "$R/usr/local/bin/librewolf-mode" ] && [ -x "$R/usr/bin/librewolf" ]'
+chk "menu file hides About Xfce, Mail Reader and the generic Web Browser; package files kept" 'for f in xfce4-about xfce4-mail-reader xfce4-web-browser; do grep -q "<Filename>$f.desktop</Filename>" "$R/etc/xdg/menus/xfce-applications.menu" || exit 1; done; [ -e "$R/usr/share/applications/xfce4-web-browser.desktop" ]'
+chk "exo preferred browser is LibreWolf hardened" 'grep -q "^WebBrowser=archvm-librewolf$" "$R/etc/xdg/xfce4/helpers.rc" && grep -q "^X-XFCE-Category=WebBrowser$" "$R/usr/local/share/xfce4/helpers/archvm-librewolf.desktop"'
+chk "Restart Tor menu item and script; polkit rule for tor.service sorts before the catch-all" '[ -x "$R/usr/lib/archvm/tor-restart" ] && grep -q "^Exec=/usr/lib/archvm/tor-restart$" "$R/usr/local/share/applications/archvm-tor-restart.desktop" && grep -q "tor.service" "$R/etc/polkit-1/rules.d/50-archvm.rules" && ls "$R"/etc/polkit-1/rules.d/ | sort | head -1 | grep -q "^49-"'
+chk "panel has the Tor status item (genmon tor-status)" 'grep -q "/usr/lib/archvm/tor-status" "$R/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml" && [ -x "$R/usr/lib/archvm/tor-status" ]'
 [ "$SEL" = 1 ] && chk "archvm SELinux module installed" 'ls "$R"/var/lib/selinux/hardarch/active/modules/*/archvm_user >/dev/null 2>&1'
 exit $bad

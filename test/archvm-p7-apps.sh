@@ -305,6 +305,9 @@ if want("menu"):
     r("menu-entries-have-english-and-russian-names", ok, "see menu.txt")
     rc, o = u("desktop-file-validate", "desktop-file-validate /usr/local/share/applications/*.desktop 2>&1 | grep -E ' error: ' | head -5; echo end")
     r("our-desktop-files-validate", o.strip() == "end", o.replace("\n", " ")[:200])
+    rc, o = u("RC1 menu entries", "for f in librewolf archvm-wasm archvm-strict archvm-tor-restart; do echo \"$f: $(grep -h -m1 '^Name=' /usr/local/share/applications/$f.desktop) | $(grep -h -m1 '^Exec=' /usr/local/share/applications/$f.desktop)\"; done; desktop-file-validate /usr/local/share/applications/librewolf.desktop /usr/local/share/applications/archvm-wasm.desktop /usr/local/share/applications/archvm-strict.desktop /usr/local/share/applications/archvm-tor-restart.desktop 2>&1 | grep ' error: '; echo end")
+    open(OUT + "/menu.txt", "a").write(o + "\n")
+    r("librewolf-menu-entries-present", all(re.search(r"^%s: Name=LibreWolf.*librewolf-mode" % n, o, re.M) for n in ("librewolf", "archvm-wasm", "archvm-strict")) and o.strip().endswith("end") and " error: " not in o, o.replace("\n", " ")[:240])
     shot("desktop-before-menu")
 
 # ---------------------------------------------------------------------------------------------------------------- wire check

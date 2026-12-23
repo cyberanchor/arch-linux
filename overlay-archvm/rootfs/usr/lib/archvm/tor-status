@@ -1,12 +1,19 @@
 #!/bin/sh
-# panel (xfce4-genmon) text: state of tor.service; click starts the time dialog, which is also the Tor switch
-s=$(systemctl show tor.service -p ActiveState -p StatusText 2>/dev/null) || s=
-st=$(printf '%s\n' "$s" | sed -n 's/^ActiveState=//p')
-tx=$(printf '%s\n' "$s" | sed -n 's/^StatusText=//p' | cut -c1-40)
+# panel (xfce4-genmon) item: state of tor.service as the desktop user sees it (systemctl show over D-Bus, no access to Tor's control port).
+# activating: the bootstrap percentage that usr/lib/archvm/tor-wait publishes as StatusText; click opens the clock and Tor dialog,
+# which also starts Tor. The menu item "Restart Tor" (archvm-tor-restart.desktop) restarts it. Tooltip: unit state and last StatusText.
+s=$(systemctl show tor.service -p ActiveState -p StatusText -p ActiveEnterTimestamp -p NRestarts 2>/dev/null) || s=
+get() { printf '%s\n' "$s" | sed -n "s/^$1=//p"; }
+st=$(get ActiveState); tx=$(get StatusText | cut -c1-40); since=$(get ActiveEnterTimestamp); nr=$(get NRestarts)
 case $st in
   active) lbl="Tor: on" ;;
   activating) lbl="Tor: ${tx:-starting}" ;;
+  deactivating) lbl="Tor: stopping" ;;
   failed) lbl="Tor: FAILED" ;;
   *) lbl="Tor: off (clock first)" ;;
 esac
-printf '<txt>%s</txt>\n<txtclick>/usr/lib/archvm/time-dialog</txtclick>\n' "$lbl"
+tip="tor.service: ${st:-unknown}"
+[ -n "$tx" ] && tip="$tip, $tx"
+[ "$st" = active ] && [ -n "$since" ] && tip="$tip, since $since"
+[ -n "$nr" ] && [ "$nr" != 0 ] && tip="$tip, restarted $nr times"
+printf '<txt>%s</txt>\n<txtclick>/usr/lib/archvm/time-dialog</txtclick>\n<tool>%s</tool>\n' "$lbl" "$tip"
