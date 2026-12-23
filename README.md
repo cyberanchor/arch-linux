@@ -75,6 +75,14 @@ tools/archvm-run --ram 4096 archvm-rc1-20261223-x86_64.iso
 RAM is the minimum with the browser (KI-AV-053). The debug ISO adds a root console and debug tools; use it only for
 testing.
 
+Other QEMU front ends (virt-manager, libvirt) work if the guest gets virtio input: the guest kernel has no USB and no
+PS/2 mouse driver, so the default USB tablet gives no pointer (KI-AV-057). In the domain XML use
+
+```
+<input type="tablet" bus="virtio"/>
+<input type="keyboard" bus="virtio"/>
+```
+
 ## Branch maintenance
 
 `main` is merged into `archvm` regularly, so that kernel, QEMU and SELinux fixes arrive here. archvm adds its own files and
