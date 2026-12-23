@@ -139,7 +139,7 @@ rc, o = sh("newnym after", "systemctl show archvm-tor-newnym.service -p ActiveSt
 r("new-circuits-button-ran-the-unit", "Finished Request fresh Tor circuits" in o and "Finished Request fresh Tor circuits" not in before and "Result=success" in o and "ExecMainStatus=0" in o and "User=tor" in o, o.replace("\n", " | ")[:300])
 r("tor-not-restarted-by-new-circuits", o.split("\n")[-1].strip() == pid0 or pid0 in o, "tor pid %s" % pid0)
 shot("dialog-final")
-rc, o = sh("avc after", "journalctl -b --no-pager -o cat _TRANSPORT=audit | grep 'avc: *denied' | grep -Ev 'comm="(pgrep|ps|grep|cat|ls|id|systemctl)"' | grep -Ei 'tor-newnym|newnym|tor-menu|control|tor_var|tor_unit|tor_t|init_t.*tor' | sort | uniq -c | head -20; echo end")
+rc, o = sh("avc after", "journalctl -b --no-pager -o cat _TRANSPORT=audit | grep 'avc: *denied' | grep -Ev 'comm=.(pgrep|ps|grep|cat|ls|id|systemctl).' | grep -Ei 'tor-newnym|newnym|tor-menu|control|tor_var|tor_unit|tor_t|init_t.*tor' | sort | uniq -c | head -20; echo end")
 r("no-avc-for-tor-menu-or-newnym", o.strip() == "end", o.replace("\n", " | ")[:300])
 rc, o = u("polkit scope", "systemctl --no-ask-password start nftables.service >/dev/null 2>&1; echo nft=$?; systemctl --no-ask-password start archvm-tor-newnym.service; echo nn=$?", 60)
 r("polkit-allows-newnym-only", "nft=0" not in o and "nn=" in o, o.replace("\n", " ")[:120])

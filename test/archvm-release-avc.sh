@@ -1,7 +1,7 @@
 #!/bin/bash
 # RC2: guest-side SELinux denials of the PLAIN release ISO (no root console in that image). The ISO stays the unchanged -cdrom; kernel and
 # initrd are read out of the ISO (bsdtar, read only) and booted directly with the ISO's own command line (vmimage/cmdline) plus
-# "console=ttyS0,115200 ignore_loglevel", so the kernel log with the audit records goes to the serial port (the syslinux editor cannot take
+# "console=ttyS0,115200 ignore_loglevel archvm.noratelimit", so the kernel log with the audit records goes to the serial port (the syslinux editor cannot take
 # that long a line). The desktop session starts by autologin; the test waits, takes a screenshot (must not be black) and lists every
 # "avc: denied" record. It is the same squashfs, overlay and policy as shipped; only the command line differs.
 # Usage (build host): test/archvm-release-avc.sh [--out DIR] [--wait S] RELEASE_ISO
@@ -17,7 +17,7 @@ OUT=${OUT:-/srv/hardarch/archvm/test/release-avc}
 D=$(mktemp -d /tmp/archvm-ravc.XXXXXX); trap 'kill $QP 2>/dev/null; rm -rf "${D:?}"' EXIT
 rm -rf "${OUT:?}"; mkdir -p "$OUT"
 bsdtar -xf "$ISO" -C "$D" arch/boot/x86_64/vmlinuz-linux-hardened-custom arch/boot/x86_64/initramfs-linux-hardened-custom.img || { echo "cannot read kernel/initrd from the ISO" >&2; exit 2; }
-CL="$(cat "$HERE/vmimage/cmdline") console=ttyS0,115200 ignore_loglevel"
+CL="$(cat "$HERE/vmimage/cmdline") console=ttyS0,115200 ignore_loglevel archvm.noratelimit"
 ARCHVM_NO_SANDBOX=${ARCHVM_NO_SANDBOX:-0} "$HERE/tools/archvm-run" --kernel "$D/arch/boot/x86_64/vmlinuz-linux-hardened-custom" --initrd "$D/arch/boot/x86_64/initramfs-linux-hardened-custom.img" --append "$CL" --display none --ram 3072 --net user --qmp "$D/qmp.sock" \
   --serial-socket "$D/ser.sock" --serial-log "$OUT/serial.log" "$ISO" < /dev/null > "$OUT/qemu.out" 2>&1 &
 QP=$!
