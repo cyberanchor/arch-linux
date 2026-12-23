@@ -21,6 +21,12 @@ getent group autologin >/dev/null || groupadd -r autologin
 usermod -aG autologin user
 ln -sf /usr/share/zoneinfo/UTC /etc/localtime
 
+# Use the installed panel and task viewer. There is no guest locker (C9).
+sed -i -e 's/value="xfce4-popup-applicationsmenu"/value="xfce4-popup-whiskermenu"/' \
+       -e 's/value="xfce4-taskmanager"/value="xfce4-terminal -x htop"/' \
+       -e '/value="xflock4"/d' \
+       /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml
+
 log root: locked, no login shell in a release image
 passwd -l root >/dev/null
 [ "$FLAVOUR" = release ] && [ "$TC" = 0 ] && usermod -s /usr/bin/nologin root

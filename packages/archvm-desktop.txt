@@ -13,6 +13,7 @@ xfwm4
 xfce4-panel
 xfce4-session
 xfce4-settings
+xfce4-appfinder              # Alt+F2, Alt+F3 and Super+R
 xfdesktop
 xfconf
 xfce4-whiskermenu-plugin

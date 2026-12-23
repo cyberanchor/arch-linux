@@ -12,3 +12,4 @@ less
 which
 nano
 bash-completion
+htop

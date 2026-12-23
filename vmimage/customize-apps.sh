@@ -6,8 +6,8 @@ set -euo pipefail
 FLAVOUR=${1:?flavour}; SEL=${2:-1}
 log() { echo "== apps: $*"; }
 
-log "home directories of the desktop user: Downloads (Tox backups, imports)"
-install -d -o user -g user -m 0755 /home/user/Downloads
+log "private XDG directories, including Downloads for Tox backups and imports"
+install -d -o user -g user -m 0700 /home/user/{Desktop,Documents,Downloads,Music,Pictures,Public,Templates,Videos}
 log "Electrum: ~/.electrum comes from /etc/skel (proxy 127.0.0.1:9152); make sure the copy in the home directory is owned by the user"
 [ -d /home/user/.electrum ] && chown -R user:user /home/user/.electrum && chmod 700 /home/user/.electrum
 
