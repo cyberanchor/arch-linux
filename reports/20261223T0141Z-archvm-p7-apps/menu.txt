@@ -1,0 +1,14 @@
+electrum: Name=Electrum | Name[ru]=Electrum | Categories=Finance;Network; | Exec=electrum %u
+org.getmonero.Monero: Name=Monero Wallet | Name[ru]=Кошелёк Monero | Categories=Finance;Network; | Exec=/usr/local/bin/archvm-monero-gui
+archvm-monero-cli: Name=Monero Wallet (command line) | Name[ru]=Кошелёк Monero (командная строка) | Categories=Finance;ConsoleOnly; | Exec=/usr/local/bin/archvm-monero-cli-menu
+psi-plus: Name=Psi+ | Name[ru]=Psi+ | Categories=Network;InstantMessaging;Chat; | Exec=psi-plus
+archvm-qtox: Name=qTox | Name[ru]=qTox | Categories=Network;InstantMessaging;Chat; | Exec=/usr/local/bin/archvm-tox start
+archvm-tox-backup: Name=Tox profile backup | Name[ru]=Резервная копия профиля Tox | Categories=Utility; | Exec=/usr/local/bin/archvm-tox-backup-menu
+gpa: Name=GPA | Name[ru]=GPA | Categories=GTK;Security;Utility; | Exec=gpa %f
+org.xfce.mousepad: Name=Mousepad | Name[ru]=Mousepad | Categories=Utility;TextEditor;GTK; | Exec=mousepad %U
+xfce4-terminal-emulator: Name=Terminal Emulator | Name[ru]=Терминал | Categories=Utility;X-XFCE;X-Xfce-Toplevel; | Exec=exo-open --launch TerminalEmulator
+/usr/local/share/applications/archvm-monero-cli.desktop: hint: value item "Finance" in key "Categories" in group "Desktop Entry" can be extended with another category among the following categories: Office
+/usr/local/share/applications/archvm-monero-cli.desktop: hint: value "Finance;ConsoleOnly;" for key "Categories" in group "Desktop Entry" does not contain a registered main category; application might only show up in a "catch-all" section of the application menu
+/usr/local/share/applications/electrum.desktop: hint: value item "Finance" in key "Categories" in group "Desktop Entry" can be extended with another category among the following categories: Office
+/usr/local/share/applications/gpa.desktop: hint: value item "Security" in key "Categories" in group "Desktop Entry" can be extended with another category among the following categories: Settings, or System
+/usr/local/share/applications/org.getmonero.Monero.desktop: hint: value item "Finance" in key "Categories" in group "Desktop Entry" can be extended with another category among the following categories: Office

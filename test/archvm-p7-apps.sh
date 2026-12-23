@@ -28,6 +28,7 @@ only = set(x for x in ONLY.split(",") if x)
 def want(n): return not only or n in only
 res = []
 def r(name, ok, detail=""):
+    detail = " | ".join(str(detail).splitlines())
     res.append((name, ok, detail)); print("RESULT %s %s %s" % (name, "PASS" if ok else "FAIL", detail), flush=True)
 def alive():
     try: os.kill(qp, 0); return open("/proc/%d/stat" % qp).read().split()[2] != "Z"

@@ -1,0 +1,4 @@
+      2 AVC avc:  denied  { execmem } for  comm="monero-wallet-g" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_t:s0 tclass=process
+      1 AVC avc:  denied  { map } for  comm="monero-wallet-c" path=2F616E6F6E5F6875676570616765202864656C6574656429 scontext=user_u:user_r:user_t:s0 tcontext=user_u:object_r:hugetlbfs_t:s0 tclass=file
+      1 AVC avc:  denied  { execmem } for  comm="QSGRenderThread" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_t:s0 tclass=process
+      1 AVC avc:  denied  { execmem } for  comm="monero-wallet-c" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_t:s0 tclass=process
