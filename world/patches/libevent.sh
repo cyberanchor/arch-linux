@@ -30,5 +30,12 @@ else
   printf '\nprepare() {\n%s\n}\n' "$apply" >> "$f"
 fi
 
+# build-one.sh appends ".1" to pkgrel after this hook (the world build's own marker, 2.1.13-3 -> 2.1.13-3.1).
+# The unpatched world build of libevent already is 2.1.13-3.1, so the patched package would have the SAME
+# version with different content (pacman and the repo db could not tell them apart). Add one more ".1" here:
+# the result is 2.1.13-3.1.1 (vercmp: newer than 3.1), so the fixed build is a distinct, upgradable version.
+sed -i -E '0,/^pkgrel=/ s/^pkgrel=['"'"'"]?([0-9][0-9.]*)['"'"'"]?/pkgrel=\1.1/' "$f"
+grep -qE '^pkgrel=[0-9]+\.1$' "$f" || { echo "libevent.sh: pkgrel bump failed ($(grep '^pkgrel=' "$f"))" >&2; exit 1; }
+
 grep -q 'KI-AV-046' "$f" || { echo "libevent.sh: injection failed" >&2; exit 1; }
 echo "libevent.sh: evdns short-packet guard wired into PKGBUILD prepare()"
