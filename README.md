@@ -63,6 +63,15 @@ does not delete shared ones. `.gitattributes` keeps this README on merges; each 
 git config merge.ours.driver true
 ```
 
+## Contributors
+
+- [cyberanchor](https://github.com/cyberanchor): owner, design decisions, testing.
+- Codex (OpenAI): independent audits, browser work (LibreWolf modes, onion error pages), and confirmation of findings,
+  including the libevent evdns crash reported as [libevent#1983](https://github.com/libevent/libevent/issues/1983).
+- Claude (Anthropic): development, builds and tests.
+
+Commits co-written with them carry `Co-authored-by` trailers.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Ideas taken from Tails (GPL-3) are reimplemented; no Tails code is copied.
