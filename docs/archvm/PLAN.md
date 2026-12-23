@@ -76,6 +76,9 @@ therefore recommends a separate host account.
 The channel is a virtio-serial port. spice-vdagent and qemu-vdagent are not used, because they parse guest data inside
 QEMU.
 
+Owner decision of 2026-12-23: no spice-vdagent and no qemu-guest-agent in the guest, now or later. A6 stays: `archvm-clip`
+is the only host channel. Window resizing therefore has no agent; see KI-AV-061 for the design without one.
+
 One static Go program, `archvm-clip`, runs in host mode and in guest mode:
 - text syncs in both directions while a panel toggle is on;
 - files are sent explicitly, by an action on either side;
