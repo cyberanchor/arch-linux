@@ -1,0 +1,3 @@
+frames 69723  arp 8  dhcp 2  tcp-to-relays 15445 (3 distinct relays)  violations 2
+VIOLATION 1798020022.055 IPv6 frame (next header 0)
+VIOLATION 1798020022.555 IPv6 frame (next header 58)

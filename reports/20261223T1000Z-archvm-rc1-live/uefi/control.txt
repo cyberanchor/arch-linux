@@ -1,0 +1,2 @@
+10:01:57.130651 52:54:00:12:34:56 > 33:33:ff:12:34:56, ethertype IPv6 (0x86dd), length 86: :: > ff02::1:ff12:3456: HBH ICMP6, multicast listener reportmax resp delay: 0 addr: ff02::1:ff12:3456, length 24
+10:01:58.030654 52:54:00:12:34:56 > 33:33:ff:12:34:56, ethertype IPv6 (0x86dd), length 78: :: > ff02::1:ff12:3456: ICMP6, neighbor solicitation, who has fe80::5054:ff:fe12:3456, length 24

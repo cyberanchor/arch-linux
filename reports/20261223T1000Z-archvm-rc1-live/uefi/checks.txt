@@ -1,0 +1,5 @@
+10:01:04 {'status': 'running', 'singlestep': False, 'running': True} {'enabled': True, 'present': True}
+10:01:04 /srv/hardarch/archvm/iso/archvm-rc1-20261223-x86_64.iso True eject {}
+10:01:06 after eject {'status': 'running', 'singlestep': False, 'running': True} medium inserted False
+10:06:50 powerdown request {}
+10:06:51 {'timestamp': {'seconds': 1798020411, 'microseconds': 777417}, 'event': 'SHUTDOWN', 'data': {'guest': True, 'reason': 'guest-shutdown'}}
