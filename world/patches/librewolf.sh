@@ -13,9 +13,15 @@
 #    locks the proxy to Tor (127.0.0.1:9150), local DNS off, DNS over HTTPS off, no prefetch or speculative lookups.
 #    policies.json gets DNSOverHTTPS and Proxy, both Locked, so the settings page shows them greyed out.
 # 4. Tor's extended SOCKS errors become eight distinct onion error pages (librewolf-onion.patch, KI-AV-026).
-# 5. Launch modes (librewolf-mode): Hardened, Hardened with WebAssembly, Strict, each in its own Xephyr display and
-#    temporary profile. No per-site circuits (owner, 2026-12-22, KI-AV-003). The JIT backend stays in the build:
+# 5. Launch modes: Hardened, Hardened with WebAssembly, Strict are switched by ARCHVM_BROWSER_MODE and ARCHVM_BROWSER_WASM,
+#    which librewolf-archvm.cfg reads. The package ships NO launcher and NO extra desktop entries (KI-AV-029): the image
+#    overlay provides /usr/local/bin/librewolf-mode (fresh temporary profile, shared desktop, no Xephyr) and the three menu
+#    entries (librewolf, archvm-wasm, archvm-strict) under /usr/local/share/applications, which shadow the upstream
+#    librewolf.desktop. No per-site circuits (owner, 2026-12-22, KI-AV-003). The JIT backend stays in the build:
 #    WebAssembly needs it, and librewolf-archvm.cfg locks the JS JIT tiers off in every mode.
+# 6. KI-AV-049: LibreWolf 162 renders errors with the net-error-card custom element, which the onion note of
+#    librewolf-onion.patch never reaches; librewolf-archvm.cfg locks security.certerrors.felt-privacy-v1 to false, so the
+#    legacy about:neterror page (initPage(), where the patch adds the note) is used.
 # All hardening/PGO/LTO options of the PKGBUILD stay as they are.
 set -euo pipefail
 f=PKGBUILD
@@ -25,12 +31,10 @@ cfg="$here/librewolf-archvm.cfg"
 # All edits present = patched. Used for the final check and for a second run: a recipe that has only some of the edits
 # (for example one patched by an older version of this file, ba266e0) fails instead of passing as done (Codex dbd34f5).
 patched() {
-  for file in librewolf-onion.patch librewolf-mode; do
-    cmp -s "$file" "$here/$file" || return 1
-  done
+  cmp -s librewolf-onion.patch "$here/librewolf-onion.patch" || return 1
   grep -Fq 'patch --fuzz=0 -Np1 < "$startdir/librewolf-onion.patch"' "$f" || return 1
-  grep -Fq 'install -Dm755 "$startdir/librewolf-mode"' "$f" || return 1
   ! grep -q 'librewolf-isolation\|disable-jit' "$f" || return 1
+  ! grep -q 'librewolf-mode' "$f" || return 1   # the Xephyr launcher of earlier versions (KI-AV-029)
   grep -q -- '--disable-jemalloc' "$f" && ! grep -qx '  ffmpeg' "$f" && grep -q 'enable-replace-malloc\$/d' "$f" \
     && grep -q 'media.ffmpeg.enabled' "$f" && grep -q 'export LD_PRELOAD=/usr/lib/libhardened_malloc.so' "$f" \
     && grep -q 'archvm-lock.cfg' "$f" && grep -q 'policies.DNSOverHTTPS = {"Enabled": false, "Locked": true}' "$f" && cmp -s archvm-lock.cfg "$cfg"
@@ -58,9 +62,7 @@ sed -i 's|^pref("spellchecker.dictionary_path", "/usr/share/hunspell");$|&\n\n//
 [ "$(grep -cx 'exec /usr/lib/$pkgname/librewolf "\\$@"' "$f")" = 1 ] || { echo "librewolf.sh: wrapper anchor not found" >&2; exit 1; }
 sed -i 's|^exec /usr/lib/$pkgname/librewolf "\\$@"$|# archvm: hardened_malloc (also in /etc/ld.so.preload on archvm; loading it twice is a no-op)\nexport LD_PRELOAD=/usr/lib/libhardened_malloc.so\\${LD_PRELOAD:+:\\$LD_PRELOAD}\n&|' "$f"
 
-for file in librewolf-onion.patch librewolf-mode; do
-  cp "$here/$file" "$file"
-done
+cp "$here/librewolf-onion.patch" librewolf-onion.patch
 ins=$(mktemp)
 trap 'rm -f "$ins"' EXIT
 cat > "$ins" <<'PKG'
@@ -82,34 +84,5 @@ cat > "$ins" <<'PKG'
   install -m644 "$srcdir/policies-archvm.json" "$appdir/distribution/policies.json"
 PKG
 sed -i '/^  touch "\$appdir\/is-packaged-app"$/r '"$ins" "$f"
-
-cat > "$ins" <<'PKG'
-  install -Dm755 "$startdir/librewolf-mode" "$pkgdir/usr/bin/librewolf-mode"
-  # Replace the upstream desktop entry and its direct-binary actions.
-  # The Hardened entry retains the original desktop ID for URL handlers.
-  local mode entry name
-  for mode in hardened hardened-wasm strict; do
-    case $mode in
-      hardened) entry=librewolf name=Hardened ;;
-      hardened-wasm) entry=archvm-wasm name="Hardened, WebAssembly on" ;;
-      strict) entry=archvm-strict name=Strict ;;
-    esac
-    install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/$entry.desktop" <<DESKTOP
-[Desktop Entry]
-Type=Application
-Name=LibreWolf ($name)
-Exec=/usr/bin/librewolf-mode $mode %u
-Icon=librewolf
-Categories=Network;WebBrowser;
-Terminal=false
-DESKTOP
-    if [[ $mode == hardened ]]; then
-      echo 'MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;' >> "$pkgdir/usr/share/applications/$entry.desktop"
-    fi
-  done
-PKG
-desktop='  install -Dvm644 ../$pkgname.desktop "$pkgdir/usr/share/applications/$pkgname.desktop"'
-[[ $(grep -Fxc "$desktop" "$f") == 1 ]] || { echo "desktop anchor missing" >&2; exit 1; }
-sed -i '/^  install -Dvm644 \.\.\/\$pkgname\.desktop /r '"$ins" "$f"
 
 patched || { echo "librewolf.sh: edit check failed" >&2; exit 1; }

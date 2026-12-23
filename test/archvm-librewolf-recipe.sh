@@ -39,12 +39,17 @@ trap 'rm -rf -- "$tmp"' EXIT
   jq -e '.policies | .DisableTelemetry and .Proxy.Locked and .Proxy.UseProxyForDNS and
     .Proxy.SOCKSProxy == "127.0.0.1:9150" and .DNSOverHTTPS.Locked and .DNSOverHTTPS.Enabled == false' \
     usr/lib/librewolf/distribution/policies.json >/dev/null
-  test -x usr/bin/librewolf-mode
-  grep -Fxq 'Exec=/usr/bin/librewolf-mode hardened %u' usr/share/applications/librewolf.desktop
-  grep -Fxq 'Exec=/usr/bin/librewolf-mode hardened-wasm %u' usr/share/applications/archvm-wasm.desktop
-  grep -Fxq 'Exec=/usr/bin/librewolf-mode strict %u' usr/share/applications/archvm-strict.desktop
-  [[ $(grep -l MimeType usr/share/applications/*.desktop) == usr/share/applications/librewolf.desktop ]]
-  if usr/bin/librewolf-mode invalid 2>/dev/null; then exit 1; fi
+  # KI-AV-029: no launcher and no extra desktop entries in the package; the image overlay provides them.
+  [[ ! -e usr/bin/librewolf-mode ]] || { echo "package ships a launcher" >&2; exit 1; }
+  [[ $(ls usr/share/applications) == librewolf.desktop ]] || { echo "unexpected desktop entries" >&2; exit 1; }
+  ! grep -rq 'librewolf-mode\|Xephyr' usr/share usr/bin || { echo "package refers to the old launcher" >&2; exit 1; }
+  # The overlay provides exactly the three menu entries, each starting its mode with the overlay launcher.
+  ov=$(realpath "$(dirname "$patcher")/../../overlay-archvm/rootfs/usr/local/share/applications")
+  grep -Fxq 'Exec=/usr/local/bin/librewolf-mode hardened %u' "$ov/librewolf.desktop"
+  grep -Fxq 'Exec=/usr/local/bin/librewolf-mode hardened-wasm %u' "$ov/archvm-wasm.desktop"
+  grep -Fxq 'Exec=/usr/local/bin/librewolf-mode strict %u' "$ov/archvm-strict.desktop"
+  [[ $(grep -l '^Name=LibreWolf' "$ov"/*.desktop | wc -l) == 3 ]]
+  grep -Fxq 'lockPref("security.certerrors.felt-privacy-v1", false);' "$startdir/archvm-lock.cfg"
   if grep -q 'librewolf-isolation\|disable-jit' "$startdir/PKGBUILD"; then echo "isolation or no-JIT left in the recipe" >&2; exit 1; fi
   echo "PASS recipe and package fixture"
 )
