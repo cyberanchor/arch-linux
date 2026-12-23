@@ -11,6 +11,11 @@ install -d -o user -g user -m 0755 /home/user/Downloads
 log "Electrum: ~/.electrum comes from /etc/skel (proxy 127.0.0.1:9152); make sure the copy in the home directory is owned by the user"
 [ -d /home/user/.electrum ] && chown -R user:user /home/user/.electrum && chmod 700 /home/user/.electrum
 
+log "LibreWolf: OpenPaX MPROTECT off for its two binaries (user.pax.flags=m); SpiderMonkey switches RW->RX and the browser dies with SIGSEGV otherwise (KI-AV-051)"
+for f in /usr/lib/librewolf/librewolf /usr/lib/librewolf/librewolf-bin; do
+  [ -f "$f" ] || { echo "LibreWolf binary missing: $f" >&2; exit 1; }
+  python3 -I -c 'import os,sys; os.setxattr(sys.argv[1], "user.pax.flags", b"m")' "$f"
+done
 log "qTox: the prebuilt image store is read-only system data"
 if [ -d /usr/lib/containers/storage ]; then
   chmod -R a+rX,go-w /usr/lib/containers/storage
