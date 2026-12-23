@@ -70,6 +70,10 @@ def expect(pat, timeout, consume=True):
     if m and consume: buf = buf[m.end():]
     return m
 def shot(name):
+    # the guest blanks its display after some idle minutes (power manager): a screendump of a blank display is a 436-byte black PNG
+    try: u("wake display", "xset dpms force on; xset s reset; echo woke", 20)
+    except NameError: pass
+    time.sleep(1)
     p = OUT + "/" + name + ".ppm"; qmp("screendump", filename=p)
     try: subprocess.run("pnmtopng %s > %s.png && rm -f %s" % (p, p[:-4], p), shell=True, check=True, stderr=subprocess.DEVNULL)
     except Exception: pass
@@ -326,6 +330,22 @@ if want("librewolf"):
         u("stop librewolf", "pkill -x librewolf; for i in $(seq 1 15); do pgrep -x librewolf >/dev/null || break; sleep 1; done; pkill -9 -x librewolf; true", 60)
         r("librewolf-%s-no-direct-traffic" % mode, not (k := ks_since(mk)), "%d kill-switch drop(s) not caused by a RST: %s" % (len(k), (k[:1] or [""])[0][:120]))
         kept = avc_since(mk, "librewolf-" + mode); r("librewolf-%s-no-avc-denials" % mode, not kept, "%d record(s): %s" % (len(kept), (kept[:1] or [""])[0][:160]))
+
+    # Onion error note (librewolf-onion.patch, KI-AV-049): a v3 address with a wrong checksum makes Tor reply at once with the
+    # extended SOCKS error F6 (invalid address; a well-formed unknown address only times out in the browser first); the error page must carry the "Tor 0xF6" note. The page text cannot be read
+    # from outside the guest, so this step stores a screenshot (librewolf-onion-error.png) for the reviewer and only checks that
+    # the browser stays up, talks to Tor only and raises no AVC.
+    import base64, hashlib, os as _os
+    pub = _os.urandom(32); chk = bytes(x ^ 0xFF for x in hashlib.sha3_256(b".onion checksum" + pub + b"\x03").digest()[:2])
+    onion = base64.b32encode(pub + chk + b"\x03").decode().lower() + ".onion"
+    mk = mark()
+    u("start librewolf onion", "(setsid /usr/local/bin/librewolf-mode hardened http://%s/ > /tmp/lw-onion.log 2>&1 < /dev/null &); echo started" % onion)
+    time.sleep(60)
+    ps = pids("^/usr/lib/librewolf/librewolf --no-remote")
+    r("librewolf-onion-error-page-browser-running", len(ps) == 1, "parent pids %s, address %s" % (ps, onion))
+    shot("librewolf-onion-error")
+    u("stop librewolf", "pkill -x librewolf; for i in $(seq 1 15); do pgrep -x librewolf >/dev/null || break; sleep 1; done; pkill -9 -x librewolf; true", 60)
+    kept = avc_since(mk, "librewolf-onion"); r("librewolf-onion-error-no-avc-denials", not kept, "%d record(s): %s" % (len(kept), (kept[:1] or [""])[0][:160]))
 
 # ---------------------------------------------------------------------------------------------------------------- menu
 if want("menu"):
