@@ -1,0 +1,21 @@
+[===================================================================|] 1/1 100%
+=====ARCHVM-KBOOT-BEGIN=====
+kernel 7.3.10-hardened1-1-hardened-custom-archvm
+RESULT modules-none PASS
+RESULT virtio-net PASS
+RESULT dhcp PASS
+RESULT virtio-gpu PASS
+RESULT virtio-rng PASS
+RESULT virtio-input PASS
+RESULT virtio-serial PASS
+RESULT fs-squashfs PASS
+RESULT fs-overlay PASS
+RESULT squashfs-zstd-mount PASS
+RESULT no-usb PASS
+lsm lockdown,capability,landlock,yama,selinux,ipe,bpf
+RESULT lsm PASS
+[    0.022886] Kernel is locked down from Kernel configuration; see man kernel_lockdown.7
+RESULT openpax-enforcing PASS
+RESULT clean-dmesg PASS
+=====ARCHVM-KBOOT-END=====
+RESULT squashfs-xattr-config PASS (headers package)

@@ -126,9 +126,13 @@ else:
     g.write("(setup A: no PS/2 mouse expected; PS/2 mouse bound: %s)\n" % bool(ps2))
 rc, o = sh("desktop", "pgrep -a Xorg | cut -c1-80; pgrep -x xfce4-session; pgrep -x lightdm | head -1; getenforce")
 xorg = "Xorg" in o
-time.sleep(5)
-png = shot("screen")
-size = os.path.getsize(png) if os.path.exists(png) else 0
+# the desktop needs a while on a slow or busy host: poll the screen for up to 120 s (a black screen is a ~200 byte PNG)
+tw = time.time(); size = 0
+while True:
+    time.sleep(5); png = shot("screen"); size = os.path.getsize(png) if os.path.exists(png) else 0
+    if size > 20000 or time.time() - tw > 120: break
+g.write("screen: %d bytes after %.0f s of polling\n" % (size, time.time() - tw))
+sh("full dmesg", "dmesg > /tmp/dmesg.txt; wc -l /tmp/dmesg.txt; grep -iE 'kvm|pv |watchdog|tsc|clocksource|psmouse|input:' /tmp/dmesg.txt | head -40", 30)
 r("desktop-up", xorg and size > 20000, "Xorg=%s, screenshot %d bytes" % (xorg, size))
 if SETUP == "B":
     # guest side: count EV_REL events on the PS/2 mouse's evdev node for 12 s while the host injects 30 relative moves via QMP

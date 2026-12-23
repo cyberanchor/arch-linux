@@ -1,0 +1,9 @@
+reaches-root-console PASS 14 s after QEMU start
+clocksource-kvm-clock FAIL current_clocksource=tsc; available: tsc acpi_pm
+kvm-clock-in-dmesg FAIL [    0.004230] clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1910969940391419 ns | [    2.145219] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, m
+ps2-mouse-bound FAIL name=None handlers=None
+desktop-up PASS Xorg=True, screenshot 30793 bytes
+pointer-rel-events-reach-guest FAIL no PS/2 mouse event node
+timing-run-1 PASS clock_gettime MONOTONIC 139 ns/call, time.time 141 ns/call | 300000 bytes (300 kB, 293 KiB) copied, 0.361706 s, 829 kB/s | workload dd-bs1 wall 0.378 s | intr 211461 124 13 0 0 219 0 0 0 0 0 0 0 | ctxt 211798
+timing-run-2 PASS clock_gettime MONOTONIC 131 ns/call, time.time 134 ns/call | 300000 bytes (300 kB, 293 KiB) copied, 0.359174 s, 835 kB/s | workload dd-bs1 wall 0.373 s | intr 212873 124 13 0 0 240 0 0 0 0 0 0 0 | ctxt 212202
+acpi-powerdown-clean PASS 1 s

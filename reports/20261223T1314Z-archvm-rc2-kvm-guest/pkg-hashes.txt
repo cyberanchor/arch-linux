@@ -1,0 +1,3 @@
+a56c7ef115b965f4e8f029c3b43428f189bcfd67bd182f0abddcad7d88cffc47  /srv/hardarch/pkgs/archvm/linux-hardened-custom-7.3.10.hardened1-1-x86_64.pkg.tar.zst
+cb5bd69862ce4b86e314877a429cff2c7e7f4af61020e655307f90663e77ac6e  /srv/hardarch/pkgs/archvm/linux-hardened-custom-headers-7.3.10.hardened1-1-x86_64.pkg.tar.zst
+a4b47ccfdb47d24725c483359c48ef19363dbbbebb0f489f4895a88baf530ba0  /srv/hardarch/pkgs/archvm/lkrg-linux-hardened-custom-1.0.1.r14b2dcc-1-x86_64.pkg.tar.zst

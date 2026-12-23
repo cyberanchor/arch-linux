@@ -1,0 +1,10 @@
+b15397da3a6bc61be242524e88d60244884b6178d413ac44978b5291c8d95c78  /srv/hardarch/archvm/iso/archvm-rc1-debug-20261223-x86_64.iso
+a29d90c8e8c58e0a9884b7b2b083697b210ce39bf4ecd8762345ab7eb2f5f699  /srv/hardarch/archvm/iso-rc1/archvm-rc1-debug-20261223-x86_64.iso
+b15397da3a6bc61be242524e88d60244884b6178d413ac44978b5291c8d95c78  /srv/hardarch/archvm/iso/archvm-rc1-debug-20261223-x86_64.iso
+a29d90c8e8c58e0a9884b7b2b083697b210ce39bf4ecd8762345ab7eb2f5f699  /srv/hardarch/archvm/iso-rc1/archvm-rc1-debug-20261223-x86_64.iso
+00ca4a57589353906b2e280a830c402a469b49e2d4dc46c16fea54df6d28609a  /srv/hardarch/archvm/iso/archvm-rc1-20261223-x86_64.iso
+b15397da3a6bc61be242524e88d60244884b6178d413ac44978b5291c8d95c78  /srv/hardarch/archvm/iso/archvm-rc1-debug-20261223-x86_64.iso
+3bebc1c8644f66fbeb6e51e220602a44a1becf1a139b4317657734617ae634cc  /srv/hardarch/archvm/iso/archvm-rc1-RELEASETEST-NEVERSHIP-20261223-x86_64.iso
+00ca4a57589353906b2e280a830c402a469b49e2d4dc46c16fea54df6d28609a  /srv/hardarch/archvm/iso/archvm-rc1-20261223-x86_64.iso
+b15397da3a6bc61be242524e88d60244884b6178d413ac44978b5291c8d95c78  /srv/hardarch/archvm/iso/archvm-rc1-debug-20261223-x86_64.iso
+3bebc1c8644f66fbeb6e51e220602a44a1becf1a139b4317657734617ae634cc  /srv/hardarch/archvm/iso/archvm-rc1-RELEASETEST-NEVERSHIP-20261223-x86_64.iso

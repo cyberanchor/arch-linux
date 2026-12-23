@@ -1,0 +1,15 @@
+[    3.935312] localhost kernel: RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks, data leaks possible!
+[    4.319466] localhost systemd[1]: Failed to transition into init label 'system_u:system_r:init_t:s0', ignoring: Permission denied
+[    4.325242] localhost kernel: lkrg: loading out-of-tree module taints kernel.
+[    4.500766] localhost systemd-sysctl[256]: Couldn't write '16' to 'kernel/sysrq', ignoring: No such file or directory
+[    4.501442] localhost systemd-sysctl[256]: Couldn't write '1' to 'kernel/core_uses_pid', ignoring: No such file or directory
+[    4.777287] localhost systemd-udevd[265]: /usr/lib/udev/rules.d/70-archvm-clip.rules:3 User user configured to own a device node is not a system user. Support for device node ownership by non-system accounts is deprecated and will be removed in the future.
+[    6.590599] localhost accounts-daemon[354]: Unable to open /etc/tcb: No such file or directory
+[    6.596477] localhost dbus-broker-launch[322]: Activation request for 'org.freedesktop.home1' failed: The systemd unit 'dbus-org.freedesktop.home1.service' could not be found.
+[    6.596658] localhost accounts-daemon[354]: couldn't list homed users: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Could not activate remote peer 'org.freedesktop.home1': activation request failed: unknown unit
+[    7.555635] localhost dbus-broker-launch[412]: Service file '/usr/share/dbus-1/services/org.xfce.Thunar.FileManager1.service' is not named after the D-Bus name 'org.freedesktop.FileManager1'.
+[    7.556550] localhost dbus-broker-launch[412]: Service file '/usr/share/dbus-1/services/org.xfce.xfce4-notifyd.Notifications.service' is not named after the D-Bus name 'org.freedesktop.Notifications'.
+[    7.556855] localhost dbus-broker-launch[412]: Service file '/usr/share/dbus-1/services/org.xfce.xfce4-notifyd.Notifyd.service' is not named after the D-Bus name 'org.xfce.Notifyd'.
+[    8.008225] localhost systemctl[450]: Failed to connect to user scope bus via local transport: $DBUS_SESSION_BUS_ADDRESS and $XDG_RUNTIME_DIR not defined (consider using --machine=<user>@.host --user to connect to bus of other user)
+[   12.569246] localhost python[639]: dbus reply error: [ "org.freedesktop.DBus.Error.ServiceUnknown" ] "The name is not activatable"
+[   12.569287] localhost python[639]: dbus reply error: [ "org.freedesktop.DBus.Error.ServiceUnknown" ] "The name is not activatable"

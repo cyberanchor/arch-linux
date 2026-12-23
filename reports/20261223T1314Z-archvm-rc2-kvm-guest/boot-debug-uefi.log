@@ -1,0 +1,22 @@
+RESULT reaches-root-console PASS 14 s after QEMU start
+RESULT flavour-debug PASS 
+RESULT selinux-enforcing PASS context root:sysadm_r:sysadm_t:s0-s0:c0.c1023
+RESULT graphical-target-reached PASS graphical.target running active active active
+RESULT no-failed-units PASS 
+RESULT squashfs-in-ram PASS archvm-ram tmpfs /run/archvm/ram /dev/loop0: [0027]:2 (/run/archvm/ram/archvm.sfs) tmpfs total 1033388 -rw-r--r--. 1 root root 1058185216 Dec 23 13:02 archvm.sfs -rw-r--r--. 1 root root        141 Dec
+RESULT root-overlay PASS overlay + squashfs lower + tmpfs upper
+RESULT medium-not-mounted PASS 
+RESULT no-swap PASS 
+RESULT kernel-archvm PASS 7.3.10-hardened1-1-hardened-custom-archvm
+RESULT lkrg-loaded PASS 
+RESULT modules-locked PASS insmod: ERROR: could not insert module /usr/bin/true: Operation not permitted rc=1 kernel.modules_disabled = 1
+RESULT hardened-malloc-pid1 PASS /usr/lib/libhardened_malloc.so vm.max_map_count = 1048576 5 230 /usr/lib/systemd/systemd-journ 5 347 /usr/bin/lightdm 5 378 lightdm --session-child 13 16 5 374 /usr/lib/Xorg :0 -seat seat0 - 5
+RESULT max-map-count PASS 
+RESULT lightdm-xorg PASS 
+RESULT avc-denials-listed PASS 35 distinct denial(s), see avc.txt
+RESULT medium-eject-no-force PASS ide2-cd0 
+RESULT alive-after-eject PASS running
+RESULT screenshot-taken PASS /root/rc2-tests/boot-debug-uefi/screen.png
+RESULT acpi-powerdown-button PASS 1 s
+== 20 checks, 0 failed
+output: /root/rc2-tests/boot-debug-uefi

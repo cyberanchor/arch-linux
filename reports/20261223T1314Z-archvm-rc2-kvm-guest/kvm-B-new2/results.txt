@@ -1,0 +1,9 @@
+reaches-root-console PASS 15 s after QEMU start
+clocksource-kvm-clock PASS current_clocksource=kvm-clock; available: kvm-clock tsc acpi_pm
+kvm-clock-in-dmesg PASS [    0.029077] kvm-guest: PV spinlocks disabled, no host support | [    3.395978] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns | [    3.403837] clock
+ps2-mouse-bound PASS name=ImExPS/2 Generic Explorer Mouse handlers=event2 
+desktop-up PASS Xorg=True, screenshot 30738 bytes
+pointer-rel-events-reach-guest PASS REL events 60 sumx 150 sumy 90 (sent 30 x (+5,+3) with QMP input-send-event)
+timing-run-1 PASS clock_gettime MONOTONIC 128 ns/call, time.time 134 ns/call | 300000 bytes (300 kB, 293 KiB) copied, 0.358791 s, 836 kB/s | workload dd-bs1 wall 0.377 s | intr 216125 120 13 0 0 248 0 0 0 0 0 0 0 | ctxt 217828
+timing-run-2 PASS clock_gettime MONOTONIC 127 ns/call, time.time 133 ns/call | 300000 bytes (300 kB, 293 KiB) copied, 0.354874 s, 845 kB/s | workload dd-bs1 wall 0.370 s | intr 217592 120 13 0 0 272 0 0 0 0 0 0 0 | ctxt 218308
+acpi-powerdown-clean PASS 1 s

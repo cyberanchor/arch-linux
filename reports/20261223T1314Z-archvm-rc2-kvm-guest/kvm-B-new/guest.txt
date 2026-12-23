@@ -1,0 +1,115 @@
+### kernel
+$ uname -r; nproc; cat /proc/cmdline; grep -m1 'model name' /proc/cpuinfo
+(rc 0)
+7.3.10-hardened1-1-hardened-custom-archvm
+8
+BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-hardened-custom selinux=1 enforcing=1 ipv6.disable=1 lockdown=integrity module.sig_enforce=1 slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1 randomize_kstack_offset=on vsyscall=none oops=panic panic=10 hash_pointers=always proc_mem.force_override=never bdev_allow_write_mounted=0 spectre_v2=on spec_store_bypass_disable=on mitigations=auto random.trust_cpu=off random.trust_bootloader=off extra_latent_entropy transparent_hugepage=madvise zswap.enabled=0 audit=1 audit_backlog_limit=8192 quiet loglevel=3 archvm.debug console=ttyS0,115200 console=tty0  initrd=/arch/boot/x86_64/initramfs-linux-hardened-custom.img
+model name	: AMD EPYC-Rome-v4 Processor (no XSAVES)
+
+### clocksource
+$ cat /sys/devices/system/clocksource/clocksource0/current_clocksource; cat /sys/devices/system/clocksource/clocksource0/available_clocksource
+(rc 0)
+kvm-clock
+kvm-clock tsc acpi_pm 
+
+### dmesg clock
+$ dmesg | grep -iE 'kvm-clock|clocksource|kvm-guest|tsc:|hpet|PV spinlock|steal' | head -30
+(rc 0)
+[    0.084113] kvm-guest: PV spinlocks disabled, no host support
+[   19.114898] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
+[   19.124979] clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x311fd208cfc, max_idle_ns: 440795283699 ns
+[   19.623498] clocksource: Switched to clocksource kvm-clock
+[   19.635961] clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+[   19.651515] clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x311fd208cfc, max_idle_ns: 440795283699 ns
+[   35.252399] clocksource: Watchdog remote CPU 6 read timed out
+
+### input devices
+$ cat /proc/bus/input/devices; dmesg | grep -iE 'psmouse|i8042|ps/2|input:' | head -20
+(rc 0)
+I: Bus=0019 Vendor=0000 Product=0001 Version=0000
+N: Name="Power Button"
+P: Phys=LNXPWRBN/button/input0
+S: Sysfs=/devices/platform/LNXPWRBN:00/input/input0
+U: Uniq=
+H: Handlers=kbd event0 
+B: PROP=0
+B: EV=3
+B: KEY=8000 10000000000000 0
+
+I: Bus=0011 Vendor=0001 Product=0001 Version=ab41
+N: Name="AT Translated Set 2 keyboard"
+P: Phys=isa0060/serio0/input0
+S: Sysfs=/devices/platform/i8042/serio0/input/input1
+U: Uniq=
+H: Handlers=kbd leds event1 
+B: PROP=0
+B: EV=120013
+B: KEY=402000007 ff803078f800d001 feffffdfffcfffff fffffffffffffffe
+B: MSC=10
+B: LED=7
+
+I: Bus=0011 Vendor=0002 Product=0006 Version=0000
+N: Name="ImExPS/2 Generic Explorer Mouse"
+P: Phys=isa0060/serio1/input0
+S: Sysfs=/devices/platform/i8042/serio1/input/input3
+U: Uniq=
+H: Handlers=event2 
+B: PROP=1
+B: EV=7
+B: KEY=1f0000 0 0 0 0
+B: REL=143
+
+[   19.680685] input: Power Button as /devices/platform/LNXPWRBN:00/input/input0
+[   19.763432] i8042: PNP: PS/2 Controller [PNP0303:KBD,PNP0f13:MOU] at 0x60,0x64 irq 1,12
+[   19.764358] serio: i8042 KBD port at 0x60,0x64 irq 1
+[   19.764446] serio: i8042 AUX port at 0x60,0x64 irq 12
+[   19.767263] input: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input1
+[   19.803169] input: ImExPS/2 Generic Explorer Mouse as /devices/platform/i8042/serio1/input/input3
+
+### desktop
+$ pgrep -a Xorg | cut -c1-80; pgrep -x xfce4-session; pgrep -x lightdm | head -1; getenforce
+(rc 0)
+433 /usr/lib/Xorg :0 -seat seat0 -auth /run/lightdm/root/:0 -nolisten tcp vt7 -n
+471
+406
+Enforcing
+
+### start reader
+$ echo aW1wb3J0IHN0cnVjdCxzeXMsdGltZQpmPW9wZW4oJy9kZXYvaW5wdXQvZXZlbnQyJywncmInLGJ1ZmZlcmluZz0wKTtlbmQ9dGltZS50aW1lKCkrMTQ7bj0wO3N4PTA7c3k9MAppbXBvcnQgb3Msc2VsZWN0CndoaWxlIHRpbWUudGltZSgpPGVuZDoKIGlmIHNlbGVjdC5zZWxlY3QoW2ZdLFtdLFtdLDAuNSlbMF06CiAgZD1vcy5yZWFkKGYuZmlsZW5vKCksMjQpCiAgaWYgbGVuKGQpPT0yNDoKICAgdCxjLHY9c3RydWN0LnVucGFjaygnSEhpJyxkWzE2Ol0pCiAgIGlmIHQ9PTI6CiAgICBuKz0xCiAgICBpZiBjPT0wOiBzeCs9dgogICAgaWYgYz09MTogc3krPXYKcHJpbnQoJ1JFTCBldmVudHMnLG4sJ3N1bXgnLHN4LCdzdW15JyxzeSkK | base64 -d > /tmp/ev.py; (python3 -I /tmp/ev.py > /tmp/ev.out 2>&1 &); sleep 1; echo started
+(rc 0)
+started
+
+### reader result
+$ for i in $(seq 1 20); do [ -s /tmp/ev.out ] && break; sleep 1; done; cat /tmp/ev.out
+(rc 0)
+REL events 60 sumx 150 sumy 90
+
+### xdotool
+$ which xdotool; ls /usr/bin/xdotool 2>&1 | head -1
+(rc 0)
+which: no xdotool in (/usr/local/sbin:/usr/local/bin:/usr/bin)
+ls: cannot access '/usr/bin/xdotool': No such file or directory
+
+### timing run 1
+$ echo aW1wb3J0IHRpbWUKdD10aW1lLnBlcmZfY291bnRlcigpO249MzAwMDAwCmZvciBfIGluIHJhbmdlKG4pOiB0aW1lLmNsb2NrX2dldHRpbWUodGltZS5DTE9DS19NT05PVE9OSUMpCmE9dGltZS5wZXJmX2NvdW50ZXIoKS10CnQ9dGltZS5wZXJmX2NvdW50ZXIoKQpmb3IgXyBpbiByYW5nZShuKTogdGltZS50aW1lKCkKYj10aW1lLnBlcmZfY291bnRlcigpLXQKcHJpbnQoJ2Nsb2NrX2dldHRpbWUgTU9OT1RPTklDICUuMGYgbnMvY2FsbCwgdGltZS50aW1lICUuMGYgbnMvY2FsbCcgJSAoYS9uKjFlOSwgYi9uKjFlOSkpCg== | base64 -d > /tmp/t.py; python3 -I /tmp/t.py; s=$(date +%s.%N); dd if=/dev/zero of=/dev/null bs=1 count=300000 2>&1 | tail -1; e=$(date +%s.%N); echo workload dd-bs1 wall $(echo "$e $s" | awk '{printf "%.3f", $1-$2}') s; grep -E '^(ctxt|intr)' /proc/stat | cut -c1-40
+(rc 0)
+clock_gettime MONOTONIC 204 ns/call, time.time 197 ns/call
+300000 bytes (300 kB, 293 KiB) copied, 0.588445 s, 510 kB/s
+workload dd-bs1 wall 0.655 s
+intr 288834 139 13 0 0 450 0 0 0 0 0 0 0
+ctxt 242007
+
+### timing run 2
+$ echo aW1wb3J0IHRpbWUKdD10aW1lLnBlcmZfY291bnRlcigpO249MzAwMDAwCmZvciBfIGluIHJhbmdlKG4pOiB0aW1lLmNsb2NrX2dldHRpbWUodGltZS5DTE9DS19NT05PVE9OSUMpCmE9dGltZS5wZXJmX2NvdW50ZXIoKS10CnQ9dGltZS5wZXJmX2NvdW50ZXIoKQpmb3IgXyBpbiByYW5nZShuKTogdGltZS50aW1lKCkKYj10aW1lLnBlcmZfY291bnRlcigpLXQKcHJpbnQoJ2Nsb2NrX2dldHRpbWUgTU9OT1RPTklDICUuMGYgbnMvY2FsbCwgdGltZS50aW1lICUuMGYgbnMvY2FsbCcgJSAoYS9uKjFlOSwgYi9uKjFlOSkpCg== | base64 -d > /tmp/t.py; python3 -I /tmp/t.py; s=$(date +%s.%N); dd if=/dev/zero of=/dev/null bs=1 count=300000 2>&1 | tail -1; e=$(date +%s.%N); echo workload dd-bs1 wall $(echo "$e $s" | awk '{printf "%.3f", $1-$2}') s; grep -E '^(ctxt|intr)' /proc/stat | cut -c1-40
+(rc 0)
+clock_gettime MONOTONIC 194 ns/call, time.time 205 ns/call
+300000 bytes (300 kB, 293 KiB) copied, 0.538759 s, 557 kB/s
+workload dd-bs1 wall 0.598 s
+intr 293342 139 13 0 0 555 0 0 0 0 0 0 0
+ctxt 243362
+
+### sync
+$ sync
+(rc 0)
+
+

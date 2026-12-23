@@ -1,0 +1,7 @@
+reaches-root-console PASS 19 s after QEMU start
+clocksource-kvm-clock PASS current_clocksource=kvm-clock; available: kvm-clock tsc hpet acpi_pm
+kvm-clock-in-dmesg PASS [    4.631007] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns | [    4.638226] clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns:
+desktop-up PASS Xorg=True, screenshot 30800 bytes
+timing-run-1 PASS clock_gettime MONOTONIC 138 ns/call, time.time 166 ns/call | 300000 bytes (300 kB, 293 KiB) copied, 0.240008 s, 1.2 MB/s | workload dd-bs1 wall 0.267 s | intr 114276 17 13 0 0 403 0 0 0 1 0 0 0  | ctxt 200231
+timing-run-2 PASS clock_gettime MONOTONIC 128 ns/call, time.time 134 ns/call | 300000 bytes (300 kB, 293 KiB) copied, 0.230841 s, 1.3 MB/s | workload dd-bs1 wall 0.249 s | intr 115309 17 13 0 0 431 0 0 0 1 0 0 0  | ctxt 200734
+acpi-powerdown-clean PASS 1 s
