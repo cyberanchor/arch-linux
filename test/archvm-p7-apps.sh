@@ -139,8 +139,10 @@ def mark():
     rc, o = sh("mark", "date -u +'%Y-%m-%d %H:%M:%S'"); time.sleep(1.2); return o.strip().split("\n")[-1]
 def ks_since(mk):
     """kill-switch drops of this phase from the kernel log, without the kernel's own RSTs for connections that Tor has already closed
-    (no socket, no uid: they are dropped and logged as well; recorded as a finding for the kill switch, not caused by an application)"""
-    rc, o = sh("kill switch log since " + mk, "journalctl -k --no-pager --since '%s' | grep 'ARCHVM-KS-OUT' | grep -v ' RST ' | cut -c1-220" % mk)
+    (no socket, no uid: they are dropped and logged as well; recorded as a finding for the kill switch, not caused by an application),
+    and without pure ACK segments (flags: ACK only) of such an orphaned connection (KI-AV-055; a direct connection of an application
+    always starts with a SYN, which is still reported)"""
+    rc, o = sh("kill switch log since " + mk, "journalctl -k --no-pager --since '%s' | grep 'ARCHVM-KS-OUT' | grep -v ' RST ' | grep -v 'RES=0x00 ACK URGP' | cut -c1-220" % mk)
     return [l for l in o.splitlines() if "ARCHVM-KS-OUT" in l]
 def drops():
     rc, o = sh("drop counter", "nft list chain inet archvm output | grep -E 'counter packets' | tail -1")
