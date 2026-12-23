@@ -121,6 +121,8 @@ EXPECTED = [
     r"comm=\"podman\".*/dev/ttyS0",                                                                    # KI-AV-044
     r"tcontext=root:sysadm_r:(podman_t|setfiles_t)",
     r"scontext=system_u:system_r:(policykit_t|systemd_\w+_t|systemd_logind_t)",                          # not ours
+    r"comm=\"xfdesktop\".*scontext=user_u:user_r:user_t:s0 tcontext=system_u:object_r:mount_runtime_t:s0",   # KI-AV-062: desktop icons probe /run/mount
+    r"\{ getattr \}.*comm=\"gmain\" path=\"/home/user/\.Xauthority-[cl]\".*user_home_dir_t",             # KI-AV-062: home directory monitor sees the xauth lock files
     # LibreWolf (archvm_browser.te dontaudit rules, KI-AV-051): GPU probe child, cgroup/PSI/selinux-config probes, inotify watches, glycin's bwrap, p11-kit map
     r"gfxtest.*scontext=user_u:user_r:mozilla_t:s0",
     r"\{ watch \}.*scontext=user_u:user_r:mozilla_t:s0",
