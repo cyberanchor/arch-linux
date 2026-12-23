@@ -133,6 +133,8 @@ r("sysctl-modules-disabled-userns-maxmap", "kernel.modules_disabled = 1" in o an
 r("sysctl-kptr-dmesg-aslr", re.search(r"kernel.kptr_restrict = [12]", o) is not None and "kernel.dmesg_restrict = 1" in o and "kernel.randomize_va_space = 2" in o, " ".join(l for l in o.split("\n") if "kptr" in l or "dmesg" in l or "randomize_va" in l))
 r("ipv6-off-no-forwarding", "net.ipv4.ip_forward = 0" in o and ("disable_ipv6 = 1" in o or "cannot stat" in o or "No such file" in o), "")
 r("lkrg-loaded", "lkrg" in o, "")
+rc, o = sh("clocksource", "cat /sys/devices/system/clocksource/clocksource0/current_clocksource /sys/devices/system/clocksource/clocksource0/available_clocksource")
+r("clocksource-kvm-clock", o.strip().split("\n")[0].strip() == "kvm-clock", o.strip().replace("\n", " | ")[:120])   # KI-AV-058: paravirtual KVM clock, not acpi_pm/hpet
 rc, o = sh("hardened_malloc", "cat /etc/ld.so.preload; for p in 1 $(pgrep -x Xorg) $(pgrep -x tor) $(pgrep -x NetworkManager) $(pgrep -x lightdm | head -1); do echo $p $(tr '\\0' ' ' < /proc/$p/cmdline | cut -c1-40) $(grep -c libhardened_malloc /proc/$p/maps); done")
 rows = [l.split() for l in o.split("\n")[1:] if l.strip()]
 r("hardened-malloc-preload-and-mapped", "/usr/lib/libhardened_malloc.so" in o and rows and all(x[-1].isdigit() and int(x[-1]) > 0 for x in rows), " | ".join(" ".join(x) for x in rows)[:250])
