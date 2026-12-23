@@ -1,0 +1,1 @@
+      9 AVC avc:  denied  { execute } for  comm="electrum" path=2F6D656D66643A6C6962666669202864656C6574656429 scontext=user_u:user_r:user_t:s0 tcontext=user_u:object_r:user_tmpfs_t:s0 tclass=file

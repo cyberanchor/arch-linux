@@ -333,7 +333,7 @@ Phase status (2026-12-23, RC1 integration, [report](../../reports/20261223T0430Z
 | libevent fix (KI-AV-046) | done 2026-12-23: patched libevent 2.1.13-4.1 in the repo and in all three ISOs (previous ISOs in iso-old-20261223-pre-libevent), [report](../../reports/20261223T0905Z-archvm-libevent-fix.md) |
 | P8 | done: `archvm-clip` in the clean image, `test/archvm-clip.sh` full/nullport/noport |
 | P9, P10, P11, P12 | open |
-| P13 | next: full release test on the ISOs of the integration report (a release-test ISO exists for the console) |
+| P13 | done 2026-12-23: **PASS, 0 blocking issues** on the ISOs of the libevent-fix report (hashes in the [report](../../reports/20261223T0955Z-archvm-rc1-p13.md)); new non-blocking rows KI-AV-055, KI-AV-056; `test/archvm-release-checks.sh` added |
 
 The critical path is P0 → P1 → P2 → P3 → P4 → P5 → P7 → P10 → P13; P6 runs beside P4/P5.
 

@@ -1,0 +1,90 @@
+reaches-root-console PASS 
+session-up-enforcing PASS Enforcing root:sysadm_r:sysadm_t:s0-s0:c0.c1023
+tor-running PASS 
+electrum-skel-config PASS 
+electrum-running PASS pids [965]
+electrum-in-user_t PASS user_u:user_r:user_t:s0
+electrum-hardened-malloc PASS pids without: []
+electrum-connected-through-tor PASS /usr/lib/python3.14/site-packages/dns/dnssecalgs/dsa.py:15: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in
+electrum-only-9152 PASS       1 127.0.0.1:45372 127.0.0.1:9152 |       1 127.0.0.1:45382 127.0.0.1:9152 |       1 127.0.0.1:45400 127.0.0.1:9152 |       1 127.0.0.1:45418 127.0.0.1:9152 |       1 127.0.0.1:45430 127.0.0.1:91
+electrum-stops PASS 
+electrum-no-direct-traffic PASS 0 kill-switch drop(s) not caused by a RST: 
+electrum-no-avc-denials PASS 0 record(s)
+monero-no-local-daemon PASS /usr/share/doc/archvm/monero.txt | units=1 | running=0 | disabled
+monero-gui-running PASS pids [1811]
+monero-gui-in-user_t PASS user_u:user_r:user_t:s0
+monero-gui-hardened-malloc PASS pids without: []
+monero-gui-flags PASS user_u:user_r:user_t:s0 5 Name:	monero-wallet-g State:	S (sleeping) PaX:	PeMRs  /usr/bin/monero-wallet-gui
+monero-gui-socks-9153 PASS /usr/bin/monero-wallet-gui --socks5-proxy 127.0.0.1:9153 --disable-check-updates 
+monero-cli-synced-through-tor PASS llet 46u656]: status [wallet 46u656]: Refreshed 3834183/3834183, synced, daemon RPC v3.16, SSL [wallet 46u656]: exit
+monero-cli-needs-a-node PASS 
+monero-no-direct-traffic PASS 0 kill-switch drop(s) not caused by a RST: 
+monero-no-avc-denials PASS 0 record(s)
+psi-package-installed PASS warning: database file for 'core' does not exist (use '-Sy' to download) | warning: database file for 'extra' does not exist (use '-Sy' to d
+psi-running PASS pids [2605]
+psi-in-user_t PASS user_u:user_r:user_t:s0
+psi-hardened-malloc PASS pids without: []
+psi-proxy-preconfigured PASS /home/user/.config/psi+/profiles/default/options.xml <proxies> <archvm-tor> <host type="QString">127.0.0.1</host> <user type="QString"></user> <name type="QString">Tor (archvm)</name> <useAuth type="b
+psi-no-direct-traffic PASS 0 kill-switch drop(s) not caused by a RST: 
+psi-no-avc-denials PASS 0 record(s)
+psi-socksport-9154-isTor PASS {"IsTor":true,"IP":"171.25.193.20"}
+tox-image-in-readonly-store PASS <none>:<none> 1.06 kB | localhost/archvm-qtox:latest 565 MB | db.sql | defaultNetworkBackend | overlay | overlay-images | overlay-layers | storage.lock | userns
+tox-seccomp-extra-denials PASS io_uring_setup [('SCMP_ACT_ERRNO', False)] | io_uring_enter [('SCMP_ACT_ERRNO', False)] | userfaultfd [('SCMP_ACT_ERRNO', False)] | unshare [('SCMP_ACT_ERRNO', False)] | setns [('SCMP_ACT_ERRNO', False)] | clone3 [('SCMP_ACT_ERRNO', False)] | clone [('SCMP_ACT_ALLOW', True)] | read [('SCMP_ACT_ALLOW
+tox-unit-started-by-desktop-user PASS rc=0 | active
+tox-container-running-container_t PASS archvm-tox localhost/archvm-qtox:latest none [CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_FSETID CAP_KILL CAP_NET_BIND_SERVICE CAP_SETFCAP CAP_SETGID CAP_SETPCAP CAP_SETUID CAP_SYS_CHROOT] true [no-new-privileges seccomp=/run/archvm/tox-seccomp.json] system_u:sy
+tox-container-hardened PASS ILL CAP_NET_BIND_SERVICE CAP_SETFCAP CAP_SETGID CAP_SETPCAP CAP_SETUID CAP_SYS_CHROOT] true [no-new-privileges seccomp=/run/archvm/tox-seccomp.json] system_u:system_r:container_t:s0:c414,c607 3279 ? 00:00:00 archvm-qtox-ent system
+tox-container-no-network-only-socks-bridge PASS 1: lo inet 127.0.0.1/8 scope host lo\ valid_lft forever preferred_lft forever direct-rc=1 05 00 CapEff: 0000000000000000 NoNewPrivs: 1 Seccomp: 2 Seccomp_filters: 1 unshare: unshare(0x10000000): Operation not permitted unshare-rc=1 1000
+tox-container-seccomp-caps-nonewprivs PASS CapEff: 0000000000000000 NoNewPrivs: 1 Seccomp: 2 Seccomp_filters: 1 unshare: unshare(0x10000000): Operation not permitted unshare-rc=1 1000
+tox-container-unshare-denied PASS 
+tox-container-runs-as-uid-1000 PASS 
+tox-bridge-connects-to-the-internet-through-tor PASS 3 09:32:23 socat[26] N socket 1 (fd 5) is at EOF 2026/12/23 09:32:23 socat[26] N socket 2 (fd 6) is at EOF 2026/12/23 09:32:23 socat[26] N exiting with status 0
+tox-profile-dir-labelled-for-container-and-user-owned PASS drwx------. 2 user user system_u:object_r:container_file_t:s0 40 Dec 23 09:31 /home/user/.config/tox
+tox-unit-stopped-by-desktop-user PASS inactive0
+tox-no-direct-traffic PASS 0 kill-switch drop(s) not caused by a RST: 
+tox-no-avc-denials PASS 0 record(s)
+tox-backup-7z-sha256-b64-and-restore PASS 3232Z.7z.b64 tox_20261223T093232Z.7z.sha256 tox_20261223T093232Z.7z: OK b64-matches sha256 ok restored into /home/user/.config/tox secret /home/user/.config/tox
+tox-restore-from-b64-and-corruption-detected PASS restored into /home/user/.config/tox secret base64: invalid input no sha256 file next to the archive: checksum not checked
+terminal-running PASS pids [4467]
+terminal-in-user_t PASS user_u:user_r:user_t:s0
+terminal-hardened-malloc PASS pids without: []
+editor-running PASS pids [4761]
+editor-in-user_t PASS user_u:user_r:user_t:s0
+editor-hardened-malloc PASS pids without: []
+ssh-to-hostname-through-tor PASS Warning: Permanently added 'github.com' (ED25519) to the list of known hosts. git@github.com: Permission denied (publick
+ssh-to-onion-through-tor PASS debug1: Executing proxy command: exec /usr/bin/nc -X 5 -x 127.0.0.1:9155 hpa6uc2gw5wpx3766b7cs2skhrb56dqt6ciscnt3pxtfal2ilviih6qd.onion 22 debug1: Remote protocol version 2.0, remote software version 
+ssh-proxycommand-own-socksport PASS proxycommand /usr/bin/nc -X 5 -x 127.0.0.1:9155 %h %p | Pseudo-terminal will not be allocated because 
+gnupg-sign-encrypt-decrypt-as-user PASS gpg: revocation certificate stored as '/home/user/.gnupg/openpgp-revocs.d/965AAF636B66B5E0F67E8A8CD02089348CDB0E96.rev' 1 hello
+gnupg-hkps-keyserver-lookup-through-tor PASS gpg: key 528897B826403ADA: new key but contains no user ID - skipped gpg: Total number processed: 1 gpg:           w/o user IDs: 1
+gnupg-onion-keyserver-lookup-through-tor PASS gpg: key 528897B826403ADA: new key but contains no user ID - skipped gpg: Total number processed: 1 gpg:           w/o user IDs: 1
+pinentry-runs-as-user PASS OK Pleased to meet you, process 5511 D 1.3.3 OK -rwxr-xr-x. 1 root root    732 Nov 28 23:14 /usr/bin/pinentry -rwxr-xr-x. 1 root root  80400 Nov 28 23:14 /usr/b
+gpa-running PASS pids [5545]
+gpa-in-user_t PASS user_u:user_r:user_t:s0
+gpa-hardened-malloc PASS pids without: []
+basics-no-direct-traffic FAIL 7 kill-switch drop(s) not caused by a RST: Dec 23 09:32:38 localhost kernel: ARCHVM-KS-OUT IN= OUT=enp0s6 SRC=10.0.2.15 DST=185.125.169.75 LEN=40 TOS=0x00 PREC=0x0
+basics-no-avc-denials PASS 0 record(s)
+librewolf-hardened-running PASS parent pids [6020]
+librewolf-hardened-in-mozilla_t PASS user_u:user_r:mozilla_t:s0
+librewolf-hardened-hardened-malloc PASS 5 mapping(s)
+librewolf-hardened-connects-to-tor-socksport-and-has-content-processes PASS 13 9
+librewolf-hardened-no-direct-traffic FAIL 4 kill-switch drop(s) not caused by a RST: Dec 23 09:33:59 localhost kernel: ARCHVM-KS-OUT IN= OUT=enp0s6 SRC=10.0.2.15 DST=185.125.169.75 LEN=40 TOS=0x00 PREC=0x0
+librewolf-hardened-no-avc-denials PASS 0 record(s): 
+librewolf-hardened-wasm-running PASS parent pids [7234]
+librewolf-hardened-wasm-in-mozilla_t PASS user_u:user_r:mozilla_t:s0
+librewolf-hardened-wasm-hardened-malloc PASS 5 mapping(s)
+librewolf-hardened-wasm-connects-to-tor-socksport-and-has-content-processes PASS 14 9
+librewolf-hardened-wasm-no-direct-traffic FAIL 4 kill-switch drop(s) not caused by a RST: Dec 23 09:34:53 localhost kernel: ARCHVM-KS-OUT IN= OUT=enp0s6 SRC=10.0.2.15 DST=185.125.169.75 LEN=40 TOS=0x00 PREC=0x0
+librewolf-hardened-wasm-no-avc-denials PASS 0 record(s): 
+librewolf-strict-running PASS parent pids [8413]
+librewolf-strict-in-mozilla_t PASS user_u:user_r:mozilla_t:s0
+librewolf-strict-hardened-malloc PASS 5 mapping(s)
+librewolf-strict-connects-to-tor-socksport-and-has-content-processes PASS 14 9
+librewolf-strict-no-direct-traffic FAIL 4 kill-switch drop(s) not caused by a RST: Dec 23 09:35:45 localhost kernel: ARCHVM-KS-OUT IN= OUT=enp0s6 SRC=10.0.2.15 DST=185.125.169.75 LEN=40 TOS=0x00 PREC=0x0
+librewolf-strict-no-avc-denials PASS 0 record(s): 
+librewolf-onion-error-page-browser-running PASS parent pids [9562], address kxin6btzwaur5dvy4baa6jdpy6bgi54tpuwfs232626ntzc66mc4dcyd.onion
+librewolf-onion-error-no-avc-denials PASS 0 record(s): 
+menu-entries-have-english-and-russian-names PASS see menu.txt
+our-desktop-files-validate PASS end
+librewolf-menu-entries-present PASS librewolf: Name=LibreWolf (Hardened) | Exec=/usr/local/bin/librewolf-mode hardened %u archvm-wasm: Name=LibreWolf (Hardened, WebAssembly on) | Exec=/usr/local/bin/librewolf-mode hardened-wasm %u archvm-strict: Name=LibreWolf (Strict) | Exec
+pcap-only-dhcp-arp-and-tcp-to-relays PASS frames 220101  arp 8  dhcp 2  tcp-to-relays 52314 (4 distinct relays)  violations 0
+no-failed-units PASS 
+acpi-powerdown PASS 2 s

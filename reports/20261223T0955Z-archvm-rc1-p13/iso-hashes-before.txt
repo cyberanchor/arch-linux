@@ -1,0 +1,3 @@
+a29d90c8e8c58e0a9884b7b2b083697b210ce39bf4ecd8762345ab7eb2f5f699  /srv/hardarch/archvm/iso/archvm-rc1-debug-20261223-x86_64.iso
+3179265423f0526a53d20ec4c98b31dfae39a2e5c02bdfa39051362a7fe50287  /srv/hardarch/archvm/iso/archvm-rc1-20261223-x86_64.iso
+bcb7d040f221157bdccb91d4108adce083b6e7d3612acba2c94e949750511166  /srv/hardarch/archvm/iso-releasetest/archvm-rc1-RELEASETEST-NEVERSHIP-20261223-x86_64.iso

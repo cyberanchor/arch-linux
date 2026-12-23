@@ -1,0 +1,11 @@
+boot-debug-bios rc=0
+boot-debug-uefi rc=0
+boot-release rc=0
+boot-releasetest rc=0
+p346 rc=0
+clip-full rc=0
+clip-nullport rc=0
+clip-noport rc=0
+onion=hpa6uc2gw5wpx3766b7cs2skhrb56dqt6ciscnt3pxtfal2ilviih6qd.onion
+p7 rc=1
+finished

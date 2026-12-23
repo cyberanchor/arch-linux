@@ -1,0 +1,90 @@
+### session
+$ for i in $(seq 1 90); do pgrep -x xfce4-session >/dev/null && pgrep -x xfdesktop >/dev/null && pgrep -x xfce4-panel >/dev/null && /usr/lib/archvm/uexec true >/dev/null 2>&1 && break; sleep 2; done; ps -eZ | grep -E 'xfce4-session|archvm-clip'
+(rc 0)
+user_u:user_r:user_t:s0             389 ?        00:00:00 xfce4-session
+user_u:user_r:user_t:s0             580 ?        00:00:00 archvm-clip
+
+### package files
+$ ls -lZ /usr/bin/archvm-clip /etc/xdg/autostart/archvm-clip.desktop /etc/xdg/Thunar/uca.xml /usr/lib/udev/rules.d/70-archvm-clip.rules /usr/share/applications/archvm-clip-toggle.desktop; file /usr/bin/archvm-clip; /usr/bin/archvm-clip version
+(rc 0)
+-rw-r--r--. 1 root root system_u:object_r:etc_t:s0            280 Dec 22 21:15 /etc/xdg/autostart/archvm-clip.desktop
+-rw-r--r--. 1 root root system_u:object_r:etc_t:s0           1071 Dec 23 08:56 /etc/xdg/Thunar/uca.xml
+-rwxr-xr-x. 1 root root system_u:object_r:bin_t:s0        3129504 Dec 22 21:15 /usr/bin/archvm-clip
+-rw-r--r--. 1 root root system_u:object_r:udev_rules_t:s0     305 Dec 22 21:15 /usr/lib/udev/rules.d/70-archvm-clip.rules
+-rw-r--r--. 1 root root system_u:object_r:usr_t:s0            208 Dec 22 21:15 /usr/share/applications/archvm-clip-toggle.desktop
+/usr/bin/archvm-clip: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, stripped
+archvm-clip 1.0 (protocol 1)
+
+### selinux module
+$ semodule -l | grep -E 'archvm_clip'; ls -lZ /dev/vport* /dev/virtio-ports/* 2>&1; cat /sys/class/virtio-ports/*/name 2>&1
+(rc 1)
+archvm_clip
+ls: cannot access '/dev/vport*': No such file or directory
+ls: cannot access '/dev/virtio-ports/*': No such file or directory
+cat: '/sys/class/virtio-ports/*/name': No such file or directory
+
+### daemon
+$ ps -eZ | grep archvm-clip; ps -o user,uid,args -C archvm-clip
+(rc 0)
+user_u:user_r:user_t:s0             580 ?        00:00:00 archvm-clip
+USER       UID COMMAND
+user      1000 /usr/bin/archvm-clip guest
+
+### guest status
+$ /usr/lib/archvm/uexec 'archvm-clip status'
+(rc 0)
+OK sync=off connected=no
+
+### daemon log
+$ /usr/lib/archvm/uexec 'ps -o args= -C archvm-clip; cat /proc/$(pgrep -x archvm-clip)/status | grep -E '\''State|Threads'\''; ls ~/Downloads 2>&1 | head -3'
+(rc 0)
+/usr/bin/archvm-clip guest
+State:	S (sleeping)
+Threads:	6
+
+### send without port
+$ /usr/lib/archvm/uexec 'echo hi > /tmp/n.txt; archvm-clip send /tmp/n.txt 2>&1; echo rc=$?'
+(rc 0)
+archvm-clip: /tmp/n.txt: the channel to the peer is not open
+rc=1
+
+### avc
+$ dmesg | grep -E 'avc: +denied' | grep -E 'vport|archvm|clip|xclip' ; echo ---; dmesg | grep -cE 'avc: +denied'; journalctl -b --no-pager 2>/dev/null | grep -E 'avc: +denied' | grep -E 'vport|archvm-clip|xclip|notify' | head -20
+(rc 0)
+---
+184
+
+### all avc
+$ journalctl -b --no-pager | grep -E 'avc: +denied' | sed -E 's/.*avc: +denied +//' | sort | uniq -c | sort -rn | head -30
+(rc 0)
+     34 { net_admin } for  pid=432 comm="systemd" capability=12  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+     16 { sys_admin } for  pid=432 comm="systemd" capability=21  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+     16 { bpf } for  pid=432 comm="systemd" capability=39  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability2 permissive=0
+     10 { net_admin } for  pid=312 comm="dbus-broker-lau" capability=12  scontext=system_u:system_r:system_dbusd_t:s0 tcontext=system_u:system_r:system_dbusd_t:s0 tclass=capability permissive=0
+      6 { read } for  pid=432 comm="systemd" name="/" dev="bpf" ino=1 scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:bpf_t:s0 tclass=dir permissive=0
+      6 { net_admin } for  pid=428 comm="systemd-user-ru" capability=12  scontext=system_u:system_r:systemd_user_runtime_dir_t:s0 tcontext=system_u:system_r:systemd_user_runtime_dir_t:s0 tclass=capability permissive=0
+      6 { net_admin } for  pid=375 comm="systemd-user-ru" capability=12  scontext=system_u:system_r:systemd_user_runtime_dir_t:s0 tcontext=system_u:system_r:systemd_user_runtime_dir_t:s0 tclass=capability permissive=0
+      2 { siginh } for  pid=776 comm="semodule" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:semanage_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 { siginh } for  pid=449 comm="bash" scontext=system_u:system_r:local_login_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 { siginh } for  pid=441 comm="systemctl" scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 { siginh } for  pid=427 comm="unix_chkpwd" scontext=system_u:system_r:local_login_t:s0 tcontext=system_u:system_r:chkpwd_t:s0 tclass=process permissive=0
+      2 { siginh } for  pid=338 comm="login" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:system_r:local_login_t:s0 tclass=process permissive=0
+      2 { setattr } for  pid=432 comm="systemd" name="UNIX-STREAM" dev="sockfs" ino=5426 scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      2 { setattr } for  pid=432 comm="systemd" name="UNIX-STREAM" dev="sockfs" ino=5413 scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      2 { rlimitinh } for  pid=776 comm="semodule" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:semanage_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 { rlimitinh } for  pid=449 comm="bash" scontext=system_u:system_r:local_login_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 { rlimitinh } for  pid=427 comm="unix_chkpwd" scontext=system_u:system_r:local_login_t:s0 tcontext=system_u:system_r:chkpwd_t:s0 tclass=process permissive=0
+      2 { rlimitinh } for  pid=338 comm="login" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:system_r:local_login_t:s0 tclass=process permissive=0
+      2 { read } for  pid=811 comm="pgrep" name="9" dev="proc" ino=110 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=811 comm="pgrep" name="8" dev="proc" ino=108 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=811 comm="pgrep" name="85" dev="proc" ino=256 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=811 comm="pgrep" name="84" dev="proc" ino=254 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=811 comm="pgrep" name="80" dev="proc" ino=252 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=811 comm="pgrep" name="806" dev="proc" ino=8749 scontext=user_u:user_r:user_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=dir permissive=0
+      2 { read } for  pid=811 comm="pgrep" name="7" dev="proc" ino=106 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=811 comm="pgrep" name="79" dev="proc" ino=250 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=811 comm="pgrep" name="78" dev="proc" ino=248 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=811 comm="pgrep" name="77" dev="proc" ino=246 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=811 comm="pgrep" name="76" dev="proc" ino=244 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+      2 { read } for  pid=811 comm="pgrep" name="75" dev="proc" ino=242 scontext=user_u:user_r:user_t:s0 tcontext=system_u:system_r:kernel_t:s0 tclass=dir permissive=0
+
