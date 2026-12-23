@@ -2,3 +2,6 @@
 # pam_env: every PAM session (console, display manager, su)
 # Python's pymalloc takes small objects from its own mmap arenas, past hardened_malloc (PLAN.md A13): use malloc
 PYTHONMALLOC=malloc
+# GTK 3 on X11 with the VM's absolute pointer. Without core events, tooltips
+# over the panel stay visible after the pointer moves back to the desktop.
+GDK_CORE_DEVICE_EVENTS=1

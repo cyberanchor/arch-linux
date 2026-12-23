@@ -1,1 +1,3 @@
 WebBrowser=archvm-librewolf
+FileManager=thunar
+TerminalEmulator=xfce4-terminal

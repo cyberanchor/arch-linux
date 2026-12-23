@@ -1,5 +1,5 @@
 # archvm: Whisker menu, the programs of the image
-favorites=librewolf.desktop,electrum.desktop,org.getmonero.Monero.desktop,xfce4-terminal-emulator.desktop,xfce4-file-manager.desktop,org.xfce.mousepad.desktop
+favorites=librewolf.desktop,electrum.desktop,org.getmonero.Monero.desktop,xfce4-terminal-emulator.desktop,xfce4-file-manager.desktop,org.xfce.mousepad.desktop,xfce4-mime-settings.desktop,archvm-tor-menu.desktop
 button-title=Applications
 show-button-title=true
 show-button-icon=true

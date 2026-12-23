@@ -55,6 +55,7 @@
             </Or>
         </Exclude>
         <Layout>
+            <Filename>xfce4-mime-settings.desktop</Filename>
             <Filename>xfce-display-settings.desktop</Filename>
             <Filename>xfce-keyboard-settings.desktop</Filename>
             <Filename>xfce-backdrop-settings.desktop</Filename>
