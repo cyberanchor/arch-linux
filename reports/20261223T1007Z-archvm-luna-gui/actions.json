@@ -1,0 +1,220 @@
+[
+  {
+    "utc": "10:07:54",
+    "screen": "01boot.png",
+    "actions": [
+      "wait=50"
+    ]
+  },
+  {
+    "utc": "10:09:02",
+    "actions": [
+      "click=620,433",
+      "wait=8"
+    ],
+    "step": "02confirmed"
+  },
+  {
+    "utc": "10:09:19",
+    "screen": "03tor.png",
+    "actions": [
+      "wait=45"
+    ]
+  },
+  {
+    "utc": "10:10:15",
+    "screen": "04menu.png",
+    "actions": [
+      "click=62,14"
+    ]
+  },
+  {
+    "utc": "10:10:25",
+    "screen": "05accessories.png",
+    "actions": [
+      "click=366,159"
+    ]
+  },
+  {
+    "utc": "10:10:35",
+    "screen": "06internet.png",
+    "actions": [
+      "click=361,191"
+    ]
+  },
+  {
+    "utc": "10:10:44",
+    "actions": [
+      "click=364,159",
+      "click=95,299"
+    ],
+    "step": "07editor-menu"
+  },
+  {
+    "utc": "10:10:54",
+    "screen": "08editor.png",
+    "actions": [
+      "click=89,218",
+      "wait=3"
+    ]
+  },
+  {
+    "utc": "10:11:10",
+    "actions": [
+      "ctrl-a",
+      "text=ArchVM",
+      "GUI",
+      "live",
+      "test",
+      "-",
+      "Luna.",
+      "Saved",
+      "and",
+      "reopened",
+      "through",
+      "Mousepad.",
+      "ret",
+      "ctrl-s",
+      "wait=1",
+      "text=/home/user/luna-gui-note.txt",
+      "ret",
+      "wait=2"
+    ],
+    "note": "Input quoting error in the initial test harness. Extra words were interpreted as key names. Exclude this step from scripted replay.",
+    "step": "09note"
+  },
+  {
+    "utc": "10:11:46",
+    "actions": [
+      "ret",
+      "wait=2",
+      "ctrl-a",
+      "text=ArchVM GUI live test by Luna",
+      "ctrl-s",
+      "wait=1",
+      "text=/root/no-such-directory/note.txt",
+      "ret",
+      "wait=2"
+    ],
+    "step": "10saved"
+  },
+  {
+    "utc": "10:12:11",
+    "screen": "11noteclean.png",
+    "actions": [
+      "ctrl-a",
+      "text=ArchVM GUI live test by Luna",
+      "ctrl-s",
+      "wait=1"
+    ]
+  },
+  {
+    "utc": "10:12:26",
+    "screen": "12missing.png",
+    "actions": [
+      "ctrl-o",
+      "text=/home/user/does-not-exist.txt",
+      "ret",
+      "wait=2"
+    ]
+  },
+  {
+    "utc": "10:12:43",
+    "actions": [
+      "ctrl-shift-s"
+    ],
+    "step": "13savefail"
+  },
+  {
+    "utc": "10:12:53",
+    "screen": "14badpath.png",
+    "actions": [
+      "ctrl-a",
+      "text=/root/no-such-dir/note.txt",
+      "ret",
+      "wait=2"
+    ]
+  },
+  {
+    "utc": "10:13:16",
+    "screen": "15recover.png",
+    "actions": [
+      "ret",
+      "ctrl-a",
+      "text=/home/user/luna-recovered.txt",
+      "ret",
+      "wait=2",
+      "text=Recovered after save error",
+      "ctrl-s",
+      "wait=1"
+    ]
+  },
+  {
+    "utc": "10:13:37",
+    "screen": "16unsaved.png",
+    "actions": [
+      "text=Unsaved should cancel",
+      "alt-f4"
+    ]
+  },
+  {
+    "utc": "10:13:51",
+    "screen": "17cancel.png",
+    "actions": [
+      "click=157,370",
+      "wait=1",
+      "random=20261223,30,700,100,1200,700",
+      "esc"
+    ],
+    "expanded": [
+      "click=157,370",
+      "wait=1",
+      "rapid=1041,662,1",
+      "rapid=959,170,1",
+      "rapid=984,205,1",
+      "rapid=751,220,1",
+      "rapid=785,666,1",
+      "rapid=1033,380,1",
+      "rapid=962,128,1",
+      "rapid=1062,448,1",
+      "rapid=723,406,1",
+      "rapid=960,140,1",
+      "rapid=738,603,1",
+      "rapid=1184,631,1",
+      "rapid=1142,627,1",
+      "rapid=973,132,1",
+      "rapid=1024,397,1",
+      "rapid=875,176,1",
+      "rapid=1065,282,1",
+      "rapid=829,533,1",
+      "rapid=857,627,1",
+      "rapid=711,199,1",
+      "rapid=1030,604,1",
+      "rapid=738,579,1",
+      "rapid=701,131,1",
+      "rapid=934,317,1",
+      "rapid=994,467,1",
+      "rapid=1030,530,1",
+      "rapid=1109,402,1",
+      "rapid=1082,361,1",
+      "rapid=753,163,1",
+      "rapid=710,409,1",
+      "esc"
+    ]
+  },
+  {
+    "utc": "10:14:11",
+    "actions": [
+      "wait=1"
+    ],
+    "step": "18desktop"
+  },
+  {
+    "utc": "10:14:27",
+    "screen": "19menu.png",
+    "actions": [
+      "click=61,14",
+      "click=360,160"
+    ]
+  }
+]
