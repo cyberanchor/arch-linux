@@ -14,6 +14,7 @@ chk "desktop user uid 1000, bash, in group autologin" 'grep -q "^user:x:1000:100
 chk "no other login shell users (uid>=1000)" '[ "$(awk -F: '"'"'$3>=1000 && $3<65534{n++} END{print n+0}'"'"' "$R/etc/passwd")" = 1 ]'
 chk "root has no usable shell in release" '[ "$FLAVOUR" != release ] || [ "$TC" = 1 ] || grep -q "^root:x:0:0:.*:/usr/bin/nologin$" "$R/etc/passwd"'
 chk "LightDM autologin of user" 'grep -q "^autologin-user=user$" "$R/etc/lightdm/lightdm.conf.d/50-archvm.conf"'
+chk "LightDM autologin again after Log Out (timeout 1, KI-AV-063)" 'grep -q "^autologin-user-timeout=1$" "$R/etc/lightdm/lightdm.conf.d/50-archvm.conf"'
 chk "polkit: only time and tor for the desktop user" 'grep -q "timedate1.set-time" "$R/etc/polkit-1/rules.d/50-archvm.rules"'
 chk "tor.service not enabled (the time dialog starts it)" '! find "$R/etc/systemd/system" "$R/usr/lib/systemd/system" -path "*.wants/tor.service" 2>/dev/null | grep -q .'
 chk "nftables.service and NetworkManager enabled" '[ -L "$R/etc/systemd/system/multi-user.target.wants/nftables.service" ] && [ -L "$R/etc/systemd/system/multi-user.target.wants/NetworkManager.service" ]'
