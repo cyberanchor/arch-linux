@@ -27,6 +27,7 @@ chk "Restart Tor menu item and script; polkit rule for tor.service sorts before 
 chk "panel has the Tor status item (genmon tor-status)" 'grep -q "/usr/lib/archvm/tor-status" "$R/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml" && [ -x "$R/usr/lib/archvm/tor-status" ]'
 chk "all RC1 programs present: archvm-clip, psi-plus, gpa, electrum, monero (CLI + GUI), librewolf + overlay launcher" 'for f in usr/bin/archvm-clip usr/bin/psi-plus usr/bin/gpa usr/bin/electrum usr/bin/monero-wallet-cli usr/bin/monero-wallet-gui usr/bin/librewolf usr/local/bin/librewolf-mode usr/lib/archvm/time-dialog usr/bin/tor; do [ -x "$R/$f" ] || { echo "missing $f" >&2; exit 1; }; done'
 chk "qTox image store is in the image (a read-only containers store with at least one image)" '[ -s "$R/usr/lib/containers/storage/overlay-images/images.json" ] && grep -q "archvm-qtox" "$R/usr/lib/containers/storage/overlay-images/images.json" || [ "${ARCHVM_SKIP_TOX:-0}" = 1 ]'
+[ "$SEL" = 1 ] && chk "systemd --user gets its SELinux context (pam_selinux in /usr/lib/pam.d/systemd-user)" 'grep -q "^session[[:space:]]\+required[[:space:]]\+pam_selinux.so open" "$R/usr/lib/pam.d/systemd-user"'
 [ "$SEL" = 1 ] && chk "archvm SELinux module installed" 'ls "$R"/var/lib/selinux/hardarch/active/modules/*/archvm_user >/dev/null 2>&1'
 chk "release-test only: marker present exactly when TC=1" '[ "$TC" = 1 ] && grep -q "^ARCHVM_TEST_CONSOLE=1" "$R/etc/archvm-release" || { [ "$TC" = 0 ] && ! grep -q ARCHVM_TEST_CONSOLE "$R/etc/archvm-release"; }'
 exit $bad
