@@ -23,6 +23,10 @@ mkdir -p "$run/world/patches" "$run/test" "$run/overlay-archvm/rootfs/usr/local/
 cp world/patches/librewolf* "$run/world/patches/"
 cp world/build-one.sh "$run/world/"
 cp test/archvm-browser-* "$run/test/"
+# The x11 test runs the image overlay's launcher (KI-AV-029), relative to the run directory.
+mkdir -p "$run/overlay-archvm/rootfs/usr/local/bin"
+cp overlay-archvm/rootfs/usr/local/bin/librewolf-mode "$run/overlay-archvm/rootfs/usr/local/bin/"
+chmod 755 "$run/overlay-archvm/rootfs/usr/local/bin/librewolf-mode"
 # The x11 test installs the launcher from the image overlay (KI-AV-029); the package does not ship one.
 cp overlay-archvm/rootfs/usr/local/bin/librewolf-mode "$run/overlay-archvm/rootfs/usr/local/bin/"
 cp overlay-archvm/rootfs/usr/local/share/applications/{librewolf,archvm-strict,archvm-wasm}.desktop "$run/overlay-archvm/rootfs/usr/local/share/applications/"
