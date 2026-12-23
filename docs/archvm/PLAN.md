@@ -329,7 +329,7 @@ Phase status (2026-12-23, RC1 integration, [report](../../reports/20261223T0430Z
 | P2 | done: release + debug ISO, BIOS and UEFI boot, release screen test; optional release-test ISO (`TESTCONSOLE=1`, never shipped) |
 | P3, P4, P6 | done: `test/archvm-p3-p4-p6.sh` on the clean RC1 debug ISO; menu cleaned, Tor status item and "Restart Tor" added |
 | P5 | done (`tools/archvm-run`, `tools/archvm-leakcheck`) |
-| P7 | done on the clean RC1 ISO (LibreWolf 161; 162.0.1 is built and waits for its test summary) |
+| P7 | done on the clean RC1 ISO with LibreWolf 162.0.1 (package 96981a33, 2026-12-23; the earlier 161 ISOs are in iso-old-20261223-lw161) |
 | P8 | done: `archvm-clip` in the clean image, `test/archvm-clip.sh` full/nullport/noport |
 | P9, P10, P11, P12 | open |
 | P13 | next: full release test on the ISOs of the integration report (a release-test ISO exists for the console) |
