@@ -5,7 +5,7 @@ policy_module(archvm_browser, 1.0)
 # with local pages and with pages fetched through Tor. mozilla_t stays confined: no new access to the home directory, no network except
 # Tor's own SocksPort.
 gen_require(`
-	type mozilla_t, tor_port_t, user_tmp_t, xdg_cache_t, xdg_config_t, xdg_data_t, lib_t, cgroup_t, proc_psi_t, selinux_config_t, bubblewrap_exec_t, nsfs_t;
+	type mozilla_t, tor_port_t, user_tmp_t, xdg_cache_t, fonts_cache_t, etc_t, xdg_config_t, xdg_data_t, lib_t, cgroup_t, proc_psi_t, selinux_config_t, bubblewrap_exec_t, nsfs_t;
 	class process { execmem getcap };
 	class tcp_socket name_connect;
 	class lnk_file { create unlink read getattr };
@@ -37,3 +37,5 @@ dontaudit mozilla_t proc_psi_t:{ dir file } *;
 dontaudit mozilla_t selinux_config_t:{ dir lnk_file } *;
 dontaudit mozilla_t { xdg_config_t xdg_data_t }:dir watch;
 dontaudit mozilla_t bubblewrap_exec_t:file *;
+dontaudit mozilla_t fonts_cache_t:dir setattr;
+dontaudit mozilla_t etc_t:file map;

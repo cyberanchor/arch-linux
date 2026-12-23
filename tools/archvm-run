@@ -6,13 +6,13 @@
 # sandbox when this QEMU build accepts it. The guest network is QEMU user networking (slirp) with IPv6 off and no forwarding;
 # --pcap writes every frame of the guest to a file (filter-dump) for tools/archvm-leakcheck. passt is not used yet (A5 plans it).
 # Usage: archvm-run [options] ISO
-#   --ram MB (default 3072)  --smp N (2)  --firmware bios|uefi (bios)  --net user|none (user)  --pcap FILE
+#   --ram MB (default 4096)  --smp N (2)  --firmware bios|uefi (bios)  --net user|none (user)  --pcap FILE
 #   --display none|gtk|vnc (gtk; vnc = unix socket $RUNDIR/vnc.sock)  --qmp PATH  --serial-socket PATH [--serial-log FILE]
 #   --clip-socket PATH (the guest clipboard channel; QEMU listens there, start `archvm-clip host --socket PATH` on the host)
 #   --rtc-base utc|HOST (utc: the guest clock is the host's UTC clock)  --print  (print the command line, do not run)
 #   ARCHVM_NO_SANDBOX=1 skips -sandbox (for QEMU builds that refuse it).
 set -euo pipefail
-RAM=3072; SMP=2; FW=bios; NET=user; PCAP=; DISPLAY_MODE=gtk; QMP=; SER=; SERLOG=; PRINT=0; ISO=; CLIPSOCK=
+RAM=4096; SMP=2; FW=bios; NET=user; PCAP=; DISPLAY_MODE=gtk; QMP=; SER=; SERLOG=; PRINT=0; ISO=; CLIPSOCK=
 while [ $# -gt 0 ]; do case $1 in
   --ram) RAM=$2; shift ;; --smp) SMP=$2; shift ;; --firmware) FW=$2; shift ;; --net) NET=$2; shift ;; --pcap) PCAP=$2; shift ;;
   --display) DISPLAY_MODE=$2; shift ;; --qmp) QMP=$2; shift ;; --serial-socket) SER=$2; shift ;; --serial-log) SERLOG=$2; shift ;;

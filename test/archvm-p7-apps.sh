@@ -18,7 +18,7 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${OUT:-/srv/hardarch/archvm/test/p7-$(basename "$ISO" .iso)}
 D=$(mktemp -d /tmp/archvm-p7.XXXXXX); trap 'kill $QP 2>/dev/null; rm -rf "${D:?}"' EXIT
 rm -rf "${OUT:?}"; mkdir -p "$OUT"
-ARCHVM_NO_SANDBOX=${ARCHVM_NO_SANDBOX:-0} "$HERE/tools/archvm-run" --display none --ram 3072 --net user --pcap "$OUT/guest.pcap" \
+ARCHVM_NO_SANDBOX=${ARCHVM_NO_SANDBOX:-0} "$HERE/tools/archvm-run" --display none --ram 4096 --net user --pcap "$OUT/guest.pcap" \
   --qmp "$D/qmp.sock" --serial-socket "$D/ser.sock" --serial-log "$OUT/serial.log" "$ISO" < /dev/null > "$OUT/qemu.out" 2>&1 &
 QP=$!
 python3 -I - "$D" "$OUT" "$TMO" "$QP" "$HERE" "$ONION" "$ONLY" <<'PY'
@@ -118,8 +118,11 @@ EXPECTED = [
     r"tcontext=root:sysadm_r:(podman_t|setfiles_t)",
     r"scontext=system_u:system_r:(policykit_t|systemd_\w+_t|systemd_logind_t)",                          # not ours
     # LibreWolf (archvm_browser.te dontaudit rules, KI-AV-051): GPU probe child, cgroup/PSI/selinux-config probes, inotify watches, glycin's bwrap, p11-kit map
-    r"scontext=user_u:user_r:mozilla_t:s0 .*(gfxtest|cgroup_t|proc_psi_t|selinux_config_t|bubblewrap_exec_t|\{ watch \}|etc_t:s0 tclass=file)",
-    r"scontext=user_u:user_r:mozilla_t:s0 .*\{ setattr \}.*fonts_cache_t",
+    r"gfxtest.*scontext=user_u:user_r:mozilla_t:s0",
+    r"\{ watch \}.*scontext=user_u:user_r:mozilla_t:s0",
+    r"\{ setattr \}.*scontext=user_u:user_r:mozilla_t:s0.*fonts_cache_t",
+    r"\{ map \}.*scontext=user_u:user_r:mozilla_t:s0.*etc_t:s0 tclass=file",
+    r"scontext=user_u:user_r:mozilla_t:s0 .*tcontext=system_u:object_r:(cgroup_t|proc_psi_t|selinux_config_t|bubblewrap_exec_t):",
 ]
 def avc_since(mark, name):
     rc, o = sh("AVC " + name, "journalctl -b --no-pager -o cat _TRANSPORT=audit --since '%s' 2>/dev/null | grep -E 'avc: +denied' | sed -E 's/ pid=[0-9]+//; s/ ino=[0-9]+//; s/ dev=\"[^\"]*\"//; s/ permissive=[01]//' | sort | uniq -c | sort -rn | cut -c1-360" % mark)
@@ -312,12 +315,15 @@ if want("librewolf"):
         if ps:
             info = procinfo("librewolf", ps[0])
             r("librewolf-%s-in-mozilla_t" % mode, "user_u:user_r:mozilla_t" in info, info.split("\n")[0][:60])
-            r("librewolf-%s-hardened-malloc" % mode, info.split("\n")[1].strip() == "1", info.split("\n")[1][:20])
-            rc, o = u("librewolf sockets", "ss -tn state established '( dport = :9150 )' | tail -n +2 | wc -l; pgrep -f -- '-contentproc' | wc -l")
-            n = o.split()
-            r("librewolf-%s-connects-to-tor-socksport-and-has-content-processes" % mode, len(n) >= 2 and int(n[0]) >= 1 and int(n[1]) >= 1, o.replace("\n", " "))
+            r("librewolf-%s-hardened-malloc" % mode, info.split("\n")[1].strip().isdigit() and int(info.split("\n")[1]) >= 1, "%s mapping(s)" % info.split("\n")[1].strip()[:20])
+            for _ in range(12):   # the page needs a Tor circuit: wait up to a minute for the first connection to the SocksPort
+                rc, o = u("librewolf sockets", "ss -tn state established '( dport = :9150 )' 2>/dev/null | tail -n +2 | wc -l; pgrep -f -- '-contentproc' | wc -l")
+                n = o.split()
+                if len(n) >= 2 and n[0].isdigit() and int(n[0]) >= 1: break
+                time.sleep(5)
+            r("librewolf-%s-connects-to-tor-socksport-and-has-content-processes" % mode, len(n) >= 2 and n[0].isdigit() and n[1].isdigit() and int(n[0]) >= 1 and int(n[1]) >= 1, o.replace("\n", " ")[:80])
         shot("librewolf-" + mode)
-        u("stop librewolf", "pkill -x librewolf; sleep 3; pkill -9 -x librewolf; true", 30)
+        u("stop librewolf", "pkill -x librewolf; for i in $(seq 1 15); do pgrep -x librewolf >/dev/null || break; sleep 1; done; pkill -9 -x librewolf; true", 60)
         r("librewolf-%s-no-direct-traffic" % mode, not (k := ks_since(mk)), "%d kill-switch drop(s) not caused by a RST: %s" % (len(k), (k[:1] or [""])[0][:120]))
         kept = avc_since(mk, "librewolf-" + mode); r("librewolf-%s-no-avc-denials" % mode, not kept, "%d record(s): %s" % (len(kept), (kept[:1] or [""])[0][:160]))
 
