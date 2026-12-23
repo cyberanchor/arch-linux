@@ -238,14 +238,16 @@ def rclick(x, y, w=1280, h=800):
 rclick(700, 450); time.sleep(1); shot("desktop-rightclick")
 key("esc")
 # ---- RC1 menu and Tor panel item: exo's preferred browser, Tor status text, "Restart Tor" as the desktop user (polkit allows tor.service only)
-rc, o = u("exo preferred browser", "exo-open --query WebBrowser 2>&1; grep -h WebBrowser ~/.config/xfce4/helpers.rc /etc/xdg/xfce4/helpers.rc 2>&1 | head -2")
-r("preferred-web-browser-is-librewolf-hardened", "archvm-librewolf" in o or "LibreWolf" in o, o.replace("\n", " ")[:160])
+rc, o = u("exo preferred browser", "setsid exo-open --launch WebBrowser about:blank >/tmp/exo.out 2>&1 < /dev/null & sleep 12; pgrep -f '^/bin/bash /usr/local/bin/librewolf-mode hardened' | wc -l; pkill -f '^/bin/bash /usr/local/bin/librewolf-mode'; pkill -x librewolf; echo done")
+r("preferred-web-browser-is-librewolf-hardened", o.split()[0:1] == ["1"] and "done" in o, "exo-open --launch WebBrowser started librewolf-mode hardened: " + o.replace("\n", " ")[:100])
 rc, o = u("tor panel item (active)", "/usr/lib/archvm/tor-status")
 r("tor-panel-item-shows-on-state-and-tooltip", "<txt>Tor: on</txt>" in o and "<tool>tor.service: active" in o and "Bootstrapped 100%" in o, o.replace("\n", " ")[:200])
 rc, o = sh("tor pid before", "systemctl show tor.service -p MainPID --value")
 pid0 = o.strip()
-rc, o = u("other unit restart is refused", "systemctl --no-block restart nftables.service 2>&1 | tail -1; echo done")
-r("polkit-refuses-restart-of-other-units", "done" in o and ("denied" in o.lower() or "authentication" in o.lower() or "not allowed" in o.lower() or "Failed" in o), o.replace("\n", " ")[:160])
+rc, o0 = sh("nftables before", "systemctl show nftables.service -p ActiveEnterTimestampMonotonic --value")
+rc, o = u("other unit restart is refused", "systemctl --no-block restart nftables.service >/dev/null 2>&1; echo rc=$?; sleep 3")
+rc, o1 = sh("nftables after", "systemctl show nftables.service -p ActiveEnterTimestampMonotonic --value")
+r("restart-of-other-units-is-refused", "rc=0" not in o and o0.strip() == o1.strip() and o0.strip() != "", "nftables.service not restarted (SELinux denies user_t start; polkit says no too): %s, %s -> %s" % (o.strip(), o0.strip(), o1.strip()))
 rc, o = u("Restart Tor menu item", "/usr/lib/archvm/tor-restart; echo rc=$?")
 r("restart-tor-item-runs-as-desktop-user", "rc=0" in o, o.replace("\n", " ")[:160])
 seen = set(); panel = ""; t0 = time.time(); state = ""
@@ -259,6 +261,8 @@ while time.time() - t0 < 240:
 rc, o = sh("tor pid after", "systemctl show tor.service -p MainPID --value")
 r("restart-tor-restarts-tor-and-it-bootstraps-again", state == "active" and o.strip() != pid0 and o.strip() not in ("", "0"), "pid %s -> %s, states seen %s" % (pid0, o.strip(), sorted(seen)))
 r("tor-panel-item-shows-bootstrap-progress", (not panel) or re.search(r"<txt>Tor: (Bootstrapped \d+%|starting)", panel) is not None, panel.replace("\n", " ")[:160] or "(bootstrap too fast to observe)")
+rc, o = u("ICE authority", "ls -Z /run/user/1000/ICEauthority; grep -c 'ICE connection' ~/.xsession-errors; grep -c 'not writable' ~/.xsession-errors")
+r("ice-authority-is-iceauth-home-t-and-no-ice-rejections-kiav050", "iceauth_home_t" in o and o.split()[-2:] == ["0", "0"], o.replace("\n", " ")[:160])
 # ---- SELinux denials of the whole flow
 rc, o = sh("AVC denials", "{ journalctl -b --no-pager -o short-monotonic _TRANSPORT=audit; journalctl -b -k --no-pager -o short-monotonic; } 2>/dev/null | grep -E 'avc: +denied' | sed -E 's/^.*avc: +denied/avc: denied/; s/ pid=[0-9]+//; s/ ino=[0-9]+//' | sort | uniq -c | sort -rn | cut -c1-420")
 open(OUT + "/avc.txt", "w").write(o + "\n")
@@ -266,7 +270,7 @@ r("avc-denials-listed", rc is not None, "%d distinct denial(s), see avc.txt" % (
 # denials that belong to the flows under test: not the probes of this test (find/pgrep/ping/cat/grep/passwd run as user_t or root on purpose),
 # not the dontaudit-class records that the debug image shows on purpose (semodule -DB: siginh, rlimitinh, noatsecure, net_admin, sys_admin, bpf)
 keep = [l for l in o.splitlines() if " denied " in l and not re.search(r'comm="(find|pgrep|ping|cat|grep|passwd|ls|su|pkexec|id|sh|curl|nc|python3?|uexec|xset|xkbgroup)"', l)
-        and not re.search(r"\{ (siginh|rlimitinh|noatsecure|net_admin|sys_admin|bpf|mknod|dyntransition) \}", l) and "sysadm_systemd_t" not in l and "chkpwd_t" not in l and "local_login_t" not in l and "getty_t" not in l]
+        and not re.search(r"\{ (siginh|rlimitinh|noatsecure|net_admin|sys_admin|bpf|mknod|dyntransition) \}", l) and "nftables.service" not in l and "sysadm_systemd_t" not in l and "chkpwd_t" not in l and "local_login_t" not in l and "getty_t" not in l]
 open(OUT + "/avc-flows.txt", "w").write("\n".join(keep) + "\n")
 r("no-avc-denials-in-the-desktop-tor-flows", not keep, "%d unexpected record(s), see avc-flows.txt: %s" % (len(keep), " | ".join(re.sub(r"^.*avc: +denied +", "", k)[:110] for k in keep[:3])))
 rc, o = sh("tor at the end", "systemctl show tor.service -p ActiveState -p SubState -p NRestarts -p StatusText; journalctl -b -u tor.service --no-pager | grep -E 'systemd\\[1\\]|exited|atchdog|Failed|estart|ignal|\\[warn\\]|\\[err\\]|tor-wait' | head -24 | cut -c1-200; pgrep -af time-dialog | head -2")
