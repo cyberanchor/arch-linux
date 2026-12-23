@@ -3,6 +3,6 @@ Type=Application
 Name=LibreWolf (Hardened)
 Exec=/usr/local/bin/librewolf-mode hardened %u
 Icon=librewolf
-Categories=Network;WebBrowser;
+Categories=Network;WebBrowser;X-Xfce-Toplevel;
 Terminal=false
 MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
