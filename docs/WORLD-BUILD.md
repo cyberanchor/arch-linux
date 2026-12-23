@@ -179,3 +179,10 @@ Snapshot `20261222` (Arch archive 2026/12/22), delta of 97 pkgbases, report `rep
 Tor specifics: `TORPROXY` puts the build containers on the host network with `ALL_PROXY=socks5h://...` (own circuit per build); Mercurial (nss), Bazel (protobuf) and pip
 (qemu 11.2.0, mkvenv) cannot use SOCKS, they get `tools/tor-http-bridge.py` (`python3 tools/tor-http-bridge.py 8118 127.0.0.1:9050`, tmux) via `https_proxy`;
 `releases.bazel.build` and `bcr.bazel.build` answer 403 to Tor exits (bazelisk uses GitHub; a 403 on bcr is a bad exit: retry); gpg keyserver lookups use `world/dirmngr-tor.conf` (`use-tor`).
+
+## Second builder
+A second Ubuntu 24.04 server ("testserver", 8 threads, 31 GB RAM, 4 GB swap) can build and test one package when the first is busy. Layout as on the first: `/srv/hardarch/{world,own,tmp-av}`,
+repo clone in `/opt/arch-linux-wt/archvm`. All downloads go through its own Tor (`socks5h://127.0.0.1:9050`, the only installed service besides podman); data between the servers
+moves through the admin machine over the Tor ssh connections, streamed (`podman save | zstd | podman load`, `tar | tar`), about 0.5-0.8 MB/s, so copy only what the build needs:
+the closure from `pacman -Sp` in the image (about 430 MB instead of the 3.6 GB snapshot), checked with a `pacman -Sw` dry run. The LibreWolf PGO build needs a 30 GB container limit
+(`MEM=30g RECIPE=... tools/archvm-testserver-build.sh`, tool default is 24g, KI-AV-048) and took 11,100 s. Report: `reports/20261223T0230Z-archvm-testserver-builder.md`.
