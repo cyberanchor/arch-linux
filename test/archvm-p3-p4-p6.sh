@@ -201,6 +201,14 @@ r("kill-switch-logged", re.search(r"\n(\d+)\s*$", o2) is not None and int(re.sea
 rc, o = u("short datagrams to the DNSPort", "for n in 1 5 12; do python3 -I -c \"import socket,os;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.sendto(os.urandom($n),('9.9.9.9',53))\"; done; sleep 3; echo sent")
 rc, o2 = sh("tor after short datagrams", "systemctl show tor.service -p ActiveState -p NRestarts; nft list chain inet archvm output | grep 'udp length'")
 r("tor-survives-short-dns-datagrams-kiav040", "ActiveState=active" in o2 and "NRestarts=0" in o2 and re.search(r"counter packets [1-9]", o2) is not None, o2.replace("\n", " | ")[:200])
+# KI-AV-046 second layer: with the nftables length drop removed, the libevent fix alone must keep Tor alive (libevent#1983).
+# The datagrams include the empty one (os.urandom(0)); the rule is put back afterwards (same text, at the head of the chain).
+rc, o = sh("remove the DNSPort length drop (temporary)", "h=$(nft -a list chain inet archvm output | sed -n 's/.*udp length < 25 counter.* # handle \\([0-9]*\\)$/\\1/p' | head -1); echo handle=$h; nft delete rule inet archvm output handle $h; nft list chain inet archvm output | grep -c 'udp length'")
+dropgone = "handle=" in o and o.strip().endswith("0")
+rc, o = u("short datagrams to the DNSPort, drop rule removed", "for n in 0 1 5 12 0 3; do python3 -I -c \"import socket,os;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.sendto(os.urandom($n),('9.9.9.9',53))\"; done; sleep 3; echo sent")
+rc, o2 = sh("tor after short datagrams without the drop rule", "systemctl show tor.service -p ActiveState -p NRestarts; journalctl -b -u tor.service --no-pager | grep -c -i 'SIGSEGV\\|dumped core'")
+r("tor-survives-short-dns-datagrams-without-nft-drop-libevent-fix", dropgone and "ActiveState=active" in o2 and "NRestarts=0" in o2 and o2.strip().endswith("0"), "drop removed=%s; %s" % (dropgone, o2.replace("\n", " | ")[:160]))
+sh("put the DNSPort length drop back", "nft insert rule inet archvm output meta nfproto ipv4 ip daddr 127.0.0.0/8 udp dport 9053 udp length '<' 25 counter drop; nft list chain inet archvm output | grep -c 'udp length'")
 # ---- wire check
 rc, o = sh("relay list", "{ awk '$1==\"r\"{print $6}' /var/lib/tor/cached-microdesc-consensus; grep -aoE '[0-9]{1,3}(\\.[0-9]{1,3}){3} orport=[0-9]+' /usr/bin/tor | cut -d' ' -f1; } | sort -u > /tmp/relays.txt; wc -l < /tmp/relays.txt; cat /tmp/relays.txt", 120)
 lines = o.split("\n")
