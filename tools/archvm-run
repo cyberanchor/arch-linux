@@ -9,14 +9,17 @@
 #   --ram MB (default 4096)  --smp N (2)  --firmware bios|uefi (bios)  --net user|none (user)  --pcap FILE
 #   --display none|gtk|vnc (gtk; vnc = unix socket $RUNDIR/vnc.sock)  --qmp PATH  --serial-socket PATH [--serial-log FILE]
 #   --clip-socket PATH (the guest clipboard channel; QEMU listens there, start `archvm-clip host --socket PATH` on the host)
+#   --kernel F --initrd F --append STR  boot the kernel and initrd taken out of the ISO directly with another command line (test/archvm-release-avc.sh);
+#                      the ISO stays the -cdrom, nothing is modified
 #   --rtc-base utc|HOST (utc: the guest clock is the host's UTC clock)  --print  (print the command line, do not run)
 #   ARCHVM_NO_SANDBOX=1 skips -sandbox (for QEMU builds that refuse it).
 set -euo pipefail
-RAM=4096; SMP=2; FW=bios; NET=user; PCAP=; DISPLAY_MODE=gtk; QMP=; SER=; SERLOG=; PRINT=0; ISO=; CLIPSOCK=
+RAM=4096; SMP=2; FW=bios; NET=user; PCAP=; DISPLAY_MODE=gtk; QMP=; SER=; SERLOG=; PRINT=0; ISO=; CLIPSOCK=; KERN=; INITRD=; APPEND=
 while [ $# -gt 0 ]; do case $1 in
   --ram) RAM=$2; shift ;; --smp) SMP=$2; shift ;; --firmware) FW=$2; shift ;; --net) NET=$2; shift ;; --pcap) PCAP=$2; shift ;;
   --display) DISPLAY_MODE=$2; shift ;; --qmp) QMP=$2; shift ;; --serial-socket) SER=$2; shift ;; --serial-log) SERLOG=$2; shift ;;
   --clip-socket) CLIPSOCK=$2; shift ;;
+  --kernel) KERN=$2; shift ;; --initrd) INITRD=$2; shift ;; --append) APPEND=$2; shift ;;
   --print) PRINT=1 ;;
   -*) echo "unknown option $1" >&2; exit 2 ;; *) ISO=$1 ;; esac; shift; done
 [ -f "$ISO" ] || { echo "usage: $0 [options] ISO" >&2; exit 2; }
@@ -32,6 +35,7 @@ if [ $FW = uefi ]; then
 fi
 Q+=(-cdrom "$ISO" -boot d -device virtio-vga -device virtio-keyboard-pci -device virtio-tablet-pci -device virtio-rng-pci
     -device virtio-serial-pci -chardev "$CLIPCH" -device virtserialport,chardev=clip0,name=org.archvm.clip.0)
+[ -n "$KERN" ] && Q+=(-kernel "$KERN" -initrd "$INITRD" -append "$APPEND")
 case $DISPLAY_MODE in
   none) Q+=(-display none) ;; gtk) Q+=(-display gtk) ;;
   vnc) Q+=(-display none -vnc "unix:${RUNDIR:-/tmp}/vnc.sock") ;;
