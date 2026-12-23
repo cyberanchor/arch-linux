@@ -117,6 +117,9 @@ EXPECTED = [
     r"comm=\"podman\".*/dev/ttyS0",                                                                    # KI-AV-044
     r"tcontext=root:sysadm_r:(podman_t|setfiles_t)",
     r"scontext=system_u:system_r:(policykit_t|systemd_\w+_t|systemd_logind_t)",                          # not ours
+    # LibreWolf (archvm_browser.te dontaudit rules, KI-AV-051): GPU probe child, cgroup/PSI/selinux-config probes, inotify watches, glycin's bwrap, p11-kit map
+    r"scontext=user_u:user_r:mozilla_t:s0 .*(gfxtest|cgroup_t|proc_psi_t|selinux_config_t|bubblewrap_exec_t|\{ watch \}|etc_t:s0 tclass=file)",
+    r"scontext=user_u:user_r:mozilla_t:s0 .*\{ setattr \}.*fonts_cache_t",
 ]
 def avc_since(mark, name):
     rc, o = sh("AVC " + name, "journalctl -b --no-pager -o cat _TRANSPORT=audit --since '%s' 2>/dev/null | grep -E 'avc: +denied' | sed -E 's/ pid=[0-9]+//; s/ ino=[0-9]+//; s/ dev=\"[^\"]*\"//; s/ permissive=[01]//' | sort | uniq -c | sort -rn | cut -c1-360" % mark)
@@ -295,6 +298,28 @@ if want("basics"):
         ps = app_checks("gpa", "gpa", ()); shot("gpa"); stop("gpa")
     r("basics-no-direct-traffic", not (k := ks_since(mk)), "%d kill-switch drop(s) not caused by a RST: %s" % (len(k), (k[:1] or [""])[0][:120]))
     kept = avc_since(mk, "basics"); r("basics-no-avc-denials", not kept, "%d record(s)" % len(kept))
+
+# ---------------------------------------------------------------------------------------------------------------- LibreWolf
+if want("librewolf"):
+    # the menu entries start /usr/local/bin/librewolf-mode MODE URL; the browser runs in its own domain mozilla_t (archvm_browser.te),
+    # with OpenPaX MPROTECT off for its two binaries (user.pax.flags=m) and hardened_malloc preloaded; it must reach the page through Tor's SocksPort 9150
+    for mode in ("hardened", "hardened-wasm", "strict"):
+        mk = mark(); d0 = drops()
+        u("start librewolf " + mode, "(setsid /usr/local/bin/librewolf-mode %s https://check.torproject.org/api/ip > /tmp/lw-%s.log 2>&1 < /dev/null &); echo started" % (mode, mode))
+        time.sleep(45)
+        ps = pids("^/usr/lib/librewolf/librewolf --no-remote")
+        r("librewolf-%s-running" % mode, len(ps) == 1, "parent pids %s" % ps)
+        if ps:
+            info = procinfo("librewolf", ps[0])
+            r("librewolf-%s-in-mozilla_t" % mode, "user_u:user_r:mozilla_t" in info, info.split("\n")[0][:60])
+            r("librewolf-%s-hardened-malloc" % mode, info.split("\n")[1].strip() == "1", info.split("\n")[1][:20])
+            rc, o = u("librewolf sockets", "ss -tn state established '( dport = :9150 )' | tail -n +2 | wc -l; pgrep -f -- '-contentproc' | wc -l")
+            n = o.split()
+            r("librewolf-%s-connects-to-tor-socksport-and-has-content-processes" % mode, len(n) >= 2 and int(n[0]) >= 1 and int(n[1]) >= 1, o.replace("\n", " "))
+        shot("librewolf-" + mode)
+        u("stop librewolf", "pkill -x librewolf; sleep 3; pkill -9 -x librewolf; true", 30)
+        r("librewolf-%s-no-direct-traffic" % mode, not (k := ks_since(mk)), "%d kill-switch drop(s) not caused by a RST: %s" % (len(k), (k[:1] or [""])[0][:120]))
+        kept = avc_since(mk, "librewolf-" + mode); r("librewolf-%s-no-avc-denials" % mode, not kept, "%d record(s): %s" % (len(kept), (kept[:1] or [""])[0][:160]))
 
 # ---------------------------------------------------------------------------------------------------------------- menu
 if want("menu"):

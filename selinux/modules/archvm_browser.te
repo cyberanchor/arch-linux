@@ -1,0 +1,39 @@
+policy_module(archvm_browser, 1.0)
+# archvm: LibreWolf in its own domain mozilla_t (/usr/lib/librewolf/librewolf is mozilla_exec_t), RC1 integration. The browser was only ever
+# tested in containers without SELinux and OpenPaX; in the real image it died at start (KI-AV-051: PaX MPROTECT, fixed with user.pax.flags=m in
+# vmimage/customize-apps.sh) and every rule below comes from a denial of enforcing runs of the three launcher modes (hardened, wasm, strict)
+# with local pages and with pages fetched through Tor. mozilla_t stays confined: no new access to the home directory, no network except
+# Tor's own SocksPort.
+gen_require(`
+	type mozilla_t, tor_port_t, user_tmp_t, xdg_cache_t, xdg_config_t, xdg_data_t, lib_t, cgroup_t, proc_psi_t, selinux_config_t, bubblewrap_exec_t, nsfs_t;
+	class process { execmem getcap };
+	class tcp_socket name_connect;
+	class lnk_file { create unlink read getattr };
+	class file { create getattr read write open map rename link unlink setattr execute execute_no_trans };
+	class dir { search watch setattr add_name remove_name write getattr create };
+')
+
+# SpiderMonkey and WebAssembly allocate executable memory (the JIT tiers are locked off by preferences, but the engine still sets up its
+# code buffers and the Wasm tier needs them); OpenPaX MPROTECT is off for these two files only (user.pax.flags=m), SELinux grants execmem to this domain only.
+allow mozilla_t self:process { execmem getcap };
+
+# Tor only: the browser talks to its own SocksPort 9150 (torrc) and nothing else; network access of mozilla_t stays limited to this port type
+allow mozilla_t tor_port_t:tcp_socket name_connect;
+
+# profile lock: the profile directory lives in /run/user/UID (user_tmp_t) and Firefox locks it with a symlink named "lock"
+allow mozilla_t user_tmp_t:lnk_file { create unlink read getattr };
+
+# fontconfig cache of the session (RAM, ~/.cache): reading and rewriting it
+allow mozilla_t xdg_cache_t:dir { search getattr setattr add_name remove_name write create };
+allow mozilla_t xdg_cache_t:file { create getattr read write open map rename link unlink setattr };
+allow mozilla_t xdg_cache_t:lnk_file { create unlink read getattr };
+
+# The browser survives these refusals (KI-AV-041 convention: dontaudit only what SELinux refuses and the program lives without):
+# the GPU probe child (gfxtest), cgroup and PSI reads for its CPU/memory-pressure hints, libselinux's config probe, inotify watches on
+# ~/.config and ~/.local/share, glycin's bubblewrap for GTK theme images (its own decoders handle web images), p11-kit's trust mapping.
+dontaudit mozilla_t lib_t:file execute_no_trans;
+dontaudit mozilla_t cgroup_t:{ dir file } *;
+dontaudit mozilla_t proc_psi_t:{ dir file } *;
+dontaudit mozilla_t selinux_config_t:{ dir lnk_file } *;
+dontaudit mozilla_t { xdg_config_t xdg_data_t }:dir watch;
+dontaudit mozilla_t bubblewrap_exec_t:file *;
