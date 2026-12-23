@@ -12,12 +12,15 @@
 #                      to a release image this way instead of typing into the boot menu).
 set -euo pipefail
 HB=${HB:-/build}; HW=${HW:-/build/work}; HR=${HR:-/build/repo}; HL=${HL:-/build/logs}; HO=${HO:-/build/archvm/iso}
-FLAVOUR=release; REPO=
+FLAVOUR=release; REPO=; TC=0
 while [ $# -gt 0 ]; do case $1 in
   --flavour) FLAVOUR=$2; shift ;;
   --repo) REPO=$2; shift ;;
+  --test-console) TC=1 ;;   # ISO of the release-test image of build-vmimage.sh --test-console (never shipped)
   *) echo "unknown option $1" >&2; exit 2 ;; esac; shift; done
 case $FLAVOUR in release|debug) ;; *) echo "--flavour must be release or debug" >&2; exit 2 ;; esac
+[ $TC = 0 ] || [ "$FLAVOUR" = release ] || { echo "--test-console only with --flavour release" >&2; exit 2; }
+XS=; [ $TC = 1 ] && XS=-testconsole
 OUT=$HW/archvm
 TAG=$FLAVOUR; RMODE=
 if [ -z "$REPO" ]; then TAG=$FLAVOUR-local; else
@@ -26,11 +29,13 @@ if [ -z "$REPO" ]; then TAG=$FLAVOUR-local; else
   if [ "$FLAVOUR" = release ] && [ "$RMODE" != release ]; then
     echo "a release ISO needs a release repository: $HR/$REPO/MODE is '$RMODE'" >&2; exit 1; fi
 fi
+TAG=$TAG$XS
 for f in archvm-$TAG.sfs vmlinuz-$TAG initrd-$TAG.img; do [ -s "$OUT/$f" ] || { echo "missing $OUT/$f (build-vmimage.sh --flavour $FLAVOUR ${REPO:+--repo $REPO})" >&2; exit 1; }; done
 # image name: release = archvm-rc1-<date>, others carry their kind (a debug or test image must not look like a release)
 DATE=$(date -u -d "@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m%d)
 NAME=archvm-rc1
 [ "$FLAVOUR" = debug ] && NAME=$NAME-debug
+[ $TC = 1 ] && NAME=$NAME-RELEASETEST-NEVERSHIP
 case $TAG in *-local) NAME=$NAME-local ;; *-testfill) NAME=$NAME-testfill ;; esac
 [ -n "${ARCHVM_ISO_APPEND:-}" ] && NAME=$NAME-test
 ISO_NAME=$NAME-$DATE-x86_64
@@ -44,7 +49,7 @@ cat > "$P/profiledef.sh" <<EOP
 iso_name="$NAME"
 iso_label="ARCHVM_$(date -u -d "@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m%d)"
 iso_publisher="archvm"
-iso_application="archvm live image ($FLAVOUR)"
+iso_application="archvm live image ($FLAVOUR${XS:+, TEST CONSOLE, never ship})"
 iso_version="$DATE"
 install_dir="arch"
 buildmodes=('iso')
@@ -74,6 +79,7 @@ cp "$P/pacman.conf" "$P/airootfs/etc/pacman.conf"
 # ---- boot menus: kernel command line = vmimage/cmdline (+ console and debug switches of the debug flavour) --------------------
 BASE=$(cat "$HB/vmimage/cmdline")
 X=; [ "$FLAVOUR" = debug ] && X='archvm.debug console=ttyS0,115200 console=tty0'
+[ $TC = 1 ] && X='console=ttyS0,115200 console=tty0'
 X="$X ${ARCHVM_ISO_APPEND:-}"
 python3 - "$P" "$BASE" "$X" "$FLAVOUR" <<'PY'
 import sys, re

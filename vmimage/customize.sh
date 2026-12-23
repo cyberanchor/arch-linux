@@ -3,7 +3,7 @@
 # no-root model are phase P3, Tor/nftables/time P4, the desktop P6, the applications P7.
 # Usage: customize.sh release|debug selinux(1|0)
 set -euo pipefail
-FLAVOUR=${1:?flavour}; SEL=${2:-1}
+FLAVOUR=${1:?flavour}; SEL=${2:-1}; TC=${3:-0}   # TC=1: RELEASE-TEST image (never shipped): release plus a root console on ttyS0
 log() { echo "== $*"; }
 
 log locale: en_US and ru_RU, English system language
@@ -23,10 +23,11 @@ ln -sf /usr/share/zoneinfo/UTC /etc/localtime
 
 log root: locked, no login shell in a release image
 passwd -l root >/dev/null
-[ "$FLAVOUR" = release ] && usermod -s /usr/bin/nologin root
+[ "$FLAVOUR" = release ] && [ "$TC" = 0 ] && usermod -s /usr/bin/nologin root
 
 log flavour marker
 printf 'ARCHVM_FLAVOUR=%s\n' "$FLAVOUR" > /etc/archvm-release
+[ "$TC" = 1 ] && printf 'ARCHVM_TEST_CONSOLE=1\n' >> /etc/archvm-release
 
 log "services: LKRG, module lock, LightDM, graphical target"
 # No network service is enabled here: Tor, the nftables kill switch and NetworkManager come together in P4, so that the guest
@@ -117,6 +118,19 @@ P
   chmod 755 /usr/lib/archvm/xkbgroup
   printf '[Desktop Entry]\nType=Application\nName=archvm debug exec\nExec=/usr/lib/archvm/debug-exec\nOnlyShowIn=XFCE;\n' > /etc/xdg/autostart/archvm-debug-exec.desktop
   printf '\n  *** ARCHVM DEBUG BUILD: root console on ttyS0, extra tools. NOT FOR REAL USE. ***\n\n' > /etc/issue
+elif [ "$TC" = 1 ]; then
+  # RELEASE-TEST image: identical to release (same package list, overlay, policy, no debug module, no dontaudit display, no uexec)
+  # except that root has a shell and an autologin getty on the serial port, so that a test runner can type commands. NEVER SHIPPED.
+  log "release-test: root console on the serial port (ttyS0), banner"
+  usermod -s /bin/bash root
+  mkdir -p /etc/systemd/system/serial-getty@ttyS0.service.d
+  cat > /etc/systemd/system/serial-getty@ttyS0.service.d/archvm-testconsole.conf <<'C'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin root --noclear --keep-baud 115200,57600,38400,9600 %I $TERM
+C
+  systemctl enable serial-getty@ttyS0.service >/dev/null 2>&1 || echo "WARN: cannot enable serial-getty@ttyS0"
+  printf '\n  *** ARCHVM RELEASE-TEST BUILD: release image plus a root console on ttyS0. NEVER SHIP THIS ISO. ***\n\n' > /etc/issue
 else
   log "release: no root login of any kind"
   # (root: locked password and nologin shell above; no serial getty, the VT getty cannot log anybody in: no password exists)

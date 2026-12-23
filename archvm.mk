@@ -13,8 +13,8 @@ sync-archvm:
 vmrepo: ## signed repository of the archvm lists + archvm kernel: /srv/hardarch/repo/archvm-archvm (also in tmux; needs make kernel-like world packages)
 	tools/repo-build.sh --target archvm --kernel archvm
 
-vmimage: sync-archvm ## archvm guest image (FLAVOUR=release|debug, REPO=archvm-archvm): squashfs + kernel + initrd in work/archvm
-	$(BR) hardarch-builder /build/vmimage/build-vmimage.sh --flavour $(or $(FLAVOUR),release) $(if $(REPO),--repo $(REPO))
+vmimage: sync-archvm ## archvm guest image (FLAVOUR=release|debug, REPO=archvm-archvm; TESTCONSOLE=1: RELEASE-TEST image with a root console on ttyS0, never shipped): squashfs + kernel + initrd in work/archvm
+	$(BR) hardarch-builder /build/vmimage/build-vmimage.sh --flavour $(or $(FLAVOUR),release) $(if $(REPO),--repo $(REPO)) $(if $(TESTCONSOLE),--test-console)
 
 vmiso: vmimage ## archvm ISO (BIOS+UEFI) of that image into /srv/hardarch/archvm/iso (FLAVOUR, REPO as above)
-	$(BR) hardarch-builder /build/vmimage/build-iso.sh --flavour $(or $(FLAVOUR),release) $(if $(REPO),--repo $(REPO))
+	$(BR) hardarch-builder /build/vmimage/build-iso.sh --flavour $(or $(FLAVOUR),release) $(if $(REPO),--repo $(REPO)) $(if $(TESTCONSOLE),--test-console)

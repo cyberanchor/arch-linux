@@ -11,14 +11,17 @@
 # Environment: HB source tree, HW work dir, HR repo root, HL log dir (defaults as in rootfs/build-rootfs.sh).
 set -euo pipefail
 HB=${HB:-/build}; HW=${HW:-/build/work}; HR=${HR:-/build/repo}; HL=${HL:-/build/logs}
-FLAVOUR=release; REPO=; SEL=1
+FLAVOUR=release; REPO=; SEL=1; TC=0
 while [ $# -gt 0 ]; do case $1 in
   --flavour) FLAVOUR=$2; shift ;;
   --repo) REPO=$2; shift ;;
   --no-selinux) SEL=0 ;;
+  --test-console) TC=1 ;;   # RELEASE-TEST image, never shipped: release plus a root console on ttyS0 (see customize.sh)
   *) echo "unknown option $1" >&2; exit 2 ;; esac; shift; done
 case $FLAVOUR in release|debug) ;; *) echo "--flavour must be release or debug" >&2; exit 2 ;; esac
-OUT=$HW/archvm; ROOT=$OUT/rootfs-$FLAVOUR; LISTS=$HB/packages
+[ $TC = 0 ] || [ "$FLAVOUR" = release ] || { echo "--test-console only with --flavour release (the debug image has its console anyway)" >&2; exit 2; }
+XS=; [ $TC = 1 ] && XS=-testconsole   # work tree, log and file names of the release-test image never collide with the release image
+OUT=$HW/archvm; ROOT=$OUT/rootfs-$FLAVOUR$XS; LISTS=$HB/packages
 mkdir -p "$OUT" "$HL"
 
 # --- pacman configuration (same two modes as rootfs/build-rootfs.sh) -------------------------------------------------
@@ -47,6 +50,7 @@ RELABEL_HOOK=usr/share/libalpm/hooks/zzz-relabel-selinux.hook
 # output names: release/debug only from a release repo; anything else carries its origin in the name
 TAG=$FLAVOUR
 if [ -z "$REPO" ]; then TAG=$FLAVOUR-local; elif [ "$RMODE" != release ]; then TAG=$FLAVOUR-$RMODE; fi
+TAG=$TAG$XS
 SFS=$OUT/archvm-$TAG.sfs
 sed -i "/^\[options\]/a NoExtract = $RELABEL_HOOK" "$OUT/pacman.conf"
 
@@ -82,8 +86,8 @@ trap cleanup EXIT
 echo "pacstrap ${#P[@]} packages (flavour=$FLAVOUR selinux=$SEL repo=${REPO:-local})"
 PSFLAG="-K -c"; [ -n "$REPO" ] && PSFLAG=-G
 # shellcheck disable=SC2086
-pacstrap -C "$OUT/pacman.conf" $PSFLAG "$ROOT" "${P[@]}" > "$HL/archvm-pacstrap-$FLAVOUR.log" 2>&1 \
-  || { tail -30 "$HL/archvm-pacstrap-$FLAVOUR.log"; exit 1; }
+pacstrap -C "$OUT/pacman.conf" $PSFLAG "$ROOT" "${P[@]}" > "$HL/archvm-pacstrap-$FLAVOUR$XS.log" 2>&1 \
+  || { tail -30 "$HL/archvm-pacstrap-$FLAVOUR$XS.log"; exit 1; }
 # overlay: explicit modes from overlay-archvm/files.list (a checkout made with umask 027 would otherwise give / and /etc
 # mode 0750 in the image); new parent directories get 0755
 OV=$HB/overlay-archvm
@@ -105,12 +109,12 @@ if [ "$SEL" = 1 ] && ls "$HB"/selinux-archvm/archvm_*.te >/dev/null 2>&1; then
   for l in $(ldd "$ROOT/root/bt/make" "$ROOT/root/bt/m4" | awk '/=> \//{print $3}' | sort -u); do
     [ -e "$ROOT$l" ] || cp -L "$l" "$ROOT/root/bt/lib/"; done
   arch-chroot "$ROOT" /bin/bash -c 'cd /root/archvm-sel && LD_LIBRARY_PATH=/root/bt/lib PATH=/root/bt:$PATH make -B -f /usr/share/selinux/hardarch/include/Makefile $(ls archvm_*.te | sed "s/\.te$/.pp/")' \
-    > "$HL/archvm-selinux-modules-$FLAVOUR.log" 2>&1 || { tail -30 "$HL/archvm-selinux-modules-$FLAVOUR.log"; echo "archvm SELinux modules do not build" >&2; exit 1; }
+    > "$HL/archvm-selinux-modules-$FLAVOUR$XS.log" 2>&1 || { tail -30 "$HL/archvm-selinux-modules-$FLAVOUR$XS.log"; echo "archvm SELinux modules do not build" >&2; exit 1; }
   rm -rf "$ROOT/root/bt"
 fi
 cp "$HB/vmimage/customize.sh" "$ROOT/root/customize.sh"
-arch-chroot "$ROOT" /bin/bash /root/customize.sh "$FLAVOUR" "$SEL" > "$HL/archvm-customize-$FLAVOUR.log" 2>&1 \
-  || { tail -40 "$HL/archvm-customize-$FLAVOUR.log"; exit 1; }
+arch-chroot "$ROOT" /bin/bash /root/customize.sh "$FLAVOUR" "$SEL" "$TC" > "$HL/archvm-customize-$FLAVOUR$XS.log" 2>&1 \
+  || { tail -40 "$HL/archvm-customize-$FLAVOUR$XS.log"; exit 1; }
 rm -f "$ROOT/root/customize.sh"; rm -rf "$ROOT/root/archvm-sel"
 # P7 applications: the prebuilt qTox image store (containers/archvm-qtox/build.sh -> $OUT/tox-store, read-only additional store of
 # podman) and vmimage/customize-apps.sh. ARCHVM_SKIP_TOX=1 builds an image without qTox (debug builds that do not test it).
@@ -125,12 +129,12 @@ if [ -f "$HB/vmimage/customize-apps.sh" ]; then
     echo "qTox image store $OUT/tox-store missing: run containers/archvm-qtox/build.sh (or ARCHVM_SKIP_TOX=1)" >&2; exit 1
   fi
   cp "$HB/vmimage/customize-apps.sh" "$ROOT/root/customize-apps.sh"
-  arch-chroot "$ROOT" /bin/bash /root/customize-apps.sh "$FLAVOUR" "$SEL" > "$HL/archvm-customize-apps-$FLAVOUR.log" 2>&1 \
-    || { tail -40 "$HL/archvm-customize-apps-$FLAVOUR.log"; exit 1; }
+  arch-chroot "$ROOT" /bin/bash /root/customize-apps.sh "$FLAVOUR" "$SEL" > "$HL/archvm-customize-apps-$FLAVOUR$XS.log" 2>&1 \
+    || { tail -40 "$HL/archvm-customize-apps-$FLAVOUR$XS.log"; exit 1; }
   rm -f "$ROOT/root/customize-apps.sh"
 fi
 # build-time assertions of the no-root model (P3); the build stops if the image breaks them
-bash "$HB/vmimage/assert-image.sh" "$ROOT" "$FLAVOUR" "$SEL" || { echo "image assertions failed" >&2; exit 1; }
+bash "$HB/vmimage/assert-image.sh" "$ROOT" "$FLAVOUR" "$SEL" "$TC" || { echo "image assertions failed" >&2; exit 1; }
 
 # --- kernel ----------------------------------------------------------------------------------------------------------
 # the kernel of the package linux-hardened-custom (each Arch kernel writes its pkgbase next to its modules); exactly one, and it
@@ -149,9 +153,9 @@ echo "kernel ${K[0]}"
 install -Dm644 "$HB/vmimage/initcpio/install/archvm_live" "$ROOT/usr/lib/initcpio/install/archvm_live"
 install -Dm644 "$HB/vmimage/initcpio/hooks/archvm_live" "$ROOT/usr/lib/initcpio/hooks/archvm_live"
 install -Dm644 "$HB/vmimage/mkinitcpio-archvm.conf" "$ROOT/root/mkinitcpio-archvm.conf"
-arch-chroot "$ROOT" mkinitcpio -c /root/mkinitcpio-archvm.conf -k "${K[0]}" -g /root/initrd.img > "$HL/archvm-mkinitcpio-$FLAVOUR.log" 2>&1 \
-  || echo "mkinitcpio returned non-zero (see $HL/archvm-mkinitcpio-$FLAVOUR.log); checking the image"
-[ -s "$ROOT/root/initrd.img" ] || { tail -30 "$HL/archvm-mkinitcpio-$FLAVOUR.log"; echo "no initramfs" >&2; exit 1; }
+arch-chroot "$ROOT" mkinitcpio -c /root/mkinitcpio-archvm.conf -k "${K[0]}" -g /root/initrd.img > "$HL/archvm-mkinitcpio-$FLAVOUR$XS.log" 2>&1 \
+  || echo "mkinitcpio returned non-zero (see $HL/archvm-mkinitcpio-$FLAVOUR$XS.log); checking the image"
+[ -s "$ROOT/root/initrd.img" ] || { tail -30 "$HL/archvm-mkinitcpio-$FLAVOUR$XS.log"; echo "no initramfs" >&2; exit 1; }
 arch-chroot "$ROOT" lsinitcpio -l /root/initrd.img > "$OUT/initrd-$TAG.files"
 for need in archvm_live losetup setfattr blockdev sha512sum eject; do
   grep -q "$need" "$OUT/initrd-$TAG.files" || { echo "initramfs lacks $need" >&2; exit 1; }
@@ -160,16 +164,16 @@ mv "$ROOT/root/initrd.img" "$OUT/initrd-$TAG.img"
 cp "$ROOT/usr/lib/modules/${K[0]}/vmlinuz" "$OUT/vmlinuz-$TAG"
 rm -f "$ROOT/root/mkinitcpio-archvm.conf" "$ROOT/usr/lib/initcpio/install/archvm_live" "$ROOT/usr/lib/initcpio/hooks/archvm_live"
 rm -rf "${ROOT:?}"/boot/*
-arch-chroot "$ROOT" pacman -Rdd --noconfirm mkinitcpio > "$HL/archvm-rm-mkinitcpio-$FLAVOUR.log" 2>&1 \
-  || { tail -10 "$HL/archvm-rm-mkinitcpio-$FLAVOUR.log"; echo "cannot remove mkinitcpio" >&2; exit 1; }
+arch-chroot "$ROOT" pacman -Rdd --noconfirm mkinitcpio > "$HL/archvm-rm-mkinitcpio-$FLAVOUR$XS.log" 2>&1 \
+  || { tail -10 "$HL/archvm-rm-mkinitcpio-$FLAVOUR$XS.log"; echo "cannot remove mkinitcpio" >&2; exit 1; }
 rm -rf "${ROOT:?}"/etc/mkinitcpio* "${ROOT:?}"/usr/lib/initcpio
 
 # finalise generated files BEFORE the label pass, so that setfiles sees the files the image will carry
 rm -rf "${ROOT:?}"/var/cache/pacman/pkg/* "${ROOT:?}"/var/log/pacman.log "${ROOT:?}"/var/lib/systemd/random-seed
 rm -f "$ROOT/etc/machine-id"; : > "$ROOT/etc/machine-id"
 if [ "$SEL" = 1 ]; then
-  arch-chroot "$ROOT" setfiles -F /etc/selinux/hardarch/contexts/files/file_contexts / > "$HL/archvm-setfiles-$FLAVOUR.log" 2>&1 \
-    || { tail -5 "$HL/archvm-setfiles-$FLAVOUR.log"; echo "labelling the image failed" >&2; exit 1; }
+  arch-chroot "$ROOT" setfiles -F /etc/selinux/hardarch/contexts/files/file_contexts / > "$HL/archvm-setfiles-$FLAVOUR$XS.log" 2>&1 \
+    || { tail -5 "$HL/archvm-setfiles-$FLAVOUR$XS.log"; echo "labelling the image failed" >&2; exit 1; }
 fi
 cleanup; trap - EXIT
 # resolv.conf: arch-chroot bind-mounts the builder's file over it, so the pass above labelled that one. Write and label the
