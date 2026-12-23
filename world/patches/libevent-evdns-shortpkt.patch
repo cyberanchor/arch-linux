@@ -5,9 +5,11 @@ request_parse() jumps to the err: cleanup for a UDP datagram shorter than the
 12-byte DNS header before server_req is allocated (still NULL); the cleanup then
 dereferences server_req->base.questions -> NULL read -> SIGSEGV. Guard the whole
 cleanup with if (server_req). No released libevent (2.1.12/2.1.13) carries this.
+
 --- a/evdns.c
 +++ b/evdns.c
-@@ request_parse err cleanup @@
+@@ -1303,12 +1303,14 @@
+ 
  	return 0;
  err:
 -	if (server_req->base.questions) {
@@ -24,3 +26,5 @@ cleanup with if (server_req). No released libevent (2.1.12/2.1.13) carries this.
  	}
 -	mm_free(server_req);
  	return -1;
+ 
+ #undef SKIP_NAME
