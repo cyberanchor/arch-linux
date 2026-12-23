@@ -1,0 +1,295 @@
+[
+  {
+    "utc": "2026-12-23T12:06:49",
+    "step": "01clock",
+    "actions": [],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:07:18",
+    "step": "02confirm",
+    "actions": [
+      "click=620,432",
+      "wait=2"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:07:52",
+    "step": "03files",
+    "actions": [
+      "click=172,14"
+    ],
+    "screen": true,
+    "file": "03files.png"
+  },
+  {
+    "utc": "2026-12-23T12:08:03",
+    "step": "04filechoices",
+    "actions": [
+      "click=790,408"
+    ],
+    "screen": true,
+    "file": "04filechoices.png"
+  },
+  {
+    "utc": "2026-12-23T12:08:24",
+    "step": "05home",
+    "actions": [
+      "click=568,436",
+      "click=764,447",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "05home.png"
+  },
+  {
+    "utc": "2026-12-23T12:09:11",
+    "step": "06terminal",
+    "actions": [
+      "alt-f4",
+      "click=174,15",
+      "wait=1",
+      "click=145,14",
+      "click=790,410"
+    ],
+    "screen": true,
+    "file": "06terminal.png"
+  },
+  {
+    "utc": "2026-12-23T12:09:44",
+    "step": "07inspect",
+    "actions": [
+      "click=600,438",
+      "click=763,449",
+      "wait=1",
+      "text=ls -a",
+      "ret",
+      "text=cat .config/xfce4/helpers.rc",
+      "ret",
+      "text=which xdg-user-dir",
+      "ret",
+      "text=ls .config",
+      "ret"
+    ],
+    "screen": true,
+    "file": "07inspect.png"
+  },
+  {
+    "utc": "2026-12-23T12:10:12",
+    "step": "08preview",
+    "actions": [
+      "text=mkdir Desktop Documents Music Pictures Public Templates Videos",
+      "ret",
+      "wait=1",
+      "alt-f4",
+      "wait=1",
+      "ctrl-r"
+    ],
+    "screen": true,
+    "file": "08preview.png"
+  },
+  {
+    "utc": "2026-12-23T12:10:51",
+    "step": "09restart",
+    "actions": [
+      "alt-f4",
+      "click=172,14",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "09restart.png"
+  },
+  {
+    "utc": "2026-12-23T12:11:33",
+    "step": "10settings",
+    "actions": [
+      "alt-f4",
+      "click=37,15",
+      "click=383,52",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "10settings.png"
+  },
+  {
+    "utc": "2026-12-23T12:12:03",
+    "step": "11color",
+    "actions": [
+      "click=393,428",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "11color.png"
+  },
+  {
+    "utc": "2026-12-23T12:12:20",
+    "step": "12workspaces",
+    "actions": [
+      "click=806,633",
+      "wait=1",
+      "click=595,349",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "12workspaces.png"
+  },
+  {
+    "utc": "2026-12-23T12:12:46",
+    "step": "13second",
+    "actions": [
+      "click=619,234"
+    ],
+    "screen": true,
+    "file": "13second.png"
+  },
+  {
+    "utc": "2026-12-23T12:12:53",
+    "step": "14switch",
+    "actions": [
+      "ctrl-alt-right"
+    ],
+    "screen": true,
+    "file": "14switch.png"
+  },
+  {
+    "utc": "2026-12-23T12:12:57",
+    "step": "15back",
+    "actions": [
+      "ctrl-alt-left"
+    ],
+    "screen": true,
+    "file": "15back.png"
+  },
+  {
+    "utc": "2026-12-23T12:13:00",
+    "step": "16revert",
+    "actions": [
+      "click=587,234"
+    ],
+    "screen": true,
+    "file": "16revert.png"
+  },
+  {
+    "utc": "2026-12-23T12:13:02",
+    "step": "17access",
+    "actions": [
+      "click=808,633",
+      "wait=1",
+      "click=595,570",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "17access.png"
+  },
+  {
+    "utc": "2026-12-23T12:13:09",
+    "step": "18about",
+    "actions": [
+      "click=811,634",
+      "wait=1",
+      "click=399,568",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "18about.png"
+  },
+  {
+    "utc": "2026-12-23T12:14:01",
+    "step": "19sessionsearch",
+    "actions": [
+      "alt-f4",
+      "wait=1",
+      "click=849,171",
+      "ctrl-a",
+      "text=session"
+    ],
+    "screen": true,
+    "file": "19sessionsearch.png"
+  },
+  {
+    "utc": "2026-12-23T12:14:09",
+    "step": "20session",
+    "actions": [
+      "ret",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "20session.png"
+  },
+  {
+    "utc": "2026-12-23T12:14:13",
+    "step": "21sessiontab",
+    "actions": [
+      "ctrl-tab"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:14:45",
+    "step": "22startup",
+    "actions": [
+      "click=484,179"
+    ],
+    "screen": true,
+    "file": "22startup.png"
+  },
+  {
+    "utc": "2026-12-23T12:14:53",
+    "step": "23current",
+    "actions": [
+      "click=623,176"
+    ],
+    "screen": true,
+    "file": "23current.png"
+  },
+  {
+    "utc": "2026-12-23T12:14:56",
+    "step": "24advanced",
+    "actions": [
+      "click=732,179"
+    ],
+    "screen": true,
+    "file": "24advanced.png"
+  },
+  {
+    "utc": "2026-12-23T12:14:59",
+    "step": "25appearance",
+    "actions": [
+      "click=808,632",
+      "wait=1",
+      "click=838,170",
+      "ctrl-a",
+      "text=appearance",
+      "ret",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:15:06",
+    "step": "26themes",
+    "actions": [
+      "click=421,179",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:16:13",
+    "step": "27appearance",
+    "actions": [
+      "click=406,238",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:16:21",
+    "step": "28icons",
+    "actions": [
+      "click=430,180"
+    ],
+    "screen": true
+  }
+]
