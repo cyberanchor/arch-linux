@@ -10,6 +10,7 @@
 #   --side     output to out-side/<name>, status/logs suffixed .side, local repo untouched (e.g. a long check() run)
 #   --check    force check() for every package of this run (marker file in srcdest), --nocheck ignore the list's "check"
 # Patches: world/patches/<name>.sh of this worktree (mounted /world/patches), as for the world rebuild.
+#   TORPROXY=127.0.0.1:9050  send every download of the build through Tor (always set it on the build server)
 # No renice anywhere except nice 10 for our own podman process.
 set -u
 WT=$(cd "$(dirname "$0")/.." && pwd)
@@ -64,6 +65,11 @@ build_one() { # name srcdir flags...
   echo "building 0 0 - $(date +%s)" > "$O/status/$n$SFX"
   say "start $n (check=$chk mem=$mem side=$SIDE)"; t0=$(date +%s)
   local extra=(); [ -d "$WT/world/patches" ] && extra+=(-v "$WT/world/patches:/world/patches:ro")
+  if [ -n "${TORPROXY:-}" ]; then # all downloads of the build through Tor (same as tools/world-run.sh), own circuit per build
+    local px="socks5h://own-$n-$RANDOM:x@$TORPROXY"
+    [ -f "$WT/world/dirmngr-tor.conf" ] && extra+=(-v "$WT/world/dirmngr-tor.conf:/etc/gnupg/dirmngr.conf:ro")
+    extra+=(--network host -e "ALL_PROXY=$px" -e "all_proxy=$px" -e "HTTPS_PROXY=$px" -e "https_proxy=$px" -e "HTTP_PROXY=$px" -e "http_proxy=$px" -e "NO_PROXY=localhost,127.0.0.1" -e "no_proxy=localhost,127.0.0.1")
+  fi
   nice -n 10 podman run --rm --name "own-$n$SFX" --security-opt label=disable --memory "$mem" --memory-swap "$((${mem%g}+4))g" \
     -v "$W/snap:/snap:ro" -v "$O/stage/$n:/pkgsrc:ro" -v "$O/$OUTD/$n:/out" -v "$O/srcdest:/srcdest" -v "$O/shstk:/shstk" \
     -v "$O/repo:/own:ro" -v "$O/repo/hardarch-own.db.tar.zst:/var/lib/pacman/sync/hardarch-own.db:ro" \

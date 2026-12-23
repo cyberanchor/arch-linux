@@ -26,7 +26,8 @@ psmisc-selinux      selinux/psmisc-selinux
 shadow-selinux      pkgbuilds/shadow-selinux    check
 sudo-selinux        selinux/sudo-selinux        check
 util-linux-selinux  selinux/util-linux-selinux  check mem=8g
-systemd-selinux     selinux/systemd-selinux     mem=10g
+# systemd-selinux: tracked copy of Arch's 262.3 PKGBUILD plus the archlinuxhardened/selinux delta (their tree still has 262.2)
+systemd-selinux     pkgbuilds/systemd-selinux   mem=10g
 dbus-selinux        selinux/dbus-selinux        check
 dbus-broker-selinux selinux/dbus-broker-selinux
 passwdqc            pkgbuilds/passwdqc
