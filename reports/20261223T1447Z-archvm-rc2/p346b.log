@@ -1,0 +1,53 @@
+RESULT leakcheck-self-test PASS good traffic passes; DNS, NTP, IPv6, direct TCP, ICMP are each reported
+RESULT reaches-root-console PASS 
+RESULT autologin-session-up PASS 
+RESULT session-in-user_t PASS user_u:user_r:user_t:s0             394 ?        00:00:00 xfce4-session
+RESULT session-user-uid1000 PASS 
+RESULT desktop-user PASS uid=1000(user) gid=1000(user) groups=1000(user),963(autologin) context=user_u:user_r:user_t:s0
+RESULT no-sudo-no-setuid PASS setuid/setgid files: end
+RESULT su-fails-for-user PASS Password: su: Authentication failure rc=0 pkexec must be setuid root grep: /etc/sudoers: No such fil
+RESULT root-locked PASS root L 2010-09-19 -1 -1 -1 -1 grep: /etc/shadow: Permission denied root:x:0:0::/root:/usr/bin/bash
+RESULT userns-on-and-bwrap-works-for-user_t PASS 1 bwrap-rc=0 1000       1000          0          1 bwrap2-rc=0
+RESULT glycin-loads-png-in-user_t PASS wallpaper pixel (248, 186, 128) (background was a solid dark #16181d); end
+RESULT time-dialog-running PASS 
+RESULT tor-not-started-before-confirm PASS inactive 0 disabled inactive active
+RESULT dhcp-address-no-ipv6 PASS enp0s6:connected lo:connected (externally) 2: enp0s6    inet 10.0.2.15/24 brd 10.0.2.255 scope global dynamic noprefixroute enp0s6\       valid_lft 86377sec pre
+RESULT nft-killswitch-loaded PASS 
+RESULT no-dns-no-direct-while-tor-off PASS curl: (28) Connection timed out after 6001 milliseconds getent=2
+RESULT direct-connection-counted-by-nft PASS drop counter 0 -> 6
+RESULT no-traffic-but-dhcp-arp-before-confirm PASS frames 10  arp 6  dhcp 2  tcp-to-relays 0 (0 distinct relays)  violations 0
+RESULT clock-set-by-dialog PASS guest clock is +88 s from the host clock (dialog added 2 minutes)
+RESULT tor-bootstrapped-after-confirm PASS active StatusText=Bootstrapped 100% 1 system_u:system_r:tor_t:s0         1188 ?        00:00:01 tor
+RESULT tor-runs-as-user-tor PASS 
+RESULT socks-isTor-true PASS {"IsTor":true,"IP":"<public-ip>"}
+RESULT system-dns-answers-from-tor-automap PASS <public-ip>  check.torproject.org <public-ip>  <throwaway-onion> <public-ip>   example.org
+RESULT transparent-name-connect-isTor PASS {"IsTor":true,"IP":"<public-ip>"}
+RESULT direct-tcp-udp-icmp-v6-fail-and-are-counted PASS drop counter 0 -> 13; curl: (28) Connection timed out after 6001 milliseconds | curl: (28) Connection timed out after 6001 milliseconds | curl: (7) Failed to connect to 2606:4700:4700::1111:80 after 0 ms: Could not connect
+RESULT kill-switch-logged PASS 
+RESULT tor-survives-short-dns-datagrams-kiav040 PASS ActiveState=active | NRestarts=0 | 		ip daddr 127.0.0.0/8 udp dport 9053 udp length < 25 counter packets 5 bytes 161 drop
+RESULT tor-survives-short-dns-datagrams-without-nft-drop-libevent-fix PASS drop removed=True; ActiveState=active | NRestarts=0 | 0
+RESULT guest-consensus-has-relays PASS 7278 relays in the guest's consensus
+RESULT pcap-only-dhcp-arp-and-tcp-to-relays PASS frames 3616  arp 8  dhcp 2  tcp-to-relays 1212 (3 distinct relays)  violations 0
+RESULT panel-whisker-xkb PASS 
+RESULT panel-has-archvm-clip-genmon PASS genmon /usr/bin/archvm-clip genmon Value is an array with 14 items:  1 2 3 4 5 6 7 8 9 10 11 12 13 14 
+RESULT clip-socket-listening-under-qemu-sandbox PASS QEMU (-sandbox on) created /tmp/archvm-p346.AZW759/clip.sock
+RESULT layouts-us-ru-alt-shift PASS 
+RESULT dark-theme PASS 
+RESULT resolution-modes-available PASS 
+RESULT layout-switch-alt-shift-toggles-group PASS 0 -> 1 -> 0
+RESULT preferred-web-browser-is-librewolf-hardened PASS exo-open --launch WebBrowser started librewolf-mode hardened: 1 done
+RESULT tor-panel-item-shows-on-state-and-tooltip PASS <txt>Tor: on</txt> <txtclick>/usr/lib/archvm/tor-menu</txtclick> <tool>tor.service: active, Bootstrapped 100%, since Wed 2026-12-23 14:47:07 UTC</tool>
+RESULT tor-newnym-confirmed-without-restart PASS pid 1188 -> 1188, confirmed
+RESULT restart-of-other-units-is-refused PASS nftables.service not restarted (SELinux denies user_t start; polkit says no too): rc=4, 0 -> 0
+RESULT restart-tor-item-runs-as-desktop-user PASS rc=0
+RESULT restart-tor-restarts-tor-and-it-bootstraps-again PASS pid 1188 -> 2615, states seen ['activating', 'active']
+RESULT tor-panel-item-shows-bootstrap-progress PASS <txt>Tor: starting</txt> <txtclick>/usr/lib/archvm/tor-menu</txtclick> <tool>tor.service: activating</tool> activating
+RESULT ice-authority-is-iceauth-home-t-and-no-ice-rejections-kiav050 PASS user_u:object_r:iceauth_home_t:s0 /run/user/1000/ICEauthority 0 0
+RESULT avc-denials-listed PASS 345 distinct denial(s), see avc.txt
+RESULT no-avc-denials-in-the-desktop-tor-flows PASS 0 unexpected record(s), see avc-flows.txt: 
+RESULT tor-still-active-at-the-end PASS ActiveState=active | SubState=running | StatusText=Bootstrapped 100% | NRestarts=0 | Dec 23 14:47:00 localhost systemd[1]: Starting Anonymizing overlay network for TCP... | Dec 23 14:47:00 localhost t
+RESULT time-dialog-closed-itself-after-tor-was-ready PASS 
+RESULT no-failed-units PASS 
+RESULT acpi-powerdown PASS 1 s
+== 51 checks, 0 failed
+output: /srv/hardarch/rc2x/out/p346b

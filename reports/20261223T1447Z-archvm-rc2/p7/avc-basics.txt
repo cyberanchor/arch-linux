@@ -1,0 +1,1 @@
+      1 AVC avc:  denied  { search } for  comm="xfdesktop" name="mount" scontext=user_u:user_r:user_t:s0 tcontext=system_u:object_r:mount_runtime_t:s0 tclass=dir

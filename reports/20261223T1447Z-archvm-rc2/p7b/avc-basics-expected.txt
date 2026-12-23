@@ -1,0 +1,5 @@
+      1 AVC avc:  denied  { search } for  comm="xfdesktop" name="mount" scontext=user_u:user_r:user_t:s0 tcontext=system_u:object_r:mount_runtime_t:s0 tclass=dir
+      1 AVC avc:  denied  { search } for  comm="pipe-connection" name="udev" scontext=user_u:user_r:gpg_agent_t:s0 tcontext=system_u:object_r:udev_runtime_t:s0 tclass=dir
+      1 AVC avc:  denied  { getattr } for  comm="pipe-connection" name="/" scontext=user_u:user_r:gpg_agent_t:s0 tcontext=system_u:object_r:sysfs_t:s0 tclass=filesystem
+      1 AVC avc:  denied  { execmem } for  comm="xfce4-terminal" scontext=user_u:user_r:user_t:s0 tcontext=user_u:user_r:user_t:s0 tclass=process
+      1 AVC avc:  denied  { create } for  comm="pipe-connection" scontext=user_u:user_r:gpg_agent_t:s0 tcontext=user_u:user_r:gpg_agent_t:s0 tclass=netlink_kobject_uevent_socket

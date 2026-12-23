@@ -1,0 +1,8 @@
+     36 AVC avc:  denied  { search } for  comm="xfdesktop" name="mount" scontext=user_u:user_r:user_t:s0 tcontext=system_u:object_r:mount_runtime_t:s0 tclass=dir
+     22 AVC avc:  denied  { read write } for  comm="podman" path="/dev/ttyS0" scontext=root:sysadm_r:podman_t:s0-s0:c0.c1023 tcontext=root:object_r:user_tty_device_t:s0 tclass=chr_file
+     11 AVC avc:  denied  { siginh } for  comm="podman" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:podman_t:s0-s0:c0.c1023 tclass=process
+     11 AVC avc:  denied  { rlimitinh } for  comm="podman" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:podman_t:s0-s0:c0.c1023 tclass=process
+      1 AVC avc:  denied  { signull } for  comm="podman" scontext=root:sysadm_r:podman_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process
+      1 AVC avc:  denied  { net_admin } for  comm="conmon" capability=12  scontext=system_u:system_r:podman_conmon_t:s0 tcontext=system_u:system_r:podman_conmon_t:s0 tclass=capability
+      1 AVC avc:  denied  { getattr } for  comm="gmain" path="/home/user/.Xauthority-l" scontext=user_u:user_r:user_t:s0 tcontext=system_u:object_r:user_home_dir_t:s0 tclass=file
+      1 AVC avc:  denied  { getattr } for  comm="gmain" path="/home/user/.Xauthority-c" scontext=user_u:user_r:user_t:s0 tcontext=system_u:object_r:user_home_dir_t:s0 tclass=file

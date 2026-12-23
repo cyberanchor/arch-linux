@@ -1,0 +1,37 @@
+RESULT reaches-root-console PASS 14 s after QEMU start
+RESULT flavour-release-with-test-console PASS ['ARCHVM_FLAVOUR=release', 'ARCHVM_TEST_CONSOLE=1', 'Enforcing']
+RESULT selinux-enforcing PASS getenforce + /sys/fs/selinux/enforce + cmdline; shell context root:sysadm_r:sysadm_t:s0-s0:c0.c1023
+RESULT no-debug-module-no-uexec PASS 0 | ls: cannot access '/usr/lib/archvm/uexec': No such file or directory | ls: cannot access '/usr/lib/archvm/*debug*': No such file or directory | ls: cannot access '/etc/archvm-debug*': No such file or directory | sys-kernel-debug.mount                       static          - | debug-shell.service
+RESULT login-shell-accounts-root-and-user-only PASS root:0:/bin/bash user:1000:/bin/bash 
+RESULT root-password-locked PASS root L 2010-09-19 -1 -1 -1 -1
+RESULT all-account-passwords-locked PASS every account L
+RESULT lightdm-autologin-user PASS autologin-user=user autologin-user-timeout=0 autologin-session=xfce autologin:x:963:user ls: cannot access '/etc/sudoers
+RESULT no-sudo-no-doas PASS 
+RESULT no-setuid-setgid-files PASS 
+RESULT lockdown-integrity PASS none [integrity] confidentiality
+RESULT kernel-cmdline-hardening-flags PASS missing: []
+RESULT sysctl-modules-disabled-userns-maxmap PASS 
+RESULT sysctl-kptr-dmesg-aslr PASS kernel.kptr_restrict = 2 kernel.dmesg_restrict = 1 kernel.randomize_va_space = 2
+RESULT ipv6-off-no-forwarding PASS 
+RESULT lkrg-loaded PASS 
+RESULT clocksource-kvm-clock PASS kvm-clock | kvm-clock tsc hpet acpi_pm
+RESULT hardened-malloc-preload-and-mapped PASS 1 /sbin/init 5 | 374 /usr/lib/Xorg :0 -seat seat0 -auth /run/ 5 | 339 /usr/bin/NetworkManager --no-daemon 5 | 347 /usr/bin/lightdm 5
+RESULT no-listening-sockets-before-tor PASS 
+RESULT squashfs-in-ram-overlay-tmpfs PASS squashfs on loop0 inside the RAM tmpfs, overlay with tmpfs upper
+RESULT no-block-disk-but-the-readonly-cdrom PASS sr0   rom  1
+RESULT no-swap PASS 
+RESULT tor-not-running-at-boot PASS inactive
+RESULT direct-connection-fails-kill-switch PASS inactive | 3 | curl: (28) Connection timed out after 6001 milliseconds | rc=0 | bash: line 1: echo: write error: Operation not permitted | Error: No such file or directory | list counter inet archvm d
+RESULT tor-bootstraps-from-root-console PASS 5 s: active Bootstrapped 100% 0
+RESULT check-torproject-is-tor-both-paths PASS {"IsTor":true,"IP":"<public-ip>"} {"IsTor":true,"IP":"<public-ip>"}
+RESULT only-local-listeners-with-tor PASS ports ['9040', '9050', '9053', '9150', '9152', '9153', '9154', '9155', '9156']; non-local: []
+RESULT tor-no-restarts-no-failed-units PASS 0
+RESULT tor-survives-short-dns-datagrams-rule-in-place PASS ^^^^^^^^^^^^^^^^^^ PermissionError: [Errno 1] Operation not permitted ActiveState=active NRestarts=0
+RESULT tor-survives-short-dns-datagrams-without-nft-drop-libevent-fix PASS drop removed=True; ActiveState=active NRestarts=0
+RESULT kill-switch-tor-stopped-nothing-gets-out PASS inactive | curl: (6) Could not resolve host: check.torproject.org | curl: (7) Failed to connect to check.torproject.org:443 over proxy 127.0.0.1 after 0 ms: Could not connect to server | curl: (28) Connection timed out after 5001 milliseconds | getent-rc=2 | 0
+RESULT guest-consensus-has-relays PASS 7278 relays
+RESULT avc-listed PASS 16 line(s)
+RESULT acpi-powerdown-clean PASS 2 s
+RESULT pcap-only-dhcp-arp-and-tcp-to-relays PASS frames 3440  arp 8  dhcp 2  tcp-to-relays 943 (4 distinct relays)  violations 0
+RESULT host-qemu-has-no-writable-drive PASS only -cdrom (a read-only medium) on the QEMU command line
+== 36 checks, 0 failed

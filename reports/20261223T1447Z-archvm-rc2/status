@@ -1,0 +1,14 @@
+boot-debug-bios rc=0 14:10:56
+boot-debug-uefi rc=0 14:11:19
+boot-release rc=0 14:12:03
+boot-releasetest rc=0 14:12:48
+p346 rc=1 14:14:38
+relchk rc=0 14:15:36
+kvm-A rc=0 14:16:02
+kvm-B rc=0 14:16:43
+clip-full rc=0 14:17:33
+clip-nullport rc=0 14:17:57
+clip-noport rc=0 14:18:18
+onion=<throwaway-onion>.onion
+p7 rc=1 14:28:20
+finished

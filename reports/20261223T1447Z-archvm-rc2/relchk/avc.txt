@@ -1,0 +1,16 @@
+      8 avc: denied  { sys_admin } for  pid=441 comm="systemd" capability=21  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+      8 avc: denied  { bpf } for  pid=441 comm="systemd" capability=39  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability2 permissive=0
+      3 avc: denied  { sys_admin } for  pid=1082 comm="systemd-notify" capability=21  scontext=system_u:system_r:systemd_notify_t:s0 tcontext=system_u:system_r:systemd_notify_t:s0 tclass=capability permissive=0
+      3 avc: denied  { read } for  pid=441 comm="systemd" name="/" dev="bpf" ino=1 scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:bpf_t:s0 tclass=dir permissive=0
+      2 avc: denied  { sys_admin } for  pid=1113 comm="systemd-notify" capability=21  scontext=system_u:system_r:systemd_notify_t:s0 tcontext=system_u:system_r:systemd_notify_t:s0 tclass=capability permissive=0
+      2 avc: denied  { sys_admin } for  pid=1090 comm="systemd-notify" capability=21  scontext=system_u:system_r:systemd_notify_t:s0 tcontext=system_u:system_r:systemd_notify_t:s0 tclass=capability permissive=0
+      2 avc: denied  { sys_admin } for  pid=1088 comm="systemd-notify" capability=21  scontext=system_u:system_r:systemd_notify_t:s0 tcontext=system_u:system_r:systemd_notify_t:s0 tclass=capability permissive=0
+      2 avc: denied  { read } for  pid=1328 comm="systemd-tty-ask" name="config" dev="overlay" ino=9223372036854776429 scontext=root:sysadm_r:systemd_passwd_agent_t:s0-s0:c0.c1023 tcontext=system_u:object_r:selinux_config_t:s0 tclass=lnk_file permissive=0
+      2 avc: denied  { read } for  pid=1274 comm="systemd-tty-ask" name="config" dev="overlay" ino=9223372036854776429 scontext=root:sysadm_r:systemd_passwd_agent_t:s0-s0:c0.c1023 tcontext=system_u:object_r:selinux_config_t:s0 tclass=lnk_file permissive=0
+      1 avc: denied  { setattr } for  pid=441 comm="systemd" name="UNIX-STREAM" dev="sockfs" ino=5557 scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      1 avc: denied  { setattr } for  pid=441 comm="systemd" name="UNIX-STREAM" dev="sockfs" ino=5544 scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      1 avc: denied  { read } for  pid=441 comm="systemd" dev="sockfs" ino=5557 scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      1 avc: denied  { read } for  pid=441 comm="systemd" dev="sockfs" ino=5544 scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      1 avc: denied  { read } for  pid=348 comm="login" name="lastlog" dev="overlay" ino=9223372036855002350 scontext=system_u:system_r:local_login_t:s0 tcontext=system_u:object_r:lastlog_t:s0 tclass=dir permissive=0
+      1 avc: denied  { mknod } for  pid=441 comm="systemd" capability=27  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+23

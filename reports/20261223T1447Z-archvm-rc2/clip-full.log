@@ -1,0 +1,41 @@
+RESULT reaches-root-console PASS 
+RESULT session-up PASS 
+RESULT package-installed PASS archvm-clip 1.0 (protocol 1)
+RESULT module-loaded PASS 
+RESULT port-node-label-owner-mode PASS crw-------. 1 user root system_u:object_r:archvm_clip_device_t:s0 246, 1 Dec 23 14:16 /dev/vport4p1
+RESULT port-name PASS 
+RESULT guest-daemon-running-as-user_t PASS user_u:user_r:user_t:s0             592 ?        00:00:00 archvm-clip
+RESULT guest-status-sync-off-by-default PASS OK sync=off connected=yes
+RESULT guest-connected PASS 
+RESULT host-connected-sync-off PASS OK sync=off connected=yes
+RESULT off-host-to-guest-nothing PASS 
+RESULT off-guest-to-host-nothing PASS host text while off
+RESULT host-on PASS OK sync=on connected=yes
+RESULT guest-on PASS OK sync=on connected=yes
+RESULT text-host-to-guest PASS hello from the host ü 中
+ second line
+RESULT text-guest-to-host PASS from the guest ä
+RESULT no-echo-loop PASS 
+RESULT guest-off-blocks-both PASS 
+RESULT host-off-blocks-both PASS 
+RESULT file-host-to-guest-acked PASS sent /tmp/archvm-clip.sEPhIH/blob.bin: blob.bin 3145745 c3c4721e3747a431b86a90a068edb30de27efd6202a8d0f271c63ed30838c8ab
+RESULT file-host-to-guest-sha256 PASS c3c4721e3747a431b86a90a068edb30de27efd6202a8d0f271c63ed30838c8ab  /home/user/Dow
+RESULT file-guest-mode-0600 PASS 
+RESULT file-not-overwritten PASS blob-1.bin blob.bin
+RESULT hostile-name-stays-in-dir PASS blob-1.bin blob.bin _txt.sh .bash_logout .bash_profile .bashrc .cache .config Desktop Documents Downloads .electrum .loc
+RESULT file-guest-to-host-acked PASS 0bfdda74836840d6357dd6bdba5bb1255cdcd5e92b4b3173517bbba58a16d305  /home/user/guest.bin sent /home/user/guest.bin: guest.bin 2000000 0bfdda74836840d6357dd6bdba5b
+RESULT file-guest-to-host-sha256 PASS 
+RESULT oversize-refused-by-sender-limit PASS archvm-clip: /home/user/big.bin: file is 5000000 bytes, the other side accepts at most 4194304 rc=1
+RESULT over-64MiB-refused-in-guest PASS archvm-clip: /tmp/huge.bin: file is 68157440 bytes, the limit is 67108864 rc=1
+RESULT over-host-limit-refused PASS archvm-clip: /home/user/mid.bin: file is 4718592 bytes, the other side accepts at most 4194304 rc=1
+RESULT guest-notices-host-gone PASS OK sync=on connected=no
+RESULT reconnect-after-host-restart PASS 
+RESULT text-after-reconnect PASS 
+RESULT thunar-action-and-toggle-entry PASS 
+RESULT genmon-output PASS <txt>Clip: ON (no host)</txt> <txtclick>/usr/bin/archvm-clip toggle --ctl /run/user/1000/archvm-clip-guest.sock</txtclic
+RESULT notify-send-works-in-session PASS 613 rc=0
+RESULT host-printed-notifications PASS 
+RESULT no-avc-for-the-clip-path PASS 
+RESULT acpi-powerdown PASS 1 s
+== 38 checks, 0 failed
+output: /srv/hardarch/rc2x/out/clip-full

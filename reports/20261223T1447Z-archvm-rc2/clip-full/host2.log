@@ -1,0 +1,5 @@
+archvm-clip host: clipboard backend file:/tmp/archvm-clip.sEPhIH/hostclip, files to /tmp/archvm-clip.sEPhIH/from-guest (max 4 MiB), sync true, control /tmp/archvm-clip.sEPhIH/clip.sock.ctl
+archvm-clip host: channel open
+archvm-clip host: peer: "archvm-clip/1 max-file=67108864"
+archvm-clip: Clipboard text sent (22 bytes)
+archvm-clip host: channel closed: read unix @->/tmp/archvm-clip.sEPhIH/clip.sock: use of closed network connection

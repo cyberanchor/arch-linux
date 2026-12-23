@@ -1,0 +1,16 @@
+reaches-root-console PASS 
+session-up-enforcing PASS Enforcing root:sysadm_r:sysadm_t:s0-s0:c0.c1023
+tor-running PASS 
+monero-no-local-daemon PASS /usr/share/doc/archvm/monero.txt | units=1 | running=0 | disabled
+monero-gui-running PASS pids [961]
+monero-gui-in-user_t PASS user_u:user_r:user_t:s0
+monero-gui-hardened-malloc PASS pids without: []
+monero-gui-flags PASS user_u:user_r:user_t:s0 5 Name:	monero-wallet-g State:	S (sleeping) PaX:	PeMRs  /usr/bin/monero-wallet-gui
+monero-gui-socks-9153 PASS /usr/bin/monero-wallet-gui --socks5-proxy 127.0.0.1:9153 --disable-check-updates 
+monero-cli-synced-through-tor PASS llet 45TTxg]: status [wallet 45TTxg]: Refreshed 3834356/3834356, synced, daemon RPC v3.16, SSL [wallet 45TTxg]: exit
+monero-cli-needs-a-node PASS 
+monero-no-direct-traffic PASS 0 kill-switch drop(s) not caused by a RST: 
+monero-no-avc-denials PASS 0 record(s)
+pcap-only-dhcp-arp-and-tcp-to-relays PASS frames 18392  arp 8  dhcp 2  tcp-to-relays 4253 (4 distinct relays)  violations 0
+no-failed-units PASS 
+acpi-powerdown PASS 1 s

@@ -1,0 +1,72 @@
+### session
+$ for i in $(seq 1 90); do pgrep -x xfce4-session >/dev/null && pgrep -x xfce4-panel >/dev/null && /usr/lib/archvm/uexec true >/dev/null 2>&1 && break; sleep 2; done; pgrep -x xfce4-panel
+(rc 0)
+483
+
+### start tor
+$ systemctl start --no-block tor.service; for i in $(seq 1 120); do [ "$(systemctl is-active tor.service)" = active ] && break; sleep 2; done; systemctl is-active tor.service
+(rc 0)
+active
+
+### tor active
+$ systemctl is-active tor.service; systemctl show tor.service -p MainPID --value
+(rc 0)
+active
+788
+
+### no control access
+$ /usr/lib/archvm/uexec 'test ! -r /var/lib/tor/control_auth_cookie && test ! -w /run/tor/control && echo denied-as-expected; id -Z'
+(rc 0)
+denied-as-expected
+user_u:user_r:user_t:s0
+
+### avc baseline
+$ ausearch -m avc -ts boot 2>/dev/null | grep -c . ; journalctl -b --no-pager -o cat _TRANSPORT=audit | grep -c 'avc: *denied'
+(rc 0)
+0
+105
+
+### open dialog
+$ /usr/lib/archvm/uexec 'setsid /usr/lib/archvm/tor-menu >/tmp/tm.out 2>&1 < /dev/null & sleep 8; pgrep -f archvm/tor-menu; cat /tmp/tm.out'
+(rc 0)
+911
+912
+
+### tor-menu domain
+$ ps -eZ | grep -E 'python|tor-menu' | grep -v grep | head -3
+(rc 0)
+user_u:user_r:user_t:s0             912 ?        00:00:00 tor-menu
+
+### newnym before
+$ systemctl show archvm-tor-newnym.service -p ActiveState -p Result -p ExecMainStartTimestampMonotonic -p ExecMainStatus; journalctl -u archvm-tor-newnym.service --no-pager | tail -3
+(rc 0)
+ActiveState=inactive
+Result=success
+ExecMainStartTimestampMonotonic=0
+ExecMainStatus=0
+-- No entries --
+
+### newnym after
+$ systemctl show archvm-tor-newnym.service -p ActiveState -p Result -p ExecMainStartTimestampMonotonic -p ExecMainStatus -p User; journalctl -u archvm-tor-newnym.service --no-pager | tail -4; systemctl show tor.service -p MainPID --value; ps -eo user,label,cmd | grep -E 'tor-newnym' | grep -v grep
+(rc 1)
+ActiveState=inactive
+Result=success
+ExecMainStartTimestampMonotonic=0
+ExecMainStatus=0
+User=tor
+Dec 23 14:44:05 localhost systemd[1]: Starting Request fresh Tor circuits for new streams...
+Dec 23 14:44:06 localhost systemd[1]: archvm-tor-newnym.service: Deactivated successfully.
+Dec 23 14:44:06 localhost systemd[1]: Finished Request fresh Tor circuits for new streams.
+788
+
+### avc after
+$ journalctl -b --no-pager -o cat _TRANSPORT=audit | grep 'avc: *denied' | grep -Ev 'comm=.(pgrep|ps|grep|cat|ls|id|systemctl).' | grep -Ei 'tor-newnym|newnym|tor-menu|control|tor_var|tor_unit|tor_t|init_t.*tor' | sort | uniq -c | head -20; echo end
+(rc 0)
+end
+
+### polkit scope
+$ /usr/lib/archvm/uexec 'systemctl --no-ask-password start nftables.service >/dev/null 2>&1; echo nft=$?; systemctl --no-ask-password start archvm-tor-newnym.service; echo nn=$?'
+(rc 0)
+nft=4
+nn=0
+

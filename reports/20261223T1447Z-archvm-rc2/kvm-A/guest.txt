@@ -1,0 +1,145 @@
+### kernel
+$ uname -r; nproc; cat /proc/cmdline; grep -m1 'model name' /proc/cpuinfo
+(rc 0)
+7.3.10-hardened1-1-hardened-custom-archvm
+2
+BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-hardened-custom selinux=1 enforcing=1 ipv6.disable=1 lockdown=integrity module.sig_enforce=1 slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1 randomize_kstack_offset=on vsyscall=none oops=panic panic=10 hash_pointers=always proc_mem.force_override=never bdev_allow_write_mounted=0 spectre_v2=on spec_store_bypass_disable=on mitigations=auto random.trust_cpu=off random.trust_bootloader=off extra_latent_entropy transparent_hugepage=madvise zswap.enabled=0 audit=1 audit_backlog_limit=8192 quiet loglevel=3 archvm.debug console=ttyS0,115200 console=tty0  initrd=/arch/boot/x86_64/initramfs-linux-hardened-custom.img
+model name	: Intel(R) Xeon(R) E-2236 CPU @ 3.40GHz
+
+### clocksource
+$ cat /sys/devices/system/clocksource/clocksource0/current_clocksource; cat /sys/devices/system/clocksource/clocksource0/available_clocksource
+(rc 0)
+kvm-clock
+kvm-clock tsc hpet acpi_pm 
+
+### dmesg clock
+$ dmesg | grep -iE 'kvm-clock|clocksource|kvm-guest|tsc:|hpet|PV spinlock|steal' | head -30
+(rc 0)
+[    1.850510] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
+[    1.857810] clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns
+[    1.858127] kvm-guest: APIC: send_IPI_mask() replaced with kvm_send_ipi_mask()
+[    1.858130] kvm-guest: APIC: send_IPI_mask_allbutself() replaced with kvm_send_ipi_mask_allbutself()
+[    1.858132] kvm-guest: setup PV IPIs
+[    1.858716] clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x311fd208cfc, max_idle_ns: 440795283699 ns
+[    1.939849] hpet0: at MMIO 0xfed00000, IRQs 2, 8, 0
+[    1.939853] hpet0: 3 comparators, 64-bit 100.000000 MHz counter
+[    1.941740] clocksource: Switched to clocksource kvm-clock
+[    1.949126] clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+[    1.951190] clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x311fd208cfc, max_idle_ns: 440795283699 ns
+[    2.027986] rtc_cmos PNP0B00:00: alarms up to one day, y3k, 242 bytes nvram, hpet irqs
+
+### input devices
+$ cat /proc/bus/input/devices; dmesg | grep -iE 'psmouse|i8042|ps/2|input:' | head -20
+(rc 0)
+I: Bus=0019 Vendor=0000 Product=0001 Version=0000
+N: Name="Power Button"
+P: Phys=LNXPWRBN/button/input0
+S: Sysfs=/devices/platform/LNXPWRBN:00/input/input0
+U: Uniq=
+H: Handlers=kbd event0 
+B: PROP=0
+B: EV=3
+B: KEY=8000 10000000000000 0
+
+I: Bus=0006 Vendor=0627 Product=0001 Version=0001
+N: Name="QEMU Virtio Keyboard"
+P: Phys=virtio1/input0
+S: Sysfs=/devices/pci0000:00/0000:00:02.0/virtio1/input/input1
+U: Uniq=
+H: Handlers=kbd leds event1 
+B: PROP=0
+B: EV=120003
+B: KEY=400000007 ff803078f800dfff febeffff7bcfffff fffffffffffffffe
+B: LED=7
+
+I: Bus=0006 Vendor=0627 Product=0003 Version=0002
+N: Name="QEMU Virtio Tablet"
+P: Phys=virtio2/input0
+S: Sysfs=/devices/pci0000:00/0000:00:03.0/virtio2/input/input2
+U: Uniq=
+H: Handlers=event2 
+B: PROP=0
+B: EV=f
+B: KEY=30400 1f0000 0 0 0 0
+B: REL=100
+B: ABS=3
+
+I: Bus=0011 Vendor=0001 Product=0001 Version=ab41
+N: Name="AT Translated Set 2 keyboard"
+P: Phys=isa0060/serio0/input0
+S: Sysfs=/devices/platform/i8042/serio0/input/input3
+U: Uniq=
+H: Handlers=kbd leds event3 
+B: PROP=0
+B: EV=120013
+B: KEY=402000007 ff803078f800d001 feffffdfffcfffff fffffffffffffffe
+B: MSC=10
+B: LED=7
+
+I: Bus=0011 Vendor=0002 Product=0006 Version=0000
+N: Name="ImExPS/2 Generic Explorer Mouse"
+P: Phys=isa0060/serio1/input0
+S: Sysfs=/devices/platform/i8042/serio1/input/input5
+U: Uniq=
+H: Handlers=event4 
+B: PROP=1
+B: EV=7
+B: KEY=1f0000 0 0 0 0
+B: REL=143
+
+[    1.966383] input: Power Button as /devices/platform/LNXPWRBN:00/input/input0
+[    1.971066] input: QEMU Virtio Keyboard as /devices/pci0000:00/0000:00:02.0/virtio1/input/input1
+[    1.971855] input: QEMU Virtio Tablet as /devices/pci0000:00/0000:00:03.0/virtio2/input/input2
+[    2.026120] i8042: PNP: PS/2 Controller [PNP0303:KBD,PNP0f13:MOU] at 0x60,0x64 irq 1,12
+[    2.026793] serio: i8042 KBD port at 0x60,0x64 irq 1
+[    2.026818] serio: i8042 AUX port at 0x60,0x64 irq 12
+[    2.027116] input: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input3
+[    2.030600] input: ImExPS/2 Generic Explorer Mouse as /devices/platform/i8042/serio1/input/input5
+
+(setup A: no PS/2 mouse expected; PS/2 mouse bound: True)
+### desktop
+$ pgrep -a Xorg | cut -c1-80; pgrep -x xfce4-session; pgrep -x lightdm | head -1; getenforce
+(rc 0)
+372 /usr/lib/Xorg :0 -seat seat0 -auth /run/lightdm/root/:0 -nolisten tcp vt7 -n
+396
+345
+Enforcing
+
+screen: 32264 bytes after 5 s of polling
+### full dmesg
+$ dmesg > /tmp/dmesg.txt; wc -l /tmp/dmesg.txt; grep -iE 'kvm|pv |watchdog|tsc|clocksource|psmouse|input:' /tmp/dmesg.txt | head -40
+(rc 0)
+897 /tmp/dmesg.txt
+[    1.941740] clocksource: Switched to clocksource kvm-clock
+[    1.949126] clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+[    1.951190] clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x311fd208cfc, max_idle_ns: 440795283699 ns
+[    1.966383] input: Power Button as /devices/platform/LNXPWRBN:00/input/input0
+[    1.971066] input: QEMU Virtio Keyboard as /devices/pci0000:00/0000:00:02.0/virtio1/input/input1
+[    1.971855] input: QEMU Virtio Tablet as /devices/pci0000:00/0000:00:03.0/virtio2/input/input2
+[    2.027116] input: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input3
+[    2.030600] input: ImExPS/2 Generic Explorer Mouse as /devices/platform/i8042/serio1/input/input5
+[    3.458073] systemd[1]: Detected virtualization kvm.
+
+### timing run 1
+$ echo aW1wb3J0IHRpbWUKdD10aW1lLnBlcmZfY291bnRlcigpO249MzAwMDAwCmZvciBfIGluIHJhbmdlKG4pOiB0aW1lLmNsb2NrX2dldHRpbWUodGltZS5DTE9DS19NT05PVE9OSUMpCmE9dGltZS5wZXJmX2NvdW50ZXIoKS10CnQ9dGltZS5wZXJmX2NvdW50ZXIoKQpmb3IgXyBpbiByYW5nZShuKTogdGltZS50aW1lKCkKYj10aW1lLnBlcmZfY291bnRlcigpLXQKcHJpbnQoJ2Nsb2NrX2dldHRpbWUgTU9OT1RPTklDICUuMGYgbnMvY2FsbCwgdGltZS50aW1lICUuMGYgbnMvY2FsbCcgJSAoYS9uKjFlOSwgYi9uKjFlOSkpCg== | base64 -d > /tmp/t.py; python3 -I /tmp/t.py; s=$(date +%s.%N); dd if=/dev/zero of=/dev/null bs=1 count=300000 2>&1 | tail -1; e=$(date +%s.%N); echo workload dd-bs1 wall $(echo "$e $s" | awk '{printf "%.3f", $1-$2}') s; grep -E '^(ctxt|intr)' /proc/stat | cut -c1-40
+(rc 0)
+clock_gettime MONOTONIC 131 ns/call, time.time 136 ns/call
+300000 bytes (300 kB, 293 KiB) copied, 0.227441 s, 1.3 MB/s
+workload dd-bs1 wall 0.244 s
+intr 110298 16 13 0 0 525 0 0 0 1 0 0 0 
+ctxt 197031
+
+### timing run 2
+$ echo aW1wb3J0IHRpbWUKdD10aW1lLnBlcmZfY291bnRlcigpO249MzAwMDAwCmZvciBfIGluIHJhbmdlKG4pOiB0aW1lLmNsb2NrX2dldHRpbWUodGltZS5DTE9DS19NT05PVE9OSUMpCmE9dGltZS5wZXJmX2NvdW50ZXIoKS10CnQ9dGltZS5wZXJmX2NvdW50ZXIoKQpmb3IgXyBpbiByYW5nZShuKTogdGltZS50aW1lKCkKYj10aW1lLnBlcmZfY291bnRlcigpLXQKcHJpbnQoJ2Nsb2NrX2dldHRpbWUgTU9OT1RPTklDICUuMGYgbnMvY2FsbCwgdGltZS50aW1lICUuMGYgbnMvY2FsbCcgJSAoYS9uKjFlOSwgYi9uKjFlOSkpCg== | base64 -d > /tmp/t.py; python3 -I /tmp/t.py; s=$(date +%s.%N); dd if=/dev/zero of=/dev/null bs=1 count=300000 2>&1 | tail -1; e=$(date +%s.%N); echo workload dd-bs1 wall $(echo "$e $s" | awk '{printf "%.3f", $1-$2}') s; grep -E '^(ctxt|intr)' /proc/stat | cut -c1-40
+(rc 0)
+clock_gettime MONOTONIC 131 ns/call, time.time 135 ns/call
+300000 bytes (300 kB, 293 KiB) copied, 0.231233 s, 1.3 MB/s
+workload dd-bs1 wall 0.245 s
+intr 111224 16 13 0 0 553 0 0 0 1 0 0 0 
+ctxt 197520
+
+### sync
+$ sync
+(rc 0)
+
+

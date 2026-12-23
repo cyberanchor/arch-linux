@@ -1,0 +1,199 @@
+### flavour, context, enforce
+$ cat /etc/archvm-release; id -Z; getenforce; cat /sys/fs/selinux/enforce; cat /proc/cmdline
+(rc 0)
+ARCHVM_FLAVOUR=debug
+root:sysadm_r:sysadm_t:s0-s0:c0.c1023
+Enforcing
+1BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-hardened-custom selinux=1 enforcing=1 ipv6.disable=1 lockdown=integrity module.sig_enforce=1 slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1 randomize_kstack_offset=on vsyscall=none oops=panic panic=10 hash_pointers=always proc_mem.force_override=never bdev_allow_write_mounted=0 spectre_v2=on spec_store_bypass_disable=on mitigations=auto random.trust_cpu=off random.trust_bootloader=off extra_latent_entropy transparent_hugepage=madvise zswap.enabled=0 audit=1 audit_backlog_limit=8192 quiet loglevel=3 archvm.debug console=ttyS0,115200 console=tty0
+
+### target
+$ systemctl get-default; systemctl is-system-running; systemctl is-active multi-user.target graphical.target lightdm.service
+(rc 0)
+graphical.target
+running
+active
+active
+active
+
+### failed units
+$ systemctl --failed --no-legend --plain | cat
+(rc 0)
+
+
+### boot time
+$ systemd-analyze 2>&1 | head -3
+(rc 0)
+Startup finished in 3.193s (kernel) + 3.464s (userspace) = 6.658s 
+graphical.target reached after 3.462s in userspace.
+
+### RAM image
+$ findmnt -no SOURCE,FSTYPE,TARGET /run/archvm/ram; losetup -a; stat -f -c '%T' /run/archvm/ram; ls -l /run/archvm/ram
+(rc 0)
+archvm-ram tmpfs /run/archvm/ram
+/dev/loop0: [0027]:2 (/run/archvm/ram/archvm.sfs)
+tmpfs
+total 1033980
+-rw-r--r--. 1 root root 1058791424 Dec 23 14:11 archvm.sfs
+-rw-r--r--. 1 root root        141 Dec 23 14:11 archvm.sha512
+
+### root
+$ grep -E ' / | /run/archvm' /proc/mounts
+(rc 0)
+archvm-ram /run/archvm/ram tmpfs rw,seclabel,nosuid,nodev,noexec,relatime,size=1035000k,mode=700,inode64 0 0
+/dev/loop0 /run/archvm/lower squashfs ro,seclabel,relatime,errors=continue,threads=single 0 0
+archvm-cow /run/archvm/cow tmpfs rw,seclabel,nosuid,nodev,relatime,mode=755,inode64 0 0
+archvm-root / overlay rw,seclabel,relatime,lowerdir=/run/archvm/lower,upperdir=/run/archvm/cow/upper,workdir=/run/archvm/cow/work,uuid=on 0 0
+
+### no disk in use
+$ grep -E '^/dev/(sr|sd|vd|hd|nvme)' /proc/mounts; echo ---; cat /proc/swaps; echo ---; lsblk -no NAME,TYPE,MOUNTPOINT | grep -v '^loop' ; findmnt -rn -t ext2,ext3,ext4,xfs,btrfs,vfat,iso9660 || true
+(rc 0)
+---
+Filename				Type		Size		Used		Priority
+---
+sr0   rom  
+
+### kernel
+$ uname -r; cat /proc/modules; sysctl kernel.modules_disabled kernel.modprobe lkrg.block_modules
+(rc 0)
+7.3.10-hardened1-1-hardened-custom-archvm
+lkrg 274432 0 - Live 0x0000000000000000 (O)
+kernel.modules_disabled = 1
+kernel.modprobe = 
+lkrg.block_modules = 1
+
+### module load refused
+$ insmod /usr/bin/true 2>&1; echo rc=$?; sysctl kernel.modules_disabled
+(rc 0)
+insmod: ERROR: could not insert module /usr/bin/true: Operation not permitted
+rc=1
+kernel.modules_disabled = 1
+
+### hardened_malloc
+$ cat /etc/ld.so.preload; sysctl vm.max_map_count; grep -c hardened_malloc /proc/1/maps; for p in $(pgrep -x systemd-journal) $(pgrep -x lightdm) $(pgrep -x Xorg); do echo $p $(tr '\0' ' ' < /proc/$p/cmdline | cut -c1-30) $(grep -c hardened_malloc /proc/$p/maps); done
+(rc 0)
+/usr/lib/libhardened_malloc.so
+vm.max_map_count = 1048576
+5
+228 /usr/lib/systemd/systemd-journ 5
+341 /usr/bin/lightdm 5
+373 lightdm --session-child 13 16 5
+368 /usr/lib/Xorg :0 -seat seat0 - 5
+
+### lightdm and X
+$ systemctl status lightdm.service --no-pager -n 5 | cat; pgrep -a Xorg | cut -c1-120; ls /tmp/.X11-unix 2>&1
+(rc 0)
+● lightdm.service - Light Display Manager
+     Loaded: loaded (/usr/lib/systemd/system/lightdm.service; enabled; preset: disabled)
+     Active: active (running) since Wed 2026-12-23 14:11:09 UTC; 5s ago
+ Invocation: f40d731af85b40f1a53ed23bafd89de3
+       Docs: man:lightdm(1)
+   Main PID: 341 (lightdm)
+      Tasks: 8 (limit: 4675)
+     Memory: 62M (peak: 84.7M)
+        CPU: 610ms
+     CGroup: /system.slice/lightdm.service
+             ├─341 /usr/bin/lightdm
+             └─368 /usr/lib/Xorg :0 -seat seat0 -auth /run/lightdm/root/:0 -nolisten tcp vt7 -novtswitch -nolisten tcp -noreset
+
+Dec 23 14:11:09 localhost systemd[1]: Starting Light Display Manager...
+Dec 23 14:11:09 localhost systemd[1]: Started Light Display Manager.
+Dec 23 14:11:09 localhost lightdm[373]: pam_succeed_if(lightdm-autologin:auth): requirement "user ingroup autologin" was met by user "user"
+Dec 23 14:11:09 localhost lightdm[373]: pam_unix(lightdm-autologin:session): session opened for user user(uid=1000) by user(uid=0)
+368 /usr/lib/Xorg :0 -seat seat0 -auth /run/lightdm/root/:0 -nolisten tcp vt7 -novtswitch -nolisten tcp -noreset
+X0
+
+### AVC denials
+$ { journalctl -b --no-pager -o short-monotonic _TRANSPORT=audit; journalctl -b -k --no-pager -o short-monotonic; } 2>/dev/null | grep -E 'avc: +denied' | sed -E 's/^.*avc: +denied/avc: denied/; s/ pid=[0-9]+//; s/ ino=[0-9]+//' | sort | uniq -c | sort -rn | cut -c1-420
+(rc 0)
+     34 avc: denied  { net_admin } for  comm="systemd" capability=12  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+     16 avc: denied  { sys_admin } for  comm="systemd" capability=21  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+     16 avc: denied  { bpf } for  comm="systemd" capability=39  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability2 permissive=0
+     12 avc: denied  { net_admin } for  comm="systemd-user-ru" capability=12  scontext=system_u:system_r:systemd_user_runtime_dir_t:s0 tcontext=system_u:system_r:systemd_user_runtime_dir_t:s0 tclass=capability permissive=0
+     10 avc: denied  { net_admin } for  comm="dbus-broker-lau" capability=12  scontext=system_u:system_r:system_dbusd_t:s0 tcontext=system_u:system_r:system_dbusd_t:s0 tclass=capability permissive=0
+      6 avc: denied  { search } for  comm="xfdesktop" name="mount" dev="tmpfs" scontext=user_u:user_r:user_t:s0 tcontext=system_u:object_r:mount_runtime_t:s0 tclass=dir permissive=0
+      6 avc: denied  { read } for  comm="systemd" name="/" dev="bpf" scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=system_u:object_r:bpf_t:s0 tclass=dir permissive=0
+      4 avc: denied  { setattr } for  comm="systemd" name="UNIX-STREAM" dev="sockfs" scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      4 avc: denied  { read } for  comm="systemd" dev="sockfs" scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=unix_stream_socket permissive=0
+      4 avc: denied  { net_admin } for  comm="journalctl" capability=12  scontext=system_u:system_r:systemd_journal_init_t:s0 tcontext=system_u:system_r:systemd_journal_init_t:s0 tclass=capability permissive=0
+      2 avc: denied  { siginh } for  comm="unix_chkpwd" scontext=system_u:system_r:local_login_t:s0 tcontext=system_u:system_r:chkpwd_t:s0 tclass=process permissive=0
+      2 avc: denied  { siginh } for  comm="systemctl" scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { siginh } for  comm="losetup" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:fsadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { siginh } for  comm="login" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:system_r:local_login_t:s0 tclass=process permissive=0
+      2 avc: denied  { siginh } for  comm="insmod" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:kmod_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { siginh } for  comm="bash" scontext=system_u:system_r:local_login_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { search } for  comm="gmain" name="mount" dev="tmpfs" scontext=user_u:user_r:user_t:s0 tcontext=system_u:object_r:mount_runtime_t:s0 tclass=dir permissive=0
+      2 avc: denied  { rlimitinh } for  comm="unix_chkpwd" scontext=system_u:system_r:local_login_t:s0 tcontext=system_u:system_r:chkpwd_t:s0 tclass=process permissive=0
+      2 avc: denied  { rlimitinh } for  comm="losetup" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:fsadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { rlimitinh } for  comm="login" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:system_r:local_login_t:s0 tclass=process permissive=0
+      2 avc: denied  { rlimitinh } for  comm="insmod" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:kmod_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { rlimitinh } for  comm="bash" scontext=system_u:system_r:local_login_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { noatsecure } for  comm="(systemctl)" scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { noatsecure } for  comm="login" scontext=system_u:system_r:local_login_t:s0 tcontext=system_u:system_r:chkpwd_t:s0 tclass=process permissive=0
+      2 avc: denied  { noatsecure } for  comm="login" scontext=system_u:system_r:local_login_t:s0 tcontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { noatsecure } for  comm="bash" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:kmod_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { noatsecure } for  comm="bash" scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:fsadm_t:s0-s0:c0.c1023 tclass=process permissive=0
+      2 avc: denied  { noatsecure } for  comm="agetty" scontext=system_u:system_r:getty_t:s0 tcontext=system_u:system_r:local_login_t:s0 tclass=process permissive=0
+      2 avc: denied  { net_admin } for  comm="systemd-xdg-aut" capability=12  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+      2 avc: denied  { net_admin } for  comm="systemd-user-se" capability=12  scontext=system_u:system_r:systemd_sessions_t:s0 tcontext=system_u:system_r:systemd_sessions_t:s0 tclass=capability permissive=0
+      2 avc: denied  { net_admin } for  comm="systemd-update-" capability=12  scontext=system_u:system_r:systemd_update_done_t:s0 tcontext=system_u:system_r:systemd_update_done_t:s0 tclass=capability permissive=0
+      2 avc: denied  { net_admin } for  comm="systemd-sysuser" capability=12  scontext=system_u:system_r:systemd_sysusers_t:s0 tcontext=system_u:system_r:systemd_sysusers_t:s0 tclass=capability permissive=0
+      2 avc: denied  { net_admin } for  comm="(systemctl)" capability=12  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+      2 avc: denied  { net_admin } for  comm="9" capability=12  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+      2 avc: denied  { net_admin } for  comm="30-systemd-envi" capability=12  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+      2 avc: denied  { mknod } for  comm="systemd" capability=27  scontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tcontext=root:sysadm_r:sysadm_systemd_t:s0-s0:c0.c1023 tclass=capability permissive=0
+      1 avc: denied  { dyntransition } for  comm="systemd" scontext=system_u:system_r:init_t:s0 tcontext=system_u:system_r:init_t:s0 tclass=process permissive=0
+
+### journal warnings
+$ journalctl -b -p warning --no-pager -o short-monotonic 2>/dev/null | grep -v 'avc:' | cut -c1-300 | head -80
+(rc 0)
+[    3.887196] localhost kernel: RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks, data leaks possible!
+[    3.917037] localhost systemd[1]: Failed to transition into init label 'system_u:system_r:init_t:s0', ignoring: Permission denied
+[    3.928019] localhost kernel: lkrg: loading out-of-tree module taints kernel.
+[    4.428198] localhost systemd-sysctl[249]: Couldn't write '16' to 'kernel/sysrq', ignoring: No such file or directory
+[    4.428756] localhost systemd-sysctl[249]: Couldn't write '1' to 'kernel/core_uses_pid', ignoring: No such file or directory
+[    4.750971] localhost systemd-udevd[263]: /usr/lib/udev/rules.d/70-archvm-clip.rules:3 User user configured to own a device node is not a system user. Support for device node ownership by non-system accounts is deprecated and will be removed in the future.
+[    6.513098] localhost accounts-daemon[348]: Unable to open /etc/tcb: No such file or directory
+[    6.519663] localhost dbus-broker-launch[316]: Activation request for 'org.freedesktop.home1' failed: The systemd unit 'dbus-org.freedesktop.home1.service' could not be found.
+[    6.519888] localhost accounts-daemon[348]: couldn't list homed users: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Could not activate remote peer 'org.freedesktop.home1': activation request failed: unknown unit
+[    7.418708] localhost dbus-broker-launch[407]: Service file '/usr/share/dbus-1/services/org.xfce.Thunar.FileManager1.service' is not named after the D-Bus name 'org.freedesktop.FileManager1'.
+[    7.419645] localhost dbus-broker-launch[407]: Service file '/usr/share/dbus-1/services/org.xfce.xfce4-notifyd.Notifications.service' is not named after the D-Bus name 'org.freedesktop.Notifications'.
+[    7.419950] localhost dbus-broker-launch[407]: Service file '/usr/share/dbus-1/services/org.xfce.xfce4-notifyd.Notifyd.service' is not named after the D-Bus name 'org.xfce.Notifyd'.
+[    7.950270] localhost systemctl[449]: Failed to connect to user scope bus via local transport: $DBUS_SESSION_BUS_ADDRESS and $XDG_RUNTIME_DIR not defined (consider using --machine=<user>@.host --user to connect to bus of other user)
+[   12.405486] localhost python[628]: dbus reply error: [ "org.freedesktop.DBus.Error.ServiceUnknown" ] "The name is not activatable"
+[   12.405518] localhost python[628]: dbus reply error: [ "org.freedesktop.DBus.Error.ServiceUnknown" ] "The name is not activatable"
+
+### memory
+$ free -m; grep -E 'Shmem:|MemAvailable|MemTotal' /proc/meminfo; df -h / /run /tmp /run/archvm/ram /run/archvm/cow | cat
+(rc 0)
+               total        used        free      shared  buff/cache   available
+Mem:            3912        2183        1353        1039        1628        1728
+Swap:              0           0           0
+MemTotal:        4006488 kB
+MemAvailable:    1770276 kB
+Shmem:           1064744 kB
+Filesystem      Size  Used Avail Use% Mounted on
+archvm-root     2.0G   17M  1.9G   1% /
+run             2.0G  580K  2.0G   1% /run
+tmpfs           2.0G  8.0K  2.0G   1% /tmp
+archvm-ram     1011M 1010M 1020K 100% /run/archvm/ram
+archvm-cow      2.0G   17M  1.9G   1% /run/archvm/cow
+
+### after eject
+$ systemctl is-system-running; ls -l /dev/sr0 2>&1 | head -2; dmesg | tail -5; /usr/bin/lightdm --version 2>&1 | head -1; pgrep -c Xorg; echo alive
+(rc 0)
+running
+brw-rw----+ 1 root optical 11, 0 Dec 23 14:11 /dev/sr0
+[   11.681860] audit: type=1300 audit(1798035074.294:187): arch=c000003e syscall=59 success=yes exit=0 a0=5a606df49b20 a1=5a606defbd20 a2=5bcfb1a17600 a3=0 items=1 ppid=456 pid=780 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=ttyS0 ses=3 comm="insmod" exe="/usr/bin/kmod" subj=root:sysadm_r:kmod_t:s0-s0:c0.c1023 key=(null)
+[   11.683868] audit: type=1309 audit(1798035074.294:187): argc=2 a0="insmod" a1="/usr/bin/true"
+[   11.683899] audit: type=1307 audit(1798035074.294:187): cwd="/root"
+[   11.683944] audit: type=1302 audit(1798035074.294:187): item=0 name="/lib64/ld-linux-x86-64.so.2" inode=9223372036854805301 dev=00:1d mode=0100755 ouid=0 ogid=0 rdev=00:00 obj=system_u:object_r:ld_so_t:s0 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0
+[   11.683971] audit: type=1327 audit(1798035074.294:187): proctitle=696E736D6F64002F7573722F62696E2F74727565
+-bash: /usr/bin/lightdm: Permission denied
+1
+alive
+
+### poweroff
+$ sync
+(rc 0)
+
+

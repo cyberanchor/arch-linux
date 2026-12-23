@@ -1,0 +1,3 @@
+     38 AVC avc:  denied  { search } for  comm="xfdesktop" name="mount" scontext=user_u:user_r:user_t:s0 tcontext=system_u:object_r:mount_runtime_t:s0 tclass=dir
+      1 AVC avc:  denied  { getattr } for  comm="gmain" path="/home/user/.Xauthority-l" scontext=user_u:user_r:user_t:s0 tcontext=system_u:object_r:user_home_dir_t:s0 tclass=file
+      1 AVC avc:  denied  { getattr } for  comm="gmain" path="/home/user/.Xauthority-c" scontext=user_u:user_r:user_t:s0 tcontext=system_u:object_r:user_home_dir_t:s0 tclass=file

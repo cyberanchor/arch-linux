@@ -1,0 +1,11 @@
+leakcheck-self-test PASS good traffic passes; DNS, NTP, IPv6, direct TCP, ICMP are each reported
+reaches-root-console PASS 
+session-up PASS 483
+tor-active PASS active 788
+desktop-user-has-no-control-socket-access PASS denied-as-expected user_u:user_r:user_t:s0
+tor-menu-starts PASS 911 912
+tor-menu-runs-in-user_t PASS user_u:user_r:user_t:s0             912 ?        00:00:00 tor-menu
+new-circuits-button-ran-the-unit PASS ActiveState=inactive | Result=success | ExecMainStartTimestampMonotonic=0 | ExecMainStatus=0 | User=tor | Dec 23 14:44:05 localhost systemd[1]: Starting Request fresh Tor circuits for new streams... | Dec 23 14:44:06 localhost systemd[1]: archvm-tor-newnym.service: Deactivated successfully. | Dec 23
+tor-not-restarted-by-new-circuits PASS tor pid 788
+no-avc-for-tor-menu-or-newnym PASS end
+polkit-allows-newnym-only PASS nft=4 nn=0

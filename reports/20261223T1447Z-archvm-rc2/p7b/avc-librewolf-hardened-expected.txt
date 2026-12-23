@@ -1,0 +1,13 @@
+    220 AVC avc:  denied  { execute } for  comm="gly-hdl-loader" name="bwrap" scontext=user_u:user_r:mozilla_t:s0 tcontext=system_u:object_r:bubblewrap_exec_t:s0 tclass=file
+     11 AVC avc:  denied  { watch } for  comm="gmain" path="/home/user/.local/share" scontext=user_u:user_r:mozilla_t:s0 tcontext=user_u:object_r:xdg_data_t:s0 tclass=dir
+     11 AVC avc:  denied  { watch } for  comm="gmain" path="/home/user/.config" scontext=user_u:user_r:mozilla_t:s0 tcontext=user_u:object_r:xdg_config_t:s0 tclass=dir
+      6 AVC avc:  denied  { search } for  comm=57656220436F6E74656E74 name="/" scontext=user_u:user_r:mozilla_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=dir
+      2 AVC avc:  denied  { search } for  comm="librewolf" name="selinux" scontext=user_u:user_r:mozilla_t:s0 tcontext=system_u:object_r:selinux_config_t:s0 tclass=dir
+      2 AVC avc:  denied  { execute } for  comm="blocking-1" name="bwrap" scontext=user_u:user_r:mozilla_t:s0 tcontext=system_u:object_r:bubblewrap_exec_t:s0 tclass=file
+      1 AVC avc:  denied  { watch } for  comm="librewolf" path="/home/user/.local/share" scontext=user_u:user_r:mozilla_t:s0 tcontext=user_u:object_r:xdg_data_t:s0 tclass=dir
+      1 AVC avc:  denied  { watch } for  comm="librewolf" path="/home/user/.config" scontext=user_u:user_r:mozilla_t:s0 tcontext=user_u:object_r:xdg_config_t:s0 tclass=dir
+      1 AVC avc:  denied  { setattr } for  comm="librewolf" name="fontconfig" scontext=user_u:user_r:mozilla_t:s0 tcontext=system_u:object_r:fonts_cache_t:s0 tclass=dir
+      1 AVC avc:  denied  { search } for  comm="librewolf" name="/" scontext=user_u:user_r:mozilla_t:s0 tcontext=system_u:object_r:cgroup_t:s0 tclass=dir
+      1 AVC avc:  denied  { search } for  comm="librewolf" name="pressure" scontext=user_u:user_r:mozilla_t:s0 tcontext=system_u:object_r:proc_psi_t:s0 tclass=dir
+      1 AVC avc:  denied  { map } for  comm=4261636B67726F7E506F6F6C202331 path="/etc/ca-certificates/trust-source/README" scontext=user_u:user_r:mozilla_t:s0 tcontext=system_u:object_r:etc_t:s0 tclass=file
+      1 AVC avc:  denied  { execute_no_trans } for  comm="librewolf" path="/usr/lib/librewolf/gfxtest" scontext=user_u:user_r:mozilla_t:s0 tcontext=system_u:object_r:lib_t:s0 tclass=file

@@ -1,0 +1,6 @@
+serial-console-got-the-kernel-log PASS 74877 bytes of kernel log
+release-flavour-no-login-prompt PASS no getty on the serial port in the release image
+desktop-screen-not-black PASS screenshot 32044 bytes
+avc-list-written PASS 0 distinct denial record(s), see avc.txt
+selinux-enforcing-on-the-command-line PASS kernel command line printed by the kernel
+denials-are-enforced-not-permissive PASS 

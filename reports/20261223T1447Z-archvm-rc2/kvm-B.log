@@ -1,0 +1,10 @@
+RESULT reaches-root-console PASS 14 s after QEMU start
+RESULT clocksource-kvm-clock PASS current_clocksource=kvm-clock; available: kvm-clock tsc acpi_pm
+RESULT kvm-clock-in-dmesg PASS [    2.059706] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns | [    2.067503] clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x311fd208c
+RESULT ps2-mouse-bound PASS name=ImExPS/2 Generic Explorer Mouse handlers=event2 
+RESULT desktop-up PASS Xorg=True, screenshot 32241 bytes
+RESULT pointer-rel-events-reach-guest PASS REL events 60 sumx 150 sumy 90 (sent 30 x (+5,+3) with QMP input-send-event)
+RESULT timing-run-1 PASS clock_gettime MONOTONIC 133 ns/call, time.time 133 ns/call | 300000 bytes (300 kB, 293 KiB) copied, 0.368168 s, 815 kB/s | workload dd-bs1 wall 0.386 s | intr 224125 120 13 0 0 253 0 0 0 0 0 0 0 | ctxt 226364
+RESULT timing-run-2 PASS clock_gettime MONOTONIC 127 ns/call, time.time 134 ns/call | 300000 bytes (300 kB, 293 KiB) copied, 0.355185 s, 845 kB/s | workload dd-bs1 wall 0.369 s | intr 225463 120 13 0 0 278 0 0 0 0 0 0 0 | ctxt 226784
+RESULT acpi-powerdown-clean PASS 1 s
+== 9 checks, 0 failed

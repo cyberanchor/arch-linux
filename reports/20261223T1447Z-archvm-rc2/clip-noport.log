@@ -1,0 +1,14 @@
+RESULT reaches-root-console PASS 
+RESULT session-up PASS 
+RESULT package-installed PASS archvm-clip 1.0 (protocol 1)
+RESULT module-loaded PASS 
+RESULT no-port-device PASS 
+RESULT guest-daemon-running-as-user_t PASS user_u:user_r:user_t:s0             597 ?        00:00:00 archvm-clip
+RESULT guest-status-sync-off-by-default PASS OK sync=off connected=no
+RESULT guest-not-connected PASS OK sync=off connected=no
+RESULT guest-daemon-alive-without-port PASS /usr/bin/archvm-clip guest State:	S (sleeping) Threads:	7
+RESULT send-without-port-fails-cleanly PASS archvm-clip: /tmp/n.txt: the channel to the peer is not open rc=1
+RESULT no-avc-for-the-clip-path PASS 
+RESULT acpi-powerdown PASS 1 s
+== 12 checks, 0 failed
+output: /srv/hardarch/rc2x/out/clip-noport
