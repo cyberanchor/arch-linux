@@ -216,5 +216,288 @@
       "click=61,14",
       "click=360,160"
     ]
+  },
+  {
+    "utc": "10:14:40",
+    "screen": "20editor.png",
+    "actions": [
+      "click=90,218",
+      "wait=2"
+    ]
+  },
+  {
+    "utc": "10:15:03",
+    "screen": "21internet.png",
+    "actions": [
+      "click=60,14",
+      "click=365,190"
+    ]
+  },
+  {
+    "utc": "10:15:15",
+    "screen": "22browser-start.png",
+    "actions": [
+      "click=131,93",
+      "wait=25"
+    ]
+  },
+  {
+    "utc": "10:15:53",
+    "screen": "23example.png",
+    "actions": [
+      "ctrl-l",
+      "text=https://example.org",
+      "ret",
+      "wait=15"
+    ]
+  },
+  {
+    "utc": "10:16:23",
+    "screen": "24url.png",
+    "actions": [
+      "ctrl-l",
+      "wait=1",
+      "text=example.org",
+      "wait=1",
+      "ret",
+      "wait=15"
+    ]
+  },
+  {
+    "utc": "10:17:03",
+    "actions": [
+      "click=600,149",
+      "ctrl-a",
+      "text=example"
+    ],
+    "step": "25address"
+  },
+  {
+    "utc": "10:17:16",
+    "actions": [
+      "ctrl-a",
+      "text=example.org",
+      "ret",
+      "wait=10"
+    ],
+    "step": "26example"
+  },
+  {
+    "utc": "10:17:48",
+    "screen": "27typing.png",
+    "actions": [
+      "f6",
+      "ctrl-a",
+      "text=example",
+      "dot",
+      "text=org"
+    ]
+  },
+  {
+    "utc": "10:17:59",
+    "screen": "28site.png",
+    "actions": [
+      "ret",
+      "wait=12"
+    ]
+  },
+  {
+    "utc": "10:18:23",
+    "screen": "29back.png",
+    "actions": [
+      "click=98,149",
+      "wait=3"
+    ]
+  },
+  {
+    "utc": "10:18:38",
+    "screen": "30forward.png",
+    "actions": [
+      "click=134,149",
+      "wait=2",
+      "click=980,149"
+    ]
+  },
+  {
+    "utc": "10:18:53",
+    "screen": "31bookmark-cancel.png",
+    "actions": [
+      "esc",
+      "click=170,14",
+      "rapid=60,14,10"
+    ]
+  },
+  {
+    "utc": "10:19:05",
+    "screen": "32filemgr-cancel.png",
+    "actions": [
+      "click=688,449",
+      "wait=1"
+    ]
+  },
+  {
+    "utc": "10:19:24",
+    "screen": "33mousepad-active.png",
+    "actions": [
+      "click=490,14",
+      "wait=1",
+      "random=20261224,25,15,70,300,73",
+      "esc"
+    ],
+    "expanded": [
+      "click=490,14",
+      "wait=1",
+      "rapid=73,73,1",
+      "rapid=267,72,1",
+      "rapid=30,72,1",
+      "rapid=280,71,1",
+      "rapid=16,70,1",
+      "rapid=120,70,1",
+      "rapid=133,72,1",
+      "rapid=170,71,1",
+      "rapid=296,71,1",
+      "rapid=83,73,1",
+      "rapid=179,71,1",
+      "rapid=81,73,1",
+      "rapid=281,70,1",
+      "rapid=84,72,1",
+      "rapid=289,70,1",
+      "rapid=141,71,1",
+      "rapid=179,73,1",
+      "rapid=54,71,1",
+      "rapid=74,71,1",
+      "rapid=61,73,1",
+      "rapid=32,71,1",
+      "rapid=284,72,1",
+      "rapid=260,73,1",
+      "rapid=56,71,1",
+      "rapid=151,71,1",
+      "esc"
+    ]
+  },
+  {
+    "utc": "10:19:40",
+    "screen": "34app-rapid.png",
+    "actions": [
+      "rapid=60,14,15",
+      "esc"
+    ]
+  },
+  {
+    "utc": "10:19:52",
+    "screen": "35editor-stress.png",
+    "actions": [
+      "random=5005,25,20,120,620,520",
+      "text=Input after randomized clicks"
+    ],
+    "expanded": [
+      "rapid=239,216,1",
+      "rapid=76,230,1",
+      "rapid=477,368,1",
+      "rapid=367,259,1",
+      "rapid=209,165,1",
+      "rapid=203,155,1",
+      "rapid=96,487,1",
+      "rapid=191,418,1",
+      "rapid=60,173,1",
+      "rapid=160,198,1",
+      "rapid=489,223,1",
+      "rapid=298,229,1",
+      "rapid=265,382,1",
+      "rapid=506,303,1",
+      "rapid=596,278,1",
+      "rapid=373,437,1",
+      "rapid=364,305,1",
+      "rapid=186,507,1",
+      "rapid=138,520,1",
+      "rapid=151,140,1",
+      "rapid=617,335,1",
+      "rapid=250,269,1",
+      "rapid=131,249,1",
+      "rapid=212,185,1",
+      "rapid=163,241,1",
+      "text=Input after randomized clicks"
+    ]
+  },
+  {
+    "utc": "10:20:09",
+    "screen": "36reopen.png",
+    "actions": [
+      "click=110,102"
+    ]
+  },
+  {
+    "utc": "10:20:19",
+    "screen": "37lang.png",
+    "actions": [
+      "click=958,14"
+    ]
+  },
+  {
+    "utc": "10:20:29",
+    "screen": "38ru.png",
+    "actions": [
+      "ctrl-n",
+      "text=ghbdtn"
+    ]
+  },
+  {
+    "utc": "10:20:45",
+    "screen": "39us.png",
+    "actions": [
+      "click=958,14",
+      "click=61,14",
+      "click=362,220"
+    ]
+  },
+  {
+    "utc": "10:20:59",
+    "screen": "40close-saved.png",
+    "actions": [
+      "esc",
+      "click=488,14",
+      "click=145,102"
+    ]
+  },
+  {
+    "utc": "10:21:12",
+    "screen": "41editor-restored.png",
+    "actions": [
+      "click=488,14"
+    ]
+  },
+  {
+    "utc": "10:21:24",
+    "screen": "42close-again.png",
+    "actions": [
+      "click=144,102"
+    ]
+  },
+  {
+    "utc": "10:21:34",
+    "screen": "43open-saved.png",
+    "actions": [
+      "ctrl-o",
+      "text=/home/user/luna-gui-note.txt",
+      "ret",
+      "wait=3"
+    ]
+  },
+  {
+    "utc": "10:21:49",
+    "screen": "44logout-menu.png",
+    "actions": [
+      "click=60,14",
+      "click=422,53"
+    ]
+  },
+  {
+    "utc": "10:21:57",
+    "step": "45shutdown",
+    "actions": [
+      "click=743,418",
+      "wait=5"
+    ],
+    "note": "Guest shutdown closed QMP before the next screenshot. QEMU exit 0."
   }
 ]
