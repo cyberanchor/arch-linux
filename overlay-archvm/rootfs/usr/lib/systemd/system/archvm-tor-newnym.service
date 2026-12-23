@@ -1,0 +1,22 @@
+[Unit]
+Description=Request fresh Tor circuits for new streams
+Requisite=tor.service
+After=tor.service
+StartLimitIntervalSec=10s
+StartLimitBurst=1
+
+[Service]
+Type=oneshot
+User=tor
+Group=tor
+ExecStart=/usr/lib/archvm/tor-newnym
+TimeoutStartSec=20s
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes

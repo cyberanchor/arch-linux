@@ -1,0 +1,56 @@
+#!/usr/bin/python -I
+"""A fixed operation for the tor account. No desktop-supplied arguments."""
+import socket
+import sys
+import time
+from pathlib import Path
+
+
+def request(sock, cookie):
+    if len(cookie) != 32:
+        raise ValueError("invalid cookie length")
+    deadline = time.monotonic() + 16
+    with sock.makefile('rb') as stream:
+        def read():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError
+            sock.settimeout(remaining)
+            line = stream.readline(512)
+            if not line.endswith(b'\r\n'):
+                raise OSError("truncated control reply")
+            return line[:-2]
+
+        for command in (b'AUTHENTICATE ' + cookie.hex().encode(), b'SETEVENTS SIGNAL'):
+            sock.sendall(command + b'\r\n')
+            if read() != b'250 OK':
+                raise OSError("control handshake failed")
+        # A 250 alone only acknowledges the request. Wait for the event too.
+        sock.sendall(b'SIGNAL NEWNYM\r\n')
+        accepted = applied = False
+        while not (accepted and applied):
+            line = read()
+            if line == b'250 OK':
+                accepted = True
+            elif line == b'650 SIGNAL NEWNYM':
+                applied = True
+            elif not line.startswith(b'650 SIGNAL '):
+                raise OSError("unexpected signal reply")
+
+
+def main():
+    if len(sys.argv) != 1:
+        return 2
+    try:
+        with socket.socket(socket.AF_UNIX) as sock:
+            sock.settimeout(3)
+            sock.connect('/run/tor/control')
+            request(sock, Path('/var/lib/tor/control_auth_cookie').read_bytes())
+        return 0
+    except (OSError, ValueError):
+        print("Tor did not confirm NEWNYM", file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

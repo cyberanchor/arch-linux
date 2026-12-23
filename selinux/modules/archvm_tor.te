@@ -2,7 +2,7 @@ policy_module(archvm_tor, 1.0)
 # archvm: Tor's own ports (overlay-archvm/rootfs/etc/tor/torrc). vmimage/customize.sh labels tcp 9040, 9150, 9152-9156 and udp 9053
 # as tor_port_t; the refpolicy lets tor_t bind tor_port_t only over TCP, and the DNSPort is UDP.
 gen_require(`
-	type tor_t, tor_port_t;
+	type tor_t, tor_port_t, tor_unit_t;
 	class udp_socket name_bind;
 ')
 allow tor_t tor_port_t:udp_socket name_bind;

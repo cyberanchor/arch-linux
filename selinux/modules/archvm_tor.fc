@@ -1,0 +1,1 @@
+/usr/lib/systemd/system/archvm-tor-newnym\.service	--	gen_context(system_u:object_r:tor_unit_t,s0)

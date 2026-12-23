@@ -3,6 +3,10 @@
 polkit.addRule(function(action, subject) {
     if (subject.user != "user" || !subject.local || !subject.active)
         return polkit.Result.NOT_HANDLED;
+    // This fixed oneshot can only ask a running Tor for new circuits.
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "archvm-tor-newnym.service" && action.lookup("verb") == "start")
+        return polkit.Result.YES;
     if (action.id == "org.freedesktop.timedate1.set-time")
         return polkit.Result.YES;
     if (action.id == "org.freedesktop.systemd1.manage-units" &&

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tor Controls
+Name[ru]=Управление Tor
+Comment=Check connection status, change circuits or manage Tor
+Comment[ru]=Проверить подключение, сменить цепочки или управлять Tor
+Exec=/usr/lib/archvm/tor-menu
+Icon=network-vpn
+Categories=Network;
+Terminal=false

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Menu item "Restart Tor" (archvm-tor-restart.desktop). polkit (49-archvm-apps.rules) lets the desktop user restart tor.service and nothing else.
+# Compatibility helper for scripted restarts. The graphical launcher confirms via tor-menu.
 # --no-block: tor-wait keeps the unit "activating" until the bootstrap is done; the panel item shows the progress.
 if systemctl --no-block restart tor.service; then
   notify-send -i network-wired "Tor" "Tor is restarting, the panel shows the progress." 2>/dev/null
