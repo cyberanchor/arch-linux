@@ -166,3 +166,16 @@ container (PKGBUILD paths /build/overlay, /build/selinux/modules point to the wo
 ## archvm P7 additions (2026-12-22)
 - `qt6-multimedia` (world, patch `world/patches/qt6-multimedia.sh`): only the core library is built (`-DFEATURE_ffmpeg=OFF -DFEATURE_gstreamer=OFF`), so the package no longer depends on `qt6-multimedia-backend` and neither FFmpeg nor GStreamer reach the image (KI-AV-018). Psi+ needs the library to build. `qt6-svg` is built unpatched. Both were run from a small queue of their own: `BASES=$W/bases-p7.txt Q=$W/q-p7 LIGHT_LANES=1 NO_HEAVY=1 LIGHT_MEM=8g LIGHT_SWAP=8g TORPROXY=127.0.0.1:9050 tools/world-run.sh qt6-multimedia` after `world-fetch.sh` with the same `BASES`.
 - Own packages not in Arch (`tools/own-packages.txt`, `pkgbuilds/`): `psi-plus` (tag tarball of psi-plus-snapshots, sha256 and commit id pinned; downloaded through Tor into `$O/srcdest` before the build) and `gpa` (gnupg.org tarball, signature by Werner Koch's dist key, key in `pkgbuilds/gpa/keys/pgp`; `world/patches/gpa.sh` builds with `-fstrict-flex-arrays=1`). `tools/own-build.sh` takes `pkgbuilds/<name>` from the worktree it runs in when the PKGBUILD exists there, so branch-only packages build without being copied to `/opt/arch-linux`.
+
+## Snapshot update 2026-12-22 (archvm RC1 prep)
+Snapshot `20261222` (Arch archive 2026/12/22), delta of 97 pkgbases, report `reports/*-archvm-update.md`. Procedure, all through Tor:
+1. dbs from `https://archive.archlinux.org/repos/<y>/<m>/<d>/{core,extra}/os/x86_64/*.db`; compare every pkgbase of `bases.txt` with them; new `bases-<snapshot>.txt`.
+2. New dir `$W/snap-<snapshot>` (`cp -al` of the old pool, new dbs), `TORPROXY=127.0.0.1:9050 SNAP=... tools/world-snap-download.sh <names>` for the
+   makedepends of the delta (`PKGS=... tools/world-deps.sh`), image `podman build --network none -v $W/snap-<snapshot>:/snap:ro ... -t localhost/hardarch-world:<snapshot>`.
+3. `BASES=... TORPROXY=... tools/world-fetch.sh <delta>`, patch scripts checked in a container (`bash patches/<base>.sh` in a copy of the PKGBUILD), `tools/world-prefetch.sh`.
+4. Old outputs/status/shstk/pkg kept with `cp -al` into `out-pre-<snapshot>`, `status-pre-...`, `shstk-pre-...`, `pkg-pre-...`; build with
+   `IMG=... SNAP=... BASES=... TORPROXY=... WT=<archvm worktree> Q=... tools/world-run.sh <delta bases>` (light lane 4g while another big job runs, heavy 11g, one heavy at a time).
+5. Cut-over: `mv snap snap-<old>; mv snap-<new> snap; cp bases-<new>.txt bases.txt; echo <new> > SNAPSHOT` (backup `bases.txt.pre-<new>`), then `tools/repo-build.sh --target archvm --kernel archvm`.
+Tor specifics: `TORPROXY` puts the build containers on the host network with `ALL_PROXY=socks5h://...` (own circuit per build); Mercurial (nss), Bazel (protobuf) and pip
+(qemu 11.2.0, mkvenv) cannot use SOCKS, they get `tools/tor-http-bridge.py` (`python3 tools/tor-http-bridge.py 8118 127.0.0.1:9050`, tmux) via `https_proxy`;
+`releases.bazel.build` and `bcr.bazel.build` answer 403 to Tor exits (bazelisk uses GitHub; a 403 on bcr is a bad exit: retry); gpg keyserver lookups use `world/dirmngr-tor.conf` (`use-tor`).

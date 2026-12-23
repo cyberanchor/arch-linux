@@ -1,6 +1,6 @@
 #!/bin/bash
 # usage: world-prefetch.sh <pkgbase>...  (3 in parallel). Logs: $W/tmp/prefetch/<pkgbase>.log, results: $W/tmp/prefetch/RESULTS
-W=${W:-/srv/hardarch/world}; WT=${WT:-/opt/arch-linux-wt/world}; IMG=${IMG:-localhost/hardarch-world:20261128-133935}
+W=${W:-/srv/hardarch/world}; WT=${WT:-/opt/arch-linux-wt/world}; IMG=${IMG:-localhost/hardarch-world:$(cat "$W/SNAPSHOT")}
 # env: TORPROXY=host:port (downloads of the container go through this SOCKS5 proxy, host network)
 L=${L:-$W/tmp/prefetch}; mkdir -p $L; chmod 1777 $L
 one() { b=$1; local PX=() px
