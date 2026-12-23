@@ -2,7 +2,7 @@ policy_module(archvm_apps, 1.0)
 # archvm P7: the applications (docs/archvm/PLAN.md P7). Every rule comes from a denial seen in test/archvm-p7-apps.sh (enforcing,
 # or permissive to list all of them at once). The desktop applications run in user_t, as the owner decided (no domain of their own).
 gen_require(`
-	type bin_t, user_runtime_t, usr_t, etc_t, default_context_t;
+	type bin_t, user_runtime_t, usr_t, etc_t, default_context_t, file_context_t;
 	class dir watch;
 	class netlink_kobject_uevent_socket create;
 	class filesystem getattr;
@@ -86,3 +86,5 @@ allow dirmngr_t etc_t:file map;
 # the ssh client asks libselinux for default contexts (it sets file creation contexts for forwarded sockets)
 allow ssh_t self:process setfscreate;
 allow ssh_t default_context_t:dir search;
+allow ssh_t file_context_t:dir { search getattr read open };
+allow ssh_t file_context_t:file { getattr read open };

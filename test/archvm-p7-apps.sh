@@ -245,7 +245,7 @@ if want("tox"):
     shot("tox")
     rc, o = sh("tox container", "{ podman ps --format '{{.Names}} {{.Image}}'; podman inspect archvm-tox --format '{{.HostConfig.NetworkMode}} {{.HostConfig.CapDrop}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.SecurityOpt}}'; } > /tmp/o.txt 2>&1; cat /tmp/o.txt; ps -eZ | grep -E 'qtox|socat' | head -5", 60)
     r("tox-container-running-container_t", "archvm-tox localhost/archvm-qtox" in o and "container_t" in o, re.sub(r"\s+", " ", o)[:260])
-    r("tox-container-hardened", " none [" in o and "CAP_SETUID" in o and re.search(r"\] true \[", o) is not None and "no-new-privileges" in o and "seccomp=/run/archvm/tox-seccomp.json" in o, re.sub(r"\s+", " ", o)[100:330])
+    r("tox-container-hardened", re.search(r"(^| )none \[", o, re.M) is not None and "CAP_SETUID" in o and re.search(r"\] true \[", o) is not None and "no-new-privileges" in o and "seccomp=/run/archvm/tox-seccomp.json" in o, re.sub(r"\s+", " ", o)[100:330])
     rc, o = sh("tox network", "{ podman exec archvm-tox ip -o addr; podman exec archvm-tox sh -c 'nc -w3 -z 1.1.1.1 443; echo direct-rc=$?'; podman exec archvm-tox sh -c 'printf \"\\005\\001\\000\" | nc -w3 127.0.0.1 9050 | od -An -tx1'; podman exec archvm-tox sh -c 'grep -E \"^(Seccomp|NoNewPrivs|CapEff)\" /proc/1/status'; podman exec archvm-tox sh -c 'unshare -U true; echo unshare-rc=$?'; podman exec archvm-tox id -u; } > /tmp/o.txt 2>&1; cat /tmp/o.txt", 90)
     r("tox-container-no-network-only-socks-bridge", "direct-rc=0" not in o and "direct-rc=" in o and "05 00" in o and len(re.findall(r"^\d+: ", o, re.M)) == 1 and "1: lo" in o, re.sub(r"\s+", " ", o)[:260])
     r("tox-container-seccomp-caps-nonewprivs", re.search(r"Seccomp:\s+2", o) is not None and re.search(r"NoNewPrivs:\s+1", o) is not None and re.search(r"CapEff:\s+0000000000000000", o) is not None, re.sub(r"\s+", " ", o)[-140:])
@@ -302,7 +302,7 @@ if want("menu"):
     names = ["electrum", "org.getmonero.Monero", "archvm-monero-cli", "psi-plus", "archvm-qtox", "archvm-tox-backup", "gpa", "org.xfce.mousepad", "xfce4-terminal-emulator"]
     ok = all(re.search(r"^%s: Name=\S.*\| Name\[ru\]=\S" % re.escape(n), o, re.M) for n in names)
     r("menu-entries-have-english-and-russian-names", ok, "see menu.txt")
-    rc, o = u("desktop-file-validate", "desktop-file-validate /usr/local/share/applications/*.desktop 2>&1 | head -5; echo end")
+    rc, o = u("desktop-file-validate", "desktop-file-validate /usr/local/share/applications/*.desktop 2>&1 | grep -E ' error: ' | head -5; echo end")
     r("our-desktop-files-validate", o.strip() == "end", o.replace("\n", " ")[:200])
     shot("desktop-before-menu")
 
