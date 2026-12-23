@@ -1,0 +1,7 @@
+reaches-root-console PASS 
+session-up PASS 573
+one-desktop-panel-running PASS xfce4-panel pid ['573']
+logout-command-accepted PASS lo-rc=0
+autologin-again-after-logout PASS xfce4-panel before ['573'] after ['1073']; (panel, greeter) progression [(['1073'], False)]
+new-session-usable PASS usable user_u:user_r:user_t:s0
+no-new-avc-denial-from-logout PASS end

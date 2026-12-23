@@ -1,0 +1,7 @@
+reaches-root-console PASS 
+session-up PASS 488
+one-desktop-session-for-user FAIL sessions ['1', '2']
+logout-command-accepted PASS lo-rc=0
+autologin-again-after-logout FAIL sessions before ['1', '2'] after ['1', '2']; progression [(['1', '2'], False, True), (['1', '2'], False, True), (['1', '2'], False, True)]
+new-session-usable PASS usable user_u:user_r:user_t:s0
+no-avc-for-logout FAIL       3 AVC avc:  denied  { execute } for  pid=807 comm="bash" name="lightdm" dev="overlay" ino=9223372036854777693 scontext=root:sysadm_r:sysadm_t:s0-s0:c0.c1023 tcontext=system_u:object_r:xdm_exec_t:s0 tclass=file permissive=0 |       1 AVC avc:  denied  { net_admin } for  pid=338 comm="systemd-us

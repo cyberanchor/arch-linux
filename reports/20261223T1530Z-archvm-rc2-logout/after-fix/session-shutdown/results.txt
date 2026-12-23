@@ -1,0 +1,4 @@
+reaches-root-console PASS 
+session-up PASS 571
+one-desktop-panel-running PASS xfce4-panel pid ['571']
+shutdown-powers-off-the-vm PASS qemu exited after 8s

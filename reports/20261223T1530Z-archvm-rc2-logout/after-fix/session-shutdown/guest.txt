@@ -1,0 +1,66 @@
+### session
+$ for i in $(seq 1 90); do pgrep -x xfce4-session >/dev/null && pgrep -x xfce4-panel >/dev/null && /usr/lib/archvm/uexec true >/dev/null 2>&1 && break; sleep 2; done; pgrep -x xfce4-panel
+(rc 0)
+571
+
+### state before
+$ loginctl list-sessions --no-legend; echo --; ps -eo pid,user,label,comm | grep -E 'xfce4-(session|panel)|lightdm|greeter|Xorg|xfwm' | grep -v grep; echo --; systemctl is-system-running; systemctl list-jobs --no-legend | head -5
+(rc 0)
+1  967 lightdm -     381 manager-early -     no -
+2    0 root    -     342 user-early    ttyS0 no -
+3    0 root    -     443 manager-early -     no -
+4 1000 user    seat0 467 user          -     no -
+5 1000 user    -     480 manager       -     no -
+--
+    341 root     system_u:system_r:xdm_t:s0      lightdm
+    349 root     system_u:system_r:xserver_t:s0  Xorg
+    381 lightdm  user_u:user_r:user_systemd_t:s0 systemd
+    383 lightdm  system_u:system_r:init_t:s0     (sd-pam)
+    467 root     system_u:system_r:xdm_t:s0      lightdm
+    489 user     user_u:user_r:user_t:s0         xfce4-session
+    524 user     user_u:user_r:user_t:s0         xfwm4
+    571 user     user_u:user_r:user_t:s0         xfce4-panel
+--
+running
+
+### avc baseline
+$ journalctl -b --no-pager -o cat _TRANSPORT=audit | grep -c 'avc: *denied'
+(rc 0)
+79
+
+### avc list before
+$ journalctl -b --no-pager -o cat _TRANSPORT=audit | grep 'avc: *denied' | grep -v 'scontext=root:sysadm_r' | grep -Ev '\{ (siginh|rlimitinh|noatsecure|net_admin|sys_admin|bpf|mknod|dyntransition) \}' | grep -Ev 'comm=.(xfdesktop|gmain).*mount_runtime_t' | sed -E 's/pid=[0-9]+//; s/ino=[0-9]+//; s/ts=[0-9.]+//' | sort | uniq -c > /tmp/avc.before; wc -l < /tmp/avc.before
+(rc 0)
+0
+
+### greeter config
+$ cat /etc/lightdm/lightdm.conf.d/50-archvm.conf; ls -l /var/log/lightdm/; rpm -q lightdm 2>/dev/null || pacman -Q lightdm 2>/dev/null || true
+(rc 0)
+# archvm (docs/archvm/PLAN.md P3, P6): one desktop user, automatic login. The account has no password (locked); PAM lets the
+# autologin group in without one (/etc/pam.d/lightdm-autologin).
+# KI-AV-063: autologin-user-timeout=0 logs in only once per boot; after Log Out LightDM then showed a greeter with no usable account (dead end).
+# With a timeout of 1 s the greeter logs the user in again by itself (tested: test/archvm-session.sh), also after Log Out.
+[LightDM]
+minimum-vt=7
+
+[Seat:*]
+autologin-user=user
+autologin-user-timeout=1
+autologin-session=xfce
+user-session=xfce
+greeter-session=lightdm-gtk-greeter
+xserver-command=X -nolisten tcp -noreset
+allow-guest=false
+greeter-hide-users=true
+greeter-show-manual-login=false
+total 16
+-rw-------. 1 root root 4907 Dec 23 15:54 lightdm.log
+-rw-------. 1 root root  523 Dec 23 15:54 seat0-greeter.log
+-rw-------. 1 root root 1409 Dec 23 15:54 x-0.log
+lightdm 1:1.33.1-1.1
+
+### shutdown
+$ /usr/lib/archvm/uexec 'xfce4-session-logout --halt --fast >/tmp/lo.out 2>&1; echo lo-rc=$?; cat /tmp/lo.out'
+(rc 0)
+lo-rc=0
+

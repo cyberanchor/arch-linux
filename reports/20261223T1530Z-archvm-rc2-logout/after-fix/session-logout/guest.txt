@@ -1,0 +1,269 @@
+### session
+$ for i in $(seq 1 90); do pgrep -x xfce4-session >/dev/null && pgrep -x xfce4-panel >/dev/null && /usr/lib/archvm/uexec true >/dev/null 2>&1 && break; sleep 2; done; pgrep -x xfce4-panel
+(rc 0)
+573
+
+### state before
+$ loginctl list-sessions --no-legend; echo --; ps -eo pid,user,label,comm | grep -E 'xfce4-(session|panel)|lightdm|greeter|Xorg|xfwm' | grep -v grep; echo --; systemctl is-system-running; systemctl list-jobs --no-legend | head -5
+(rc 0)
+1  967 lightdm -     381 manager-early -     no -
+2    0 root    -     342 user-early    ttyS0 no -
+3    0 root    -     444 manager-early -     no -
+4 1000 user    seat0 468 user          -     no -
+5 1000 user    -     480 manager       -     no -
+--
+    341 root     system_u:system_r:xdm_t:s0      lightdm
+    349 root     system_u:system_r:xserver_t:s0  Xorg
+    381 lightdm  user_u:user_r:user_systemd_t:s0 systemd
+    384 lightdm  system_u:system_r:init_t:s0     (sd-pam)
+    468 root     system_u:system_r:xdm_t:s0      lightdm
+    490 user     user_u:user_r:user_t:s0         xfce4-session
+    526 user     user_u:user_r:user_t:s0         xfwm4
+    573 user     user_u:user_r:user_t:s0         xfce4-panel
+--
+running
+
+### avc baseline
+$ journalctl -b --no-pager -o cat _TRANSPORT=audit | grep -c 'avc: *denied'
+(rc 0)
+79
+
+### avc list before
+$ journalctl -b --no-pager -o cat _TRANSPORT=audit | grep 'avc: *denied' | grep -v 'scontext=root:sysadm_r' | grep -Ev '\{ (siginh|rlimitinh|noatsecure|net_admin|sys_admin|bpf|mknod|dyntransition) \}' | grep -Ev 'comm=.(xfdesktop|gmain).*mount_runtime_t' | sed -E 's/pid=[0-9]+//; s/ino=[0-9]+//; s/ts=[0-9.]+//' | sort | uniq -c > /tmp/avc.before; wc -l < /tmp/avc.before
+(rc 0)
+0
+
+### greeter config
+$ cat /etc/lightdm/lightdm.conf.d/50-archvm.conf; ls -l /var/log/lightdm/; rpm -q lightdm 2>/dev/null || pacman -Q lightdm 2>/dev/null || true
+(rc 0)
+# archvm (docs/archvm/PLAN.md P3, P6): one desktop user, automatic login. The account has no password (locked); PAM lets the
+# autologin group in without one (/etc/pam.d/lightdm-autologin).
+# KI-AV-063: autologin-user-timeout=0 logs in only once per boot; after Log Out LightDM then showed a greeter with no usable account (dead end).
+# With a timeout of 1 s the greeter logs the user in again by itself (tested: test/archvm-session.sh), also after Log Out.
+[LightDM]
+minimum-vt=7
+
+[Seat:*]
+autologin-user=user
+autologin-user-timeout=1
+autologin-session=xfce
+user-session=xfce
+greeter-session=lightdm-gtk-greeter
+xserver-command=X -nolisten tcp -noreset
+allow-guest=false
+greeter-hide-users=true
+greeter-show-manual-login=false
+total 16
+-rw-------. 1 root root 4907 Dec 23 15:53 lightdm.log
+-rw-------. 1 root root  523 Dec 23 15:53 seat0-greeter.log
+-rw-------. 1 root root 1409 Dec 23 15:53 x-0.log
+lightdm 1:1.33.1-1.1
+
+### logout
+$ /usr/lib/archvm/uexec 'xfce4-session-logout --logout >/tmp/lo.out 2>&1; echo lo-rc=$?; cat /tmp/lo.out'
+(rc 0)
+lo-rc=0
+
+### state t+10s
+$ loginctl list-sessions --no-legend; echo --; ps -eo pid,user,label,comm | grep -E 'xfce4-(session|panel)|lightdm|greeter|Xorg|xfwm' | grep -v grep; echo --; systemctl is-system-running; systemctl list-jobs --no-legend | head -5; echo; tail -n 5 /var/log/lightdm/lightdm.log 2>&1
+(rc 0)
+2    0 root    -     342  user-early    ttyS0 no -
+3    0 root    -     444  manager-early -     no -
+4 1000 user    seat0 468  user          -     no -
+5 1000 user    -     480  manager       -     no -
+6  967 lightdm -     946  manager-early -     no -
+7 1000 user    seat0 1006 user          -     no -
+--
+    341 root     system_u:system_r:xdm_t:s0      lightdm
+    931 root     system_u:system_r:xserver_t:s0  Xorg
+    946 lightdm  user_u:user_r:user_systemd_t:s0 systemd
+    948 lightdm  system_u:system_r:init_t:s0     (sd-pam)
+   1006 root     system_u:system_r:xdm_t:s0      lightdm
+   1015 user     user_u:user_r:user_t:s0         xfce4-session
+   1044 user     user_u:user_r:user_t:s0         xfwm4
+   1073 user     user_u:user_r:user_t:s0         xfce4-panel
+--
+running
+
+[+17.38s] DEBUG: Activating login1 session 7
+[+17.38s] DEBUG: Seat seat0 changes active session to 7
+[+17.38s] DEBUG: Session 7 is already active
+[+17.46s] DEBUG: Seat seat0 changes active session to 7
+[+17.46s] DEBUG: Session 7 is already active
+
+### lightdm logs
+$ for f in /var/log/lightdm/*.log; do echo == $f; tail -n 60 $f; done 2>&1; journalctl -b --no-pager -u lightdm | tail -40
+(rc 0)
+== /var/log/lightdm/lightdm.log
+[+15.68s] DEBUG: XServer 0: Removing X server authority /run/lightdm/root/:0
+[+15.68s] DEBUG: Seat seat0: Display server stopped
+[+15.68s] DEBUG: Seat seat0: Active display server stopped, starting greeter
+[+15.68s] DEBUG: Seat seat0: Creating greeter session
+[+15.68s] DEBUG: Seat seat0: Creating display server of type x
+[+15.68s] DEBUG: Using VT 7
+[+15.68s] DEBUG: Seat seat0: Starting local X display on VT 7
+[+15.68s] DEBUG: XServer 0: Logging to /var/log/lightdm/x-0.log
+[+15.68s] DEBUG: XServer 0: Writing X server authority to /run/lightdm/root/:0
+[+15.68s] DEBUG: XServer 0: Launching X Server
+[+15.69s] DEBUG: Launching process 931: /usr/bin/X :0 -seat seat0 -auth /run/lightdm/root/:0 -nolisten tcp vt7 -novtswitch -nolisten tcp -noreset
+[+15.69s] DEBUG: XServer 0: Waiting for ready signal from X server :0
+[+15.97s] DEBUG: Got signal 10 from process 931
+[+15.97s] DEBUG: XServer 0: Got signal from X server :0
+[+15.97s] DEBUG: XServer 0: Connecting to XServer :0
+[+15.98s] DEBUG: Seat seat0: Display server ready, starting session authentication
+[+15.98s] DEBUG: Session pid=935: Started with service 'lightdm-greeter', username 'lightdm'
+[+16.00s] DEBUG: Session pid=935: Authentication complete with return value 0: Success
+[+16.00s] DEBUG: Seat seat0: Session authenticated, running command
+[+16.00s] DEBUG: Session pid=935: Running command /usr/bin/lightdm-gtk-greeter
+[+16.00s] DEBUG: Creating shared data directory /var/lib/lightdm-data/lightdm
+[+16.00s] DEBUG: Session pid=935: Logging to /var/log/lightdm/seat0-greeter.log
+[+16.23s] DEBUG: Activating VT 7
+[+16.23s] DEBUG: Activating login1 session c2
+[+16.23s] DEBUG: Seat seat0 changes active session to c2
+[+16.23s] DEBUG: Session c2 is already active
+[+16.23s] DEBUG: Seat seat0 changes active session to c2
+[+16.23s] DEBUG: Session c2 is already active
+[+16.29s] DEBUG: Greeter connected version=1.33.1 api=1 resettable=false
+[+16.42s] DEBUG: Greeter start authentication
+[+16.42s] DEBUG: Session pid=1005: Started with service 'lightdm', username '(null)'
+[+16.43s] DEBUG: Session pid=1005: Got 1 message(s) from PAM
+[+16.43s] DEBUG: Prompt greeter with 1 message(s)
+[+17.29s] DEBUG: Greeter start authentication for user
+[+17.29s] DEBUG: Session pid=1005: Sending SIGTERM
+[+17.29s] DEBUG: Session pid=1006: Started with service 'lightdm-autologin', username 'user'
+[+17.30s] DEBUG: Session pid=1005: Terminated with signal 15
+[+17.30s] DEBUG: Session: Failed during authentication
+[+17.30s] DEBUG: Seat seat0: Session stopped
+[+17.32s] DEBUG: Session pid=1006: Authentication complete with return value 0: Success
+[+17.32s] DEBUG: Authenticate result for user user: Success
+[+17.32s] DEBUG: User user authorized
+[+17.32s] DEBUG: Greeter requests session xfce
+[+17.32s] DEBUG: Seat seat0: Stopping greeter; display server will be re-used for user session
+[+17.32s] DEBUG: Terminating login1 session c2
+[+17.32s] DEBUG: Session pid=935: Sending SIGTERM
+[+17.35s] DEBUG: Greeter closed communication channel
+[+17.35s] DEBUG: Session pid=935: Exited with return value 0
+[+17.35s] DEBUG: Seat seat0: Session stopped
+[+17.35s] DEBUG: Seat seat0: Greeter stopped, running session
+[+17.35s] DEBUG: Registering session with bus path /org/freedesktop/DisplayManager/Session1
+[+17.35s] DEBUG: Session pid=1006: Running command /etc/lightdm/Xsession startxfce4
+[+17.35s] DEBUG: Creating shared data directory /var/lib/lightdm-data/user
+[+17.35s] DEBUG: Session pid=1006: Logging to .xsession-errors
+[+17.38s] DEBUG: Activating VT 7
+[+17.38s] DEBUG: Activating login1 session 7
+[+17.38s] DEBUG: Seat seat0 changes active session to 7
+[+17.38s] DEBUG: Session 7 is already active
+[+17.46s] DEBUG: Seat seat0 changes active session to 7
+[+17.46s] DEBUG: Session 7 is already active
+== /var/log/lightdm/seat0-greeter.log
+** Message: 15:53:52.627: Starting lightdm-gtk-greeter 2.0.9 (Nov 28 2026, 18:51:26)
+** Message: 15:53:52.628: [Configuration] Reading file: /etc/lightdm/lightdm-gtk-greeter.conf
+
+(lightdm-gtk-greeter:955): Gtk-WARNING **: 15:53:52.808: Drawing a gadget with negative dimensions. Did you forget to allocate a size? (node menubar owner GreeterMenuBar)
+
+(lightdm-gtk-greeter:955): Gtk-WARNING **: 15:53:53.680: Drawing a gadget with negative dimensions. Did you forget to allocate a size? (node menubar owner GreeterMenuBar)
+== /var/log/lightdm/x-0.log
+
+X.Org X Server 1.26.1
+X Protocol Version 11, Revision 0
+Current Operating System: Linux localhost 7.3.10-hardened1-1-hardened-custom-archvm #1 SMP PREEMPT_DYNAMIC Wed, 23 Dec 2026 12:29:10 +0000 x86_64
+Kernel command line: BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux-hardened-custom selinux=1 enforcing=1 ipv6.disable=1 lockdown=integrity module.sig_enforce=1 slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1 randomize_kstack_offset=on vsyscall=none oops=panic panic=10 hash_pointers=always proc_mem.force_override=never bdev_allow_write_mounted=0 spectre_v2=on spec_store_bypass_disable=on mitigations=auto random.trust_cpu=off random.trust_bootloader=off extra_latent_entropy transparent_hugepage=madvise zswap.enabled=0 audit=1 audit_backlog_limit=8192 quiet loglevel=3 archvm.debug console=ttyS0,115200 console=tty0  initrd=/arch/boot/x86_64/initramfs-linux-hardened-custom.img
+ 
+Current version of pixman: 0.46.4
+	Before reporting problems, check http://wiki.x.org
+	to make sure that you have the latest version.
+Markers: (--) probed, (**) from config file, (==) default setting,
+	(++) from command line, (!!) notice, (II) informational,
+	(WW) warning, (EE) error, (NI) not implemented, (??) unknown.
+(==) Log file: "/var/log/Xorg.0.log", Time: Wed Dec 23 15:53:52 2026
+(==) Using system config directory "/usr/share/X11/xorg.conf.d"
+virtio_gpu: driver missing
+virtio_gpu: driver missing
+Dec 23 15:53:36 localhost systemd[1]: Starting Light Display Manager...
+Dec 23 15:53:36 localhost systemd[1]: Started Light Display Manager.
+Dec 23 15:53:36 localhost lightdm[372]: pam_unix(lightdm-greeter:session): session opened for user lightdm(uid=967) by (uid=0)
+Dec 23 15:53:38 localhost lightdm[468]: pam_succeed_if(lightdm-autologin:auth): requirement "user ingroup autologin" was met by user "user"
+Dec 23 15:53:38 localhost lightdm[468]: pam_unix(lightdm-autologin:session): session opened for user user(uid=1000) by user(uid=0)
+Dec 23 15:53:52 localhost lightdm[935]: pam_unix(lightdm-greeter:session): session opened for user lightdm(uid=967) by (uid=0)
+Dec 23 15:53:53 localhost lightdm[1006]: pam_succeed_if(lightdm-autologin:auth): requirement "user ingroup autologin" was met by user "user"
+Dec 23 15:53:53 localhost lightdm[1006]: pam_unix(lightdm-autologin:session): session opened for user user(uid=1000) by user(uid=0)
+
+### pam/lightdm
+$ cat /etc/pam.d/lightdm /etc/pam.d/lightdm-greeter /etc/pam.d/lightdm-autologin 2>&1 | head -60; passwd -S user; getent group autologin nopasswdlogin
+(rc 2)
+#%PAM-1.0
+auth        include     system-login
+-auth       optional    pam_gnome_keyring.so
+-auth       optional    pam_kwallet5.so
+account     include     system-login
+password    include     system-login
+session     include     system-login
+-session    optional    pam_gnome_keyring.so auto_start
+-session    optional    pam_kwallet5.so auto_start
+#%PAM-1.0
+
+# Load environment from /etc/environment and ~/.pam_environment
+auth      required pam_env.so
+
+# Always let the greeter start without authentication
+auth      required pam_permit.so
+
+# No action required for account management
+account   required pam_permit.so
+
+# Can't change password
+password  required pam_deny.so
+
+# Setup session
+session   required pam_unix.so
+session   optional pam_systemd.so
+#%PAM-1.0
+auth        required    pam_env.so
+auth        required    pam_faillock.so preauth
+auth        required    pam_shells.so
+auth        required    pam_nologin.so
+auth        [success=1 default=ignore]  pam_succeed_if.so user ingroup autologin
+auth        required    pam_unix.so
+auth        required    pam_permit.so
+-auth       optional    pam_gnome_keyring.so
+-auth       optional    pam_kwallet5.so
+account     include     system-local-login
+password    include     system-local-login
+session     include     system-local-login
+-session    optional    pam_gnome_keyring.so auto_start
+-session    optional    pam_kwallet5.so auto_start
+user L 2026-12-23 -1 -1 -1 -1
+autologin:x:963:user
+
+### state final
+$ loginctl list-sessions --no-legend; echo --; ps -eo pid,user,label,comm | grep -E 'xfce4-(session|panel)|lightdm|greeter|Xorg|xfwm' | grep -v grep; echo --; systemctl is-system-running; systemctl list-jobs --no-legend | head -5
+(rc 0)
+2    0 root    -     342  user-early    ttyS0 no -
+3    0 root    -     444  manager-early -     no -
+4 1000 user    seat0 468  user          -     no -
+5 1000 user    -     480  manager       -     no -
+6  967 lightdm -     946  manager-early -     no -
+7 1000 user    seat0 1006 user          -     no -
+--
+    341 root     system_u:system_r:xdm_t:s0      lightdm
+    931 root     system_u:system_r:xserver_t:s0  Xorg
+    946 lightdm  user_u:user_r:user_systemd_t:s0 systemd
+    948 lightdm  system_u:system_r:init_t:s0     (sd-pam)
+   1006 root     system_u:system_r:xdm_t:s0      lightdm
+   1015 user     user_u:user_r:user_t:s0         xfce4-session
+   1044 user     user_u:user_r:user_t:s0         xfwm4
+   1073 user     user_u:user_r:user_t:s0         xfce4-panel
+--
+running
+
+### new session usable
+$ /usr/lib/archvm/uexec 'echo usable; id -Z'
+(rc 0)
+usable
+user_u:user_r:user_t:s0
+
+### avc after
+$ journalctl -b --no-pager -o cat _TRANSPORT=audit | grep 'avc: *denied' | grep -v 'scontext=root:sysadm_r' | grep -Ev '\{ (siginh|rlimitinh|noatsecure|net_admin|sys_admin|bpf|mknod|dyntransition) \}' | grep -Ev 'comm=.(xfdesktop|gmain).*mount_runtime_t' | sed -E 's/pid=[0-9]+//; s/ino=[0-9]+//; s/ts=[0-9.]+//' | sort | uniq -c > /tmp/avc.after; diff /tmp/avc.before /tmp/avc.after | grep '^>' | head -20; echo end
+(rc 0)
+end
+

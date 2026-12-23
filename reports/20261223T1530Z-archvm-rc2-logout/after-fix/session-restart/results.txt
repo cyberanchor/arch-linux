@@ -1,0 +1,4 @@
+reaches-root-console PASS 
+session-up PASS 574
+one-desktop-panel-running PASS xfce4-panel pid ['574']
+restart-reboots-the-vm PASS reboot requested after 8s, qemu exited (-no-reboot); serial: Restarting system
