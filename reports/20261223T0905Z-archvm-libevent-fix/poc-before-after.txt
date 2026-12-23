@@ -1,0 +1,21 @@
+== BEFORE libevent 2.1.13-3.1 (unpatched): /poc/old/usr/lib/libevent_extra-2.1.so.7 ==
+/poc/poc/libevent-evdns-run.sh: line 19:    20 Segmentation fault         "$w/poc" $port 2> "$w/err"
+BEFORE libevent 2.1.13-3.1 (unpatched)  0 bytes -> CRASH (exit 139 = SIGSEGV)
+/poc/poc/libevent-evdns-run.sh: line 19:    26 Segmentation fault         "$w/poc" $port 2> "$w/err"
+BEFORE libevent 2.1.13-3.1 (unpatched)  1 bytes -> CRASH (exit 139 = SIGSEGV)
+/poc/poc/libevent-evdns-run.sh: line 19:    32 Segmentation fault         "$w/poc" $port 2> "$w/err"
+BEFORE libevent 2.1.13-3.1 (unpatched)  5 bytes -> CRASH (exit 139 = SIGSEGV)
+BEFORE libevent 2.1.13-3.1 (unpatched) 12 bytes -> alive
+BEFORE libevent 2.1.13-3.1 (unpatched) 17 bytes -> alive
+BEFORE libevent 2.1.13-3.1 (unpatched) 40 bytes -> alive
+rc=1
+== AFTER  libevent 2.1.13-4.1 (patched): /poc/new/usr/lib/libevent_extra-2.1.so.7 ==
+AFTER  libevent 2.1.13-4.1 (patched)  0 bytes -> alive
+AFTER  libevent 2.1.13-4.1 (patched)  1 bytes -> alive
+AFTER  libevent 2.1.13-4.1 (patched)  5 bytes -> alive
+AFTER  libevent 2.1.13-4.1 (patched) 12 bytes -> alive
+AFTER  libevent 2.1.13-4.1 (patched) 17 bytes -> alive
+AFTER  libevent 2.1.13-4.1 (patched) 40 bytes -> alive
+rc=0
+8e423989128aa356708bb7047a51b2bd80d9b9b5038fed0746c45ff1d2d71daf  /poc/old/usr/lib/libevent_extra-2.1.so.7.0.2
+e20edbf1cdad97e841838502b8ee24465c534c175a95f57c73e00deed80b7a2c  /poc/new/usr/lib/libevent_extra-2.1.so.7.0.2

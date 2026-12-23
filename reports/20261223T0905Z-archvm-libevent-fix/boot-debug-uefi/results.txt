@@ -1,0 +1,20 @@
+reaches-root-console PASS 15 s after QEMU start
+flavour-debug PASS 
+selinux-enforcing PASS context root:sysadm_r:sysadm_t:s0-s0:c0.c1023
+graphical-target-reached PASS graphical.target running active active active
+no-failed-units PASS 
+squashfs-in-ram PASS archvm-ram tmpfs /run/archvm/ram /dev/loop0: [0027]:2 (/run/archvm/ram/archvm.sfs) tmpfs total 1033344 -rw-r--r--. 1 root root 1058140160 Dec 23 09:07 archvm.sfs -rw-r--r--. 1 root root        141 Dec
+root-overlay PASS overlay + squashfs lower + tmpfs upper
+medium-not-mounted PASS 
+no-swap PASS 
+kernel-archvm PASS 7.3.10-hardened1-1-hardened-custom-archvm
+lkrg-loaded PASS 
+modules-locked PASS insmod: ERROR: could not insert module /usr/bin/true: Operation not permitted rc=1 kernel.modules_disabled = 1
+hardened-malloc-pid1 PASS /usr/lib/libhardened_malloc.so vm.max_map_count = 1048576 5 229 /usr/lib/systemd/systemd-journ 5 342 /usr/bin/lightdm 5 374 lightdm --session-child 13 16 5 369 /usr/lib/Xorg :0 -seat seat0 - 5
+max-map-count PASS 
+lightdm-xorg PASS 
+avc-denials-listed PASS 35 distinct denial(s), see avc.txt
+medium-eject-no-force PASS ide2-cd0 
+alive-after-eject PASS running
+screenshot-taken PASS /srv/hardarch/archvm/test/libevent-fix/boot-debug-uefi/screen.png
+acpi-powerdown-button PASS 1 s

@@ -330,6 +330,7 @@ Phase status (2026-12-23, RC1 integration, [report](../../reports/20261223T0430Z
 | P3, P4, P6 | done: `test/archvm-p3-p4-p6.sh` on the clean RC1 debug ISO; menu cleaned, Tor status item and "Restart Tor" added |
 | P5 | done (`tools/archvm-run`, `tools/archvm-leakcheck`) |
 | P7 | done on the clean RC1 ISO with LibreWolf 162.0.1 (package 96981a33, 2026-12-23; the earlier 161 ISOs are in iso-old-20261223-lw161) |
+| libevent fix (KI-AV-046) | done 2026-12-23: patched libevent 2.1.13-4.1 in the repo and in all three ISOs (previous ISOs in iso-old-20261223-pre-libevent), [report](../../reports/20261223T0905Z-archvm-libevent-fix.md) |
 | P8 | done: `archvm-clip` in the clean image, `test/archvm-clip.sh` full/nullport/noport |
 | P9, P10, P11, P12 | open |
 | P13 | next: full release test on the ISOs of the integration report (a release-test ISO exists for the console) |
