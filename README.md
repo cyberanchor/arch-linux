@@ -5,7 +5,7 @@ fixed set of programs: LibreWolf, Electrum, Monero, Psi+, a Tox client in a cont
 the OpenSSH client. archvm is a fork of [hardarch](https://github.com/cyberanchor/arch-linux/tree/main) (hardened Arch Linux)
 and lives on the branch `archvm`.
 
-**Status** Release candidate 1 (2026-12-23): bootable release and debug ISOs, built from a signed package repository and tested in stock QEMU (boot BIOS/UEFI, SELinux enforcing, no traffic outside Tor, all programs). The ISOs are on the [releases page](https://github.com/cyberanchor/arch-linux/releases). Open issues are in [docs/archvm/KNOWN-ISSUES.md](docs/archvm/KNOWN-ISSUES.md), the plan in [docs/archvm/PLAN.md](docs/archvm/PLAN.md).
+**Status** Release candidate 2 (2026-12-23): bootable release and debug ISOs, built from a signed package repository and tested in stock QEMU and a virt-manager-like setup (boot BIOS/UEFI, SELinux enforcing, kvm-clock, no traffic outside Tor, all programs). The ISOs are on the [releases page](https://github.com/cyberanchor/arch-linux/releases). Open issues are in [docs/archvm/KNOWN-ISSUES.md](docs/archvm/KNOWN-ISSUES.md), the plan in [docs/archvm/PLAN.md](docs/archvm/PLAN.md).
 
 ## What it is meant to be
 
@@ -20,7 +20,7 @@ and lives on the branch `archvm`.
   - No root: no sudo, no su, no setuid programs.
   - Left out because they load a small VM: Tetragon, AIDE and the monitoring stack.
 - **No time sync.** The user confirms or sets the clock, and only then does Tor start.
-- **Desktop:** trimmed XFCE: Whisker menu, RU/EN, dark background, a Tor status item and "Restart Tor" in the panel.
+- **Desktop:** trimmed XFCE: Whisker menu, RU/EN, dark background, a Tor status item in the panel that opens Tor Controls (New circuits, Restart, Stop, Clock).
   LibreWolf has three menu entries (Hardened, Hardened with WebAssembly, Strict), each with a fresh RAM profile.
   qTox runs in a confined container (`container_t`, no network) that reaches Tor only through a unix socket.
 - **Host:** stock, unpatched QEMU. A launcher (`tools/archvm-run`, phase P5) starts the VM with virtio devices only. It also
@@ -68,7 +68,7 @@ sha256sum -c --ignore-missing SHA256SUMS
 Then start it on a Linux host with KVM and stock QEMU (no root needed):
 
 ```
-tools/archvm-run --ram 4096 archvm-rc1-20261223-x86_64.iso
+tools/archvm-run --ram 4096 archvm-rc2-20261223-x86_64.iso
 ```
 
 `--firmware uefi` boots through OVMF, `--clip-socket PATH` opens the clipboard channel for `archvm-clip`. 4 GB of guest
