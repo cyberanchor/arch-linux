@@ -6,12 +6,15 @@
 # the archiso way, with packages from OUR signed repository), then xorriso replaces the stub payload by archvm.sfs and keeps
 # the boot setup ("replay"). The boot menu is written here, not by archiso: one entry (plus one that checks the RAM copy).
 # Usage: build-iso.sh [--flavour release|debug] [--repo NAME]   (same --repo as build-vmimage.sh)
-# Output: $HO/archvm-rc1[-debug][-testfill|-local]-<date>-x86_64.iso and its .sha256 (HO default /build/archvm/iso)
+# Output: $HO/archvm-$ARCHVM_VERSION[-debug][-testfill|-local]-<date>-x86_64.iso and its .sha256 (HO default /build/archvm/iso)
 # Environment: HB HW HR HL as in build-vmimage.sh, HO output dir, SOURCE_DATE_EPOCH for the date,
+#   ARCHVM_VERSION     release name in the ISO file name, default rc2 (the current release candidate; set it for every new candidate)
 #   ARCHVM_ISO_APPEND  extra kernel parameters for a TEST ISO (name gets -test; test/archvm-iso-boot.sh adds the serial console
 #                      to a release image this way instead of typing into the boot menu).
 set -euo pipefail
 HB=${HB:-/build}; HW=${HW:-/build/work}; HR=${HR:-/build/repo}; HL=${HL:-/build/logs}; HO=${HO:-/build/archvm/iso}
+ARCHVM_VERSION=${ARCHVM_VERSION:-rc2}
+case $ARCHVM_VERSION in *[!A-Za-z0-9._]*|'') echo "ARCHVM_VERSION: letters, digits, . and _ only" >&2; exit 2 ;; esac
 FLAVOUR=release; REPO=; TC=0
 while [ $# -gt 0 ]; do case $1 in
   --flavour) FLAVOUR=$2; shift ;;
@@ -31,9 +34,9 @@ if [ -z "$REPO" ]; then TAG=$FLAVOUR-local; else
 fi
 TAG=$TAG$XS
 for f in archvm-$TAG.sfs vmlinuz-$TAG initrd-$TAG.img; do [ -s "$OUT/$f" ] || { echo "missing $OUT/$f (build-vmimage.sh --flavour $FLAVOUR ${REPO:+--repo $REPO})" >&2; exit 1; }; done
-# image name: release = archvm-rc1-<date>, others carry their kind (a debug or test image must not look like a release)
+# image name: release = archvm-$ARCHVM_VERSION-<date>, others carry their kind (a debug or test image must not look like a release)
 DATE=$(date -u -d "@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m%d)
-NAME=archvm-rc1
+NAME=archvm-$ARCHVM_VERSION
 [ "$FLAVOUR" = debug ] && NAME=$NAME-debug
 [ $TC = 1 ] && NAME=$NAME-RELEASETEST-NEVERSHIP
 case $TAG in *-local) NAME=$NAME-local ;; *-testfill) NAME=$NAME-testfill ;; esac
