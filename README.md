@@ -5,8 +5,7 @@ fixed set of programs: LibreWolf, Electrum, Monero, Psi+, a Tox client in a cont
 the OpenSSH client. archvm is a fork of [hardarch](https://github.com/cyberanchor/arch-linux/tree/main) (hardened Arch Linux)
 and lives on the branch `archvm`.
 
-**Status** The [P1 guest kernel boot test](reports/20261221T1905Z-archvm-kernel-boot.md) passed with a temporary
-initramfs. The full RAM image still needs the P2 initrd. The plan is [docs/archvm/PLAN.md](docs/archvm/PLAN.md).
+**Status** Release candidate 1 (2026-12-23): bootable release and debug ISOs, built from a signed package repository and tested in stock QEMU (boot BIOS/UEFI, SELinux enforcing, no traffic outside Tor, all programs). The ISOs are on the [releases page](https://github.com/cyberanchor/arch-linux/releases). Open issues are in [docs/archvm/KNOWN-ISSUES.md](docs/archvm/KNOWN-ISSUES.md), the plan in [docs/archvm/PLAN.md](docs/archvm/PLAN.md).
 
 ## What it is meant to be
 
@@ -21,8 +20,9 @@ initramfs. The full RAM image still needs the P2 initrd. The plan is [docs/archv
   - No root: no sudo, no su, no setuid programs.
   - Left out because they load a small VM: Tetragon, AIDE and the monitoring stack.
 - **No time sync.** The user confirms or sets the clock, and only then does Tor start.
-- **Desktop:** trimmed XFCE: Whisker menu, RU/EN, dark background, a Tor menu in the panel. LibreWolf, Psi+ and Tox each run
-  in their own nested X server.
+- **Desktop:** trimmed XFCE: Whisker menu, RU/EN, dark background, a Tor status item and "Restart Tor" in the panel.
+  LibreWolf has three menu entries (Hardened, Hardened with WebAssembly, Strict), each with a fresh RAM profile.
+  qTox runs in a confined container (`container_t`, no network) that reaches Tor only through a unix socket.
 - **Host:** stock, unpatched QEMU. A launcher (`tools/archvm-run`, phase P5) starts the VM with virtio devices only. It also
   gives a bidirectional clipboard and file channel (`archvm-clip`, phase P8).
 
@@ -37,14 +37,14 @@ initramfs. The full RAM image still needs the P2 initrd. The plan is [docs/archv
 | `archvm.mk` | `make vmimage`, included by the `Makefile` |
 | everything else | Shared with hardarch (`main`): kernel, SELinux, world pipeline, signed repository |
 
-## Building (when P2 is done)
+## Building
 
 On the build server, as root, from `/opt/arch-linux`:
 
 ```
 tools/archvm-kernel.sh
-tools/repo-build.sh --target archvm --kernel archvm
-make vmimage FLAVOUR=release REPO=archvm-archvm
+make vmrepo
+make vmiso FLAVOUR=release REPO=archvm-archvm
 ```
 
 The repository name follows `<target>-<kernel>`. The archvm target defaults to the guest kernel and its matching
@@ -53,6 +53,27 @@ under `/srv/hardarch/` for unresolved packages before building the image.
 
 The output goes to `/srv/hardarch/work/archvm/`. `FLAVOUR=debug` builds an image that is clearly marked: it has a root
 console and debug tools.
+
+## Running
+
+Verify the download first. The checksums are signed with the archvm repository key
+(`62A0 1672 3CDB E150 278B  7E1B D3F2 68C5 4320 B4EB`):
+
+```
+gpg --import archvm-signing-key.asc
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
+Then start it on a Linux host with KVM and stock QEMU (no root needed):
+
+```
+tools/archvm-run --ram 4096 archvm-rc1-20261223-x86_64.iso
+```
+
+`--firmware uefi` boots through OVMF, `--clip-socket PATH` opens the clipboard channel for `archvm-clip`. 4 GB of guest
+RAM is the minimum with the browser (KI-AV-053). The debug ISO adds a root console and debug tools; use it only for
+testing.
 
 ## Branch maintenance
 
