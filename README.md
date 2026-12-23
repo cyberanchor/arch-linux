@@ -83,6 +83,9 @@ PS/2 mouse driver, so the default USB tablet gives no pointer (KI-AV-057). In th
 <input type="keyboard" bus="virtio"/>
 ```
 
+Use `<cpu mode="host-passthrough" migratable="off"/>`: with a named CPU model QEMU does not offer the guest
+PV spinlocks (KI-AV-059), and without invtsc the clock is less stable. 2-4 vCPUs are enough.
+
 ## Branch maintenance
 
 `main` is merged into `archvm` regularly, so that kernel, QEMU and SELinux fixes arrive here. archvm adds its own files and
