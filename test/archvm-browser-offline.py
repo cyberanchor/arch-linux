@@ -70,6 +70,13 @@ worker.onmessage = e => {
 </script>"""
 
 
+# All text of the page: document body plus every open shadow root below it (net-error-card).
+PAGE_TEXT = """const out = [document.body.innerText];
+const walk = root => { for (const e of root.querySelectorAll('*')) if (e.shadowRoot) { out.push(e.shadowRoot.textContent); walk(e.shadowRoot); } };
+walk(document);
+return [document.documentURI, out.join('\\n')];"""
+
+
 class Socks(socketserver.StreamRequestHandler):
     def handle(self):
         self.connection.settimeout(10)
@@ -158,14 +165,25 @@ def check(m):
                 m.cmd("WebDriver:Navigate", {"url": "https://" + onion + "/" + str(reply)})
             except RuntimeError:
                 pass  # navigation to a network error page normally raises
-            uri, text = m.script("return [document.documentURI, document.body.innerText]")
+            # The note sits in the page body on the legacy error page (161) and inside the shadow root of the
+            # net-error-card element on the felt-privacy page (162): read the text of both. It is added after the
+            # page script has run, so poll for it (KI-AV-049).
+            uri, text = m.script(PAGE_TEXT)
+            if reply != 4:
+                for _ in range(60):
+                    if "0x%02X" % reply in text:
+                        break
+                    time.sleep(.25)
+                    uri, text = m.script(PAGE_TEXT)
             if not any(h == onion for h,_ in events[start:]) or not uri.startswith("about:neterror?"):
                 raise RuntimeError("missing onion error response")
             if reply == 4:
                 if "e=dnsNotFound" not in uri:
                     raise RuntimeError("generic SOCKS error changed")
+                if len(text.strip()) < 40:
+                    raise RuntimeError("generic error page shows no text: " + repr(text[:80]))
             elif "0x%02X" % reply not in text:
-                raise RuntimeError("missing onion diagnostic %02X" % reply)
+                raise RuntimeError("missing onion diagnostic %02X (page text: %r)" % (reply, text[:160]))
         print("PASS generic and eight extended SOCKS errors")
 
 
