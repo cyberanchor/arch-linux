@@ -48,3 +48,28 @@ Next:
   has RANDSTRUCT_FULL.
 - STATIC_USERMODEHELPER with an empty path: the critical-temperature poweroff would silently not run. A fixed helper is later.
 - grsecurity-style TPE, Brute LSM, chroot and /proc restrictions: dead upstream efforts, and SELinux, Tetragon and hidepid cover them.
+
+## Ideas, not started
+
+### Function order shuffled at build time (2026-12-28)
+
+KASLR moves the kernel text as one block, so one leaked address gives away all the others. FG-KASLR (function-granular KASLR,
+[LWN](https://lwn.net/Articles/812438/), last series found: [v10](https://lkml.indiana.edu/2202.1/02798.html) for 5.17) shuffles
+the functions at every boot, but porting it to 7.3 means changes to the early boot code and relocations. The cheaper idea is to
+shuffle them once per build, in the linker:
+
+- Clang variant only: it links with lld, which has
+  [`--shuffle-sections=<section-glob>=<seed>`](https://reviews.llvm.org/D98679). No change to the boot code, and the kernel's
+  address-sorted tables are expected to need none, as they are sorted after linking.
+- A new random seed for every build, never in git or in a build log (the same goes for the RANDSTRUCT seed).
+- `vmlinuz`, `System.map` and anything else that shows the layout readable by root only; the PKGBUILD installs `vmlinuz` and
+  `System.map` with mode 644 today. `/proc/kallsyms` needs mode 0400 too: with `kptr_restrict=2` the addresses are zero, but the
+  order of the lines still shows the order of the functions.
+
+Limits: the order stays the same until the next build, and everybody who has the same image can read it, so this helps only a
+kernel built for one machine, not a published ISO. It makes code reuse after a single address leak harder; it does not stop an
+attacker who can read kernel memory, nor data-only attacks.
+
+To check first: how the option works with the kernel's linker script and ThinLTO; that the SRSO/Retbleed thunks, whose protection
+depends on their addresses, stay in place; LKRG, whose hook ThinLTO has broken before ([CLANG-LKRG](../docs/CLANG-LKRG.md)); ftrace,
+Tetragon, all modules, KVM; the performance cost.
