@@ -1,0 +1,712 @@
+[
+  {
+    "utc": "2026-12-23T12:37:12",
+    "step": "01clock",
+    "actions": [
+      "move=600,430",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:37:16",
+    "step": "02start",
+    "actions": [
+      "click=610,431",
+      "wait=2"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:38:39",
+    "step": "03menu",
+    "actions": [
+      "move=540,100",
+      "wait=1",
+      "click=918,15",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "03menu.png"
+  },
+  {
+    "utc": "2026-12-23T12:38:56",
+    "step": "04change",
+    "actions": [
+      "click=829,231",
+      "wait=1",
+      "click=630,332",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "04change.png"
+  },
+  {
+    "utc": "2026-12-23T12:39:33",
+    "step": "05stopcancel",
+    "actions": [
+      "click=784,432",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:39:37",
+    "step": "06cancel",
+    "actions": [
+      "esc",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:39:40",
+    "step": "07restart",
+    "actions": [
+      "click=610,431",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "07restart.png"
+  },
+  {
+    "utc": "2026-12-23T12:40:22",
+    "step": "08restart",
+    "actions": [
+      "click=814,373",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "08restart.png"
+  },
+  {
+    "utc": "2026-12-23T12:40:26",
+    "step": "09bootstrap",
+    "actions": [
+      "wait=4"
+    ],
+    "screen": true,
+    "file": "09bootstrap.png"
+  },
+  {
+    "utc": "2026-12-23T12:42:33",
+    "step": "10hover",
+    "actions": [
+      "move=925,15",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "10hover.png"
+  },
+  {
+    "utc": "2026-12-23T12:42:38",
+    "step": "11away",
+    "actions": [
+      "move=660,570",
+      "wait=2"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:42:43",
+    "step": "12away",
+    "actions": [
+      "wait=9"
+    ],
+    "screen": true,
+    "file": "12away.png"
+  },
+  {
+    "utc": "2026-12-23T12:42:55",
+    "step": "13clip",
+    "actions": [
+      "click=1201,14",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "13clip.png"
+  },
+  {
+    "utc": "2026-12-23T12:43:01",
+    "step": "14clipaway",
+    "actions": [
+      "move=674,503",
+      "wait=2"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:43:07",
+    "step": "15clipaway",
+    "actions": [
+      "wait=10"
+    ],
+    "screen": true,
+    "file": "15clipaway.png"
+  },
+  {
+    "utc": "2026-12-23T12:44:53",
+    "step": "16stop",
+    "actions": [
+      "click=1220,13",
+      "click=788,430",
+      "wait=1",
+      "click=825,370",
+      "wait=4"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:45:04",
+    "step": "17stopped",
+    "actions": [
+      "move=112,540",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "17stopped.png"
+  },
+  {
+    "utc": "2026-12-23T12:45:57",
+    "step": "18clock",
+    "actions": [
+      "click=465,300",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:46:01",
+    "step": "19start",
+    "actions": [
+      "click=606,435",
+      "wait=3"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:46:33",
+    "step": "20clock",
+    "actions": [
+      "click=475,424",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "20clock.png"
+  },
+  {
+    "utc": "2026-12-23T12:46:39",
+    "step": "21start",
+    "actions": [
+      "click=606,435",
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "21start.png"
+  },
+  {
+    "utc": "2026-12-23T12:57:30",
+    "step": "22session",
+    "actions": [
+      "move=660,548",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:57:44",
+    "step": "23home",
+    "actions": [
+      "click=620,433",
+      "wait=2",
+      "click=175,14",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "23home.png"
+  },
+  {
+    "utc": "2026-12-23T12:57:55",
+    "step": "24terminal",
+    "actions": [
+      "ctrl-alt-t",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "24terminal.png"
+  },
+  {
+    "utc": "2026-12-23T12:57:59",
+    "step": "25ifconfig",
+    "actions": [
+      "text=ifconfig -s",
+      "ret",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "25ifconfig.png"
+  },
+  {
+    "utc": "2026-12-23T12:58:04",
+    "step": "26htop",
+    "actions": [
+      "alt-f4",
+      "wait=1",
+      "ctrl-shift-esc",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "26htop.png"
+  },
+  {
+    "utc": "2026-12-23T12:58:11",
+    "step": "27finder",
+    "actions": [
+      "q",
+      "wait=1",
+      "alt-f2",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "27finder.png"
+  },
+  {
+    "utc": "2026-12-23T12:58:17",
+    "step": "28apps",
+    "actions": [
+      "esc",
+      "wait=1",
+      "alt-f1",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "28apps.png"
+  },
+  {
+    "utc": "2026-12-23T12:58:45",
+    "step": "29defaults",
+    "actions": [
+      "click=134,331",
+      "move=807,610",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "29defaults.png"
+  },
+  {
+    "utc": "2026-12-23T12:58:54",
+    "step": "30actions",
+    "actions": [
+      "click=1145,15",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "30actions.png"
+  },
+  {
+    "utc": "2026-12-23T12:58:58",
+    "step": "31right",
+    "actions": [
+      "esc",
+      "right=800,368",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:59:04",
+    "step": "32tooltip",
+    "actions": [
+      "esc",
+      "move=914,12",
+      "wait=3"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:59:10",
+    "step": "33away",
+    "actions": [
+      "move=808,599",
+      "wait=4"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:59:16",
+    "step": "34awayclick",
+    "actions": [
+      "click=808,599",
+      "wait=5"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T12:59:54",
+    "step": "35utilities",
+    "actions": [
+      "click=453,195",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T13:00:03",
+    "step": "36others",
+    "actions": [
+      "click=523,197",
+      "wait=2"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T13:00:08",
+    "step": "37desktop",
+    "actions": [
+      "right=938,394",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "37desktop.png"
+  },
+  {
+    "utc": "2026-12-23T13:00:13",
+    "step": "38panel",
+    "actions": [
+      "esc",
+      "click=146,14",
+      "move=825,677",
+      "wait=2"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T13:00:59",
+    "step": "39compositor",
+    "actions": [
+      "text=xfconf-query -c xfwm4 -p /general/use_compositing -s true",
+      "ret",
+      "wait=2"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T13:01:16",
+    "step": "40hover",
+    "actions": [
+      "move=923,13",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "40hover.png"
+  },
+  {
+    "utc": "2026-12-23T13:01:21",
+    "step": "41away",
+    "actions": [
+      "move=653,656",
+      "wait=11"
+    ],
+    "screen": true,
+    "file": "41away.png"
+  },
+  {
+    "utc": "2026-12-23T13:01:36",
+    "step": "42apps",
+    "actions": [
+      "alt-f1",
+      "wait=1",
+      "click=127,335",
+      "wait=2"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T13:01:42",
+    "step": "43utilities",
+    "actions": [
+      "click=454,198",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "43utilities.png"
+  },
+  {
+    "utc": "2026-12-23T13:01:46",
+    "step": "44others",
+    "actions": [
+      "click=521,196",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "44others.png"
+  },
+  {
+    "utc": "2026-12-23T13:02:51",
+    "step": "45core",
+    "actions": [
+      "click=620,432",
+      "wait=2",
+      "move=923,14",
+      "wait=3"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T13:03:03",
+    "step": "46coreaway",
+    "actions": [
+      "move=672,530",
+      "wait=3"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T13:03:09",
+    "step": "47corelate",
+    "actions": [
+      "wait=10"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T13:03:22",
+    "step": "48coreclip",
+    "actions": [
+      "move=1204,13",
+      "wait=2"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T13:03:27",
+    "step": "49clipaway",
+    "actions": [
+      "move=433,557",
+      "wait=10"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T13:04:32",
+    "step": "50coretor",
+    "actions": [
+      "click=621,435",
+      "wait=2",
+      "move=917,14",
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "50coretor.png"
+  },
+  {
+    "utc": "2026-12-23T13:04:47",
+    "step": "51coreaway",
+    "actions": [
+      "move=453,544",
+      "wait=3"
+    ],
+    "screen": true,
+    "file": "51coreaway.png"
+  },
+  {
+    "utc": "2026-12-23T13:04:53",
+    "step": "52corelate",
+    "actions": [
+      "wait=10"
+    ],
+    "screen": true,
+    "file": "52corelate.png"
+  },
+  {
+    "utc": "2026-12-23T13:05:07",
+    "step": "53coreclip",
+    "actions": [
+      "move=1190,17",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "53coreclip.png"
+  },
+  {
+    "utc": "2026-12-23T13:05:13",
+    "step": "54coreaway",
+    "actions": [
+      "move=515,606",
+      "wait=11"
+    ],
+    "screen": true,
+    "file": "54coreaway.png"
+  },
+  {
+    "utc": "2026-12-23T13:05:29",
+    "step": "55corefile",
+    "actions": [
+      "move=173,14",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "55corefile.png"
+  },
+  {
+    "utc": "2026-12-23T13:05:35",
+    "step": "56coreaway",
+    "actions": [
+      "move=662,495",
+      "wait=4"
+    ],
+    "screen": true,
+    "file": "56coreaway.png"
+  },
+  {
+    "utc": "2026-12-23T13:05:55",
+    "step": "57notify",
+    "actions": [
+      "click=1190,13",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "57notify.png"
+  },
+  {
+    "utc": "2026-12-23T13:06:01",
+    "step": "58notifyaway",
+    "actions": [
+      "move=673,463",
+      "wait=9"
+    ],
+    "screen": true,
+    "file": "58notifyaway.png"
+  },
+  {
+    "utc": "2026-12-23T13:06:13",
+    "step": "59clipoff",
+    "actions": [
+      "click=1190,14",
+      "move=523,419",
+      "wait=5"
+    ],
+    "screen": true,
+    "file": "59clipoff.png"
+  },
+  {
+    "utc": "2026-12-23T13:06:21",
+    "step": "60coreapps",
+    "actions": [
+      "alt-f1",
+      "wait=1"
+    ],
+    "screen": true
+  },
+  {
+    "utc": "2026-12-23T13:06:24",
+    "step": "61coremouse",
+    "actions": [
+      "text=mousepad",
+      "ret",
+      "wait=2",
+      "text=ghbdtn",
+      "ret",
+      "alt-shift",
+      "wait=1",
+      "text=ghbdtn",
+      "alt-shift",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "61coremouse.png"
+  },
+  {
+    "utc": "2026-12-23T13:06:34",
+    "step": "62hover",
+    "actions": [
+      "move=912,14",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "62hover.png"
+  },
+  {
+    "utc": "2026-12-23T13:06:39",
+    "step": "63away",
+    "actions": [
+      "move=832,442",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "63away.png"
+  },
+  {
+    "utc": "2026-12-23T13:06:44",
+    "step": "64away",
+    "actions": [
+      "wait=10"
+    ],
+    "screen": true,
+    "file": "64away.png"
+  },
+  {
+    "utc": "2026-12-23T13:08:03",
+    "step": "65menu",
+    "actions": [
+      "click=915,13",
+      "move=538,587",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "65menu.png"
+  },
+  {
+    "utc": "2026-12-23T13:08:25",
+    "step": "66change",
+    "actions": [
+      "rapid=602,333,6",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "66change.png"
+  },
+  {
+    "utc": "2026-12-23T13:08:33",
+    "step": "67stop",
+    "actions": [
+      "click=775,428",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "67stop.png"
+  },
+  {
+    "utc": "2026-12-23T13:08:37",
+    "step": "68cancel",
+    "actions": [
+      "ret",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "68cancel.png"
+  },
+  {
+    "utc": "2026-12-23T13:08:56",
+    "step": "69shutdown",
+    "actions": [
+      "esc",
+      "wait=1",
+      "click=1145,14",
+      "move=1171,72",
+      "wait=1"
+    ],
+    "screen": true,
+    "file": "69shutdown.png"
+  },
+  {
+    "utc": "2026-12-23T13:09:03",
+    "step": "70confirm",
+    "actions": [
+      "click=1171,72",
+      "wait=2"
+    ],
+    "screen": true,
+    "file": "70confirm.png"
+  }
+]
