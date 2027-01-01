@@ -338,6 +338,7 @@ Phase status (2026-12-23, RC1 integration, [report](../../reports/20261223T0430Z
 | P9, P10, P11, P12 | open |
 | P13 | done 2026-12-23: **PASS, 0 blocking issues** on the ISOs of the libevent-fix report (hashes in the [report](../../reports/20261223T0955Z-archvm-rc1-p13.md)); new non-blocking rows KI-AV-055, KI-AV-056; `test/archvm-release-checks.sh` added |
 | RC2 | built and tested 2026-12-23, signed on the build server, published 2026-12-23 as GitHub pre-release `archvm-rc2`: RC2 kernel + audited Codex XFCE4 changes (Tor Controls, New circuits, mime/Thunar defaults); suites PASS (P7 89/90 + monero rerun 16/16, see [report](../../reports/20261223T1447Z-archvm-rc2.md)); new rows KI-AV-061 (resize design) and KI-AV-062; KI-AV-060 fixed; **rebuilt after KI-AV-063** (Log Out dead end: LightDM `autologin-user-timeout=1`, `0b10760`, tests `34405b7`/`e45a31f`, release `14dbcbd2...`, debug `d06c2f41...`, re-signed, [report](../../reports/20261223T1530Z-archvm-rc2-logout.md)) |
+| RC3 | Built and tested 2027-01-01 with 63 package updates, 7.3.11-hardened and matching LKRG. See the [signed prerelease](https://github.com/cyberanchor/arch-linux/releases/tag/archvm-rc3), [test report](../../reports/20270101-archvm-rc3.md) and [RC2 security comparison](../../reports/20270101-archvm-rc3/cve-review.md). |
 
 The critical path is P0 → P1 → P2 → P3 → P4 → P5 → P7 → P10 → P13; P6 runs beside P4/P5.
 

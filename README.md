@@ -5,7 +5,7 @@ fixed set of programs: LibreWolf, Electrum, Monero, Psi+, a Tox client in a cont
 the OpenSSH client. archvm is a fork of [hardarch](https://github.com/cyberanchor/arch-linux/tree/main) (hardened Arch Linux)
 and lives on the branch `archvm`.
 
-**Status** Release candidate 2 (2026-12-23): bootable release and debug ISOs, built from a signed package repository and tested in stock QEMU and a virt-manager-like setup (boot BIOS/UEFI, SELinux enforcing, kvm-clock, no traffic outside Tor, all programs). The ISOs are on the [releases page](https://github.com/cyberanchor/arch-linux/releases). Open issues are in [docs/archvm/KNOWN-ISSUES.md](docs/archvm/KNOWN-ISSUES.md), the plan in [docs/archvm/PLAN.md](docs/archvm/PLAN.md).
+**Status** [Release candidate 3 (2027-01-01)](https://github.com/cyberanchor/arch-linux/releases/tag/archvm-rc3) provides signed checksums for Release and Debug ISOs. See the [package updates](reports/20270101-archvm-rc3/updated.tsv), [test report](reports/20270101-archvm-rc3.md), [RC2 and RC3 security checks](reports/20270101-archvm-rc3/cve-review.md), [known issues](docs/archvm/KNOWN-ISSUES.md) and [plan](docs/archvm/PLAN.md).
 
 ## What it is meant to be
 
@@ -76,7 +76,7 @@ sha256sum -c --ignore-missing SHA256SUMS
 Then start it on a Linux host with KVM and stock QEMU (no root needed):
 
 ```
-tools/archvm-run --ram 4096 archvm-rc2-20261223-x86_64.iso
+tools/archvm-run --ram 4096 archvm-rc3-20270101-x86_64.iso
 ```
 
 `--firmware uefi` boots through OVMF, `--clip-socket PATH` opens the clipboard channel for `archvm-clip`. 4 GB of guest
