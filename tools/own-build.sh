@@ -58,7 +58,16 @@ build_one() { # name srcdir flags...
   [ $FORCECHECK = 1 ] && chk=1; [ $NOCHECK = 1 ] && chk=0
   case $s in pkgbuilds/*) if [ -f "$WT/$s/PKGBUILD" ]; then s=$WT/$s; else s=/opt/arch-linux/$s; fi;; selinux/*) s=/srv/hardarch/src/$s;; esac   # this worktree first, so branch-only pkgbuilds build
   [ -f "$s/PKGBUILD" ] || { say "$n: no PKGBUILD in $s"; return 1; }
-  stage "$n" "$s"
+  stage "$n" "$s" || return 1
+  # Keep the pinned SELinux checkout untouched. Apply ArchVM's source
+  # version and checksum updates only to the disposable copy.
+  local delta="$WT/pkgbuilds/selinux-upstream/archvm/$n.patch"
+  if [ -f "$delta" ]; then
+    patch -d "$O/stage/$n" -p1 --fuzz=0 --batch --forward < "$delta" || {
+      say "$n: source update does not match the pinned recipe"
+      return 1
+    }
+  fi
   rm -rf "$O/$OUTD/$n"; mkdir -p "$O/$OUTD/$n"; chmod 777 "$O/$OUTD/$n"
   [ $chk = 1 ] && { : > "$O/srcdest/_check-$n"; chmod 666 "$O/srcdest/_check-$n"; }
   : > "$O/logs/$n$SFX.log"; rm -f "$O/shstk/$n.unmarked" "$O/shstk/$n.noibt"
