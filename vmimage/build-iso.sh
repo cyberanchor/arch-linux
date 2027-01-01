@@ -8,12 +8,12 @@
 # Usage: build-iso.sh [--flavour release|debug] [--repo NAME]   (same --repo as build-vmimage.sh)
 # Output: $HO/archvm-$ARCHVM_VERSION[-debug][-testfill|-local]-<date>-x86_64.iso and its .sha256 (HO default /build/archvm/iso)
 # Environment: HB HW HR HL as in build-vmimage.sh, HO output dir, SOURCE_DATE_EPOCH for the date,
-#   ARCHVM_VERSION     release name in the ISO file name, default rc2 (the current release candidate; set it for every new candidate)
+#   ARCHVM_VERSION     release name in the ISO file name, default rc3 (the current release candidate; set it for every new candidate)
 #   ARCHVM_ISO_APPEND  extra kernel parameters for a TEST ISO (name gets -test; test/archvm-iso-boot.sh adds the serial console
 #                      to a release image this way instead of typing into the boot menu).
 set -euo pipefail
 HB=${HB:-/build}; HW=${HW:-/build/work}; HR=${HR:-/build/repo}; HL=${HL:-/build/logs}; HO=${HO:-/build/archvm/iso}
-ARCHVM_VERSION=${ARCHVM_VERSION:-rc2}
+ARCHVM_VERSION=${ARCHVM_VERSION:-rc3}
 case $ARCHVM_VERSION in *[!A-Za-z0-9._]*|'') echo "ARCHVM_VERSION: letters, digits, . and _ only" >&2; exit 2 ;; esac
 FLAVOUR=release; REPO=; TC=0
 while [ $# -gt 0 ]; do case $1 in
