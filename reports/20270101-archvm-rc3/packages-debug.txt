@@ -110,7 +110,7 @@ hwdata 0.414-1.1
 hwloc 2.16.0-1.1
 iana-etc 20260617-1.1
 icu 78.3-1.1
-iproute2-selinux 7.4.0-1.1
+iproute2-selinux 7.3.0-1.1
 iptables 1:1.8.13-1.1
 iputils 20250605-1.1
 iso-codes 4.20.1-1.1

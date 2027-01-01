@@ -18,7 +18,6 @@ glib2-devel	2.90.2-1.1	2.90.3-1.1	glib2	repository
 glib2-docs	2.90.2-1.1	2.90.3-1.1	glib2	repository
 glibc	2.44+r95+ga19add984c22-1.1	2.44+r118+gac9a357efef1-1.1	glibc	release,debug
 glibc-locales	2.44+r95+ga19add984c22-1.1	2.44+r118+gac9a357efef1-1.1	glibc	repository
-iproute2-selinux	7.3.0-1.1	7.4.0-1.1	iproute2-selinux	release,debug
 lapack	3.12.1-2.1	3.12.1-3.1	lapack	release,debug
 lapack-doc	3.12.1-2.1	3.12.1-3.1	lapack	repository
 lapack64	3.12.1-2.1	3.12.1-3.1	lapack	repository
