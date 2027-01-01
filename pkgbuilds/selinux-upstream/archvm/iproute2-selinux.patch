@@ -1,8 +1,0 @@
---- a/PKGBUILD
-+++ b/PKGBUILD
-@@ -10 +10 @@
--pkgver=7.3.0
-+pkgver=7.4.0
-@@ -33 +33 @@
--sha256sums=('ad89c9e89cb74de7d26da8c15f835ab12f840d17e769f6273b0e4ef72a53004c'
-+sha256sums=('8c78692fd7fbed649bd8742a0d27578c592eeaa9a9296470179497911376430e'
