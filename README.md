@@ -54,6 +54,14 @@ under `/srv/hardarch/` for unresolved packages before building the image.
 The output goes to `/srv/hardarch/work/archvm/`. `FLAVOUR=debug` builds an image that is clearly marked: it has a root
 console and debug tools.
 
+Verify the repository on the builder before and after creating the images. The verifier checks the pinned signer,
+both database signatures, every package signature and digest, and each supplied image manifest.
+
+```sh
+python3 tools/archvm-verify-repo.py /srv/hardarch/repo/archvm-archvm/x86_64 keys/hardarch-repo.asc \
+  /srv/hardarch/work/archvm/packages-release.txt /srv/hardarch/work/archvm/packages-debug.txt
+```
+
 ## Running
 
 Verify the download first. The checksums are signed with the archvm repository key
