@@ -4,15 +4,18 @@
 # LKRG is built against it. Same package names as the release; kernel release suffix "-archvm"; packages go to
 # /srv/hardarch/pkgs/archvm (pacman repo "archvm"), never into the hardarch repos.
 # Unlike tools/hybrid-build.sh this does not run `make sync`: the archvm branch must not overwrite the shared work area.
-# Only kconfig/ is copied (no --delete). The release kernel sources in /srv/hardarch/pkgbuilds/linux-hardened-custom
-# (downloaded and PGP-verified by `make sources`) are reused.
+# Only kconfig/ is copied (no --delete). Set SRCDIR to the verified kernel tarball, patch, signatures and config.x86_64.
 # Usage (build host, root, from a checkout of the archvm branch): tools/archvm-kernel.sh [--config-only]
 # Log: /srv/hardarch/logs/archvm-kernel*.log
 set -euo pipefail
 TOP=$(cd "$(dirname "$0")/.." && pwd); W=/srv/hardarch; H=$W/archvm-kernel; OUT=$W/pkgs/archvm
-K=$H/linux-hardened-custom; LK=$H/lkrg-linux-hardened-custom; KV=${KV:-7.3.10}   # kernel version (linux-hardened tag v$KV-hardened1); KV=7.3.6 rebuilds the old one
+K=$H/linux-hardened-custom; LK=$H/lkrg-linux-hardened-custom; KV=${KV:-7.3.11}   # kernel version (linux-hardened tag v$KV-hardened1); KV=7.3.6 rebuilds the old one
 R=${SRCDIR:-$W/pkgbuilds/linux-hardened-custom}       # where the verified tarball + hardened patch of $KV are
-LKRG_COMMIT=${LKRG_COMMIT:-}                           # empty = the commit pinned in pkgbuilds/lkrg-linux-hardened-custom/PKGBUILD
+# RC3 keeps the RC2 LKRG sources. Rebuilding against the new kernel changes the module and its signature.
+LKRG_COMMIT=${LKRG_COMMIT-14b2dcc4d189e4d0ec6320621b2469afc836fccc}
+LKRG_PKGREL=${LKRG_PKGREL:-2}
+[[ -z "$LKRG_COMMIT" || "$LKRG_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo 'invalid LKRG commit' >&2; exit 2; }
+[[ "$LKRG_PKGREL" =~ ^[1-9][0-9]*$ ]] || { echo 'invalid LKRG pkgrel' >&2; exit 2; }
 BU=(podman exec -u builder)
 CONFIG_ONLY=0; [ "${1:-}" = --config-only ] && CONFIG_ONLY=1
 cd "$TOP"
@@ -73,7 +76,7 @@ rm -rf "${K:?}/src" "${K:?}/pkg"
 
 echo "== LKRG against the archvm tree"
 cp -a "$TOP/pkgbuilds/lkrg-linux-hardened-custom/." "$LK/"
-[ -z "$LKRG_COMMIT" ] || sed -i "s/^_commit=.*/_commit=$LKRG_COMMIT/; s/^pkgver=.*/pkgver=1.0.1.r${LKRG_COMMIT:0:7}/; s/^pkgrel=.*/pkgrel=1/" "$LK/PKGBUILD"   # new commit = new package version
+[ -z "$LKRG_COMMIT" ] || sed -i "s/^_commit=.*/_commit=$LKRG_COMMIT/; s/^pkgver=.*/pkgver=1.0.1.r${LKRG_COMMIT:0:7}/; s/^pkgrel=.*/pkgrel=$LKRG_PKGREL/" "$LK/PKGBUILD"
 chown -R 1000:1000 "$LK"
 "${BU[@]}" -w /build/archvm-kernel/lkrg-linux-hardened-custom -e MAKEFLAGS=-j10 \
   -e HARDARCH_KSRC=/build/archvm-kernel/linux-hardened-custom/src/linux-$KV hardarch-builder makepkg -f --noconfirm \
